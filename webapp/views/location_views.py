@@ -35,7 +35,7 @@ from webapp.models import Location, Table, UserProfile, Comment, Game, LocationF
     PhysicalTable, LocationNetwork, Network, GuestProfile, ResultMode
 from webapp.services.bgg import BGGCollectionError, fetch_bgg_collection, import_games_from_bgg
 from webapp.services import game_loans
-from webapp.services.appointments import by_day, events_at, past_events
+from webapp.services.appointments import ACTIVITY_CARDS, by_day, events_at, past_events
 from webapp.services.event_attendance import day_attendance
 from webapp.services.manager_todo import manager_todo
 from webapp.services.viewer import get_viewer
@@ -43,9 +43,6 @@ from webapp.services.station_conflicts import station_conflict_ids
 from webapp.services.tables import reopen_location_leaderboards
 from webapp.views.event_views import upcoming_events_queryset
 from webapp.views.table_views import remove_layout_resource, warn_station_conflict
-
-#: The cards of a location's «Attività», upcoming and past: the search has the rest
-LOCATION_ACTIVITIES = 12
 
 logger = logging.getLogger(__name__)
 
@@ -303,14 +300,14 @@ class LocationDetailView(DetailView):
         context['create_table_url'] = reverse(
             'location-calendar' if location.enable_calendar else 'location-table-create', args=[location.slug])
         # «Attività»: the location's tables and the events it organizes, hosts or sponsors, by day, as
-        # on the home; LOCATION_ACTIVITIES cards each way, the search has the rest
+        # on the home; ACTIVITY_CARDS each way, the search has the rest
         upcoming_events = list(upcoming_events_queryset().filter(
-            pk__in=events_at([location.pk]).values('pk'))[:LOCATION_ACTIVITIES])
-        ended_events = past_events([location.pk], limit=LOCATION_ACTIVITIES)
+            pk__in=events_at([location.pk]).values('pk'))[:ACTIVITY_CARDS])
+        ended_events = past_events([location.pk], limit=ACTIVITY_CARDS)
         context['upcoming_appointments'] = by_day(
-            future_tables[:LOCATION_ACTIVITIES], upcoming_events, today)[:LOCATION_ACTIVITIES]
+            future_tables[:ACTIVITY_CARDS], upcoming_events, today)[:ACTIVITY_CARDS]
         context['past_appointments'] = by_day(
-            past_tables[:LOCATION_ACTIVITIES], ended_events, today, past=True)[:LOCATION_ACTIVITIES]
+            past_tables[:ACTIVITY_CARDS], ended_events, today, past=True)[:ACTIVITY_CARDS]
         context['event_creation'] = event_creation
         context['day_attendance'] = day_attendance([*upcoming_events, *ended_events])
         context['today'] = today

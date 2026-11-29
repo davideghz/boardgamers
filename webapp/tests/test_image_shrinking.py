@@ -13,6 +13,7 @@ from django.utils import timezone
 from PIL import Image
 
 from webapp.factories import LocationFactory, TableFactory, UserProfileFactory
+from webapp.services.appointments import ACTIVITY_CARDS
 from webapp.services.images import AVATAR_MAX_SIDE, COVER_MAX_SIDE, shrink_image_bytes
 
 
@@ -111,6 +112,6 @@ class LocationPastTablesLimitTest(TestCase):
         response = self.client.get(reverse('location-detail', args=[location.slug]))
 
         past = [item for kind, item in response.context['past_appointments'] if kind == 'table']
-        self.assertEqual(len(past), 12)
+        self.assertEqual(len(past), ACTIVITY_CARDS)  # the most recent; the search has the rest
         self.assertEqual(response.context['past_tables_count'], 15)
         self.assertEqual(past[0].date, today - datetime.timedelta(days=1))

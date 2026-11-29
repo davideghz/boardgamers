@@ -210,7 +210,7 @@
 
         <div id="location-tab-upcoming">
           {% if upcoming_appointments %}
-            {% include "partials/_activities_carousel.html" with items=upcoming_appointments %}
+            {% include "partials/_card_strip.html" with items=upcoming_appointments %}
           {% else %}
             <div class="rounded-xl border border-dashed border-divider px-4 py-6 text-center">
               <p class="text-sm text-content-muted">{% trans "No upcoming tables or events right now." %}</p>
@@ -229,7 +229,7 @@
 
         <div id="location-tab-past" style="display:none">
           {% if past_appointments %}
-            {% include "partials/_activities_carousel.html" with items=past_appointments %}
+            {% include "partials/_card_strip.html" with items=past_appointments %}
           {% else %}
             <p class="text-sm text-content-muted italic">{% trans "No past tables or events yet." %}</p>
           {% endif %}

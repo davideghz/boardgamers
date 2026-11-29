@@ -74,6 +74,11 @@ def paginate_appointments(querysets, page_number, *, newest_first, per_page=15):
 
 # ── «Attività»: tables and events together, by day (the home and a location's page) ──
 
+#: The cards of an «Attività» (and of the home's festivals): two rows of three on a desktop, a short
+#: strip on a phone; «Vedi tutte» leads to the rest
+ACTIVITY_CARDS = 6
+
+
 def events_at(location_ids):
     """The events of these locations: those they organize, host or sponsor."""
     return Event.objects.filter(

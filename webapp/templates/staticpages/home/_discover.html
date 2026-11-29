@@ -38,7 +38,7 @@
 
     <div id="appointments-tab-upcoming">
       {% if upcoming_appointments %}
-        {% include "partials/_activities_carousel.html" with items=upcoming_appointments %}
+        {% include "partials/_card_strip.html" with items=upcoming_appointments %}
       {% else %}
         <p class="text-sm text-content-muted">
           {% trans "No upcoming tables or events right now." %}
@@ -54,7 +54,7 @@
     {# Past: the most recent first, with the same rule (the user's locations, else all) #}
     <div id="appointments-tab-past" style="display:none">
       {% if past_appointments %}
-        {% include "partials/_activities_carousel.html" with items=past_appointments %}
+        {% include "partials/_card_strip.html" with items=past_appointments %}
       {% else %}
         <p class="text-sm text-content-muted italic">{% trans "No past tables or events yet." %}</p>
       {% endif %}
@@ -111,7 +111,7 @@
         <div class="embla overflow-hidden pb-2">
           <div class="flex gap-3">
             {% for table in future_tables %}
-              {% table_card table %}
+              <div class="w-[270px] flex-shrink-0">{% table_card table %}</div>
             {% endfor %}
           </div>
         </div>
@@ -133,7 +133,7 @@
         <div class="embla overflow-hidden pb-2">
           <div class="flex gap-3">
             {% for table in past_tables %}
-              {% table_card table %}
+              <div class="w-[270px] flex-shrink-0">{% table_card table %}</div>
             {% endfor %}
           </div>
         </div>
@@ -172,11 +172,7 @@
           {% translate "See all" context "festivals" %} →
         </a>
       </div>
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-        {% for master in upcoming_manifestations %}
-          {% festival_card master today %}
-        {% endfor %}
-      </div>
+      {% include "partials/_card_strip.html" with items=festival_items %}
     </section>
   {% endif %}
 

@@ -7,6 +7,7 @@ from django.utils import timezone
 from django.utils.translation import ngettext, override, pgettext
 
 from webapp.models import Event, EventDate, EventParticipantDate, LocationFollower, Table
+from webapp.services.appointments import ACTIVITY_CARDS, by_day
 from webapp.services.manager_todo import (
     DRAFT_EVENTS, EVENTS_WITHOUT_TABLES, LAYOUT_REQUESTS, MEMBERSHIP_REQUESTS, manager_todo,
 )
@@ -172,11 +173,11 @@ class HomeDiscoverCardsTest(TestCase):
             with self.subTest(persona):
                 context = self.get(persona).context
                 items = context['upcoming_appointments']
-                self.assertEqual({item.pk for kind, item in items if kind == 'table'},
-                                 {table.pk for table in context['future_tables']})
-                self.assertEqual({item.pk for kind, item in items if kind == 'event'},
-                                 {event.pk for event in context['upcoming_events']})
                 today = timezone.localdate()
+                # The first ACTIVITY_CARDS of the tables and the events, together
+                every = by_day(list(context['future_tables']), context['upcoming_events'], today)
+                self.assertEqual([(kind, item.pk) for kind, item in items],
+                                 [(kind, item.pk) for kind, item in every[:ACTIVITY_CARDS]])
                 days = [item.date if kind == 'table' else min(d.date for d in item.dates.all() if d.date >= today)
                         for kind, item in items]
                 self.assertEqual(days, sorted(days))

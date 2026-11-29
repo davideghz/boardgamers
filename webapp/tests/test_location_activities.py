@@ -7,7 +7,7 @@ from django.utils import timezone
 from webapp.models import Table
 from webapp.services.ui_personas import seed_ui_personas
 from webapp.tests.test_location_table_access import italian
-from webapp.views.location_views import LOCATION_ACTIVITIES
+from webapp.services.appointments import ACTIVITY_CARDS
 
 
 class LocationActivitiesTest(TestCase):
@@ -68,7 +68,7 @@ class LocationActivitiesTest(TestCase):
 
     def test_at_most_the_first_cards(self):
         day = timezone.localdate() + timedelta(days=1)
-        for n in range(LOCATION_ACTIVITIES + 3):
+        for n in range(ACTIVITY_CARDS + 3):
             Table.objects.create(title=f'Extra {n}', author=self.data.manager, location=self.data.negozio,
                                  date=day, time=time(18, 0))
-        self.assertEqual(len(self.get(self.data.negozio).context['upcoming_appointments']), LOCATION_ACTIVITIES)
+        self.assertEqual(len(self.get(self.data.negozio).context['upcoming_appointments']), ACTIVITY_CARDS)

@@ -26,7 +26,7 @@ from webapp.messages import MSG_INSERT_ADDRESS_TO_FIND_NEAR_LOCATIONS, MSG_CONTA
     MSG_CONTACT_MESSAGE_ERROR
 from webapp.models import Comment, UserProfile, Game, Table, Location, FAQ, Player, Event, MasterEvent, MasterEventDate, \
     Membership, LocationAccess
-from webapp.services.appointments import by_day, events_at, past_events, with_matching_day
+from webapp.services.appointments import ACTIVITY_CARDS, by_day, events_at, past_events, with_matching_day
 from webapp.services.event_attendance import day_attendance
 from webapp.services.manager_todo import manager_todo
 from webapp.services.my_activities import next_activities
@@ -143,7 +143,7 @@ def homepage_view(request):
         MasterEvent.objects.filter(status=Event.PUBLISHED).select_related('venue_location').prefetch_related('dates'),
         MasterEventDate.objects.filter(master_event_id=OuterRef('pk'), date__gte=today),
         newest_first=False,
-    ).order_by('matching_date', 'name', 'pk')[:6])
+    ).order_by('matching_date', 'name', 'pk')[:ACTIVITY_CARDS])
 
     context = {
         'future_tables': future_tables,
@@ -152,8 +152,9 @@ def homepage_view(request):
         'has_my_locations': bool(my_location_ids),
         'upcoming_events': upcoming_events,
         'split_tables_and_events': HOME_SPLIT_TABLES_AND_EVENTS,
-        'upcoming_appointments': by_day(future_tables, upcoming_events, today),
-        'past_appointments': by_day(past_tables, ended_events, today, past=True),
+        'upcoming_appointments': by_day(future_tables[:ACTIVITY_CARDS], upcoming_events, today)[:ACTIVITY_CARDS],
+        'past_appointments': by_day(past_tables[:ACTIVITY_CARDS], ended_events, today, past=True)[:ACTIVITY_CARDS],
+        'festival_items': [('manifestation', festival) for festival in upcoming_manifestations],
         'shows_my_appointments': shows_my_tables and shows_my_events,
         'upcoming_manifestations': upcoming_manifestations,
         # The people expected on the day each event card shows

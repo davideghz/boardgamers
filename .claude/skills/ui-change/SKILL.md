@@ -157,10 +157,10 @@ for something a component already does is a bug.
   back instead of the joint one. Change what the home lists in the queries they share
   (`future_tables`, `past_tables`, `upcoming_events`; `past_events` is for the joint one only).
 - **A location's page** has the same «Attività»: its tables and the events it organizes, hosts
-  or sponsors, by day, In programma / Passati, at most `LOCATION_ACTIVITIES` cards, «Vedi tutte»
+  or sponsors, by day, In programma / Passati, at most `ACTIVITY_CARDS` cards, «Vedi tutte»
   to the search at the location. The home and the location page share
   `services/appointments.py` (`by_day`, `events_at`, `past_events`) and
-  `partials/_activities_toggle.html` / `_activities_carousel.html`, with `showTab(tab, prefix)` in
+  `partials/_activities_toggle.html` / `_card_strip.html`, with `showTab(tab, prefix)` in
   `base_webapp.html`: a third list of activities uses them too. Creating a table stays the page's
   main action; «Crea evento» sits by the section's title, for who may.
 - **Rows or cards, the same for every kind.** Lists to scan (Search, Tavoli, Eventi,
@@ -178,6 +178,10 @@ for something a component already does is a bug.
   festival's footer has the opening time only: no count of people. Never the range of days. A table card
   is 270 px wide; an event card fills its container, so a carousel wraps it in `w-[270px]`.
   Sections side by side use the same form: never rows for one kind and cards for another.
+  Cards in a section go in `partials/_card_strip.html` (the home's «Attività» and festivals, a
+  location's «Attività»): a strip that scrolls sideways on phones, the next card peeking, and a
+  grid of 2, then 3 columns from tablets, never a carousel hiding cards on a desktop. At most
+  `ACTIVITY_CARDS` (6: two rows of three), then «Vedi tutte».
 - **Covers.** Everything listed with an image (locations, tables, events, festivals) has a
   `cover_url` that never comes back empty: its own image, else a fallback (an event uses its
   organizer location's cover, a table its game's), else the static default named in
