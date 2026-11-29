@@ -3,22 +3,25 @@
 The site navigation, shared by the desktop sidebar and the mobile drawer (base_webapp.html).
 `cta_id` names the main button in the sidebar, whose collapsed layout targets it.
 
-Main button: "Find a table" for visitors and for users with no tie to a location yet, with
-"+ Create" under it; "+ Create" itself for the others (plan F1). Feed: Home, My activities.
-Explore: Activities (search), Locations, Games. Events, festivals and tables are kinds of
-activity (Search's type filter).
+Main button: "Find a place to play" (the search, every kind of activity) for visitors and for
+users with no tie to a location yet, with "+ Create" under it for the signed-in ones (visitors can
+create nothing without signing in); "+ Create" itself for the others (plan F1). Feed: Home, My activities.
+Explore: Activities (search), Festivals (the search's festivals preset), Locations, Games.
+Events and tables are kinds of activity (Search's type filter); festivals have their own entry too.
 {% endcomment %}
 {% with url_name=request.resolver_match.url_name %}
 <div class="mb-1 flex flex-col gap-1">
   {% if viewer.own_location_ids %}
     {% create_menu menu_id=cta_id|default:"drawer-cta"|add:"-menu" primary=True trigger_id=cta_id %}
   {% else %}
-    <a {% if cta_id %}id="{{ cta_id }}" {% endif %}href="{% url 'appointment-search' %}?type=tables" data-label="{% trans "Find a table" %}"
+    <a {% if cta_id %}id="{{ cta_id }}" {% endif %}href="{% url 'appointment-search' %}" data-label="{% trans "Find a place to play" %}"
        class="w-full flex items-center justify-center gap-1.5 bg-elevated text-white rounded-full px-3 py-2.5 text-sm font-bold hover:bg-slate-700 transition-colors text-decoration-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
       <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4 flex-shrink-0" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" /></svg>
-      <span class="sidebar-text">{% trans "Find a table" %}</span>
+      <span class="sidebar-text">{% trans "Find a place to play" %}</span>
     </a>
-    {% create_menu menu_id=cta_id|default:"drawer-cta"|add:"-menu" secondary_class="sidebar-nav-link flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-content-soft hover:bg-surface-input hover:text-content" icon_class="w-5 h-5" %}
+    {% if user.is_authenticated %}
+      {% create_menu menu_id=cta_id|default:"drawer-cta"|add:"-menu" secondary_class="sidebar-nav-link flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-content-soft hover:bg-surface-input hover:text-content" icon_class="w-5 h-5" %}
+    {% endif %}
   {% endif %}
 </div>
 
@@ -54,12 +57,21 @@ activity (Search's type filter).
   <div>
     <p class="sidebar-text flex h-8 items-center px-2 text-[11px] uppercase tracking-wider text-content-muted font-semibold">{% trans "Explore" %}</p>
     <ul class="flex flex-col gap-0.5 list-none">
-      {% with current=url_name|in_list:"appointment-search,table-index,event-index,master-event-list,event_detail,event-program,master-event-detail,table-detail,event_table_detail" %}
+      {% with current=url_name|in_list:"appointment-search,table-index,event-index,event_detail,event-program,table-detail,event_table_detail" %}
       <li>
         <a href="{% url 'appointment-search' %}" data-label="{% trans "Activities" context "navigation" %}"{% if current %} aria-current="page"{% endif %}
            class="sidebar-nav-link flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors text-decoration-none {% if current %}bg-surface-input text-content font-semibold{% else %}text-content-soft hover:bg-surface-input hover:text-content{% endif %}">
           <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 flex-shrink-0" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5" /></svg>
           <span class="sidebar-text">{% trans "Activities" context "navigation" %}</span>
+        </a>
+      </li>
+      {% endwith %}
+      {% with current=url_name|in_list:"master-event-list,master-event-detail,master-event-games,master-event-calendar" %}
+      <li>
+        <a href="{% url 'master-event-list' %}" data-label="{% trans "Festivals" %}"{% if current %} aria-current="page"{% endif %}
+           class="sidebar-nav-link flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors text-decoration-none {% if current %}bg-surface-input text-content font-semibold{% else %}text-content-soft hover:bg-surface-input hover:text-content{% endif %}">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 flex-shrink-0" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 6v.75m0 3v.75m0 3v.75m0 3V18m-9-5.25h5.25M7.5 15h3M3.375 5.25c-.621 0-1.125.504-1.125 1.125v3.026a2.999 2.999 0 0 1 0 5.198v3.026c0 .621.504 1.125 1.125 1.125h17.25c.621 0 1.125-.504 1.125-1.125v-3.026a2.999 2.999 0 0 1 0-5.198V6.375c0-.621-.504-1.125-1.125-1.125H3.375Z" /></svg>
+          <span class="sidebar-text">{% trans "Festivals" %}</span>
         </a>
       </li>
       {% endwith %}

@@ -33,24 +33,31 @@ class NavigationTest(TestCase):
     def test_entries(self):
         menu = self.menus(self.get(reverse('home'), 'member'))[0]
         for url in (reverse('home'), reverse('account-activities'), reverse('appointment-search'),
-                    reverse('locations-index'), reverse('game-list'), reverse('about')):
+                    reverse('master-event-list'), reverse('locations-index'), reverse('game-list'), reverse('about')):
             self.assertIn(f'href="{url}"', menu)
+        # Festivals come right after Activities
+        self.assertLess(menu.index(f'href="{reverse("appointment-search")}"'),
+                        menu.index(f'href="{reverse("master-event-list")}"'))
+        self.assertLess(menu.index(f'href="{reverse("master-event-list")}"'),
+                        menu.index(f'href="{reverse("locations-index")}"'))
         # Kinds of activity and creation leave the menu (E3 presets, F1 "+ Create")
-        for url in (reverse('event-index'), reverse('master-event-list'), reverse('table-index'),
+        for url in (reverse('event-index'), reverse('table-index'),
                     reverse('location-create'), reverse('account-tables')):
             self.assertNotIn(f'href="{url}"', menu)
 
     def test_main_button_by_profile(self):
-        find = f'id="sidebar-cta" href="{reverse("appointment-search")}?type=tables"'
+        find = f'id="sidebar-cta" href="{reverse("appointment-search")}"'
         create = 'popovertarget="sidebar-cta-menu" id="sidebar-cta"'
         for persona, expected in ((None, find), ('newcomer', find), ('player', create), ('member', create),
                                   ('manager', create)):
             with self.subTest(persona or 'anonymous'):
                 response = self.get(reverse('about'), persona)
                 self.assertContains(response, expected)
-                # "+ Create" for everyone: the main button, or the entry under "Find a table"
-                self.assertContains(response, 'popovertarget="sidebar-cta-menu"', count=1)
-                self.assertContains(response, 'popovertarget="drawer-cta-menu"', count=1)
+                # "+ Create" for who is signed in: the main button, or the entry under "Find a place
+                # to play"; visitors can create nothing without signing in, so they don't get it
+                count = 1 if persona else 0
+                self.assertContains(response, 'popovertarget="sidebar-cta-menu"', count=count)
+                self.assertContains(response, 'popovertarget="drawer-cta-menu"', count=count)
 
     def create_entries(self, persona):
         html = self.get(reverse('about'), persona).content.decode()
@@ -62,7 +69,6 @@ class NavigationTest(TestCase):
     def test_create_menu_entries_by_profile(self):
         table = reverse('table-new')
         cases = {
-            None: [reverse('location-create')],  # the table goes through the login, below
             'newcomer': [table, reverse('master-event-create'), reverse('location-create')],
             # the club lets its members create events
             'member': [table, reverse('event-create'), reverse('master-event-create'), reverse('location-create')],
@@ -72,7 +78,8 @@ class NavigationTest(TestCase):
             with self.subTest(persona or 'anonymous'):
                 self.assertEqual(self.create_entries(persona), expected)
         anonymous = self.get(reverse('about')).content.decode()
-        self.assertIn(f'{reverse("login")}?next=%2Ftables%2Fnew%2F', anonymous)
+        self.assertNotIn('id="sidebar-cta-menu"', anonymous)
+        self.assertNotIn(f'href="{reverse("location-create")}"', anonymous)
 
     def test_the_location_bar_creates_here(self):
         circolo = self.data.circolo

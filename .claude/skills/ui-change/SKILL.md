@@ -63,7 +63,7 @@ for something a component already does is a bug.
 | "Your locations" (home, locations index) | `viewer.my_locations` rendered by `components/my_locations.html`: one list, one meaning, with the role |
 | Nothing to show | `empty_state`, with `access` when the reason is a permission |
 | Detail page actions | `action_bar`: Edit straight to the data form, Manage, More (Duplicate, Share) |
-| Creating things | `create_menu` ("+ Crea"), only with the entries the viewer may use |
+| Creating things | `create_menu` ("+ Crea"), only with the entries the viewer may use; not for visitors, who can create nothing without signing in |
 | Management panels | `todo_card` for what waits for an answer, `manage_tile` for the tools |
 | "You're in" / "You're attending" | `participation_status`; `joined_dialog` after joining |
 | Confirming a POST | `confirm_dialog` (a `<dialog>`); never `confirm()` |
@@ -103,6 +103,10 @@ for something a component already does is a bug.
 - **Detail pages** have one `action_bar` with only the allowed actions. The page's main action
   (join, create a table here, attend) sits in the side column on desktop and in the one fixed bar on
   phones: never twice on the same screen.
+- **Navigation** (`partials/_navigation.html`, the same in the sidebar and the drawer): the main
+  button is «Trova dove giocare» (the search, every type) for visitors and for who has no tie to a
+  location, with "+ Crea" under it only when signed in; "+ Crea" itself for the others. Then Home,
+  Le mie attività; Esplora: Attività, Manifestazioni, Associazioni, Giochi; Informazioni.
 - **Creating** goes through "+ Crea"; ask for the context (which location) only when it is not
   known, and offer only the locations where the viewer may create.
 - **Management** is a panel by task: "In attesa di te" first (`services/manager_todo.py`), then the

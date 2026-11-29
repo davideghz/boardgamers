@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 10:43+0100\n"
+"POT-Creation-Date: 2026-11-29 10:49+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -5011,8 +5011,8 @@ msgstr ""
 msgid "Table reserved for members"
 msgstr "Tavolo riservato ai soci"
 
-msgid "Find a table"
-msgstr "Trova un tavolo"
+msgid "Find a place to play"
+msgstr "Trova dove giocare"
 
 msgid "Main menu"
 msgstr "Menu principale"
@@ -5402,9 +5402,6 @@ msgstr "Al momento non ci sono tavoli né eventi in programma."
 msgid "Create a table"
 msgstr "Crea un tavolo"
 
-msgid "Find a place to play"
-msgstr "Trova dove giocare"
-
 msgid "No past tables or events yet."
 msgstr "Ancora nessun tavolo né evento passato."
 
@@ -5450,7 +5447,11 @@ msgid "See all"
 msgstr "Vedi tutte"
 
 msgid "See all game clubs"
-msgstr "Vedi tutti i club di gioco"
+msgstr "Vedi tutte le associazioni"
+
+msgctxt "locations"
+msgid "See all"
+msgstr "Vedi tutte"
 
 msgid "to see nearby locations."
 msgstr "per vedere le associazioni vicine."
@@ -7058,6 +7059,9 @@ msgstr ""
 
 msgid "Connect account"
 msgstr "Collega account"
+
+#~ msgid "Find a table"
+#~ msgstr "Trova un tavolo"
 
 #~ msgid "Tables and events"
 #~ msgstr "Tavoli ed eventi"

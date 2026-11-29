@@ -215,7 +215,7 @@
       <div class="flex items-center justify-between mb-1 gap-3 flex-wrap">
         <div class="flex items-center gap-3">
           <h2 class="text-lg font-bold text-content">{% trans "Locations" %}</h2>
-          <a href="{% url 'locations-index' %}" aria-label="{% trans "See all game clubs" %}" class="text-sm text-link font-semibold hover:underline">{% trans "See all" %} →</a>
+          <a href="{% url 'locations-index' %}" aria-label="{% trans "See all game clubs" %}" class="text-sm text-link font-semibold hover:underline">{% trans "See all" context "locations" %} →</a>
         </div>
         <div class="flex items-center bg-surface-input rounded-lg p-0.5 gap-0.5">
           <button id="btn-loc-list"
