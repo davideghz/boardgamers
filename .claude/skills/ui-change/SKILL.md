@@ -162,7 +162,15 @@ for something a component already does is a bug.
   `services/appointments.py` (`by_day`, `events_at`, `past_events`) and
   `partials/_activities_toggle.html` / `_card_strip.html`, with `showTab(tab, prefix)` in
   `base_webapp.html`: a third list of activities uses them too. Creating a table stays the page's
-  main action; «Crea evento» sits by the section's title, for who may.
+  main action, not the section's.
+- **Creating on a location's page** happens in one place, its main action
+  (`locations/_create_here.html`, side column on desktop, fixed bar on phones): «+ Crea qui»
+  (Tavolo, Evento) for who may create both, else «Crea un tavolo qui» or «Proponi un evento»;
+  who may create nothing gets the reason or the membership action instead. The managers' box
+  holds only what waits for them and «Vedi come un visitatore»; «Attività» creates nothing
+  except its empty state's «Crea il primo tavolo». The site's «+ Crea» also creates here
+  (table and, if allowed, event at this location), and `create_menu(location=…)` lists only the
+  entries the viewer may use.
 - **Rows or cards, the same for every kind.** Lists to scan (Search, Tavoli, Eventi,
   Manifestazioni, My activities, management lists) use `appointment_row`. Showcases with covers
   (the home's discover sections, a location's events) use cards: `table_card` for tables,

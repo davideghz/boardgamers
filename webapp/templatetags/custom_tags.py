@@ -369,13 +369,14 @@ def appointment_row(context, kind, item, past=False, status=None, mine=False, ur
 
 @register.inclusion_tag("components/create_menu.html", takes_context=True)
 def create_menu(context, menu_id, location=None, primary=False, trigger_id=None, secondary_class="",
-                icon_class=None):
+                icon_class=None, label=None):
     """The "+ Create" menu (plan F1) with only the entries the viewer may use.
 
     Site-wide: a table (anonymous users go through the login first; on a location's or an
     event's pages, there), an event where the user
     may create one, a manifestation when signed in, a location for who doesn't run one yet.
-    With `location`: a table and, if allowed, an event at that location."""
+    With `location`: a table and an event at that location, each only if the viewer may (the
+    location page's main action, «+ Crea qui»). `label` replaces «Crea» on the button."""
     from urllib.parse import urlencode
 
     from webapp.services.viewer import get_viewer
@@ -383,8 +384,11 @@ def create_menu(context, menu_id, location=None, primary=False, trigger_id=None,
     viewer = get_viewer(context['request'])
     items = []
     if location is not None:
-        items.append({'label': pgettext_lazy('create menu', 'Table'), 'hint': _('A game night here'), 'icon': 'bolt',
-                      'url': reverse('location-table-create', args=[location.slug])})
+        if viewer.table_creation_access(location).allowed:
+            # As the page's «Crea un tavolo qui»: the calendar, where the location books its spaces
+            table_view = 'location-calendar' if location.enable_calendar else 'location-table-create'
+            items.append({'label': pgettext_lazy('create menu', 'Table'), 'hint': _('A game night here'), 'icon': 'bolt',
+                          'url': reverse(table_view, args=[location.slug])})
         if viewer.event_creation_access(location).allowed:
             items.append({'label': pgettext_lazy('create menu', 'Event'), 'hint': _('One or more days of play here'), 'icon': 'calendar',
                           'url': reverse('location-event-create', args=[location.slug])})
@@ -392,8 +396,10 @@ def create_menu(context, menu_id, location=None, primary=False, trigger_id=None,
         # On a location's or an event's pages the table goes there (table_new_view checks it)
         match = context['request'].resolver_match
         table_query = {}
+        page_location = None
         if match and match.url_name in ('location-detail', 'location-calendar'):
             table_query['location'] = match.kwargs.get('slug')
+            page_location = context.get('location')
         elif match and match.url_name in ('event_detail', 'event-program'):
             table_query['event'] = match.kwargs.get('slug')
         table_url = reverse('table-new', query=table_query or None)
@@ -401,7 +407,11 @@ def create_menu(context, menu_id, location=None, primary=False, trigger_id=None,
             table_url = f"{reverse('login')}?{urlencode({'next': table_url})}"
         items.append({'label': pgettext_lazy('create menu', 'Table'), 'hint': _('A game night at a location'), 'icon': 'bolt',
                       'url': table_url})
-        if viewer.can_create_events:
+        # On a location's page the event goes there too, if the viewer may create one there
+        if page_location is not None and viewer.event_creation_access(page_location).allowed:
+            items.append({'label': pgettext_lazy('create menu', 'Event'), 'hint': _('One or more days of play here'),
+                          'icon': 'calendar', 'url': reverse('location-event-create', args=[page_location.slug])})
+        elif viewer.can_create_events:
             items.append({'label': pgettext_lazy('create menu', 'Event'), 'hint': _('One or more days of play at a location'),
                           'icon': 'calendar', 'url': reverse('event-create')})
         if viewer.is_authenticated:
@@ -411,7 +421,7 @@ def create_menu(context, menu_id, location=None, primary=False, trigger_id=None,
             items.append({'label': pgettext_lazy('create menu', 'Location'), 'hint': _('A club, a game library or a shop'),
                           'icon': 'map-pin', 'url': reverse('location-create')})
     return {'menu_id': menu_id, 'items': items, 'primary': primary, 'trigger_id': trigger_id,
-            'secondary_class': secondary_class, 'icon_class': icon_class}
+            'secondary_class': secondary_class, 'icon_class': icon_class, 'label': label}
 
 
 @register.inclusion_tag("components/action_bar.html")

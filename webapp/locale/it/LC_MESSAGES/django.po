@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 14:06+0100\n"
+"POT-Creation-Date: 2026-11-29 14:34+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3588,6 +3588,16 @@ msgctxt "game imported from BGG"
 msgid "New"
 msgstr "Nuovo"
 
+msgctxt "create menu"
+msgid "Create here"
+msgstr "Crea qui"
+
+msgid "Create table here"
+msgstr "Crea un tavolo qui"
+
+msgid "Propose an event"
+msgstr "Proponi un evento"
+
 #, python-format
 msgid "guest of %(owner)s"
 msgstr "ospite di %(owner)s"
@@ -3606,6 +3616,9 @@ msgstr "La mia adesione"
 
 msgid "Request membership"
 msgstr "Diventa socio"
+
+msgid "You manage this location"
+msgstr "Sei gestore di questa associazione"
 
 msgid "View as a visitor"
 msgstr "Vedi come un visitatore"
@@ -3820,9 +3833,6 @@ msgstr "I nuovi tavoli compariranno nella tua home."
 
 msgid "Unfollow"
 msgstr "Non seguire più"
-
-msgid "Create table here"
-msgstr "Crea un tavolo qui"
 
 msgid "Opening hours"
 msgstr "Orari apertura"

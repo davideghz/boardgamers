@@ -84,7 +84,9 @@ class NavigationTest(TestCase):
     def test_the_location_bar_creates_here(self):
         circolo = self.data.circolo
         response = self.get(reverse('location-detail', args=[circolo.slug]), 'manager')
-        self.assertContains(response, 'popovertarget="location-create-menu"')
+        # «+ Crea qui», the page's main action: side column and phone bar
+        self.assertContains(response, 'popovertarget="location-create-side"')
+        self.assertContains(response, 'popovertarget="location-create-bar"')
         self.assertContains(response, reverse('location-table-create', args=[circolo.slug]))
         self.assertContains(response, reverse('location-event-create', args=[circolo.slug]))
 
