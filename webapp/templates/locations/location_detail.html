@@ -200,7 +200,7 @@
           {% else %}
             <div class="rounded-xl border border-dashed border-divider px-4 py-6 text-center">
               <p class="text-sm text-content-muted">{% trans "No upcoming tables." %}</p>
-              {% if table_creation.allowed or table_creation.needs_login %}
+              {% if table_creation.allowed %}
                 <a href="{{ create_table_url }}" class="mt-2 inline-block text-sm font-semibold text-link hover:underline">{% trans "Create the first table" %} →</a>
               {% elif table_creation.needs_membership and table_creation.membership_pending %}
                 <p class="mt-1 text-xs text-content-muted">{% trans "Your membership request is pending: once it is approved you can propose tables here." %}</p>
@@ -415,8 +415,8 @@
         <div class="p-5 space-y-5">
 
         <div class="hidden lg:block space-y-5">
-        {# CTA: create table #}
-        {% if table_creation.allowed or table_creation.needs_login %}
+        {# CTA: create table, for who may (a visitor can create nothing without signing in) #}
+        {% if table_creation.allowed %}
           <a href="{{ create_table_url }}"
              class="w-full flex items-center justify-center gap-1.5 bg-elevated text-white rounded-full px-3 py-2.5 text-sm font-bold hover:bg-slate-700 transition-colors text-decoration-none">
             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4"><path stroke-linecap="round" stroke-linejoin="round" d="m3.75 13.5 10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75Z" /></svg>
@@ -571,10 +571,10 @@
   </div>{# /grid #}
 
   {# ── Mobile sticky CTA ────────────────────────────────────────────── #}
-  {% if table_creation.allowed or table_creation.needs_login or table_creation.needs_membership and location.enable_membership %}
+  {% if table_creation.allowed or table_creation.needs_membership and location.enable_membership %}
   <div class="lg:hidden h-24" aria-hidden="true"></div>
   <div class="lg:hidden fixed bottom-0 left-0 md:left-[var(--sidebar-width)] right-0 z-30 bg-surface border-t border-divider px-4 py-3">
-    {% if table_creation.allowed or table_creation.needs_login %}
+    {% if table_creation.allowed %}
       <a href="{{ create_table_url }}"
          class="w-full flex items-center justify-center gap-2 bg-elevated text-white rounded-full py-3 text-sm font-bold hover:bg-slate-700 transition-colors text-decoration-none">
         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4"><path stroke-linecap="round" stroke-linejoin="round" d="m3.75 13.5 10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75Z" /></svg>

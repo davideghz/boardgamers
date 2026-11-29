@@ -42,7 +42,8 @@ Rules that hold for every persona:
   of the two pages.
 - No invite that makes no sense for the viewer: a manager is not asked to join their own location
   (following stays offered: it brings the new-table notifications), a member is not asked to become
-  one, a visitor's action leads to the login and back.
+  one, a visitor's action (join, follow, attend) leads to the login and back, and nothing is
+  offered to create (no "+ Crea", no «Crea un tavolo qui»): that needs an account first.
 - When an action is not allowed, say why (sign in, members only, membership pending, managers
   only) instead of hiding it silently.
 

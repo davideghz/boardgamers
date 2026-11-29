@@ -102,3 +102,31 @@ class TableAccessViewsTest(TestCase):
         self.assertTrue(response.context['table_join'].allowed)
         self.assertNotContains(response, italian('Table reserved for members'))
         self.assertContains(response, reverse('join_table', args=[table.slug]))
+
+
+class CreateTableCallToActionTest(TestCase):
+    """A location's page offers to create a table only to who may: a visitor can create nothing
+    without signing in, so the button and «Create the first table» are not there for them."""
+
+    @classmethod
+    def setUpTestData(cls):
+        from webapp.services.ui_personas import seed_ui_personas
+        cls.data = seed_ui_personas()
+
+    def page(self, location, persona=None):
+        self.client.logout()
+        if persona:
+            self.client.force_login(self.data.profile(persona).user)
+        return self.client.get(reverse('location-detail', args=[location.slug]))
+
+    def test_visitors_get_no_create_table_button(self):
+        negozio = self.data.negozio
+        Table.objects.filter(location=negozio).delete()  # the empty state offers the first table too
+        for label in ('Create table here', 'Create the first table'):
+            with self.subTest(label):
+                self.assertNotContains(self.page(negozio), italian(label))
+                self.assertContains(self.page(negozio, 'newcomer'), italian(label))
+        self.assertNotContains(self.page(negozio), f'href="{reverse("location-table-create", args=[negozio.slug])}"')
+
+    def test_members_only_locations_still_say_why(self):
+        self.assertContains(self.page(self.data.circolo), italian('Only members can create tables here.'))
