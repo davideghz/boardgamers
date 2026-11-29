@@ -49,12 +49,57 @@ def location_card(context, location):
     }
 
 
-@register.inclusion_tag("tags/table_card.html", takes_context=True)
-def table_card(context, table):
-    # Pages that pass `joined_table_ids` (the viewer's upcoming tables) mark the ones they're in
+# ── Cards and rows of tables, events and festivals: the same contents, two layouts ──
+
+def appointment_summary(kind, item, *, day=None, time=None, concluded=False, status=None, count=None,
+                        participation=None):
+    """What a card and a row say about a table, an event or a festival (kind 'table', 'event',
+    'manifestation'), in the same words and the same slots, so the two can't drift apart
+    (components/appointment_body.html):
+
+    the type line (type, the viewer's participation, the state); the date block (`day`, `time`; a
+    table's own); then three lines, always: the title, one `detail` line (a table's game and its
+    event, an event's festival, a festival's city; blank when there is none) and the place line
+    (the place with play area and station, and the players or the people expected, `count`).
+
+    The callers give what they know better: the event's day, whether it is over (`concluded`), the
+    people expected that day (`count`)."""
+    count_label = None
+    if kind == 'table':
+        day, time = item.date, item.time
+        title, status = item.title, status or item.status
+        if item.location_id:
+            place = [item.location.name]
+        else:
+            place = [item.event.venue_label] if item.event_id else []
+        place += [area.name for area in (item.play_area, item.physical_table) if area]
+        detail = [str(item.game) if item.game_id else '', item.event.name if item.event_id else '']
+        count = f"{item.total_players}/{'∞' if item.unlimited_seats else item.max_players}"
+        count_label = _('players')
+    else:
+        title = item.name
+        # Not published yet (a draft) or blocked: the state says so before the date does
+        if not status and item.status != 'published':
+            status = item.status
+        status = status or ('past' if concluded else None)
+        place = [item.place_label if kind == 'event' else item.venue_label]  # the organizer, and the venue when another
+        if kind == 'event':
+            # Its festival, once public: a draft one is not disclosed
+            festival = item.master_event if item.master_event_id else None
+            detail = [festival.name if festival and festival.status == 'published' else '']
+        else:
+            detail = [item.venue.city if item.venue else '']
+        if kind != 'event' or item.status != 'published' or day is None:
+            count = None  # a festival gathers several events; nobody attends a draft
+        if count is not None:
+            count_label = ngettext('person expected', 'people expected', count)
+    status_label, status_tone = STATUS_BADGES.get(status, (status, 'neutral')) if status else (None, None)
     return {
-        'table': table,
-        'joined': table.pk in context.get('joined_table_ids', ()),
+        'kind': kind, 'type_label': TYPE_BADGES[kind], 'title': title, 'url': item.get_absolute_url(),
+        'day': day, 'time': time, 'other_year': bool(day) and day.year != timezone.localdate().year,
+        'status': status, 'status_label': status_label, 'status_tone': status_tone,
+        'detail': ' · '.join(part for part in detail if part), 'place': ' · '.join(part for part in place if part),
+        'count': count, 'count_label': count_label, 'participation': participation, 'image_url': item.cover_url,
     }
 
 
@@ -78,31 +123,36 @@ def _card_attendance(context, event, day):
     return counts.get((event.pk, day.date), 0)
 
 
-@register.inclusion_tag("tags/event_card.html", takes_context=True)
+def _card(summary, manage_url=None):
+    return {'s': summary, 'manage_url': manage_url}
+
+
+@register.inclusion_tag("tags/appointment_card.html", takes_context=True)
+def table_card(context, table):
+    # Pages that pass `joined_table_ids` (the viewer's upcoming tables) mark the ones they're in
+    joined = table.pk in context.get('joined_table_ids', ())
+    return _card(appointment_summary('table', table, participation='table' if joined else None))
+
+
+@register.inclusion_tag("tags/appointment_card.html", takes_context=True)
 def event_card(context, event, today=None):
-    # Pages that pass `managed_event_ids` get a gear linking to the event's management
+    """An event's card: its next day (else the last) with that day's opening time, and the people
+    expected that day. Pages that pass `managed_event_ids` get a gear to the event's management."""
     day = _card_day(event, today)
-    return {
-        'event': event,
-        'day': day,
-        'attendance': _card_attendance(context, event, day),
-        'subtitle': event.place_label if event.organizer_location_id else '',
-        'is_concluded': event.is_concluded(today),
-        'manage_url': (reverse('event-manage', args=[event.slug])
-                       if event.pk in context.get('managed_event_ids', ()) else None),
-    }
+    summary = appointment_summary(
+        'event', event, day=day.date if day else None, time=day.opening_time if day else None,
+        concluded=event.is_concluded(today), count=_card_attendance(context, event, day))
+    return _card(summary, reverse('event-manage', args=[event.slug])
+                 if event.pk in context.get('managed_event_ids', ()) else None)
 
 
-@register.inclusion_tag("tags/festival_card.html")
+@register.inclusion_tag("tags/appointment_card.html")
 def festival_card(festival, today=None):
-    """A festival's card, made from the event card: cover, state or type, city, date badge, name,
-    venue, opening time; no count of people. Prefetch its `dates`."""
-    return {
-        'festival': festival,
-        'day': _card_day(festival, today),
-        'subtitle': festival.venue_label,
-        'is_concluded': festival.is_concluded(today),
-    }
+    """A festival's card: no count of people, it gathers several events. Prefetch its `dates`."""
+    day = _card_day(festival, today)
+    return _card(appointment_summary(
+        'manifestation', festival, day=day.date if day else None, time=day.opening_time if day else None,
+        concluded=festival.is_concluded(today)))
 
 
 @register.inclusion_tag("tags/event_table_card.html")
@@ -257,20 +307,14 @@ def empty_state(message, detail=None, action_label=None, action_url=None, action
 
 
 @register.inclusion_tag("components/result_row.html")
-def result_row(url, kicker, title, meta=(), status=None, image_url=None, participation=None, actions=(),
-               day=None, time=None, count=None, count_label=None):
+def result_row(url, kicker, title, meta=(), status=None, image_url=None, participation=None, actions=()):
     """`participation`: 'table' or 'event' adds the compact "You're in" / "You're attending";
-    `actions`: (label, url, icon) links under the row, outside its main link.
-
-    `day` dates the row as an agenda: the cards' date badge on the left with `time` under the
-    date, and the image on the left edge, as tall as the row; `count` (with `count_label` for screen readers) on the right of the last
-    meta line: the players or the people expected."""
+    `actions`: (label, url, icon) links under the row, outside its main link. Tables, events and
+    festivals have their own row, appointment_row."""
     status_label, status_tone = STATUS_BADGES.get(status, (status, "neutral")) if status else (None, None)
     return {"url": url, "kicker": kicker, "title": title, "meta": [line for line in meta if line],
             "status_label": status_label, "status_tone": status_tone, "image_url": image_url,
-            "participation": participation, "actions": actions, "day": day,
-            "other_year": bool(day) and day.year != timezone.localdate().year,
-            "time": time, "count": count, "count_label": count_label}
+            "participation": participation, "actions": actions}
 
 
 @register.inclusion_tag("components/manage_tile.html")
@@ -319,44 +363,18 @@ def in_list(value, names):
     return value in [name.strip() for name in names.split(',')]
 
 
-@register.inclusion_tag("components/result_row.html", takes_context=True)
+@register.inclusion_tag("components/appointment_row.html", takes_context=True)
 def appointment_row(context, kind, item, past=False, status=None, mine=False, url=None):
-    """A table, event or manifestation (kind 'table', 'event', 'manifestation') as a result_row,
-    dated as an agenda: the date badge with the time, the type and the state, title, where and
-    who and, for tables and events, the players or the people expected that day.
+    """A table, event or manifestation (kind 'table', 'event', 'manifestation') in a list: the
+    body of its card (appointment_summary), with the cover on the left edge.
 
-    Events and festivals not published yet show their state (draft, blocked).
+    An event is dated by the day the list matched (`matching_date`, `matching_time`), and `past`
+    lists mark it «Passato» as its card does once it is over.
 
     `mine` (My activities): upcoming rows say whether the user plays or attends, read from the
     `playing` / `attending` annotations, and the tables the user created offer edit and duplicate.
     `url` replaces the item's page (e.g. its management page). Lists of many rows count for all of
     them first (services.appointments.with_row_counts)."""
-    count = count_label = None
-    if kind == 'table':
-        day, at = item.date, item.time
-        if item.event_id:
-            meta = [item.event.name, item.event.venue_label]
-        else:
-            meta = [item.location.name if item.location_id else '']
-        meta.insert(0, str(item.game) if item.game_id else '')
-        status, image = item.status, item.cover_url
-        count = f"{item.total_players}/{'∞' if item.unlimited_seats else item.max_players}"
-        count_label = _('players')
-    else:
-        day, at = getattr(item, 'matching_date', None), getattr(item, 'matching_time', None)
-        meta = [item.place_label if kind == 'event' else item.venue_label]  # the organizer, and the venue when another
-        image = item.cover_url
-        # Not published yet (a draft) or blocked: the state says so before the date does
-        if not status and item.status != 'published':
-            status = item.status
-        status = status or ('past' if past else None)
-        if kind == 'event' and day and item.status == 'published':
-            count = getattr(item, 'row_attendance', None)
-            if count is None:
-                from webapp.services.event_attendance import day_attendance
-                count = day_attendance([item]).get((item.pk, day), 0)
-            count_label = ngettext('person expected', 'people expected', count)
-    title = item.title if kind == 'table' else item.name
     participation, actions = None, []
     if mine:
         if not past and getattr(item, 'playing' if kind == 'table' else 'attending', False):
@@ -368,9 +386,15 @@ def appointment_row(context, kind, item, past=False, status=None, mine=False, ur
                 actions.append((_('Edit'), reverse('location-table-update', args=[item.location.slug, item.slug]),
                                 'pencil'))
             actions.append((_('Duplicate table'), reverse('table-duplicate', args=[item.slug]), 'copy'))
-    return result_row(url or item.get_absolute_url(), TYPE_BADGES[kind], title, meta=meta, status=status,
-                      image_url=image, participation=participation, actions=actions, day=day, time=at,
-                      count=count, count_label=count_label)
+    day, count = getattr(item, 'matching_date', None), None
+    if kind == 'event' and day and item.status == 'published':
+        count = getattr(item, 'row_attendance', None)
+        if count is None:
+            from webapp.services.event_attendance import day_attendance
+            count = day_attendance([item]).get((item.pk, day), 0)
+    summary = appointment_summary(kind, item, day=day, time=getattr(item, 'matching_time', None), concluded=past,
+                                  status=status, count=count, participation=participation)
+    return {'s': summary, 'url': url or summary['url'], 'actions': actions}
 
 
 @register.inclusion_tag("components/create_menu.html", takes_context=True)

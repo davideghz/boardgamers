@@ -1,7 +1,8 @@
 from datetime import time, timedelta
 
 from django.db import connection
-from django.test import TestCase
+from django.template import Context, Template
+from django.test import RequestFactory, TestCase
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone, translation
@@ -41,7 +42,7 @@ class AppointmentRowsTest(TestCase):
         html = self.get(reverse('appointment-search') + '?type=tables').content.decode()
         row = self.row(html, 'Tavolo aperto')
         self.assertIn('text-lg font-extrabold leading-none text-content">{}</span>'.format(table.date.day), row)
-        self.assertIn(f'leading-tight text-content">{table.time:%H:%M}</span>\n    </div>', row)  # in the badge
+        self.assertIn(f'font-bold leading-tight text-content">{table.time:%H:%M}</span>', row)  # in the date block
         self.assertIn(f'src="{table.cover_url}" alt="" class="absolute inset-y-0 left-0', row)
         self.assertIn(f'</svg>\n{table.total_players}/{table.max_players}<span class="sr-only"> {italian("players")}<', row)
         # The type alone over the title: the date is in the badge
@@ -93,3 +94,67 @@ class AppointmentRowsTest(TestCase):
         with CaptureQueriesContext(connection) as after:
             self.client.get(url)
         self.assertEqual(len(after), len(before))
+
+
+class CardsAndRowsTest(TestCase):
+    """A card and a row have the same body (components/appointment_body.html): the type line with
+    the participation and the state, the date block, and always three lines: title, detail (blank
+    when there is none), place with the count."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.data = seed_ui_personas()
+
+    def setUp(self):
+        self.enterContext(translation.override('it'))
+
+    def render(self, source, **context):
+        request = RequestFactory().get('/')
+        request.user = self.data.newcomer.user
+        return Template('{% load custom_tags %}' + source).render(
+            Context({'request': request, 'user': request.user, **context}))
+
+    def block(self, html, start, end):
+        i = html.index(start)
+        return html[i:html.index(end, i) + len(end)]
+
+    def body(self, html):
+        """From the type line to the end of the place line: the part card and row share."""
+        start = html.index('class="flex h-5 items-center')
+        place = html.index('class="flex items-center justify-between gap-2 text-xs', start)
+        return html[start:html.index('\n</div>', place)]
+
+    def assert_same(self, card, row, *words):
+        self.assertEqual(self.body(card), self.body(row))
+        for word in words:
+            self.assertIn(word, self.body(card))
+
+    def test_a_table(self):
+        table = Table.objects.select_related('location', 'game').get(title='Tavolo aperto')
+        card = self.render('{% table_card table %}', table=table)
+        row = self.render('{% appointment_row "table" table %}', table=table)
+        self.assert_same(card, row, table.title, '>Tavolo<', '>Aperto<')
+
+    def test_an_event(self):
+        event = self.data.event
+        day = event.dates.get()
+        event.matching_date, event.matching_time = day.date, day.opening_time  # as a list gives it
+        card = self.render('{% event_card event %}', event=event)
+        row = self.render('{% appointment_row "event" event %}', event=event)
+        self.assert_same(card, row, event.name, '>Evento<', event.place_label)
+
+    def test_always_three_lines(self):
+        event = self.data.event  # no festival: the detail line stays, blank
+        event.matching_date, event.matching_time = event.dates.get().date, None
+        body = self.body(self.render('{% appointment_row "event" event %}', event=event))
+        self.assertIn('text-xs text-content-muted">&nbsp;</p>', body)
+        table = Table.objects.get(title='Tavolo aperto')
+        body = self.body(self.render('{% appointment_row "table" table %}', table=table))
+        self.assertEqual(body.count('<p class="truncate'), 2)  # title and detail, then the place line
+
+    def test_the_participation_is_on_the_type_line(self):
+        self.client.force_login(self.data.player.user)
+        html = self.client.get(reverse('account-activities')).content.decode()
+        line = html[html.index('class="flex h-5 items-center'):]
+        line = line[:line.index('mt-1.5 flex items-stretch')]
+        self.assertIn(italian("You're in"), line)

@@ -93,7 +93,8 @@ def my_activities(user, *, past=False, organizer=False, activity_type='all', ven
     sources = {}
     if activity_type != 'events':
         sources['table'] = tables.annotate(playing=playing).select_related(
-            'author', 'location', 'game', 'event__venue_location', 'event__organizer_location', 'event__master_event',
+            'author', 'location', 'game', 'play_area', 'physical_table', 'event__venue_location',
+            'event__organizer_location', 'event__master_event',
         )
     if activity_type != 'tables':
         sources['event'] = events.annotate(attending=attending).select_related(

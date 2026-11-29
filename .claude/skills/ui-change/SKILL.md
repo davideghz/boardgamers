@@ -171,28 +171,34 @@ for something a component already does is a bug.
   except its empty state's «Crea il primo tavolo». The site's «+ Crea» also creates here
   (table and, if allowed, event at this location), and `create_menu(location=…)` lists only the
   entries the viewer may use.
-- **Rows or cards, the same for every kind.** Lists to scan (Search, Tavoli, Eventi,
+- **Rows or cards, the same for every kind, saying the same things.** Lists to scan (Search,
   Manifestazioni, My activities, management lists) use `appointment_row`. Showcases with covers
-  (the home's discover sections, a location's events) use cards: `table_card` for tables,
-  `event_card` for events, `festival_card` for festivals (`tags/festival_card.html`, made from the
-  event card).
-  Every card has the table card's layout: cover with the state or type top right and a strip at
-  the bottom (the game, or the city), then the date badge (day of the week, day, month: for an
-  event or a festival its next day, else the last), the title and the place with a pin, and a
-  footer with the time on the left and the people on the right: a table's time and players; for
-  an event, the opening time of the badge's day and the people expected that day, counted as the
-  event page does (`day_attendance` in `services/event_attendance.py`: a page with several cards
-  passes `day_attendance` for all of them in one go, as the home and the location page do). A
-  festival's footer has the opening time only: no count of people. Never the range of days. A table card
-  is 270 px wide; an event card fills its container, so a carousel wraps it in `w-[270px]`.
+  (the home's «Attività» and festivals, a location's «Attività») use cards: `table_card`,
+  `event_card`, `festival_card`, all one template (`tags/appointment_card.html`). Card and row
+  take their contents from `appointment_summary` (custom_tags.py) and share their pieces, so they
+  can't drift apart: never add a field to one only.
+  Both are built on one body, `components/appointment_body.html`, with fixed slots, so every
+  row and every card has the same height and the same lines in the same places:
+  - the type line on top: the type, then on the right the viewer's participation («Sei iscritto»,
+    «Stai partecipando») and the state with the status badges («Passato» once over);
+  - the date block (`components/date_block.html`: day of the week, day, month, the year when it is
+    not this one, the time under a thin line; an event or festival by its next day, else the last,
+    in a list the day it matched);
+  - next to it always three lines, each truncated to one: the title, level with the top of the
+    date block; one detail line (a table's game and event, an event's festival once published, a
+    festival's city), blank but kept when there is none; the place line
+    (`components/place_line.html`: pin, place with play area and station, and on its right a
+    table's players or the people expected that day), level with the bottom of the date block. No
+    count for a festival or an event not published yet.
+  People expected are counted as the event page does (`day_attendance`): pages of cards pass
+  `day_attendance` for all of them, lists count with `with_row_counts` (`paginate_appointments`
+  calls it): never a query per card or row. Never add a line to one of the two, or a line that
+  only some items have: it goes in a slot, or in the item's page.
+  What differs is only the cover and the extras. A card has the cover on top (150 px) and, for who
+  manages the event, a gear on it. A row (`components/appointment_row.html`) has the cover on its
+  left edge, as tall as the row and about a square, and in My activities «Modifica» and «Duplica»
+  under it. `result_row` stays for other lists (e.g. the locations to choose from).
   Sections side by side use the same form: never rows for one kind and cards for another.
-  A row says what its card says, dated as an agenda: the date badge on the left with the time
-  under the date (and the year when it is not this one), the type and the state over the title,
-  the place with, on its right, the players or the people expected (none for a festival or an
-  event not published yet). The cover fills the row's left edge, before the date badge, as tall
-  as the row and about a square. Lists count
-  for all their rows at once (`services.appointments.with_row_counts`, called by
-  `paginate_appointments`): never a query per row.
   Cards in a section go in `partials/_card_strip.html` (the home's «Attività» and festivals, a
   location's «Attività»): a strip that scrolls sideways on phones, the next card peeking, and a
   grid of 2, then 3 columns from tablets, never a carousel hiding cards on a desktop. At most

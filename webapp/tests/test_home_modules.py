@@ -239,7 +239,7 @@ class HomeDiscoverCardsTest(TestCase):
             expected = [ngettext('person expected', 'people expected', n) for n in (1, 2)]
         joint, festivals = self.section(html, joint), self.section(html, festivals)
         card = 'class="group flex flex-col h-full rounded-xl border border-divider'
-        date_badge = 'class="flex flex-col items-center justify-center bg-surface-input rounded-md'
+        date_badge = 'class="flex min-w-[48px] flex-shrink-0 flex-col items-center justify-center rounded-md bg-surface-input'
         self.assertIn(card, joint)
         self.assertIn(card, festivals)
         # Tables and events side by side: the same date badge on both kinds
@@ -249,7 +249,7 @@ class HomeDiscoverCardsTest(TestCase):
         self.assertIn(f'src="{festival.cover_url}"', festivals)
         self.assertIn(festival_type, festivals)
         self.assertIn(badge, festivals)
-        # Its own card: the footer has the opening time, no count of people and no range of days
+        # The opening time under the date, no count of people and no range of days
         self.assertIn(f'>{festival.dates.first().opening_time:%H:%M}', festivals.replace('\n', '').replace(' ', ''))
         for words in expected:
             self.assertNotIn(words, festivals)

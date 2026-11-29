@@ -1,0 +1,23 @@
+{% load custom_tags %}
+{% comment %}
+The body of a table, an event or a festival, the same in its card and its row (`s` from
+appointment_summary): on top the type, the viewer's participation and the state; then the date
+block and, next to it, always three lines: the title level with the top of the date, a detail
+line (blank when there is none), the place and the count level with its bottom. Every card and
+every row has the same height and the same lines in the same places.
+{% endcomment %}
+<div class="flex h-5 items-center justify-between gap-2 overflow-hidden">
+  <p class="min-w-0 truncate text-[11px] font-semibold uppercase tracking-wide text-content-muted">{{ s.type_label }}</p>
+  <span class="flex flex-shrink-0 items-center gap-1">
+    {% if s.participation %}{% participation_status s.participation compact=True %}{% endif %}
+    {% if s.status_label %}{% include "components/badge.html" with label=s.status_label tone=s.status_tone only %}{% endif %}
+  </span>
+</div>
+<div class="mt-1.5 flex items-stretch gap-3">
+  {% if s.day %}{% include "components/date_block.html" with day=s.day time=s.time other_year=s.other_year only %}{% endif %}
+  <div class="flex min-w-0 flex-1 flex-col justify-between gap-0.5">
+    <p class="truncate text-sm font-bold leading-tight text-content">{{ s.title }}</p>
+    <p class="truncate text-xs text-content-muted">{% if s.detail %}{{ s.detail }}{% else %}&nbsp;{% endif %}</p>
+    {% include "components/place_line.html" with place=s.place count=s.count count_label=s.count_label only %}
+  </div>
+</div>

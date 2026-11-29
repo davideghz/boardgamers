@@ -107,7 +107,7 @@ def location_manage_events(request, slug):
     if show not in ('drafts', 'past'):
         show = 'upcoming'
     today = timezone.localdate()
-    events = location.organized_events.select_related('venue_location', 'organizer_location')
+    events = location.organized_events.select_related('venue_location', 'organizer_location', 'master_event')
     upcoming_days = EventDate.objects.filter(event_id=OuterRef('pk'), date__gte=today)
     drafts = events.filter(status=Event.DRAFT)
     if show == 'drafts':
@@ -425,7 +425,7 @@ def upcoming_events_queryset(limit=None, managed_event_ids=()):
             date_count=Count('dates'),
         )
         .filter(Q(next_date__isnull=False) | Q(status=Event.DRAFT, date_count=0))
-        .select_related('organizer_location', 'venue_location')  # read by every event card
+        .select_related('organizer_location', 'venue_location', 'master_event')  # read by every event card
         .prefetch_related('dates')
         .order_by(F('next_date').asc(nulls_last=True), 'name')
     )

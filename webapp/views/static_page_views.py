@@ -1,4 +1,3 @@
-import datetime
 import json
 from types import SimpleNamespace
 
@@ -443,7 +442,6 @@ def ui_gallery(request):
         'statuses': list(STATUS_BADGES),
         'sample_table_meta': ['Circolo Demo', 'Organized by demo_socio'],
         'sample_event_meta': ['Fiera Demo'],
-        'sample_day': timezone.localdate(), 'sample_time': datetime.time(21, 0),
         'icon_names': ['chevron-right', 'chevron-down', 'plus', 'check', 'bolt', 'clock', 'exclamation', 'map-pin',
                        'calendar', 'lock', 'user-plus', 'users', 'cog'],
         # A search picker as a filter chip (Search's venue filter), off; on, it reads the location

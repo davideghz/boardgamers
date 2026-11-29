@@ -45,10 +45,9 @@
   <div>
     <h2 class="mb-3 text-xs font-bold uppercase tracking-wide text-content-muted">result_row</h2>
     <div class="space-y-2">
-      {# Dated as an agenda (appointment_row): the date badge with the time, the count by the place #}
-      {% result_row "#" "Table" "Terraforming Mars" meta=sample_table_meta status="open" day=sample_day time=sample_time count="3/5" count_label="players" %}
-      {% result_row "#" "Event" "Associazione Demo in fiera" meta=sample_event_meta day=sample_day time=sample_time count=12 count_label="people expected" %}
-      {% result_row "#" "Event" "Associazione Demo in fiera" meta=sample_event_meta status="draft" %}
+      {% result_row "#" "Table · Sat 28 Nov · 21:00" "Terraforming Mars" meta=sample_table_meta status="open" %}
+      {% result_row "#" "Event · 26–27 Dec" "Associazione Demo in fiera" meta=sample_event_meta status="draft" %}
+      {# Tables, events and festivals have their own row and card: appointment_row, table_card, event_card, festival_card #}
     </div>
   </div>
 

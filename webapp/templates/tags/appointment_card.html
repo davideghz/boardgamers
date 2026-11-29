@@ -1,0 +1,23 @@
+{% load i18n custom_tags %}
+{% comment %}
+The card of a table, an event or a festival (table_card, event_card, festival_card): the cover on
+top, then the same body as its row (components/appointment_body.html). `manage_url` adds a gear on
+the cover. The card fills its container: a strip or a carousel gives it its width.
+{% endcomment %}
+<div class="relative h-full">
+<a href="{{ s.url }}"
+   class="group flex flex-col h-full rounded-xl border border-divider hover:shadow-sm transition-all overflow-hidden w-full bg-surface cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
+  <div class="w-full h-[150px] overflow-hidden flex-shrink-0">
+    <img loading="lazy" decoding="async" src="{{ s.image_url }}" alt=""
+         class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+  </div>
+  <div class="flex-1 p-3">{% include "components/appointment_body.html" %}</div>
+</a>
+{% if manage_url %}
+  {# Sibling of the card link (links can't nest), on the cover's top-right corner #}
+  <a href="{{ manage_url }}" title="{% trans "Manage event" %}" aria-label="{% trans "Manage event" %}"
+     class="absolute top-2 right-2 rounded-lg bg-surface p-2 text-content-muted shadow-sm hover:text-content focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus transition-colors">
+    {% include "components/icon.html" with name="cog" class="w-4 h-4" only %}
+  </a>
+{% endif %}
+</div>

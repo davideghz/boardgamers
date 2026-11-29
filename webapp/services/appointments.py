@@ -126,6 +126,6 @@ def past_events(location_ids=None, limit=6):
     return list(
         events.annotate(last_date=Max('dates__date'))
         .filter(last_date__lt=timezone.localdate())
-        .select_related('organizer_location', 'venue_location')  # read by every event card
+        .select_related('organizer_location', 'venue_location', 'master_event')  # read by every event card
         .prefetch_related('dates')
         .order_by('-last_date', 'name')[:limit])
