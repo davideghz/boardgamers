@@ -10,9 +10,11 @@ administrator (staff and superuser, with no ties either).
 """
 from dataclasses import dataclass
 from datetime import time, timedelta
+from io import BytesIO
 
 from django.contrib.auth.models import User
 from django.contrib.gis.geos import Point
+from django.core.files.base import ContentFile
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
@@ -33,6 +35,12 @@ MANIFESTATION_NAME = 'Manifestazione Demo'
 NETWORK_NAMES = ('Federazione Demo', 'Rete Ludica Demo')
 
 MILAN = (45.4642, 9.19)
+
+#: The images the seed draws (seed_ui_personas(images=True), the command does it): a logo for each
+#: network and a cover for the shop and the Circolo. The Associazione keeps none, so its events show
+#: the cards and the page of an event whose location has no image; the shop's, those with one.
+NETWORK_LOGO_COLORS = {'Federazione Demo': '#1f6f5c', 'Rete Ludica Demo': '#8a5cc2'}
+LOCATION_COVER_COLORS = {'Negozio Demo': '#c2572f', 'Circolo Demo': '#3b6fb6'}
 
 
 @dataclass
@@ -146,8 +154,55 @@ def _join_event(event, profile, dates):
         participant.selected_dates.create(event_date=event_date)
 
 
+def _initials(name):
+    return ''.join(word[0] for word in name.split()[:2]).upper()
+
+
+def _demo_png(name, color, size, *, logo=False):
+    """A flat PNG in the site's style: the name's initials on a color (a logo: a badge and the name
+    beside it, on a transparent background)."""
+    from PIL import Image, ImageDraw, ImageFont
+
+    width, height = size
+    image = Image.new('RGBA', size, (0, 0, 0, 0) if logo else color)
+    draw = ImageDraw.Draw(image)
+    if logo:
+        badge = height
+        draw.rounded_rectangle((0, 0, badge - 1, badge - 1), radius=badge // 5, fill=color)
+        draw.text((badge / 2, badge / 2), _initials(name), fill='white', anchor='mm',
+                  font=ImageFont.load_default(size=badge * 2 // 5))
+        draw.text((badge + height // 6, height / 2), name, fill=color, anchor='lm',
+                  font=ImageFont.load_default(size=height // 4))
+    else:
+        # A few big game pieces, then the initials
+        for i, (x, y) in enumerate(((0.18, 0.22), (0.82, 0.3), (0.25, 0.8), (0.78, 0.78))):
+            r = width * (0.09 + 0.03 * (i % 2))
+            draw.ellipse((x * width - r, y * height - r, x * width + r, y * height + r), fill=(255, 255, 255, 40))
+        draw.text((width / 2, height / 2), _initials(name), fill='white', anchor='mm',
+                  font=ImageFont.load_default(size=height // 3))
+        draw.text((width / 2, height * 0.72), name, fill=(255, 255, 255, 220), anchor='mm',
+                  font=ImageFont.load_default(size=height // 14))
+    output = BytesIO()
+    image.save(output, format='PNG')
+    return ContentFile(output.getvalue())
+
+
+def add_demo_images(locations, networks):
+    """Draw the network logos and the covers of LOCATION_COVER_COLORS, for the given objects."""
+    for network in networks:
+        if network.name in NETWORK_LOGO_COLORS and not network.logo:
+            network.logo.save(f'{network.slug or "network"}.png',
+                              _demo_png(network.name, NETWORK_LOGO_COLORS[network.name], (640, 160), logo=True))
+    for location in locations:
+        if location.name in LOCATION_COVER_COLORS and not location.cover:
+            location.cover.save(f'{location.slug}.png',
+                                _demo_png(location.name, LOCATION_COVER_COLORS[location.name], (800, 800)))
+
+
 @transaction.atomic
-def seed_ui_personas():
+def seed_ui_personas(images=False):
+    """The demo data; `images` also draws its logos and covers (the command; tests leave them out,
+    or give them a temporary MEDIA_ROOT)."""
     today = timezone.localdate()
     newcomer = _profile('newcomer', 'demo_nuovo')
     player = _profile('player', 'demo_giocatore')
@@ -228,6 +283,8 @@ def seed_ui_personas():
     _join_event(night, member, nights[:2])
 
     federazione, rete = (Network.objects.get_or_create(name=name)[0] for name in NETWORK_NAMES)
+    if images:
+        add_demo_images((negozio, circolo, associazione), (federazione, rete))
     LocationNetwork.objects.create(location=negozio, network=federazione)
     for location in (circolo, associazione):
         LocationNetwork.objects.create(location=location, network=rete)

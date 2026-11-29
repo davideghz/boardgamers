@@ -19,7 +19,7 @@ class Command(BaseCommand):
                 raise CommandError('The demo data already exists: use --reset to create it again.')
             ui_personas.delete_ui_personas()
 
-        personas = ui_personas.seed_ui_personas()
+        personas = ui_personas.seed_ui_personas(images=True)
 
         self.stdout.write(self.style.SUCCESS('Demo data created. Sign in with these emails:'))
         for persona in ui_personas.PERSONAS:
