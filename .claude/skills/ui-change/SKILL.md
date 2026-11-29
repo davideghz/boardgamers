@@ -26,7 +26,11 @@ touches and what each should see and be able to do afterwards.
 | Administrator | `admin`, demo_amministratore | Staff and superuser, with no ties: the Django admin, approves festivals, manages any event or table (not the locations). |
 
 Everyone lives in Milano, as do the three locations; the Negozio belongs to the national network
-«Federazione Demo», Circolo and Associazione to «Rete Ludica Demo».
+«Federazione Demo», Circolo and Associazione to «Rete Ludica Demo». The events cover both pages
+of an event: at the Negozio, «Evento Demo» with bookable tables and «Pomeriggio Demo», one
+afternoon open to everyone without them (with the defaults of a new event: the shop's tables and
+games); at the Associazione, the members-only «Serata Demo» evenings, without tables; at the fair,
+the two events of the «Manifestazione Demo».
 
 The data comes from `webapp/services/ui_personas.py` (`seed_ui_personas`), on a DEBUG database:
 `python manage.py seed_ui_personas` (`--reset` to recreate it). On the running demo, `/dev/personas/`

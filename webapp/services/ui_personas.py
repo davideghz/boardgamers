@@ -57,6 +57,8 @@ class UiPersonas:
     event: Event
     # Weekly association night, without tables.
     night: Event
+    # The most common event: one afternoon at the shop, open to everyone, without bookable tables.
+    open_day: Event
     # Proposed by the member, waiting for the manager.
     draft_event: Event
     tables: dict
@@ -125,6 +127,7 @@ def _member(location, profile, last_name, status, approved_by=None, today=None):
 EVENING_HOURS = (time(21, 0), time(23, 30))
 AFTERNOON_HOURS = (time(15, 0), time(23, 0))
 FAIR_HOURS = (time(10, 0), time(19, 0))
+OPEN_DAY_HOURS = (time(16, 0), time(19, 30))
 
 
 def _event(name, organizer, creator, dates, status=Event.PUBLISHED, hours=EVENING_HOURS, **fields):
@@ -176,6 +179,11 @@ def seed_ui_personas():
                    table_booking_enabled=False)
     _event('Serata Demo passata', associazione, manager, [today - timedelta(days=12)],
            venue_location=associazione, table_booking_enabled=False)
+    # One afternoon at the shop, open to everyone, where people just come and play: no bookable tables
+    # With the defaults of a new location's event: the shop's tables and game library
+    open_day = _event('Pomeriggio Demo', negozio, manager, [today + timedelta(days=6)], venue_location=negozio,
+                      hours=OPEN_DAY_HOURS, table_booking_enabled=False,
+                      layout_mode=Event.LayoutMode.VENUE, catalog_mode=Event.CATALOG_LOCATION)
     draft_event = _event('Proposta del socio', associazione, member, [today + timedelta(days=23)],
                          status=Event.DRAFT, venue_location=associazione)
 
@@ -236,5 +244,5 @@ def seed_ui_personas():
     return UiPersonas(
         newcomer=newcomer, player=player, member=member, manager=manager, organizer=organizer, admin=admin,
         negozio=negozio, circolo=circolo, associazione=associazione, manifestation=manifestation,
-        event=event, night=night, draft_event=draft_event, tables=tables,
+        event=event, night=night, open_day=open_day, draft_event=draft_event, tables=tables,
     )
