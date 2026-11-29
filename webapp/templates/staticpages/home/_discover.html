@@ -215,10 +215,6 @@
       <div class="flex items-center justify-between mb-1 gap-3 flex-wrap">
         <div class="flex items-center gap-3">
           <h2 class="text-lg font-bold text-content">{% trans "Locations" %}</h2>
-          <a href="{% url 'location-create' %}" class="flex items-center gap-1 text-sm text-link font-semibold hover:underline">
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-3.5 h-3.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
-            {% trans "Add" %}
-          </a>
           <a href="{% url 'locations-index' %}" aria-label="{% trans "See all game clubs" %}" class="text-sm text-link font-semibold hover:underline">{% trans "See all" %} →</a>
         </div>
         <div class="flex items-center bg-surface-input rounded-lg p-0.5 gap-0.5">

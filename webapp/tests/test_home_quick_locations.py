@@ -116,6 +116,18 @@ class HomeByPersonaTest(TestCase):
         self.client.force_login(self.data.manager.user)
         self.assertNotContains(self.client.get(reverse('locations-index')), cta)
 
+    def test_the_locations_section_has_no_add_link_of_its_own(self):
+        """Adding a location goes through "+ Crea" and, for who runs none, the section's card and
+        banner: no "+ Add" by the title, which every persona saw."""
+        create = f'href="{reverse("location-create")}"'
+        for persona in (None, 'newcomer', 'manager'):
+            with self.subTest(persona):
+                html = self.get(persona).content.decode()
+                start = html.index(f'>{italian("Locations")}</h2>')
+                header = html[start:html.index('</div>', start)]
+                self.assertNotIn(create, header)
+        self.assertContains(self.get('newcomer'), italian('Have a location to add?'))
+
     def test_location_section_invites_to_see_locations(self):
         self.assertContains(self.get(), italian('to see nearby locations.'))
 
