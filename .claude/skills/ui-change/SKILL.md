@@ -119,6 +119,11 @@ for something a component already does is a bug.
   sede dell'associazione», or the venue with its link, its address to the maps, the map and an
   unregistered venue's phone and email) and «Organizzato da», a small card of the location. Cards
   and rows read `Event.place_label`: the organizing location, and the venue when another one.
+  Attending: with one day left there is nothing to choose, so «Partecipa» registers that day at
+  once and, once in, only «Annulla iscrizione» remains; with more days, the days are chosen and
+  changed («Le tue giornate», «Aggiorna giornate»). The main column lists the participants
+  (`_event_participants.html`, the people behind the count, each with their days when the event
+  has more than one), as a table lists its players.
 - **Creating** goes through "+ Crea"; ask for the context (which location) only when it is not
   known, and offer only the locations where the viewer may create.
 - **A location's event** is created where most are: one evening at the location itself. The form

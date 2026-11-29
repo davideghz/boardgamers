@@ -3,6 +3,7 @@ import json
 import logging
 from collections import defaultdict
 from itertools import groupby
+from types import SimpleNamespace
 from urllib.parse import urlencode
 
 from django.contrib import messages
@@ -31,7 +32,7 @@ from webapp.views.table_views import _links_formset_open
 from meta.views import Meta
 from phonenumber_field.phonenumber import to_python
 
-from webapp.models import Event, Table, Player, Game, PlayArea, EventDate, Location, PhysicalTable, EventParticipant, EventParticipantDate, EventTableCategory, EventGame, EventGameTag, LocationAccess
+from webapp.models import Event, Table, Player, Game, PlayArea, EventDate, Location, PhysicalTable, EventParticipant, EventParticipantDate, EventTableCategory, EventGame, EventGameTag, LocationAccess, UserProfile, GuestProfile
 from webapp.services.appointments import with_matching_day
 from webapp.services.event_attendance import attendance_by_day, select_event_days
 from webapp.services.event_games import catalog_entries, effective_catalog, featured_games, library_queryset
@@ -40,6 +41,21 @@ from webapp.services.station_conflicts import station_conflict_ids
 from webapp.views.table_views import BaseTableDetailView, remove_layout_resource, warn_station_conflict
 
 logger = logging.getLogger(__name__)
+
+
+def _participant_list(attendees):
+    """The people of {('profile' | 'guest', pk): days}, as the event page lists them: who (a profile
+    or a guest), their name and their days in order, by name."""
+    profiles = UserProfile.objects.in_bulk([pk for kind, pk in attendees if kind == 'profile'])
+    guests = GuestProfile.objects.select_related('owner').in_bulk([pk for kind, pk in attendees if kind == 'guest'])
+    people = []
+    for (kind, pk), days in attendees.items():
+        who = (profiles if kind == 'profile' else guests).get(pk)
+        if who is not None:
+            people.append(SimpleNamespace(
+                profile=who if kind == 'profile' else None, guest=who if kind == 'guest' else None,
+                name=who.nickname if kind == 'profile' else who.name, days=sorted(days)))
+    return sorted(people, key=lambda person: person.name.lower())
 
 
 class EventCreateView(LoginRequiredMixin, View):
@@ -261,13 +277,20 @@ class EventDetailView(EventPublicAccessMixin, DetailView):
                 participant.selected_dates.filter(inferred_from_booking=False).values_list(
                     'event_date_id', flat=True) if participant else ())
             days = attendance_by_day([event], public=not (context['is_manager'] or self.request.user.is_superuser))
-            attendees = set().union(*days.values())
+            attendees = defaultdict(set)  # who -> the days they come
+            for day, people in days.items():
+                for who in people:
+                    attendees[who].add(day)
             # Keep registrations without an explicit day in the total, even when a booking suggested one.
-            attendees.update(('profile', profile_id) for profile_id in event.participants.exclude(
-                selected_dates__inferred_from_booking=False).values_list('user_profile_id', flat=True))
-            context['participant_count'] = len(attendees)
+            for profile_id in event.participants.exclude(
+                    selected_dates__inferred_from_booking=False).values_list('user_profile_id', flat=True):
+                attendees.setdefault(('profile', profile_id), set())
         else:
-            context['participant_count'] = event.participants.count()
+            attendees = {('profile', profile_id): set()
+                         for profile_id in event.participants.values_list('user_profile_id', flat=True)}
+        context['participants'] = _participant_list(attendees)
+        context['participant_count'] = len(context['participants'])
+        context['multiple_days'] = len(event_dates) > 1
         if user_profile and event.table_booking_enabled:
             my_agenda, my_tables_overlap = self._my_tables_agenda(event, user_profile)
             context['my_tables_agenda'] = my_agenda

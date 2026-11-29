@@ -1,0 +1,46 @@
+{% load i18n %}
+{% comment %}
+Who comes, as the tables list their players: avatar and nickname, a link to the profile; a guest
+with whose guest they are. With more than one day, each person's days. The first SHOWN people,
+then how many more. `participants` from the view (_participant_list), the same as the count.
+{% endcomment %}
+{% with shown=40 %}
+<section id="event-participants" class="scroll-mt-20">
+  <h2 class="text-lg font-bold text-content mb-3">
+    {% trans "Participants" %} <span class="font-normal text-content-muted">({{ participants|length }})</span>
+  </h2>
+  <ul class="flex flex-wrap gap-2">
+    {% for person in participants|slice:":40" %}
+      <li class="min-w-0">
+        {% if person.profile %}
+          <a href="{% url 'user-profile-detail' person.profile.slug %}"
+             class="flex items-center gap-2 rounded-full border border-divider bg-surface py-1 pl-1 pr-3 text-decoration-none hover:bg-surface-alt transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
+            {% if person.profile.avatar %}
+              <img src="{{ person.profile.avatar_url }}" alt="" class="w-7 h-7 rounded-full object-cover flex-shrink-0">
+            {% else %}
+              <span class="w-7 h-7 rounded-full bg-surface-input text-content-soft flex items-center justify-center text-[10px] font-bold flex-shrink-0" aria-hidden="true">{{ person.name|slice:":2"|upper }}</span>
+            {% endif %}
+            <span class="min-w-0">
+              <span class="block truncate text-sm font-semibold text-content">{{ person.name }}</span>
+              {% if multiple_days and person.days %}<span class="block truncate text-[11px] text-content-muted">{% for day in person.days %}{{ day|date:"D j" }}{% if not forloop.last %} · {% endif %}{% endfor %}</span>{% endif %}
+            </span>
+          </a>
+        {% else %}
+          <div class="flex items-center gap-2 rounded-full border border-divider bg-surface py-1 pl-1 pr-3">
+            <span class="w-7 h-7 rounded-full bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center text-[10px] font-bold flex-shrink-0" aria-hidden="true">{{ person.name|slice:":2"|upper }}</span>
+            <span class="min-w-0">
+              <span class="block truncate text-sm font-semibold text-content">{{ person.name }}</span>
+              <span class="block truncate text-[11px] text-content-muted">{% trans "guest of" %} {{ person.guest.owner.nickname }}</span>
+            </span>
+          </div>
+        {% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+  {% if participants|length > shown %}
+    <p class="mt-2 text-xs text-content-muted">
+      {% blocktrans count n=participants|length|add:"-40" %}and {{ n }} more{% plural %}and {{ n }} more{% endblocktrans %}
+    </p>
+  {% endif %}
+</section>
+{% endwith %}

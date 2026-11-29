@@ -2,7 +2,11 @@
 
 <div id="event-attendance" class="scroll-mt-20">
   {% if is_participant %}<div class="mb-3 flex justify-center">{% participation_status "event" %}</div>{% endif %}
-  {% if event_join.allowed and registration_dates %}
+  {% comment %}
+  More days to come: choose them, and change them later. One day only: nothing to choose, so just
+  «Attend» (the view registers that day) and, once in, only the cancellation below.
+  {% endcomment %}
+  {% if event_join.allowed and registration_dates|length > 1 %}
     <form method="post" action="{% url 'event-join' event.slug %}">
       {% csrf_token %}
       <fieldset class="space-y-2">
@@ -10,13 +14,21 @@
         {% for day in registration_dates %}
           <label class="flex cursor-pointer items-center gap-3 rounded-xl border border-divider px-3 py-2 text-sm text-content hover:bg-surface-alt">
             <input class="h-4 w-4 shrink-0 accent-primary" type="checkbox" name="days" value="{{ day.pk }}"
-                   {% if day.pk in selected_days or registration_dates|length == 1 %}checked{% endif %}>
+                   {% if day.pk in selected_days %}checked{% endif %}>
             <span>{{ day.date|date:"l j F" }}</span>
           </label>
         {% endfor %}
       </fieldset>
       <button type="submit" class="mt-3 w-full rounded-full bg-primary px-3 py-2.5 text-sm font-bold text-white hover:bg-primary/90">
         {% if is_participant %}{% translate "Update dates" %}{% else %}{% translate "Attend this event" %}{% endif %}
+      </button>
+    </form>
+  {% elif event_join.allowed and registration_dates and not is_participant %}
+    <form method="post" action="{% url 'event-join' event.slug %}">
+      {% csrf_token %}
+      <input type="hidden" name="days" value="{{ registration_dates.0.pk }}">
+      <button type="submit" class="w-full rounded-full bg-primary px-3 py-2.5 text-sm font-bold text-white hover:bg-primary/90">
+        {% translate "Attend this event" %}
       </button>
     </form>
   {% endif %}
