@@ -181,6 +181,30 @@ class HomeDiscoverCardsTest(TestCase):
                         for kind, item in items]
                 self.assertEqual(days, sorted(days))
 
+    def test_past_tables_and_events_together_most_recent_first(self):
+        for persona in (None, 'newcomer', 'player', 'member', 'manager'):
+            with self.subTest(persona):
+                context = self.get(persona).context
+                items = context['past_appointments']
+                self.assertEqual({item.pk for kind, item in items if kind == 'table'},
+                                 {table.pk for table in context['past_tables']})
+                events = [item.name for kind, item in items if kind == 'event']
+                # The demo's only past event, at the Associazione: the member's own, everyone's fallback
+                self.assertEqual(events, ['Serata Demo passata'])
+                days = [item.date if kind == 'table' else max(d.date for d in item.dates.all())
+                        for kind, item in items]
+                self.assertEqual(days, sorted(days, reverse=True))
+
+    def test_past_events_of_the_users_locations_come_first(self):
+        Event.objects.filter(name='Serata Demo passata').update(status=Event.DRAFT)
+        old = Event.objects.create(name='Vecchio evento', status=Event.PUBLISHED, organizer_location=self.data.negozio)
+        EventDate.objects.create(event=old, date=timezone.localdate() - datetime.timedelta(days=40))
+        names = lambda persona: [item.name for kind, item in self.get(persona).context['past_appointments']
+                                 if kind == 'event']
+        self.assertEqual(names('player'), ['Vecchio evento'])  # follows the Negozio
+        self.assertEqual(names('member'), ['Vecchio evento'])  # nothing past at Circolo and Associazione: all
+        self.assertNotIn('Serata Demo passata', names('member'))  # not published any more
+
     def test_one_section_instead_of_tables_and_events(self):
         html = self.get('player').content.decode()
         with override('it'):

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 09:31+0100\n"
+"POT-Creation-Date: 2026-11-29 09:41+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -5408,11 +5408,8 @@ msgstr "Crea un tavolo"
 msgid "Find a place to play"
 msgstr "Trova dove giocare"
 
-msgid "No past tables from the locations you follow."
-msgstr "Nessun tavolo passato nelle associazioni che segui."
-
-msgid "No past tables yet."
-msgstr "Ancora nessun tavolo passato."
+msgid "No past tables or events yet."
+msgstr "Ancora nessun tavolo né evento passato."
 
 msgid "to see tables from locations you follow."
 msgstr "per vedere i tavoli delle associazioni che segui."
@@ -5441,6 +5438,12 @@ msgstr ""
 
 msgid "No upcoming tables right now."
 msgstr "Al momento non ci sono tavoli in programma."
+
+msgid "No past tables from the locations you follow."
+msgstr "Nessun tavolo passato nelle associazioni che segui."
+
+msgid "No past tables yet."
+msgstr "Ancora nessun tavolo passato."
 
 msgid "See all festivals"
 msgstr "Vedi tutte le manifestazioni"

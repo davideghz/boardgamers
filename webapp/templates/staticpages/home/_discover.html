@@ -3,7 +3,8 @@
   {# ── TAVOLI ED EVENTI ─────────────────────────────────────────────── #}
   {% comment %}
   The tables and the events of the two sections below, together and by day, in one carousel of
-  cards with the table card's layout. Those sections stay here, hidden, until this one has proven
+  cards with the table card's layout; «Passati» has the past tables and events, the most recent
+  first. Those sections stay here, hidden, until this one has proven
   itself: HOME_SPLIT_TABLES_AND_EVENTS in static_page_views.py shows them again instead of it.
   {% endcomment %}
   {% if not split_tables_and_events %}
@@ -67,20 +68,22 @@
       {% endif %}
     </div>
 
-    {# Past: the tables only, as in the Tables section (the home lists no past events) #}
+    {# Past: the most recent first, with the same rule (the user's locations, else all) #}
     <div id="appointments-tab-past" style="display:none">
-      {% if past_tables %}
+      {% if past_appointments %}
         <div class="embla overflow-hidden pb-2">
           <div class="flex gap-3">
-            {% for table in past_tables %}
-              {% table_card table %}
+            {% for kind, item in past_appointments %}
+              {% if kind == 'table' %}
+                {% table_card item %}
+              {% else %}
+                <div class="w-[270px] flex-shrink-0">{% event_card item today %}</div>
+              {% endif %}
             {% endfor %}
           </div>
         </div>
-      {% elif shows_my_tables %}
-        <p class="text-sm text-content-muted italic">{% trans "No past tables from the locations you follow." %}</p>
       {% else %}
-        <p class="text-sm text-content-muted italic">{% trans "No past tables yet." %}</p>
+        <p class="text-sm text-content-muted italic">{% trans "No past tables or events yet." %}</p>
       {% endif %}
     </div>
 

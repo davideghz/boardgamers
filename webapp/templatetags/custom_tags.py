@@ -59,10 +59,10 @@ def table_card(context, table):
 
 
 def _card_day(item, today):
-    """The day a card shows in its date badge: the next one from today, else the first."""
+    """The day a card shows in its date badge: the next one from today, else (all past) the last."""
     today = today or timezone.localdate()
     dates = item.sorted_dates
-    return next((d for d in dates if d.date >= today), dates[0] if dates else None)
+    return next((d for d in dates if d.date >= today), dates[-1] if dates else None)
 
 
 def _card_attendance(context, event, day):

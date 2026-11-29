@@ -109,11 +109,12 @@ for something a component already does is a bug.
   tools grouped by what one wants to do.
 - **Home** is made of modules by role: to-do, next activities, my locations, first steps, discover.
   In discover, «Tavoli ed eventi» shows the tables and the events together, by day
-  (`upcoming_appointments` from `_by_day` in `static_page_views.py`), with In programma / Passati
-  (past: tables only). The separate Tavoli and Eventi sections are still in
+  (`upcoming_appointments` and `past_appointments` from `_by_day` in `static_page_views.py`), with
+  In programma / Passati; the past events follow the same rule as the upcoming ones (the user's
+  locations, else all), the most recent first. The separate Tavoli and Eventi sections are still in
   `staticpages/home/_discover.html`, hidden: `HOME_SPLIT_TABLES_AND_EVENTS = True` brings them
   back instead of the joint one. Change what the home lists in the queries they share
-  (`future_tables`, `past_tables`, `upcoming_events`), so both forms stay right.
+  (`future_tables`, `past_tables`, `upcoming_events`; `past_events` is for the joint one only).
 - **Rows or cards, the same for every kind.** Lists to scan (Search, Tavoli, Eventi,
   Manifestazioni, My activities, management lists) use `appointment_row`. Showcases with covers
   (the home's discover sections, a location's events) use cards: `table_card` for tables,
@@ -121,7 +122,7 @@ for something a component already does is a bug.
   event card).
   Every card has the table card's layout: cover with the state or type top right and a strip at
   the bottom (the game, or the city), then the date badge (day of the week, day, month: for an
-  event or a festival its next day, else the first), the title and the place with a pin, and a
+  event or a festival its next day, else the last), the title and the place with a pin, and a
   footer with the time on the left and the people on the right: a table's time and players; for
   an event, the opening time of the badge's day and the people expected that day, counted as the
   event page does (`day_attendance` in `services/event_attendance.py`: a page with several cards
