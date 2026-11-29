@@ -147,7 +147,7 @@ class AppointmentSearchTest(TestCase):
             response = self.client.get(self.url, {'type': 'tables', 'q': 'Legacy'}, HTTP_ACCEPT_LANGUAGE='en')
         self.assertContains(response, 'Legacy table')
         self.assertNotContains(response, 'Organizing location · <')
-        self.assertNotContains(response, 'Sede organizzatrice · <')
+        self.assertNotContains(response, 'Associazione organizzatrice · <')
 
     def test_null_characters_in_the_filters_are_rejected(self):
         for name in ('q', 'location', 'organizer'):
