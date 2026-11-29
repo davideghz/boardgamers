@@ -23,7 +23,7 @@ from django.views.generic import DetailView, UpdateView
 
 from webapp import emails
 from webapp.forms import (
-    EventTableForm, EventManageDataForm, OrganizedEventForm, EventDateForm, EventDateTimesForm, PlayAreaForm, PhysicalTableForm,
+    EventTableForm, EventManageDataForm, OrganizedEventCreateForm, OrganizedEventForm, EventDateForm, EventDateTimesForm, PlayAreaForm, PhysicalTableForm,
     AddEventManagerForm, AddSponsorLocationForm, AddTableCreatorForm, TableLinkFormSet,
     EventTableCategoryForm, EventGameForm, EventGameTagForm,
 )
@@ -56,8 +56,11 @@ def organized_event_create(request, slug):
     location = get_object_or_404(Location, slug=slug)
     if not location.can_create_events(request.user):
         raise PermissionDenied
-    event = Event(organizer_location=location, creator=request.user.user_profile, venue_location=location)
-    form = OrganizedEventForm(request.POST if request.method == 'POST' else None, request.FILES or None, instance=event)
+    # At the location itself, with its tables and its game library: the management page changes them
+    event = Event(organizer_location=location, creator=request.user.user_profile, venue_location=location,
+                  layout_mode=Event.LayoutMode.VENUE, catalog_mode=Event.CATALOG_LOCATION)
+    form = OrganizedEventCreateForm(request.POST if request.method == 'POST' else None, request.FILES or None,
+                                    instance=event)
     date_form = EventDateForm(request.POST if request.method == 'POST' else None)
     can_manage = request.user.is_superuser or location.is_manager(request.user.user_profile)
     if request.method == 'POST' and form.is_valid() and date_form.is_valid():

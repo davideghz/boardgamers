@@ -902,7 +902,8 @@ class EventForm(ModelForm, TailwindForm):
         self.fields['cover'].required = False
         self.fields['cover'].help_text = _("Max %(size)s") % {'size': filesizeformat(COVER_UPLOAD_MAX_BYTES)}
         self.fields['cover'].widget = FileInput(attrs={'class': 'hidden'})
-        _enhance_phone_widget(self.fields['phone'])
+        if 'phone' in self.fields:  # not when creating a location's event (OrganizedEventCreateForm)
+            _enhance_phone_widget(self.fields['phone'])
 
     def clean_cover(self):
         return validate_custom_cover_size(self.cleaned_data.get('cover'))
@@ -1010,6 +1011,10 @@ class EventVenueForm(ModelForm):
 
 
 class OrganizedEventForm(CroppedCoverMixin, EventVenueForm, EventManageDataForm):
+    # Phone and email belong to an unregistered venue: a registered location has its own contacts
+    manual_venue_fields = (*EventVenueForm.manual_venue_fields, 'phone', 'email')
+    venue_fields = ('venue_mode', 'venue_location', 'layout_mode', *manual_venue_fields)
+
     class Meta(EventManageDataForm.Meta):
         fields = ['name', 'description', 'cover', 'venue_location', 'layout_mode', 'venue_name', 'address', 'city',
                   'latitude', 'longitude', 'phone', 'email', 'catalog_mode', 'leaderboard_enabled', 'table_booking_enabled',
@@ -1037,13 +1042,36 @@ class OrganizedEventForm(CroppedCoverMixin, EventVenueForm, EventManageDataForm)
             )
         elif data.get('venue_mode') == self.MANUAL:
             data['layout_mode'] = Event.LayoutMode.EVENT
-        elif data.get('layout_mode') == '':
-            data['layout_mode'] = self.instance.layout_mode
+        else:
+            if data.get('layout_mode') == '':
+                data['layout_mode'] = self.instance.layout_mode
+            # Moving to another location while keeping the venue layout: the new venue's needs its
+            # approval (cleared on the move), so the event takes its own, as with an unregistered
+            # venue. Asking for the venue layout of an external location still fails, below.
+            if (venue and venue.pk != self.instance.venue_location_id
+                    and venue.pk != self.instance.organizer_location_id
+                    and data.get('layout_mode') == self.instance.layout_mode == Event.LayoutMode.VENUE):
+                data['layout_mode'] = Event.LayoutMode.EVENT
         if self.instance.is_published and not venue:
             for name in ('venue_name', 'address', 'latitude', 'longitude'):
                 if data.get(name) in (None, ''):
                     self.add_error(name, _('Required for a public venue.'))
         return data
+
+
+class OrganizedEventCreateForm(CroppedCoverMixin, EventForm):
+    """Creating a location's event. Most are one evening at the location itself, so the event
+    takes place there, with its tables and its game library (organized_event_create sets them);
+    the management page (OrganizedEventForm) changes the venue, the layout or the catalog."""
+
+    #: No venue to choose here (location_event_form.html lists the other fields), and so no contacts:
+    #: they serve an unregistered venue only
+    venue_fields = ()
+    latitude = None
+    longitude = None
+
+    class Meta(EventForm.Meta):
+        fields = ['name', 'description', 'cover']
 
 
 class SponsorForm(ModelForm, TailwindForm):

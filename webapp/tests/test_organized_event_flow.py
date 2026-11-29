@@ -20,14 +20,43 @@ class OrganizedEventFlowTest(TestCase):
                      'venue_location': self.fair.pk, 'date': self.day.isoformat(),
                      'opening_time': '18:00', 'closing_time': '01:00'}
 
+    def create_then_edit_venue(self, **venue):
+        """Creating puts the event at the club; another venue is chosen from its management."""
+        self.client.post(self.create_url, self.data)
+        event = Event.objects.get()
+        response = self.client.post(reverse('event-manage-data', args=[event.slug]), {
+            'name': event.name, 'description': event.description, 'table_booking_enabled': 'on', **venue})
+        event.refresh_from_db()
+        return event, response
+
+    def test_creation_takes_place_at_the_location_with_its_tables_and_games(self):
+        self.client.force_login(self.manager.user)
+        page = self.client.get(self.create_url)
+        self.assertNotContains(page, 'name="venue_location"')
+        self.assertNotContains(page, 'name="venue_mode"')
+        self.assertNotContains(page, 'name="catalog_mode"')
+        for field in ('name', 'description', 'cover', 'date', 'opening_time', 'closing_time'):
+            self.assertContains(page, f'name="{field}"')
+        # Contacts belong to an unregistered venue, and creating puts the event at the location
+        for field in ('phone', 'email'):
+            self.assertNotContains(page, f'name="{field}"')
+        # A venue in the submitted data (an old form) is not taken
+        self.client.post(self.create_url, self.data)
+        event = Event.objects.get()
+        self.assertEqual((event.organizer_location, event.venue_location), (self.club, self.club))
+        self.assertEqual(event.layout_mode, Event.LayoutMode.VENUE)
+        self.assertEqual(event.catalog_mode, Event.CATALOG_LOCATION)
+        self.assertTrue(event.uses_location_library)
+
     def test_from_location_to_published_multiday_event(self):
         self.client.force_login(self.manager.user)
         response = self.client.get(self.create_url)
         self.assertContains(response, 'id_cover-preview')
         self.assertContains(response, 'aspect-ratio="1.7777777777777777"')
-        self.client.post(self.create_url, {**self.data, 'organizer_location': self.fair.pk})
-        event = Event.objects.get(name=self.data['name'])
+        event, _ = self.create_then_edit_venue(venue_mode='registered', venue_location=self.fair.pk)
         self.assertEqual((event.organizer_location, event.venue_location), (self.club, self.fair))
+        # The fair's tables need its approval: moving there, the event takes its own layout
+        self.assertEqual(event.layout_mode, Event.LayoutMode.EVENT)
         self.assertEqual(event.dates.get().closing_time, time(1))
         manage = self.client.get(reverse('event-manage', args=[event.slug]))
         self.assertContains(manage, reverse('location-detail', args=[self.club.slug]))
@@ -68,8 +97,8 @@ class OrganizedEventFlowTest(TestCase):
 
     def test_manual_public_venue_requires_coordinates_and_hours(self):
         self.client.force_login(self.manager.user)
-        self.client.post(self.create_url, {**self.data, 'venue_location': '', 'opening_time': ''})
-        event = Event.objects.get()
+        self.data['opening_time'] = ''
+        event, _ = self.create_then_edit_venue(venue_mode='manual', venue_name='Sala Civica', address='Via Roma 1')
         self.assertEqual(len(event.missing_publish_requirements()), 2)
         self.assertEqual(self.client.get(reverse('event-manage-data', args=[event.slug])).status_code, 200)
         self.assertEqual(self.client.get(reverse('event-manage-managers', args=[event.slug])).status_code, 404)
@@ -78,31 +107,52 @@ class OrganizedEventFlowTest(TestCase):
         self.client.force_login(self.manager.user)
         self.assertContains(self.client.get(self.create_url), f'data-crop-max-side="{COVER_MAX_SIDE}"')
 
+    def test_contacts_belong_to_the_unregistered_venue(self):
+        self.client.force_login(self.manager.user)
+        event, _ = self.create_then_edit_venue(
+            venue_mode='manual', venue_name='Sala Civica', address='Via Roma 1',
+            phone='+39 0444 123456', email='sala@example.com')
+        self.assertEqual((str(event.phone), event.email), ('+390444123456', 'sala@example.com'))
+        page = self.client.get(reverse('event-manage-data', args=[event.slug])).content.decode()
+        manual = page[page.index('data-venue-fields="manual"'):]
+        manual = manual[:manual.index('</fieldset>')]
+        self.assertIn('name="phone"', manual)
+        self.assertIn('name="email"', manual)
+        # Back to a registered location: its own contacts count, the venue's go
+        self.client.post(reverse('event-manage-data', args=[event.slug]), {
+            'name': event.name, 'description': event.description, 'table_booking_enabled': 'on',
+            'venue_mode': 'registered', 'venue_location': self.club.pk,
+            'phone': '+39 0444 123456', 'email': 'sala@example.com'})
+        event.refresh_from_db()
+        self.assertEqual((event.venue_location, event.phone, event.email), (self.club, None, None))
+
     def test_registered_venue_picker_preserves_initial_and_invalid_choices(self):
         self.client.force_login(self.manager.user)
-        response = self.client.get(self.create_url)
+        self.client.post(self.create_url, self.data)
+        event = Event.objects.get()
+        edit = reverse('event-manage-data', args=[event.slug])
+        response = self.client.get(edit)
         self.assertContains(response, 'data-venue-fields="manual" hidden disabled')
         self.assertContains(response, f'name="venue_location" value="{self.club.pk}"')
         self.assertNotContains(response, '<select name="venue_location"')
 
-        response = self.client.post(self.create_url, {
-            **self.data, 'venue_mode': 'registered', 'venue_location': '',
-        })
+        details = {'name': event.name, 'description': event.description, 'table_booking_enabled': 'on'}
+        response = self.client.post(edit, {**details, 'venue_mode': 'registered', 'venue_location': ''})
         self.assertIn('venue_location', response.context['form'].errors)
         self.assertContains(response, 'data-venue-fields="manual" hidden disabled')
-        self.assertFalse(Event.objects.exists())
 
-        self.client.post(self.create_url, {
-            **self.data, 'venue_mode': 'registered', 'venue_name': 'Unused name', 'latitude': 'invalid',
+        self.client.post(edit, {
+            **details, 'venue_mode': 'registered', 'venue_location': self.fair.pk,
+            'venue_name': 'Unused name', 'latitude': 'invalid',
         })
-        event = Event.objects.get()
+        event.refresh_from_db()
         self.assertEqual(event.venue_location, self.fair)
         self.assertEqual(event.venue_name, '')
         self.assertIsNone(event.latitude)
 
     def test_switching_to_a_manual_venue_selects_the_event_layout(self):
         self.client.force_login(self.manager.user)
-        self.client.post(self.create_url, {**self.data, 'venue_location': self.club.pk})
+        self.client.post(self.create_url, self.data)
         event = Event.objects.get()
         self.assertEqual(event.layout_mode, Event.LayoutMode.VENUE)
 
@@ -145,16 +195,16 @@ class OrganizedEventFlowTest(TestCase):
 
     def test_coordinates_from_a_map_are_rounded(self):
         self.client.force_login(self.manager.user)
-        venue = {'venue_location': '', 'venue_name': 'Sala Civica', 'address': 'Via Roma 1'}
-        self.client.post(self.create_url, {
-            **self.data, **venue, 'latitude': '45.464212345678901', 'longitude': '9.1899999999999995'})
-        event = Event.objects.get()
+        venue = {'venue_mode': 'manual', 'venue_name': 'Sala Civica', 'address': 'Via Roma 1'}
+        event, _ = self.create_then_edit_venue(
+            **venue, latitude='45.464212345678901', longitude='9.1899999999999995')
         self.assertEqual((event.latitude, event.longitude), ('45.46421235', '9.19000000'))
+        edit = reverse('event-manage-data', args=[event.slug])
         for value in ('90.5', 'NaN', 'Infinity', '1e30', 'abc'):
             with self.subTest(value=value):
-                response = self.client.post(self.create_url, {**self.data, **venue, 'latitude': value})
+                response = self.client.post(edit, {
+                    'name': event.name, 'description': event.description, **venue, 'latitude': value})
                 self.assertIn('latitude', response.context['form'].errors)
-        self.assertEqual(Event.objects.count(), 1)
 
     def test_managers_can_create_events_reserved_to_members(self):
         self.club.event_creation_permission = Location.PERM_MEMBERS_ONLY
@@ -165,10 +215,9 @@ class OrganizedEventFlowTest(TestCase):
 
     def test_manual_venue_can_publish_and_remains_complete_on_edit(self):
         self.client.force_login(self.manager.user)
-        venue_data = {'venue_location': '', 'venue_name': 'Sala Civica', 'address': 'Via Roma 1',
+        venue_data = {'venue_mode': 'manual', 'venue_name': 'Sala Civica', 'address': 'Via Roma 1',
                       'city': 'Vicenza', 'latitude': '45.54', 'longitude': '11.52'}
-        self.client.post(self.create_url, {**self.data, **venue_data})
-        event = Event.objects.get()
+        event, _ = self.create_then_edit_venue(**venue_data)
         self.client.post(reverse('event-manage-publish', args=[event.slug]))
         event.refresh_from_db()
         self.assertTrue(event.is_published)

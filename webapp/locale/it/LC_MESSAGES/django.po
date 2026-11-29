@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 10:49+0100\n"
+"POT-Creation-Date: 2026-11-29 11:31+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3446,6 +3446,22 @@ msgid ""
 msgstr ""
 "Scegli un’immagine orizzontale. In assenza di una copertina, l’evento usa "
 "l’immagine dell’associazione oppure quella predefinita."
+
+#, python-format
+msgid ""
+"It takes place at <strong>%(name)s</strong>, with its tables and its game "
+"library."
+msgstr "Si svolge presso <strong>%(name)s</strong>, con i suoi tavoli e la sua ludoteca."
+
+msgid ""
+"For another venue or other tables and games, change them after creating it, "
+"from the event's management."
+msgstr "Per un altro luogo, altri tavoli o altri giochi, cambiali dopo averlo creato, dalla gestione dell’evento."
+
+msgid ""
+"The location's managers can change the venue, the tables or the games after "
+"it is created."
+msgstr "I gestori dell’associazione potranno cambiare luogo, tavoli o giochi dopo la creazione."
 
 #, python-format
 msgid "Library – %(name)s"

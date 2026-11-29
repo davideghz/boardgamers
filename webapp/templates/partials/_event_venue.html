@@ -33,6 +33,11 @@
     {% if maps_api_key %}
       <div id="gmp-map" class="h-48 w-full overflow-hidden rounded-xl border border-divider"></div>
     {% endif %}
+    {% if form.phone %}
+      {# The venue's contacts: a registered location has its own #}
+      {% include "events/_location_event_form_field.html" with field=form.phone only %}
+      {% include "events/_location_event_form_field.html" with field=form.email only %}
+    {% endif %}
     <details class="rounded-lg border border-divider p-3"{% if form.latitude.errors or form.longitude.errors %} open{% endif %}>
       <summary class="cursor-pointer text-sm font-semibold text-content">{% translate "Map coordinates" %}</summary>
       <div class="mt-3 grid gap-3 sm:grid-cols-2">

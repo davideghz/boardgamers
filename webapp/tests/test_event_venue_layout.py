@@ -135,12 +135,12 @@ class EventVenueLayoutTest(TestCase):
         with self.assertRaises(RestrictedError):
             self.event_area.delete()
 
-    def test_creation_chooses_layout_from_the_submitted_venue(self):
+    def test_creation_uses_the_location_layout_whatever_the_submitted_venue(self):
+        """Creating an event puts it at its location, with that location's tables: another venue,
+        and with it the event's own layout, is chosen afterwards from the management page."""
         self.client.force_login(self.manager.user)
         url = reverse('location-event-create', args=[self.venue.slug])
-        for venue, expected in ((self.venue.pk, Event.LayoutMode.VENUE),
-                                (self.other_venue.pk, Event.LayoutMode.EVENT),
-                                ('', Event.LayoutMode.EVENT)):
+        for venue in (self.venue.pk, self.other_venue.pk, ''):
             with self.subTest(venue=venue):
                 name = f'New event {venue or "external"}'
                 result = self.client.post(url, {
@@ -148,7 +148,8 @@ class EventVenueLayoutTest(TestCase):
                     'date': self.date.isoformat(), 'opening_time': '18:00', 'closing_time': '23:00',
                 })
                 self.assertEqual(result.status_code, 302)
-                self.assertEqual(Event.objects.get(name=name).layout_mode, expected)
+                event = Event.objects.get(name=name)
+                self.assertEqual((event.venue_location, event.layout_mode), (self.venue, Event.LayoutMode.VENUE))
 
     def event_details(self, **updates):
         return {'name': self.event.name, 'description': 'An evening of games',

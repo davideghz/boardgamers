@@ -110,6 +110,13 @@ for something a component already does is a bug.
   Le mie attività; Esplora: Attività, Manifestazioni, Associazioni, Giochi; Informazioni.
 - **Creating** goes through "+ Crea"; ask for the context (which location) only when it is not
   known, and offer only the locations where the viewer may create.
+- **A location's event** is created where most are: one evening at the location itself. The form
+  asks for name, description, cover and the first day; the event takes place at the
+  organizing location, with its tables (`layout_mode` venue) and its game library
+  (`catalog_mode` location), as a box in the form says. Another venue, the event's own spaces or
+  a selection of games are chosen afterwards from «Dati e pubblicazione»; moving to another
+  location there switches to the event's own spaces. Phone and email belong to an unregistered
+  venue only, in its fields: a registered location has its own contacts. Festival events have needs of their own.
 - **Management** is a panel by task: "In attesa di te" first (`services/manager_todo.py`), then the
   tools grouped by what one wants to do.
 - **Home** is made of modules by role: to-do, next activities, my locations, first steps, discover.

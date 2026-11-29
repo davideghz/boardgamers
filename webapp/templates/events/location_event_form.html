@@ -35,7 +35,29 @@
       {% translate "Choose a landscape image. Without a cover, the event uses the location image or the default image." as cover_help %}
       {% include "partials/_cover_field.html" with field=form.cover saved_image=form.initial.cover variant="location" crop_ratio="1.7777777777777777" preview_ratio="video" preview_caption=cover_preview help_text=cover_help only %}
     </div>
-    {% include "partials/_event_venue.html" %}
+    {% if date_form %}
+      {% comment %}
+      Creating: the event takes place at the organizing location, with its tables and its game
+      library (organized_event_create); the management page changes them.
+      {% endcomment %}
+      <div class="flex items-start gap-3 rounded-xl border border-divider bg-surface-alt p-4 text-sm">
+        {% include "components/icon.html" with name="map-pin" class="mt-0.5 w-4 h-4 flex-shrink-0 text-link" only %}
+        <div class="space-y-1">
+          <p class="text-content">
+            {% blocktrans with name=location.name %}It takes place at <strong>{{ name }}</strong>, with its tables and its game library.{% endblocktrans %}
+          </p>
+          <p class="text-xs text-content-muted">
+            {% if can_manage_location_events %}
+              {% trans "For another venue or other tables and games, change them after creating it, from the event's management." %}
+            {% else %}
+              {% trans "The location's managers can change the venue, the tables or the games after it is created." %}
+            {% endif %}
+          </p>
+        </div>
+      </div>
+    {% else %}
+      {% include "partials/_event_venue.html" %}
+    {% endif %}
     {% for field in form %}
       {% if field.name not in form.venue_fields and field.name != 'name' and field.name != 'description' and field.name != 'cover' %}
         {% include "events/_location_event_form_field.html" with field=field only %}
