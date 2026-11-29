@@ -1,0 +1,77 @@
+{% load i18n custom_tags %}
+{% comment %}
+«Tavoli» on the event page, while they are open to the public (EventDetailView._tables_section):
+the tables of one day (with more days, a segmented control picks it), as the program lists them,
+those the viewer joined marked «You're in» and, when two of them clash, «Overlaps». «Only my
+tables» lists all of the viewer's, day by day: it replaces the old «Your tables». The program keeps
+everything else (the grid, the areas, the filters): «See the whole program» after the first rows.
+{% endcomment %}
+{% with chip="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus" off="border-divider bg-surface text-content-soft hover:bg-surface-alt hover:text-content" on="border-primary bg-primary/10 text-link hover:bg-primary/20" %}
+<section id="event-tables" class="scroll-mt-20">
+  <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
+    <h2 class="text-lg font-bold text-content">{% trans "Tables" %}</h2>
+    {% if can_create_event_table and event.dates.exists %}
+      <a href="{% url 'event-table-create' event.slug %}{% if tables_day %}?date={{ tables_day|date:'Y-m-d' }}{% endif %}"
+         class="inline-flex items-center gap-1.5 rounded-full bg-elevated px-3 py-1.5 text-xs font-bold text-white hover:bg-slate-700 transition-colors text-decoration-none">
+        {% include "components/icon.html" with name="plus" class="w-3.5 h-3.5" only %}
+        {% trans "Create table" %}
+      </a>
+    {% endif %}
+  </div>
+
+  {% if tables_days and not only_my_tables or has_my_tables %}
+    <div class="mb-3 flex flex-wrap items-center gap-2">
+      {% if tables_days and not only_my_tables %}
+        <nav aria-label="{% trans 'Day' %}" class="flex flex-wrap items-center gap-0.5 rounded-lg bg-surface-input p-0.5">
+          {% for day in tables_days %}
+            <a href="{% querystring day=day|date:'Y-m-d' tables=None %}#event-tables"
+               {% if day == tables_day %}aria-current="true"{% endif %}
+               class="whitespace-nowrap rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors {% if day == tables_day %}bg-surface text-content shadow-sm{% else %}text-content-soft hover:text-content{% endif %}">
+              {{ day|date:"D j" }}
+            </a>
+          {% endfor %}
+        </nav>
+      {% endif %}
+      {% if has_my_tables %}
+        <a href="{% if only_my_tables %}{% querystring tables=None %}{% else %}{% querystring tables='mine' day=None %}{% endif %}#event-tables"
+           {% if only_my_tables %}aria-current="true"{% endif %} class="{{ chip }} {% if only_my_tables %}{{ on }}{% else %}{{ off }}{% endif %}">
+          {% if only_my_tables %}{% include "components/icon.html" with name="check" class="w-3.5 h-3.5" only %}{% endif %}
+          {% trans "Only my tables" %}
+        </a>
+      {% endif %}
+    </div>
+  {% endif %}
+
+  {% if overlapping_table_ids %}
+    <p class="mb-3 flex items-start gap-2 rounded-lg bg-warning-soft px-3 py-2 text-xs font-semibold text-warning">
+      {% include "components/icon.html" with name="exclamation" class="mt-0.5 w-4 h-4 flex-shrink-0" only %}
+      {% trans "Some of your tables overlap in time." %}
+    </p>
+  {% endif %}
+
+  {% if tables_shown %}
+    <ul class="space-y-2">
+      {% for table in tables_shown %}
+        {% if only_my_tables %}
+          {% ifchanged table.date %}<li class="pt-1 text-xs font-bold uppercase tracking-wide text-content-muted">{{ table.date|date:"l j F" }}</li>{% endifchanged %}
+        {% endif %}
+        <li>{% event_agenda_card table joined=table.pk|in_set:joined_table_ids overlaps=table.pk|in_set:overlapping_table_ids %}</li>
+      {% endfor %}
+    </ul>
+    {% if tables_more %}
+      <p class="mt-3 text-sm">
+        <a href="{{ program_url }}{% if tables_day %}?date={{ tables_day|date:'Y-m-d' }}{% endif %}" class="font-semibold text-link hover:underline">
+          {% blocktrans count n=tables_more %}See the whole program, {{ n }} more table{% plural %}See the whole program, {{ n }} more tables{% endblocktrans %} →
+        </a>
+      </p>
+    {% else %}
+      <p class="mt-3 text-xs">
+        <a href="{{ program_url }}" class="text-content-muted hover:text-link hover:underline">{% trans "Program as a grid, by area" %} →</a>
+      </p>
+    {% endif %}
+  {% else %}
+    {% trans "No tables yet for this day." as empty_message %}
+    {% empty_state empty_message icon="bolt" %}
+  {% endif %}
+</section>
+{% endwith %}

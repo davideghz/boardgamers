@@ -1,7 +1,7 @@
 {% load i18n custom_tags %}
 
 <a href="{% url 'event_table_detail' event_slug=table.event.slug table_slug=table.slug %}"
-   class="group flex items-stretch gap-3 rounded-xl border border-divider bg-surface hover:shadow-sm hover:border-divider transition-all overflow-hidden">
+   class="group flex items-stretch gap-3 rounded-xl border {% if joined %}border-success/40{% else %}border-divider{% endif %} bg-surface hover:shadow-sm transition-all overflow-hidden">
 
   {# Cover thumbnail: absolutely filled so the row height is driven by the text, image cropped via object-cover #}
   <div class="relative w-16 sm:w-20 flex-shrink-0 overflow-hidden bg-surface-input">
@@ -25,6 +25,12 @@
       </h3>
       {% status_badge table.status %}
     </div>
+    {% if joined or overlaps %}
+      <div class="mt-1 flex flex-wrap items-center gap-1.5">
+        {% if joined %}{% participation_status compact=True %}{% endif %}
+        {% if overlaps %}{% badge _("Overlaps") "warning" %}{% endif %}
+      </div>
+    {% endif %}
 
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1.5 text-xs text-content-muted">
       {# Time range #}

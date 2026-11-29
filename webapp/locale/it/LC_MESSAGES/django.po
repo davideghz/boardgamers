@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 13:11+0100\n"
+"POT-Creation-Date: 2026-11-29 13:48+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2644,6 +2644,32 @@ msgid_plural "and %(n)s more"
 msgstr[0] "e un altro"
 msgstr[1] "e altri %(n)s"
 
+msgid "Create table"
+msgstr "Crea un tavolo qui"
+
+#, fuzzy
+#| msgid "Map"
+msgid "Day"
+msgstr "Mappa"
+
+msgid "Only my tables"
+msgstr "Solo i miei tavoli"
+
+msgid "Some of your tables overlap in time."
+msgstr "Alcuni dei tuoi tavoli si sovrappongono."
+
+#, python-format
+msgid "See the whole program, %(n)s more table"
+msgid_plural "See the whole program, %(n)s more tables"
+msgstr[0] "Vedi tutto il programma, ancora %(n)s tavolo"
+msgstr[1] "Vedi tutto il programma, altri %(n)s tavoli"
+
+msgid "Program as a grid, by area"
+msgstr "Programma a griglia, per area"
+
+msgid "No tables yet for this day."
+msgstr "Ancora nessun tavolo per questo giorno."
+
 msgid "Remove filter"
 msgstr "Rimuovi filtro"
 
@@ -2679,7 +2705,10 @@ msgstr "Tavoli aperti al pubblico"
 msgid ""
 "On: anyone can see the event's tables and book a seat. Off: the tables stay "
 "internal, only the managers see and create them in the internal program."
-msgstr "Attiva: chiunque vede i tavoli dell’evento e può prenotare un posto. Disattivata: i tavoli restano interni, li vedono e li creano solo i gestori nel programma interno."
+msgstr ""
+"Attiva: chiunque vede i tavoli dell’evento e può prenotare un posto. "
+"Disattivata: i tavoli restano interni, li vedono e li creano solo i gestori "
+"nel programma interno."
 
 msgid "The venue has approved this event’s use of its play areas and stations."
 msgstr ""
@@ -2726,50 +2755,17 @@ msgstr "Riservato ai soci di %(name)s"
 msgid "Log in to attend"
 msgstr "Accedi per partecipare"
 
-msgid "Bookable tables"
-msgstr "Tavoli prenotabili"
-
 msgid "Read more"
 msgstr "Espandi"
 
 msgid "Show less"
 msgstr "Nascondi"
 
-msgid "Reserve your seat at the game you like best"
-msgstr "Riserva il tuo posto per il gioco che preferisci"
-
 msgid "View library"
 msgstr "Vedi la ludoteca"
 
 msgid "All the games available at the event"
 msgstr "Tutti i giochi disponibili all'evento"
-
-msgid "Your tables"
-msgstr "I tuoi tavoli"
-
-msgid "Overlapping tables"
-msgstr "Tavoli sovrapposti"
-
-msgid ""
-"Two of the tables you joined overlap in time. Check your schedule below."
-msgstr ""
-"Due dei tavoli a cui ti sei iscritto si sovrappongono. Controlla la tua "
-"agenda qui sotto."
-
-msgid "You haven't joined any table yet!"
-msgstr "Non ti sei ancora iscritto a nessun tavolo!"
-
-msgid "Browse the program and grab a seat at a table."
-msgstr "Sfoglia il programma e prendi posto a un tavolo."
-
-msgid "Log in to see your tables"
-msgstr "Accedi per vedere i tuoi tavoli"
-
-msgid "Sign in to keep track of the tables you join at this event."
-msgstr "Accedi per tenere traccia dei tavoli a cui partecipi a questo evento."
-
-msgid "Log in"
-msgstr "Accedi"
 
 msgid "Featured games"
 msgstr "Giochi in evidenza"
@@ -3269,11 +3265,14 @@ msgstr "Torna all'evento"
 msgid "View events"
 msgstr "Vedi gli eventi"
 
+msgid "Log in"
+msgstr "Accedi"
+
+msgid "Bookable tables"
+msgstr "Tavoli prenotabili"
+
 msgid "Internal program"
 msgstr "Programma interno"
-
-msgid "Create table"
-msgstr "Crea un tavolo qui"
 
 msgid "Add dates first"
 msgstr "Prima aggiungi le date"
@@ -3284,7 +3283,9 @@ msgstr "Questi tavoli sono interni"
 msgid ""
 "Only the event's managers see and create them: they are not listed among the "
 "activities and nobody can book a seat."
-msgstr "Li vedono e li creano solo i gestori dell’evento: non compaiono tra le attività e nessuno può prenotare un posto."
+msgstr ""
+"Li vedono e li creano solo i gestori dell’evento: non compaiono tra le "
+"attività e nessuno può prenotare un posto."
 
 msgid "Open them to the public"
 msgstr "Aprili al pubblico"
@@ -6083,6 +6084,9 @@ msgstr "Cancella"
 msgid "Remove player?"
 msgstr "Rimuovi giocatore?"
 
+msgid "Overlaps"
+msgstr "Si sovrappone"
+
 msgid "Conflict"
 msgstr "Conflitto"
 
@@ -7122,6 +7126,31 @@ msgstr ""
 msgid "Connect account"
 msgstr "Collega account"
 
+#~ msgid "Reserve your seat at the game you like best"
+#~ msgstr "Riserva il tuo posto per il gioco che preferisci"
+
+#~ msgid "Your tables"
+#~ msgstr "I tuoi tavoli"
+
+#~ msgid ""
+#~ "Two of the tables you joined overlap in time. Check your schedule below."
+#~ msgstr ""
+#~ "Due dei tavoli a cui ti sei iscritto si sovrappongono. Controlla la tua "
+#~ "agenda qui sotto."
+
+#~ msgid "You haven't joined any table yet!"
+#~ msgstr "Non ti sei ancora iscritto a nessun tavolo!"
+
+#~ msgid "Browse the program and grab a seat at a table."
+#~ msgstr "Sfoglia il programma e prendi posto a un tavolo."
+
+#~ msgid "Log in to see your tables"
+#~ msgstr "Accedi per vedere i tuoi tavoli"
+
+#~ msgid "Sign in to keep track of the tables you join at this event."
+#~ msgstr ""
+#~ "Accedi per tenere traccia dei tavoli a cui partecipi a questo evento."
+
 #~ msgid ""
 #~ "When off, the program is visible only to the event managers and the event "
 #~ "page doesn't show your tables."
@@ -7278,9 +7307,6 @@ msgstr "Collega account"
 #~ msgid_plural "%(counter)s activities found"
 #~ msgstr[0] "%(counter)s attività trovata"
 #~ msgstr[1] "%(counter)s attività trovate"
-
-#~ msgid "My tables"
-#~ msgstr "I miei tavoli"
 
 #~ msgid "Search by title, game or description…"
 #~ msgstr "Cerca per titolo, gioco o descrizione…"
@@ -7755,11 +7781,6 @@ msgstr "Collega account"
 #~| msgid "Sunday"
 #~ msgid "Sun"
 #~ msgstr "Domenica"
-
-#, fuzzy
-#~| msgid "Map"
-#~ msgid "May"
-#~ msgstr "Mappa"
 
 #, fuzzy
 #~| msgid "Member"

@@ -111,8 +111,9 @@ def event_table_card(table):
 
 
 @register.inclusion_tag("tags/event_agenda_card.html")
-def event_agenda_card(table):
-    return {'table': table}
+def event_agenda_card(table, joined=False, overlaps=False):
+    # The event page marks the tables the viewer joined, and those that clash in time
+    return {'table': table, 'joined': joined, 'overlaps': overlaps}
 
 
 @register.inclusion_tag("tags/event_grid_cell.html")
@@ -296,6 +297,12 @@ def location_relation(context, location):
 @register.inclusion_tag("components/joined_dialog.html")
 def joined_dialog(share_title, message, share_label=None):
     return {"share_title": share_title, "message": message, "share_label": share_label}
+
+
+@register.filter
+def in_set(value, values):
+    """True when `value` is in the collection `values` (e.g. a table among the viewer's)."""
+    return value in (values or ())
 
 
 @register.filter

@@ -43,6 +43,10 @@ from webapp.views.table_views import BaseTableDetailView, remove_layout_resource
 logger = logging.getLogger(__name__)
 
 
+#: The tables the event page lists for a day; the program has them all
+EVENT_PAGE_TABLES = 10
+
+
 def _participant_list(attendees):
     """The people of {('profile' | 'guest', pk): days}, as the event page lists them: who (a profile
     or a guest), their name and their days in order, by name."""
@@ -291,49 +295,52 @@ class EventDetailView(EventPublicAccessMixin, DetailView):
         context['participants'] = _participant_list(attendees)
         context['participant_count'] = len(context['participants'])
         context['multiple_days'] = len(event_dates) > 1
-        if user_profile and event.table_booking_enabled:
-            my_agenda, my_tables_overlap = self._my_tables_agenda(event, user_profile)
-            context['my_tables_agenda'] = my_agenda
-            context['my_tables_overlap'] = my_tables_overlap
+        if context['program_url']:
+            context.update(self._tables_section(event, user_profile, event_dates, today))
         context['meta'] = event.as_meta(self.request)
         event_data = event.structured_data(self.request)
         context['event_jsonld'] = (
             json.dumps(event_data, ensure_ascii=False) if event_data else None)
         return context
 
-    @staticmethod
-    def _my_tables_agenda(event, user_profile):
-        """Agenda (grouped by date, then time) of the tables this user joined in
-        the event, plus a flag set when two of them overlap in time."""
-        tables = list(
-            Table.objects
-            .filter(event=event, players=user_profile)
-            .select_related('game', 'play_area', 'physical_table', 'category', 'event')
-            .prefetch_related('player_set')
-            .order_by('date', 'time')
-        )
-        # Mark every table that overlaps another one this user joined.
-        has_overlap = False
-        for i, table in enumerate(tables):
-            for other in tables[i + 1:]:
+    def _tables_section(self, event, user_profile, event_dates, today):
+        """«Tavoli» on the event page, while they are open to the public: the tables of one day
+        (`?day=`, else the next one, else the last), at most EVENT_PAGE_TABLES of them, or with
+        `?tables=mine` all those the user joined. Their rows say «You're in», and «Overlaps» when
+        two of them clash in time."""
+        tables = (Table.objects.filter(event=event)
+                  .select_related('game', 'play_area', 'physical_table', 'category', 'event')
+                  .prefetch_related('player_set')
+                  .order_by('date', 'time', 'pk'))
+        mine = list(tables.filter(players=user_profile)) if user_profile else []
+        overlapping = set()
+        for i, table in enumerate(mine):
+            for other in mine[i + 1:]:
                 if table.overlaps_with(other):
-                    has_overlap = True
-                    table.overlaps = other.overlaps = True
+                    overlapping |= {table.pk, other.pk}
 
-        agenda = [
-            {
-                'date': day,
-                'slots': [
-                    {'time': slot_time, 'tables': list(slot_tables)}
-                    for slot_time, slot_tables in groupby(day_tables, key=lambda t: t.time)
-                ],
-            }
-            for day, day_tables in (
-                (day, list(group))
-                for day, group in groupby(tables, key=lambda t: t.date)
-            )
-        ]
-        return agenda, has_overlap
+        days = [day.date for day in event_dates]
+        try:
+            day = datetime.date.fromisoformat(self.request.GET.get('day', ''))
+        except ValueError:
+            day = None
+        if day not in days:
+            day = next((d for d in days if d >= today), days[-1] if days else None)
+        only_mine = bool(mine) and self.request.GET.get('tables') == 'mine'
+        shown = mine if only_mine else (list(tables.filter(date=day)) if day else [])
+        user = self.request.user
+        return {
+            'tables_day': day,
+            'tables_days': days if len(days) > 1 else [],
+            'tables_shown': shown if only_mine else shown[:EVENT_PAGE_TABLES],
+            'tables_more': 0 if only_mine else max(len(shown) - EVENT_PAGE_TABLES, 0),
+            'only_my_tables': only_mine,
+            'has_my_tables': bool(mine),
+            'joined_table_ids': {table.pk for table in mine},
+            'overlapping_table_ids': overlapping,
+            'can_create_event_table': bool(user.is_authenticated and (
+                user.is_superuser or event.can_create_table(user_profile))),
+        }
 
 
 class EventGamesView(EventPublicAccessMixin, DetailView):

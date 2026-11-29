@@ -127,6 +127,12 @@ for something a component already does is a bug.
   changed («Le tue giornate», «Aggiorna giornate»). The main column lists the participants
   (`_event_participants.html`, the people behind the count, each with their days when the event
   has more than one), as a table lists its players.
+  With the tables open to the public, the main column lists them («Tavoli»,
+  `events/_event_tables.html`, `EventDetailView._tables_section`): one day at a time (a segmented
+  control when there are more), at most `EVENT_PAGE_TABLES` rows of `event_agenda_card`, the
+  viewer's marked «Sei iscritto» and, when two clash, «Si sovrappone»; the toggle chip «Solo i miei
+  tavoli» lists all of the viewer's (there is no separate «I tuoi tavoli»), «+ Crea un tavolo qui»
+  for who may, then the program for the grid and the areas. The header has no program button.
   `Event.table_booking_enabled` is «Tavoli aperti al pubblico» (`events/_table_booking_toggle.html`):
   whether the tables are public and bookable, not whether there are tables. Off, the managers
   still create them in the «Programma interno», which says they are internal; nobody else sees

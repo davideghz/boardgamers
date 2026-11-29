@@ -70,8 +70,9 @@ class EventPagePlacesTest(TestCase):
         Pomeriggio Demo without (people just come and play)."""
         program = lambda event: reverse('event-program', args=[event.slug])
         with_tables, without = self.page(self.data.event), self.page(self.data.open_day)
-        self.assertIn(italian('Bookable tables'), with_tables)
+        # The tables are on the page, with the way to the whole program
+        self.assertIn('id="event-tables"', with_tables)
         self.assertIn(f'href="{program(self.data.event)}"', with_tables)
-        self.assertNotIn(italian('Bookable tables'), without)
+        self.assertNotIn('id="event-tables"', without)
         self.assertNotIn(f'href="{program(self.data.open_day)}"', without)
         self.assertIn('16:00', without)
