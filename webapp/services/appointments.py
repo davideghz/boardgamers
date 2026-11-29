@@ -1,7 +1,7 @@
 from datetime import date, time
 
 from django.core.paginator import Paginator
-from django.db.models import Exists, F, Max, OuterRef, Q, Subquery, Value
+from django.db.models import Exists, F, Max, OuterRef, Q, Subquery, Value, prefetch_related_objects
 from django.utils import timezone
 
 from webapp.models import Event, Location, MasterEvent, Table
@@ -69,7 +69,23 @@ def paginate_appointments(querysets, page_number, *, newest_first, per_page=15):
             item.matching_date = row['result_date']
             item.matching_time = row['result_time']
             items.append((kind, item))
+    with_row_counts(items)
     return page, items
+
+
+def with_row_counts(items):
+    """What a row counts, as the cards do, for many rows at once: the players of the tables
+    (their `player_set`) and the people expected on an event's day (`row_attendance`, from
+    event_attendance.day_attendance). `items` are (kind, item) with `matching_date` on the events."""
+    from webapp.services.event_attendance import day_attendance
+
+    tables = [item for kind, item in items if kind == 'table']
+    events = [item for kind, item in items if kind == 'event' and item.status == Event.PUBLISHED]
+    prefetch_related_objects(tables, 'player_set')
+    counts = day_attendance(events) if events else {}
+    for event in events:
+        event.row_attendance = counts.get((event.pk, getattr(event, 'matching_date', None)), 0)
+    return items
 
 
 # ── «Attività»: tables and events together, by day (the home and a location's page) ──

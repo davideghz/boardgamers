@@ -130,8 +130,10 @@ A1_QUERIES = {
 
 # D2: the manager's to-do (one query); the next activities, the first rows of My activities
 # (the count, the rows, then one load per kind: tables, events, festivals); then the days of
-# the festival cards, prefetched once for all of them.
-HOME_MODULES_QUERIES = 1 + 5 + 1
+# the festival cards, prefetched once for all of them; then what the rows count, as the cards
+# do (services.appointments.with_row_counts): the tables' players and, with day_attendance, the
+# people expected on the events' day.
+HOME_MODULES_QUERIES = 1 + 5 + 1 + 3
 
 # The people expected on the day of each event card, for all the cards of the page
 # (services.event_attendance.day_attendance): the participants' days and the players at the tables.

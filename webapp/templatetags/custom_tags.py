@@ -5,7 +5,7 @@ from django import template
 from django.urls import translate_url, reverse
 from django.utils import timezone
 from django.utils.safestring import mark_safe
-from django.utils.translation import get_language, gettext_lazy as _, pgettext_lazy
+from django.utils.translation import get_language, gettext_lazy as _, ngettext, pgettext_lazy
 from urllib.parse import urlencode
 
 register = template.Library()
@@ -257,13 +257,20 @@ def empty_state(message, detail=None, action_label=None, action_url=None, action
 
 
 @register.inclusion_tag("components/result_row.html")
-def result_row(url, kicker, title, meta=(), status=None, image_url=None, participation=None, actions=()):
+def result_row(url, kicker, title, meta=(), status=None, image_url=None, participation=None, actions=(),
+               day=None, time=None, count=None, count_label=None):
     """`participation`: 'table' or 'event' adds the compact "You're in" / "You're attending";
-    `actions`: (label, url, icon) links under the row, outside its main link."""
+    `actions`: (label, url, icon) links under the row, outside its main link.
+
+    `day` puts the cards' date badge on the left (the image moves to the right); `time` and
+    `count` (with `count_label` for screen readers) close the row as the cards' footer: the time
+    on the left, the players or the people expected on the right."""
     status_label, status_tone = STATUS_BADGES.get(status, (status, "neutral")) if status else (None, None)
     return {"url": url, "kicker": kicker, "title": title, "meta": [line for line in meta if line],
             "status_label": status_label, "status_tone": status_tone, "image_url": image_url,
-            "participation": participation, "actions": actions}
+            "participation": participation, "actions": actions, "day": day,
+            "other_year": bool(day) and day.year != timezone.localdate().year,
+            "time": time, "count": count, "count_label": count_label}
 
 
 @register.inclusion_tag("components/manage_tile.html")
@@ -314,43 +321,41 @@ def in_list(value, names):
 
 @register.inclusion_tag("components/result_row.html", takes_context=True)
 def appointment_row(context, kind, item, past=False, status=None, mine=False, url=None):
-    """A table, event or manifestation (kind 'table', 'event', 'manifestation') as a result_row:
-    kicker "Type · date", title, where and who, and the state apart from the type.
+    """A table, event or manifestation (kind 'table', 'event', 'manifestation') as a result_row,
+    dated as the cards are: the date badge, the type and the state, title, where and who, then the
+    time and, for tables and events, the players or the people expected that day.
 
     Events and festivals not published yet show their state (draft, blocked).
 
     `mine` (My activities): upcoming rows say whether the user plays or attends, read from the
     `playing` / `attending` annotations, and the tables the user created offer edit and duplicate.
-    `url` replaces the item's page (e.g. its management page)."""
-    from django.utils import timezone
-    from django.utils.formats import date_format, time_format
-
-    def day_label(day):  # the year only when it is not this one
-        return date_format(day, 'D j M' if day.year == timezone.localdate().year else 'D j M Y')
-
+    `url` replaces the item's page (e.g. its management page). Lists of many rows count for all of
+    them first (services.appointments.with_row_counts)."""
+    count = count_label = None
     if kind == 'table':
-        kicker = [TYPE_BADGES['table'], day_label(item.date), time_format(item.time, 'H:i')]
+        day, at = item.date, item.time
         if item.event_id:
             meta = [item.event.name, item.event.venue_label]
         else:
             meta = [item.location.name if item.location_id else '']
         meta.insert(0, str(item.game) if item.game_id else '')
         status, image = item.status, item.cover_url
+        count = f"{item.total_players}/{'∞' if item.unlimited_seats else item.max_players}"
+        count_label = _('players')
     else:
-        day = getattr(item, 'matching_date', None)
-        kicker = [TYPE_BADGES[kind], day_label(day) if day else '']
-        if getattr(item, 'matching_time', None):
-            kicker.append(time_format(item.matching_time, 'H:i'))
-        if kind == 'event':
-            meta = [item.place_label]  # the organizing location, and the venue when another one
-            image = item.cover_url
-        else:
-            meta = [item.venue_label]
-            image = item.cover_url
+        day, at = getattr(item, 'matching_date', None), getattr(item, 'matching_time', None)
+        meta = [item.place_label if kind == 'event' else item.venue_label]  # the organizer, and the venue when another
+        image = item.cover_url
         # Not published yet (a draft) or blocked: the state says so before the date does
         if not status and item.status != 'published':
             status = item.status
         status = status or ('past' if past else None)
+        if kind == 'event' and day and item.status == 'published':
+            count = getattr(item, 'row_attendance', None)
+            if count is None:
+                from webapp.services.event_attendance import day_attendance
+                count = day_attendance([item]).get((item.pk, day), 0)
+            count_label = ngettext('person expected', 'people expected', count)
     title = item.title if kind == 'table' else item.name
     participation, actions = None, []
     if mine:
@@ -363,8 +368,9 @@ def appointment_row(context, kind, item, past=False, status=None, mine=False, ur
                 actions.append((_('Edit'), reverse('location-table-update', args=[item.location.slug, item.slug]),
                                 'pencil'))
             actions.append((_('Duplicate table'), reverse('table-duplicate', args=[item.slug]), 'copy'))
-    return result_row(url or item.get_absolute_url(), ' · '.join(str(part) for part in kicker if part), title,
-                      meta=meta, status=status, image_url=image, participation=participation, actions=actions)
+    return result_row(url or item.get_absolute_url(), TYPE_BADGES[kind], title, meta=meta, status=status,
+                      image_url=image, participation=participation, actions=actions, day=day, time=at,
+                      count=count, count_label=count_label)
 
 
 @register.inclusion_tag("components/create_menu.html", takes_context=True)

@@ -33,7 +33,7 @@ from meta.views import Meta
 from phonenumber_field.phonenumber import to_python
 
 from webapp.models import Event, Table, Player, Game, PlayArea, EventDate, Location, PhysicalTable, EventParticipant, EventParticipantDate, EventTableCategory, EventGame, EventGameTag, LocationAccess, UserProfile, GuestProfile
-from webapp.services.appointments import with_matching_day
+from webapp.services.appointments import with_matching_day, with_row_counts
 from webapp.services.event_attendance import attendance_by_day, select_event_days
 from webapp.services.event_games import catalog_entries, effective_catalog, featured_games, library_queryset
 from webapp.services.master_events import set_master
@@ -121,6 +121,7 @@ def location_manage_events(request, slug):
     else:
         events = with_matching_day(events.exclude(status=Event.DRAFT), upcoming_days, newest_first=False)
         events = events.order_by('matching_date', 'matching_time')
+    events = [event for _kind, event in with_row_counts([('event', event) for event in events])]
     return render(request, 'locations/location_manage_events.html', {
         'location': location, 'events': events, 'show': show, 'past': show == 'past', 'draft_count': drafts.count(),
         'tabs': [('drafts', _('Drafts')), ('upcoming', _('Upcoming')), ('past', pgettext_lazy('events', 'Past'))],

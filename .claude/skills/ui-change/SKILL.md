@@ -186,6 +186,12 @@ for something a component already does is a bug.
   festival's footer has the opening time only: no count of people. Never the range of days. A table card
   is 270 px wide; an event card fills its container, so a carousel wraps it in `w-[270px]`.
   Sections side by side use the same form: never rows for one kind and cards for another.
+  A row says what its card says, dated the same way: the date badge on the left (with the year
+  when it is not this one), the type and the state over the title, the place, then a last line
+  with the time on the left and the players or the people expected on the right (none for a
+  festival or an event not published yet); the cover is a thumbnail on the right. Lists count
+  for all their rows at once (`services.appointments.with_row_counts`, called by
+  `paginate_appointments`): never a query per row.
   Cards in a section go in `partials/_card_strip.html` (the home's «Attività» and festivals, a
   location's «Attività»): a strip that scrolls sideways on phones, the next card peeking, and a
   grid of 2, then 3 columns from tablets, never a carousel hiding cards on a desktop. At most
