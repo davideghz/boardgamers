@@ -127,16 +127,20 @@
 {% block extrabodyjs %}
   {% include "partials/_location_map.html" %}
   <script>
-    // ── Tables toggle ────────────────────────────────────────────────────
-    function showTab(tab) {
+    // ── Upcoming / past toggle (prefix 'appointments-' for "Tables and events") ──
+    function showTab(tab, prefix = '') {
       const isUpcoming = tab === 'upcoming';
-      document.getElementById('tab-upcoming').style.display = isUpcoming ? '' : 'none';
-      document.getElementById('tab-past').style.display    = isUpcoming ? 'none' : '';
+      document.getElementById(prefix + 'tab-upcoming').style.display = isUpcoming ? '' : 'none';
+      document.getElementById(prefix + 'tab-past').style.display    = isUpcoming ? 'none' : '';
 
       const btnActive   = 'px-3 py-1.5 text-xs font-semibold rounded-md transition-all bg-surface text-content shadow-sm';
       const btnInactive = 'px-3 py-1.5 text-xs font-semibold rounded-md transition-all bg-transparent text-content-soft hover:text-content';
-      document.getElementById('btn-upcoming').className = isUpcoming ? btnActive : btnInactive;
-      document.getElementById('btn-past').className     = isUpcoming ? btnInactive : btnActive;
+      const upcoming = document.getElementById(prefix + 'btn-upcoming');
+      const past = document.getElementById(prefix + 'btn-past');
+      upcoming.className = isUpcoming ? btnActive : btnInactive;
+      past.className     = isUpcoming ? btnInactive : btnActive;
+      upcoming.setAttribute('aria-pressed', isUpcoming);
+      past.setAttribute('aria-pressed', !isUpcoming);
     }
 
     // ── Locations map data ───────────────────────────────────────────────

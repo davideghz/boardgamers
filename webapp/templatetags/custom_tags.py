@@ -3,6 +3,7 @@ import nh3
 
 from django import template
 from django.urls import translate_url, reverse
+from django.utils import timezone
 from django.utils.safestring import mark_safe
 from django.utils.translation import get_language, gettext_lazy as _, pgettext_lazy
 from urllib.parse import urlencode
@@ -57,12 +58,34 @@ def table_card(context, table):
     }
 
 
+def _card_day(item, today):
+    """The day a card shows in its date badge: the next one from today, else the first."""
+    today = today or timezone.localdate()
+    dates = item.sorted_dates
+    return next((d for d in dates if d.date >= today), dates[0] if dates else None)
+
+
+def _card_attendance(context, event, day):
+    """The people expected on the event card's day. Pages listing several cards pass
+    `day_attendance` (services.event_attendance.day_attendance) for all of them; without it, the
+    card asks alone."""
+    if day is None:
+        return None
+    from webapp.services.event_attendance import day_attendance
+    counts = context.get('day_attendance')
+    if counts is None:
+        counts = day_attendance([event])
+    return counts.get((event.pk, day.date), 0)
+
+
 @register.inclusion_tag("tags/event_card.html", takes_context=True)
 def event_card(context, event, today=None):
     # Pages that pass `managed_event_ids` get a gear linking to the event's management
+    day = _card_day(event, today)
     return {
         'event': event,
-        'kind': 'event',
+        'day': day,
+        'attendance': _card_attendance(context, event, day),
         'subtitle': (event.organizer_location.name + ('' if event.is_at_organizer_location else f' · {event.venue_label}')
                      if event.organizer_location_id else ''),
         'is_concluded': event.is_concluded(today),
@@ -71,16 +94,15 @@ def event_card(context, event, today=None):
     }
 
 
-@register.inclusion_tag("tags/event_card.html")
+@register.inclusion_tag("tags/festival_card.html")
 def festival_card(festival, today=None):
-    """A festival as the event card shows an event: cover, state or type, city, days.
-    Prefetch its `dates`."""
+    """A festival's card, made from the event card: cover, state or type, city, date badge, name,
+    venue, opening time; no count of people. Prefetch its `dates`."""
     return {
-        'event': festival,
-        'kind': 'manifestation',
+        'festival': festival,
+        'day': _card_day(festival, today),
         'subtitle': festival.venue_label,
         'is_concluded': festival.is_concluded(today),
-        'manage_url': None,
     }
 
 

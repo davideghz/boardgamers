@@ -1,8 +1,10 @@
 import datetime
+from unittest.mock import patch
 
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import ngettext, override
 
 from webapp.models import Event, EventDate, EventParticipantDate, LocationFollower, Table
 from webapp.services.manager_todo import (
@@ -147,7 +149,9 @@ class ManagerTodoTest(TestCase):
 
 
 class HomeDiscoverCardsTest(TestCase):
-    """Events and festivals on the home share one card: cover, type, city, name, days."""
+    """The home lists its tables and events together in "Tables and events", by day; every card
+    (tables, events, festivals) has the table card's layout. The separate Tables and Events
+    sections come back with HOME_SPLIT_TABLES_AND_EVENTS."""
 
     @classmethod
     def setUpTestData(cls):
@@ -157,24 +161,102 @@ class HomeDiscoverCardsTest(TestCase):
         start = html.index(f'>{heading}</h2>')
         return html[start:html.index('</section>', start)]
 
-    def test_festivals_use_the_event_card(self):
-        from django.utils.formats import date_format
-        from django.utils.translation import override, pgettext
+    def get(self, persona=None):
+        self.client.logout()
+        if persona:
+            self.client.force_login(self.data.profile(persona).user)
+        return self.client.get(reverse('home'))
 
-        html = self.client.get(reverse('home')).content.decode()
+    def test_tables_and_events_together_by_day(self):
+        for persona in (None, 'newcomer', 'player', 'member', 'manager', 'organizer', 'admin'):
+            with self.subTest(persona):
+                context = self.get(persona).context
+                items = context['upcoming_appointments']
+                self.assertEqual({item.pk for kind, item in items if kind == 'table'},
+                                 {table.pk for table in context['future_tables']})
+                self.assertEqual({item.pk for kind, item in items if kind == 'event'},
+                                 {event.pk for event in context['upcoming_events']})
+                today = timezone.localdate()
+                days = [item.date if kind == 'table' else min(d.date for d in item.dates.all() if d.date >= today)
+                        for kind, item in items]
+                self.assertEqual(days, sorted(days))
+
+    def test_one_section_instead_of_tables_and_events(self):
+        html = self.get('player').content.decode()
         with override('it'):
-            events, festivals = italian('Events'), italian('Festivals')
+            joint, tables, events = italian('Tables and events'), italian('Tables'), italian('Events')
+        section = self.section(html, joint)
+        self.assertIn(self.data.tables['upcoming'].title, section)
+        self.assertIn('Evento Demo', section)
+        self.assertNotIn(f'>{tables}</h2>', html)
+        self.assertNotIn(f'>{events}</h2>', html)
+
+    def test_the_flag_brings_back_the_separate_sections(self):
+        with patch('webapp.views.static_page_views.HOME_SPLIT_TABLES_AND_EVENTS', True):
+            html = self.get('player').content.decode()
+        with override('it'):
+            joint, tables, events = italian('Tables and events'), italian('Tables'), italian('Events')
+        self.assertNotIn(f'>{joint}</h2>', html)
+        self.assertIn(self.data.tables['upcoming'].title, self.section(html, tables))
+        self.assertIn('Evento Demo', self.section(html, events))
+
+    def test_events_and_festivals_have_the_table_card_layout(self):
+        """Festivals have their own card, made from the event card."""
+        from django.utils.formats import date_format
+        from django.utils.translation import pgettext
+
+        html = self.get().content.decode()
+        festival = self.data.manifestation
+        with override('it'):
+            joint, festivals = italian('Tables and events'), italian('Festivals')
             festival_type = pgettext('appointment type', 'Festival')
-            festival = self.data.manifestation
             days = f"{date_format(festival.start_date, 'j M')} – {date_format(festival.end_date, 'j M Y')}"
-        events, festivals = self.section(html, events), self.section(html, festivals)
+            badge = date_format(festival.start_date, 'D')
+            expected = [ngettext('person expected', 'people expected', n) for n in (1, 2)]
+        joint, festivals = self.section(html, joint), self.section(html, festivals)
         card = 'class="group flex flex-col h-full rounded-xl border border-divider'
-        self.assertIn(card, events)
+        date_badge = 'class="flex flex-col items-center justify-center bg-surface-input rounded-md'
+        self.assertIn(card, joint)
         self.assertIn(card, festivals)
+        # Tables and events side by side: the same date badge on both kinds
+        self.assertGreaterEqual(joint.count(date_badge), len(self.get().context['upcoming_appointments']))
+        self.assertIn(date_badge, festivals)
         self.assertIn(f'href="{festival.get_absolute_url()}"', festivals)
         self.assertIn(f'src="{festival.cover_url}"', festivals)
         self.assertIn(festival_type, festivals)
-        self.assertIn(days, festivals)
+        self.assertIn(badge, festivals)
+        # Its own card: the footer has the opening time, no count of people and no range of days
+        self.assertIn(f'>{festival.dates.first().opening_time:%H:%M}', festivals.replace('\n', '').replace(' ', ''))
+        for words in expected:
+            self.assertNotIn(words, festivals)
+        self.assertNotIn(days, festivals)
+
+    def test_cards_count_the_people_expected_that_day(self):
+        from webapp.services.event_attendance import attendance_by_day, day_attendance
+
+        events = list(Event.objects.filter(status=Event.PUBLISHED).prefetch_related('dates'))
+        counts = day_attendance(events)
+        for event in events:
+            days = attendance_by_day([event], public=True)
+            for day in event.dates.all():
+                with self.subTest(event=event.name, day=day.date):
+                    self.assertEqual(counts.get((event.pk, day.date), 0), len(days[day.date]))
+        self.assertTrue(any(counts.values()))
+
+    def test_the_card_shows_the_count_of_its_day(self):
+        from django.template import Context, Template
+        from webapp.services.event_attendance import day_attendance
+
+        event = self.data.event
+        day = min(d for d in event.dates.all() if d.date >= timezone.localdate())
+        count = day_attendance([event])[(event.pk, day.date)]
+        self.assertGreater(count, 0)
+        html = Template('{% load custom_tags %}{% event_card event %}').render(Context({'event': event}))
+        self.assertRegex(html, rf'</svg>\s*{count}\s*<span class="sr-only">')
+        # Given by the page for all its cards, the count is not asked again
+        with self.assertNumQueries(0):
+            Template('{% load custom_tags %}{% event_card event %}').render(
+                Context({'event': event, 'day_attendance': {(event.pk, day.date): 7}}))
 
 
 class HomeEventsTest(TestCase):

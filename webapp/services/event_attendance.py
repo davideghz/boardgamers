@@ -60,3 +60,22 @@ def manifestation_attendance(master, calendar):
     for day, profile in direct.values_list('master_event_date__date', 'user_profile_id'):
         days[day].add(('profile', profile))
     return {day.date: days[day.date] for day in calendar}
+
+
+def day_attendance(events):
+    """How many people are expected on each day of the given events, as their public pages count
+    them (attendance_by_day with public=True): the days chosen by the participants and the players
+    at the bookable tables. For many event cards in two queries: {(event pk, date): count}."""
+    event_ids = {event.pk for event in events}
+    people = defaultdict(set)  # (event pk, day) -> identities
+    if event_ids:
+        selections = EventParticipantDate.objects.filter(participant__event_id__in=event_ids, inferred_from_booking=False)
+        for event_id, day, profile in selections.order_by().values_list(
+                'participant__event_id', 'event_date__date', 'participant__user_profile_id').distinct():
+            people[event_id, day].add(('profile', profile))
+        players = Player.objects.filter(table__event_id__in=event_ids, table__event__table_booking_enabled=True)
+        for event_id, day, profile, guest in players.order_by().values_list(
+                'table__event_id', 'table__date', 'user_profile_id', 'guest_profile_id').distinct():
+            if profile or guest:
+                people[event_id, day].add(('profile', profile) if profile else ('guest', guest))
+    return {key: len(who) for key, who in people.items()}

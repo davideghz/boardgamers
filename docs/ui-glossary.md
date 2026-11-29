@@ -23,6 +23,7 @@ they are ambiguous in English too; the URLs (`/locations/`, `/events/`, …) don
 | `Event` | **Evento** | | An event of a location, also over several days. |
 | `MasterEvent` | **Manifestazione** | | Groups events of different organizers. |
 | Home page | **Home** | Homepage | |
+| The home section with tables and events together | **Tavoli ed eventi** | Attività, Appuntamenti | «Attività» is the search; «Le tue prossime attività» are the user's own. |
 | `cover` (the image of a location, table, event, festival) | **Copertina**, in forms «Immagine di copertina» | Cover | |
 
 ## States

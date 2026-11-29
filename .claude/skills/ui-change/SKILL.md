@@ -59,7 +59,7 @@ for something a component already does is a bug.
 | Buttons | `button` (primary, secondary, danger; two sizes) |
 | States, types, roles | `status_badge` (words of the glossary), `type_badge`, `role_badge`, `badge` |
 | A row in any list of tables, events, festivals | `appointment_row` (built on `result_row`) |
-| A card with a cover (home, location page) | `table_card`, `event_card`, `festival_card` |
+| A card with a cover (home, location page) | `table_card`, `event_card`, `festival_card`: one layout, the table card's |
 | "Your locations" (home, locations index) | `viewer.my_locations` rendered by `components/my_locations.html`: one list, one meaning, with the role |
 | Nothing to show | `empty_state`, with `access` when the reason is a permission |
 | Detail page actions | `action_bar`: Edit straight to the data form, Manage, More (Duplicate, Share) |
@@ -108,10 +108,26 @@ for something a component already does is a bug.
 - **Management** is a panel by task: "In attesa di te" first (`services/manager_todo.py`), then the
   tools grouped by what one wants to do.
 - **Home** is made of modules by role: to-do, next activities, my locations, first steps, discover.
+  In discover, «Tavoli ed eventi» shows the tables and the events together, by day
+  (`upcoming_appointments` from `_by_day` in `static_page_views.py`), with In programma / Passati
+  (past: tables only). The separate Tavoli and Eventi sections are still in
+  `staticpages/home/_discover.html`, hidden: `HOME_SPLIT_TABLES_AND_EVENTS = True` brings them
+  back instead of the joint one. Change what the home lists in the queries they share
+  (`future_tables`, `past_tables`, `upcoming_events`), so both forms stay right.
 - **Rows or cards, the same for every kind.** Lists to scan (Search, Tavoli, Eventi,
   Manifestazioni, My activities, management lists) use `appointment_row`. Showcases with covers
   (the home's discover sections, a location's events) use cards: `table_card` for tables,
-  `event_card` / `festival_card` for events and festivals (one template, `tags/event_card.html`).
+  `event_card` for events, `festival_card` for festivals (`tags/festival_card.html`, made from the
+  event card).
+  Every card has the table card's layout: cover with the state or type top right and a strip at
+  the bottom (the game, or the city), then the date badge (day of the week, day, month: for an
+  event or a festival its next day, else the first), the title and the place with a pin, and a
+  footer with the time on the left and the people on the right: a table's time and players; for
+  an event, the opening time of the badge's day and the people expected that day, counted as the
+  event page does (`day_attendance` in `services/event_attendance.py`: a page with several cards
+  passes `day_attendance` for all of them in one go, as the home and the location page do). A
+  festival's footer has the opening time only: no count of people. Never the range of days. A table card
+  is 270 px wide; an event card fills its container, so a carousel wraps it in `w-[270px]`.
   Sections side by side use the same form: never rows for one kind and cards for another.
 - **Covers.** Everything listed with an image (locations, tables, events, festivals) has a
   `cover_url` that never comes back empty: its own image, else a fallback (an event uses its
@@ -126,7 +142,8 @@ for something a component already does is a bug.
     `preview_ratio` of the place where it is shown: 16:9 / `video` for events and festivals,
     square for locations) and a help text saying which image is used without one.
   - The cover reaches the page through the shared row and card components; a new kind of item
-    gets a branch in them (as festivals did in `appointment_row` and `event_card`), not markup
+    gets a branch in them (as festivals did in `appointment_row`) or a card made from an existing
+    one (as `festival_card` from `event_card`), not markup
     of its own. Events and festivals share their days through `ScheduleMixin`.
 
 ## 4. Style, words and accessibility

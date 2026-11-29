@@ -1,5 +1,93 @@
 {% load i18n custom_tags %}
-{# What is on: tables (from the user's locations first), events, manifestations and locations #}
+{# What is on: tables and events (from the user's locations first), manifestations and locations #}
+  {# ── TAVOLI ED EVENTI ─────────────────────────────────────────────── #}
+  {% comment %}
+  The tables and the events of the two sections below, together and by day, in one carousel of
+  cards with the table card's layout. Those sections stay here, hidden, until this one has proven
+  itself: HOME_SPLIT_TABLES_AND_EVENTS in static_page_views.py shows them again instead of it.
+  {% endcomment %}
+  {% if not split_tables_and_events %}
+  <section class="mb-10" aria-labelledby="home-appointments-title">
+
+    <div class="flex items-center justify-between mb-1 gap-3 flex-wrap">
+      <div class="flex items-center gap-3">
+        <h2 id="home-appointments-title" class="text-lg font-bold text-content">{% trans "Tables and events" %}</h2>
+        <a href="{% url 'appointment-search' %}" aria-label="{% trans "See all tables and events" %}" class="text-sm text-link font-semibold hover:underline">{% trans "See all" %} →</a>
+      </div>
+      <div class="flex items-center bg-surface-input rounded-lg p-0.5 gap-0.5">
+        <button type="button" id="appointments-btn-upcoming" onclick="showTab('upcoming', 'appointments-')" aria-pressed="true"
+                class="px-3 py-1.5 text-xs font-semibold rounded-md transition-all bg-surface text-content shadow-sm">
+          {% trans "Upcoming" %}
+        </button>
+        <button type="button" id="appointments-btn-past" onclick="showTab('past', 'appointments-')" aria-pressed="false"
+                class="px-3 py-1.5 text-xs font-semibold rounded-md transition-all bg-transparent text-content-soft hover:text-content">
+          {% trans "Past" %}
+        </button>
+      </div>
+    </div>
+
+    <p class="text-xs text-content-muted mb-4">
+      {% if not user.is_authenticated %}
+        <a href="{% url 'login' %}" class="font-semibold text-link hover:underline">{% trans "Login" %}</a>
+        {% trans "to see tables and events from locations you follow." %}
+      {% elif shows_my_appointments %}
+        {% trans "Tables and events from your locations." %}
+        <a href="{% url 'locations-index' %}" class="font-semibold text-link hover:underline">{% trans "Follow more locations" %}</a>
+      {% elif has_my_locations %}
+        {% trans "Where your locations have nothing coming up, here are the tables and events from all locations." %}
+        <a href="{% url 'locations-index' %}" class="font-semibold text-link hover:underline">{% trans "Follow more locations" %}</a>
+      {% else %}
+        {% trans "Upcoming tables and events from all locations. Follow a location to see its own here first." %}
+        <a href="{% url 'locations-index' %}" class="font-semibold text-link hover:underline">{% trans "Find locations to follow" %}</a>
+      {% endif %}
+    </p>
+
+    <div id="appointments-tab-upcoming">
+      {% if upcoming_appointments %}
+        <div class="embla overflow-hidden pb-2">
+          <div class="flex gap-3">
+            {% for kind, item in upcoming_appointments %}
+              {% if kind == 'table' %}
+                {% table_card item %}
+              {% else %}
+                <div class="w-[270px] flex-shrink-0">{% event_card item today %}</div>
+              {% endif %}
+            {% endfor %}
+          </div>
+        </div>
+      {% else %}
+        <p class="text-sm text-content-muted">
+          {% trans "No upcoming tables or events right now." %}
+          {% if user.is_authenticated %}
+            <a href="{% url 'table-new' %}" class="font-semibold text-link hover:underline">{% trans "Create a table" %}</a>
+          {% else %}
+            <a href="{% url 'locations-index' %}" class="font-semibold text-link hover:underline">{% trans "Find a place to play" %}</a>
+          {% endif %}
+        </p>
+      {% endif %}
+    </div>
+
+    {# Past: the tables only, as in the Tables section (the home lists no past events) #}
+    <div id="appointments-tab-past" style="display:none">
+      {% if past_tables %}
+        <div class="embla overflow-hidden pb-2">
+          <div class="flex gap-3">
+            {% for table in past_tables %}
+              {% table_card table %}
+            {% endfor %}
+          </div>
+        </div>
+      {% elif shows_my_tables %}
+        <p class="text-sm text-content-muted italic">{% trans "No past tables from the locations you follow." %}</p>
+      {% else %}
+        <p class="text-sm text-content-muted italic">{% trans "No past tables yet." %}</p>
+      {% endif %}
+    </div>
+
+  </section>
+  {% endif %}
+
+  {% if split_tables_and_events %}
   {# ── TAVOLI ───────────────────────────────────────────────────────── #}
   <section class="mb-10">
 
@@ -11,12 +99,12 @@
       </div>
       <div class="flex items-center bg-surface-input rounded-lg p-0.5 gap-0.5">
         <button id="btn-upcoming"
-                onclick="showTab('upcoming')"
+                onclick="showTab('upcoming')" type="button"
                 class="px-3 py-1.5 text-xs font-semibold rounded-md transition-all bg-surface text-content shadow-sm">
           {% trans "Upcoming" %}
         </button>
         <button id="btn-past"
-                onclick="showTab('past')"
+                onclick="showTab('past')" type="button"
                 class="px-3 py-1.5 text-xs font-semibold rounded-md transition-all bg-transparent text-content-soft hover:text-content">
           {% trans "Past" %}
         </button>
@@ -98,6 +186,7 @@
       </div>
     </section>
   {% endif %}
+  {% endif %}{# split_tables_and_events #}
 
   {% if upcoming_manifestations %}
     <section class="mb-10">

@@ -6,7 +6,7 @@ import datetime
 from django.utils import timezone
 
 from webapp.factories import UserProfileFactory, LocationFactory
-from webapp.models import LocationFollower, Membership, Table
+from webapp.models import Event, LocationFollower, Membership, Table
 from webapp.services.ui_personas import seed_ui_personas
 from webapp.tests.test_location_table_access import add_membership, italian
 
@@ -93,7 +93,7 @@ class HomeByPersonaTest(TestCase):
         self.assertFalse(response.context['shows_my_tables'])
         self.assertTrue(self.table_ids(response))
         self.assertContains(response, italian(
-            'Your locations have no upcoming tables: here are the ones from all locations.'))
+            'Where your locations have nothing coming up, here are the tables and events from all locations.'))
 
     def test_followed_tables_come_first_when_there_are_some(self):
         response = self.get('member')
@@ -121,6 +121,8 @@ class HomeByPersonaTest(TestCase):
 
     def test_empty_home_offers_a_way_forward(self):
         Table.objects.filter(date__gte=timezone.localdate()).delete()
+        Event.objects.all().delete()
 
+        self.assertContains(self.get(), italian('No upcoming tables or events right now.'))
         self.assertContains(self.get(), italian('Find a place to play'))
         self.assertContains(self.get('newcomer'), f'href="{reverse("table-new")}"')

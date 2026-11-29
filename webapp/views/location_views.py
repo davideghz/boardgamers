@@ -35,6 +35,7 @@ from webapp.models import Location, Table, UserProfile, Comment, Game, LocationF
     PhysicalTable, LocationNetwork, Network, GuestProfile, ResultMode
 from webapp.services.bgg import BGGCollectionError, fetch_bgg_collection, import_games_from_bgg
 from webapp.services import game_loans
+from webapp.services.event_attendance import day_attendance
 from webapp.services.manager_todo import manager_todo
 from webapp.services.viewer import get_viewer
 from webapp.services.station_conflicts import station_conflict_ids
@@ -299,16 +300,18 @@ class LocationDetailView(DetailView):
         context['joined_table_ids'] = viewer.upcoming_table_ids
         context['create_table_url'] = reverse(
             'location-calendar' if location.enable_calendar else 'location-table-create', args=[location.slug])
-        context['organized_events'] = location.organized_events.filter(status=Event.PUBLISHED).select_related(
-            'organizer_location', 'venue_location').prefetch_related('dates').order_by('-created_at')
+        context['organized_events'] = list(location.organized_events.filter(status=Event.PUBLISHED).select_related(
+            'organizer_location', 'venue_location').prefetch_related('dates').order_by('-created_at'))
         context['event_creation'] = event_creation
-        context['sponsored_events'] = (
+        context['sponsored_events'] = list(
             location.sponsored_events
             .filter(organizer_location__isnull=True, status=Event.PUBLISHED, dates__date__gte=today)
             .prefetch_related('dates')
             .distinct()
             .order_by('name')
         )
+        # The people expected on the day each event card shows
+        context['day_attendance'] = day_attendance([*context['organized_events'], *context['sponsored_events']])
         context['today'] = today
         context['meta'] = location.as_meta(self.request)
         context['location_jsonld'] = json.dumps(

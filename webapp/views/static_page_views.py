@@ -1,4 +1,5 @@
 import json
+from datetime import date, time
 from types import SimpleNamespace
 
 from django.contrib import messages
@@ -27,6 +28,7 @@ from webapp.messages import MSG_INSERT_ADDRESS_TO_FIND_NEAR_LOCATIONS, MSG_CONTA
 from webapp.models import Comment, UserProfile, Game, Table, Location, FAQ, Player, Event, MasterEvent, MasterEventDate, \
     Membership, LocationAccess
 from webapp.services.appointments import with_matching_day
+from webapp.services.event_attendance import day_attendance
 from webapp.services.manager_todo import manager_todo
 from webapp.services.my_activities import next_activities
 from webapp.services import ui_personas
@@ -40,6 +42,25 @@ environ.Env.read_env()
 from django.conf import settings
 from django.contrib.auth import login as auth_login, logout as auth_logout
 from django.contrib.auth.models import User
+
+
+#: The home shows its tables and events together, in "Tables and events". The two separate
+#: sections are still in the template (staticpages/home/_discover.html): True shows them again
+#: instead of the joint one.
+HOME_SPLIT_TABLES_AND_EVENTS = False
+
+
+def _by_day(tables, events, today):
+    """Tables and events in one list of (kind, item), by day and time: an event by its next day
+    from today (published events always have one) and that day's opening time."""
+    def event_day(event):
+        day = next((d for d in event.sorted_dates if d.date >= today), None)
+        return (day.date, day.opening_time or time.min) if day else (date.max, time.max)
+
+    items = [((table.date, table.time or time.min), 'table', table) for table in tables]
+    items += [(event_day(event), 'event', event) for event in events]
+    items.sort(key=lambda item: item[0])
+    return [(kind, item) for _key, kind, item in items]
 
 
 def homepage_view(request):
@@ -126,8 +147,15 @@ def homepage_view(request):
             Q(organizer_location__in=my_location_ids) | Q(venue_location__in=my_location_ids)
             | Q(sponsor_locations__in=my_location_ids))
         upcoming_events = list(upcoming_events_queryset().filter(pk__in=at_my_locations.values('pk'))[:6])
+    shows_my_events = bool(upcoming_events)
     if not upcoming_events:
         upcoming_events = upcoming_events_queryset(limit=6)
+
+    upcoming_manifestations = list(with_matching_day(
+        MasterEvent.objects.filter(status=Event.PUBLISHED).select_related('venue_location').prefetch_related('dates'),
+        MasterEventDate.objects.filter(master_event_id=OuterRef('pk'), date__gte=today),
+        newest_first=False,
+    ).order_by('matching_date', 'name', 'pk')[:6])
 
     context = {
         'future_tables': future_tables,
@@ -135,11 +163,12 @@ def homepage_view(request):
         'shows_my_tables': shows_my_tables,
         'has_my_locations': bool(my_location_ids),
         'upcoming_events': upcoming_events,
-        'upcoming_manifestations': with_matching_day(
-            MasterEvent.objects.filter(status=Event.PUBLISHED).select_related('venue_location').prefetch_related('dates'),
-            MasterEventDate.objects.filter(master_event_id=OuterRef('pk'), date__gte=today),
-            newest_first=False,
-        ).order_by('matching_date', 'name', 'pk')[:6],
+        'split_tables_and_events': HOME_SPLIT_TABLES_AND_EVENTS,
+        'upcoming_appointments': _by_day(future_tables, upcoming_events, today),
+        'shows_my_appointments': shows_my_tables and shows_my_events,
+        'upcoming_manifestations': upcoming_manifestations,
+        # The people expected on the day each event card shows
+        'day_attendance': day_attendance(upcoming_events),
         'nearby_locations': nearby_locations,
         'location_message': location_message,
         'login_form': CustomLoginForm(),

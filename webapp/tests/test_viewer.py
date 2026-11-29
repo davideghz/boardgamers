@@ -133,6 +133,10 @@ A1_QUERIES = {
 # the festival cards, prefetched once for all of them.
 HOME_MODULES_QUERIES = 1 + 5 + 1
 
+# The people expected on the day of each event card, for all the cards of the page
+# (services.event_attendance.day_attendance): the participants' days and the players at the tables.
+CARD_ATTENDANCE_QUERIES = {'home': 2, 'circolo': 2, 'associazione': 2}
+
 
 class PageQueriesTest(TestCase):
     @classmethod
@@ -151,7 +155,8 @@ class PageQueriesTest(TestCase):
                 self.client.get(urls[page])  # the first request warms per-process caches
                 with CaptureQueriesContext(connection) as ctx:
                     self.client.get(urls[page])
-                self.assertLessEqual(len(ctx), budget + (HOME_MODULES_QUERIES if page == 'home' else 0))
+                self.assertLessEqual(len(ctx), budget + CARD_ATTENDANCE_QUERIES[page]
+                                     + (HOME_MODULES_QUERIES if page == 'home' else 0))
 
 
 class SuperuserAccessTest(TestCase):

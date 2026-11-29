@@ -121,12 +121,19 @@ def _member(location, profile, last_name, status, approved_by=None, today=None):
     return Membership.objects.create(member=member, status=status, approved_by=approved_by, **period)
 
 
-def _event(name, organizer, creator, dates, status=Event.PUBLISHED, **fields):
+#: Opening and closing time of each kind of demo day, as the cards and the programs show them
+EVENING_HOURS = (time(21, 0), time(23, 30))
+AFTERNOON_HOURS = (time(15, 0), time(23, 0))
+FAIR_HOURS = (time(10, 0), time(19, 0))
+
+
+def _event(name, organizer, creator, dates, status=Event.PUBLISHED, hours=EVENING_HOURS, **fields):
     event = Event.objects.create(
         name=name, status=status, creator=creator, organizer_location=organizer,
         description=f'{name}: dati dimostrativi creati da seed_ui_personas.', **fields)
+    opening, closing = hours
     for day in dates:
-        EventDate.objects.create(event=event, date=day)
+        EventDate.objects.create(event=event, date=day, opening_time=opening, closing_time=closing)
     return event
 
 
@@ -161,7 +168,8 @@ def seed_ui_personas():
         event_join_permission=Location.PERM_MEMBERS_ONLY,
     )
 
-    event = _event('Evento Demo', negozio, manager, [today + timedelta(days=14)], venue_location=negozio)
+    event = _event('Evento Demo', negozio, manager, [today + timedelta(days=14)], venue_location=negozio,
+                   hours=AFTERNOON_HOURS)
     nights = [today + timedelta(days=days) for days in (2, 9, 16)]
     # The association's weekly evenings run without tables: no table booking.
     night = _event('Serata Demo', associazione, manager, nights, venue_location=associazione,
@@ -181,11 +189,12 @@ def seed_ui_personas():
         description='Manifestazione dei dati dimostrativi.', **venue)
     manifestation.managers.add(organizer)
     for day in manifestation_days:
-        MasterEventDate.objects.create(master_event=manifestation, date=day)
+        MasterEventDate.objects.create(master_event=manifestation, date=day,
+                                       opening_time=FAIR_HOURS[0], closing_time=FAIR_HOURS[1])
     MasterEventDateParticipant.objects.create(
         master_event_date=manifestation.dates.first(), user_profile=player)
     for name, location in (('Negozio Demo in fiera', negozio), ('Associazione Demo in fiera', associazione)):
-        _event(name, location, manager, manifestation_days, master_event=manifestation,
+        _event(name, location, manager, manifestation_days, master_event=manifestation, hours=FAIR_HOURS,
                latitude=str(lat), longitude=str(lng), **venue)
 
     # Tables first: following a location before would notify its new tables.
