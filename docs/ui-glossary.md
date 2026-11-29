@@ -9,7 +9,7 @@ they are ambiguous in English too; the URLs (`/locations/`, `/events/`, …) don
 |---|---|---|---|
 | `Location` | **Associazione**, plural **Associazioni** | Location, locations, sede, luogo | The place registered on Board Gamers: association, game library, shop. |
 | The viewer's locations (`viewer.my_locations`) | **Le associazioni che frequenti** | Le tue associazioni | Every tie: created, managed, member, pending, followed. The account page of the ones created or managed is «Associazioni che gestisci». |
-| Menu entry and index of the locations | **Dove giocare** | Locations | `{% trans "Locations" context "navigation" %}`. The plain "Locations" msgid is «Associazioni». |
+| Menu entry and index of the locations | **Associazioni** | Dove giocare, Locations | The plain "Locations" msgid, as for the concept; the page title is "Game Locations". |
 | Where an event takes place (`venue_*`) | **Luogo** | Associazione, when it is not a registered one | A registered location is «Associazione ospitante». |
 | `organizer_location` | **Associazione organizzatrice** | | |
 | `Network` (national networks) | **Rete nazionale**, plural **Reti nazionali** | Associazione nazionale | |
@@ -47,5 +47,5 @@ pages have their own title.
 ## Back links
 
 The label of `{% back_link %}` names the page it leads to: «Gestione» for the management index
-of a location or an event, the location or event name for its public page, «Dove giocare» for
+of a location or an event, the location or event name for its public page, «Associazioni» for
 the index of the locations.

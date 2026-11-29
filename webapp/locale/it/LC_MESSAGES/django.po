@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 09:41+0100\n"
+"POT-Creation-Date: 2026-11-29 09:55+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3667,10 +3667,6 @@ msgstr ""
 "Eliminare il gruppo “%(name)s”? Verranno rimosse anche tutte le sue "
 "prenotazioni."
 
-msgctxt "navigation"
-msgid "Locations"
-msgstr "Dove giocare"
-
 msgid "You are seeing this location as a visitor does."
 msgstr "Stai vedendo l'associazione come la vede un visitatore."
 
@@ -6468,7 +6464,7 @@ msgstr ""
 "Scopri tutti i giochi da tavolo disponibili e crea nuovi tavoli di gioco!"
 
 msgid "Game Locations"
-msgstr "Dove giocare"
+msgstr "Associazioni"
 
 msgid ""
 "Discover all board game locations near you. Find the perfect place for your "
@@ -7057,6 +7053,10 @@ msgstr ""
 
 msgid "Connect account"
 msgstr "Collega account"
+
+#~ msgctxt "navigation"
+#~ msgid "Locations"
+#~ msgstr "Dove giocare"
 
 #~ msgid "Choose a date in the manifestation calendar."
 #~ msgstr "Scegli una giornata del calendario della manifestazione."

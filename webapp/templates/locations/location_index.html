@@ -6,7 +6,7 @@
   {# ── Header (plan E4: the list pattern of Search) ─────────────────── #}
   {% url 'location-create' as location_create_url %}
   {% trans "Add location" as add_location_label %}
-  {% trans "Locations" context "navigation" as page_title %}
+  {% trans "Locations" as page_title %}
   {% page_header page_title count=nearby_locations|length action_label=add_location_label action_url=location_create_url %}
 
 

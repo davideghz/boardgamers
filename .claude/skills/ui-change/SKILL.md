@@ -96,7 +96,7 @@ for something a component already does is a bug.
     of links, with a short title saying where the entries come from, "Tutte le associazioni" first and a
     check on the current one. Among many (every location) it is the search picker as a chip:
     `LocationPickerWidget(..., chip_label=...)`, with a × to remove it.
-  - An order, not a filter, can be a chip too when it needs a choice: Where to play's «Vicino a
+  - An order, not a filter, can be a chip too when it needs a choice: the locations index's «Vicino a
     Milano ▾» picks where the distance starts (the address, «Dove sono ora», «Ovunque, per
     nome»). "Azzera" leaves it alone. The browser's position goes to the session through a POST,
     rounded to about a kilometre, never into the URL.

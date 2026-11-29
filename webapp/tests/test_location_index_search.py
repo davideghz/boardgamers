@@ -47,7 +47,7 @@ class LocationIndexSearchTest(TestCase):
 
 
 class LocationIndexNearAndNetworkTest(TestCase):
-    """Where to play: "Near" (address, where I am now, anywhere) and the national network, as
+    """The locations index (Associazioni): "Near" (address, where I am now, anywhere) and the national network, as
     filter chips, for each persona."""
 
     @classmethod

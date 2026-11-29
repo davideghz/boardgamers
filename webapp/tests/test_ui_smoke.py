@@ -122,7 +122,7 @@ class UiSmokeTest(TestCase):
         self._login('manager')
         response = self.client.get(reverse('location-manage-events', kwargs={'slug': data.associazione.slug}))
         self.assertRegex(response.content.decode(), rf'href="{manage}"[^>]*aria-label="[^"]*Gestione"')
-        self.assertContains(self.client.get(self._pages()['negozio']), 'aria-label="Torna a Dove giocare"')
+        self.assertContains(self.client.get(self._pages()['negozio']), 'aria-label="Torna a Associazioni"')
 
     def test_manage_pages_are_closed_to_everyone_else(self):
         for persona in ('anonymous', *PERSONAS):
