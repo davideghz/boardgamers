@@ -93,6 +93,11 @@
   </script>
 
   <style>
+    /* The Play CDN builds its CSS at runtime, so the first paint can come
+       before the w- and h- classes exist and an inline icon fills the screen.
+       Zero specificity: the Tailwind classes win as soon as they are built. */
+    :where(svg:not([width])) { width: 1.25rem; height: 1.25rem; }
+
     /* ── Theme tokens ──────────────────────────────────────────────────
        Light values match the previous hardcoded palette 1:1. The Tailwind
        config points its semantic colors at these vars; .dark swaps them. */
