@@ -262,9 +262,9 @@ def result_row(url, kicker, title, meta=(), status=None, image_url=None, partici
     """`participation`: 'table' or 'event' adds the compact "You're in" / "You're attending";
     `actions`: (label, url, icon) links under the row, outside its main link.
 
-    `day` puts the cards' date badge on the left (the image moves to the right); `time` and
-    `count` (with `count_label` for screen readers) close the row as the cards' footer: the time
-    on the left, the players or the people expected on the right."""
+    `day` dates the row as an agenda: the cards' date badge on the left with `time` under the
+    date, and the image on the left edge, as tall as the row; `count` (with `count_label` for screen readers) on the right of the last
+    meta line: the players or the people expected."""
     status_label, status_tone = STATUS_BADGES.get(status, (status, "neutral")) if status else (None, None)
     return {"url": url, "kicker": kicker, "title": title, "meta": [line for line in meta if line],
             "status_label": status_label, "status_tone": status_tone, "image_url": image_url,
@@ -322,8 +322,8 @@ def in_list(value, names):
 @register.inclusion_tag("components/result_row.html", takes_context=True)
 def appointment_row(context, kind, item, past=False, status=None, mine=False, url=None):
     """A table, event or manifestation (kind 'table', 'event', 'manifestation') as a result_row,
-    dated as the cards are: the date badge, the type and the state, title, where and who, then the
-    time and, for tables and events, the players or the people expected that day.
+    dated as an agenda: the date badge with the time, the type and the state, title, where and
+    who and, for tables and events, the players or the people expected that day.
 
     Events and festivals not published yet show their state (draft, blocked).
 

@@ -3,17 +3,23 @@
 One row of a result list: kicker "Type · date", title, meta lines, and the state badge apart
 from the type. The whole row is the link; `actions` (label, url, icon) sit under it as links
 of their own, `participation` ('table' or 'event') adds the compact "You're in".
-With `day` the row is dated as the cards are (tags/table_card.html): the date badge on the left,
-the image on the right, and a last line with `time` on the left and `count` on the right.
+With `day` the row is dated as an agenda: the date badge on the left, with `time` under the date,
+and the image on the left edge as tall as the row, about a square; `count` (with `count_label` for screen readers) sits on
+the right of the last meta line, the players of a table or the people expected that day.
 {% endcomment %}
 {% if actions %}<div class="rounded-xl border border-divider bg-surface transition-shadow hover:shadow-md">{% endif %}
 <a href="{{ url }}"
-   class="group flex items-center gap-3 rounded-xl p-3 text-decoration-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus{% if not actions %} border border-divider bg-surface transition-shadow hover:shadow-md{% endif %}">
+   class="group relative flex items-center gap-3 overflow-hidden {% if actions %}rounded-t-xl{% else %}rounded-xl{% endif %} p-3 text-decoration-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus{% if day and image_url %} pl-[96px] sm:pl-28{% endif %}{% if not actions %} border border-divider bg-surface transition-shadow hover:shadow-md{% endif %}">
+  {% if day and image_url %}
+    {# The cover fills the left edge, from the top to the bottom of the row #}
+    <img loading="lazy" decoding="async" src="{{ image_url }}" alt="" class="absolute inset-y-0 left-0 h-full w-[84px] border-r border-divider bg-surface-input object-cover sm:w-24">
+  {% endif %}
   {% if day %}
-    <div class="flex min-w-[44px] flex-shrink-0 flex-col items-center justify-center rounded-md bg-surface-input px-2.5 py-1.5">
+    <div class="flex min-w-[48px] flex-shrink-0 flex-col items-center justify-center rounded-md bg-surface-input px-2 py-1.5">
       <span class="text-[10px] font-semibold uppercase leading-tight text-content-muted">{{ day|date:"D" }}</span>
       <span class="text-lg font-extrabold leading-none text-content">{{ day|date:"j" }}</span>
       <span class="text-[10px] font-semibold uppercase leading-tight text-content-muted">{% if other_year %}{{ day|date:"M y" }}{% else %}{{ day|date:"M" }}{% endif %}</span>
+      {% if time %}<span class="mt-1 w-full border-t border-divider pt-1 text-center text-[11px] font-bold leading-tight text-content">{{ time|time:"H:i" }}</span>{% endif %}
     </div>
   {% elif image_url %}<img loading="lazy" decoding="async" src="{{ image_url }}" alt="" class="h-16 w-16 flex-shrink-0 rounded-xl border border-divider bg-surface-input object-cover">{% endif %}
   <div class="min-w-0 flex-1 space-y-0.5">
@@ -24,19 +30,15 @@ the image on the right, and a last line with `time` on the left and `count` on t
     </div>
     <p class="truncate text-sm font-bold text-content">{{ title }}</p>
     {% if participation %}<div>{% participation_status participation compact=True %}</div>{% endif %}
-    {% for line in meta %}<p class="truncate text-xs text-content-muted">{{ line }}</p>{% endfor %}
-    {% if time or count is not None %}
-      {# As the cards' footer: the time on the left, the players or the people expected on the right #}
-      <div class="flex items-center justify-between gap-2 pt-0.5 text-xs text-content-muted">
-        <span class="flex items-center gap-1.5">{% if time %}{% include "components/icon.html" with name="clock" class="w-3.5 h-3.5" only %}{{ time|time:"H:i" }}{% endif %}</span>
-        {% if count is not None %}
-          <span class="flex items-center gap-1.5">{% include "components/icon.html" with name="users" class="w-3.5 h-3.5" only %}{{ count }}{% if count_label %}<span class="sr-only"> {{ count_label }}</span>{% endif %}</span>
-        {% endif %}
-      </div>
-    {% endif %}
+    {% for line in meta %}
+      {% if forloop.last and count is not None %}
+        <div class="flex items-center justify-between gap-2 text-xs text-content-muted"><p class="min-w-0 truncate">{{ line }}</p>{% include "components/row_count.html" %}</div>
+      {% else %}<p class="truncate text-xs text-content-muted">{{ line }}</p>{% endif %}
+    {% empty %}
+      {% if count is not None %}<div class="flex justify-end text-xs text-content-muted">{% include "components/row_count.html" %}</div>{% endif %}
+    {% endfor %}
   </div>
-  {% if day and image_url %}<img loading="lazy" decoding="async" src="{{ image_url }}" alt="" class="h-12 w-12 flex-shrink-0 rounded-lg border border-divider bg-surface-input object-cover">
-  {% else %}{% include "components/icon.html" with name="chevron-right" class="w-4 h-4 text-content-muted" only %}{% endif %}
+  {% include "components/icon.html" with name="chevron-right" class="w-4 h-4 text-content-muted" only %}
 </a>
 {% if actions %}
   <ul class="flex flex-wrap gap-1 border-t border-divider-soft px-2 py-1.5">

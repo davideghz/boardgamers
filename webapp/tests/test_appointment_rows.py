@@ -13,9 +13,10 @@ from webapp.tests.test_location_table_access import italian
 
 
 class AppointmentRowsTest(TestCase):
-    """The rows of the lists are dated as the cards are: the date badge on the left, the time
-    on the left of the last line and, on its right, a table's players or the people expected on
-    an event's day; festivals have no count, as their card."""
+    """The rows of the lists are dated as an agenda: the date badge on the left with the time
+    under the date, the cover on the left edge as tall as the row, and on the right of the place a
+    table's players or the people expected on an event's day; festivals have no count, as their
+    card."""
 
     @classmethod
     def setUpTestData(cls):
@@ -40,7 +41,8 @@ class AppointmentRowsTest(TestCase):
         html = self.get(reverse('appointment-search') + '?type=tables').content.decode()
         row = self.row(html, 'Tavolo aperto')
         self.assertIn('text-lg font-extrabold leading-none text-content">{}</span>'.format(table.date.day), row)
-        self.assertIn(f'{table.time:%H:%M}', row)
+        self.assertIn(f'leading-tight text-content">{table.time:%H:%M}</span>\n    </div>', row)  # in the badge
+        self.assertIn(f'src="{table.cover_url}" alt="" class="absolute inset-y-0 left-0', row)
         self.assertIn(f'</svg>\n{table.total_players}/{table.max_players}<span class="sr-only"> {italian("players")}<', row)
         # The type alone over the title: the date is in the badge
         self.assertNotIn(f'{table.time:%H:%M}</p>', row)
@@ -52,7 +54,7 @@ class AppointmentRowsTest(TestCase):
         EventParticipantDate.objects.get_or_create(participant=participant, event_date=day)
         html = self.get(reverse('appointment-search') + '?type=events').content.decode()
         row = self.row(html, event.name)
-        self.assertIn(f'{day.opening_time:%H:%M}', row)
+        self.assertIn(f'leading-tight text-content">{day.opening_time:%H:%M}</span>', row)
         expected = day_attendance([event])[event.pk, day.date]
         self.assertIn(f'</svg>\n{expected}<span class="sr-only"> persone attese<', row)
 
