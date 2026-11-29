@@ -169,37 +169,51 @@
         {% endif %}
       </section>
 
-      {# ── Tavoli ──────────────────────────────────────── #}
-      <section>
-        <div class="flex items-center justify-between mb-4 gap-3 flex-wrap">
-          <h2 class="text-lg font-bold text-content">{% trans "Tables at this location" %}</h2>
+      {# ── Attività ─────────────────────────────────────── #}
+      {% comment %}
+      The location's tables and the events it organizes, hosts or sponsors, together and by day, as
+      the home's «Attività» (partials/_activities_*.html, services/appointments.by_day). Creating a
+      table is the page's main action (side column, phone bar); an event is created from here.
+      {% endcomment %}
+      <section aria-labelledby="location-activities-title">
+        <div class="flex items-center justify-between mb-1 gap-3 flex-wrap">
+          <div class="flex items-center gap-3">
+            <h2 id="location-activities-title" class="text-lg font-bold text-content">{% trans "Activities" context "navigation" %}</h2>
+            {% url 'appointment-search' as search_url %}
+            {% with at=location.slug|urlencode %}
+              <a href="{{ search_url }}?at={{ at }}" data-tab-link="location-" data-upcoming-href="{{ search_url }}?at={{ at }}"
+                 data-past-href="{{ search_url }}?when=past&amp;at={{ at }}"
+                 aria-label="{% trans "See all activities" %}" class="text-sm text-link font-semibold hover:underline">{% trans "See all" context "activities" %} →</a>
+            {% endwith %}
+          </div>
           <div class="flex items-center gap-2">
-            <div class="flex items-center bg-surface-input rounded-lg p-0.5 gap-0.5">
-              <button id="btn-upcoming" onclick="showTab('upcoming')"
-                      class="px-3 py-1.5 text-xs font-semibold rounded-md transition-all bg-surface text-content shadow-sm">
-                {% trans "Upcoming" %}
-              </button>
-              <button id="btn-past" onclick="showTab('past')"
-                      class="px-3 py-1.5 text-xs font-semibold rounded-md transition-all bg-transparent text-content-soft hover:text-content">
-                {% trans "Past" %}
-              </button>
-            </div>
+            {% if event_creation.allowed %}
+              <a href="{% url 'location-event-create' location.slug %}"
+                 class="inline-flex items-center gap-1.5 rounded-full border border-divider px-3 py-1.5 text-xs font-semibold text-content hover:bg-surface-alt transition-colors text-decoration-none">
+                {% include "components/icon.html" with name="plus" class="w-3.5 h-3.5" only %}
+                {% trans "Create event" %}
+              </a>
+            {% endif %}
+            {% include "partials/_activities_toggle.html" with prefix="location-" only %}
           </div>
         </div>
-        {% if table_join.needs_membership %}
-          <p class="-mt-2 mb-4 text-xs text-content-muted">{% trans "Only members of this location can join its tables." %}</p>
-        {% endif %}
+        <div class="mb-4 space-y-1 text-xs text-content-muted">
+          {% if table_join.needs_membership %}<p>{% trans "Only members of this location can join its tables." %}</p>{% endif %}
+          {% if event_creation.needs_membership %}
+            <p>
+              {% trans "Only members can propose events here." %}
+              {% if event_creation.membership_pending %}{% trans "Your membership request is pending." %}
+              {% elif location.enable_membership %}<a class="font-semibold text-link hover:underline" href="{% url 'location-request-membership' location.slug %}">{% trans "Become a member" %}</a>{% endif %}
+            </p>
+          {% endif %}
+        </div>
 
-        <div id="tab-upcoming">
-          {% if future_tables %}
-            <div class="embla overflow-hidden pb-2">
-              <div class="flex gap-3">
-                {% for table in future_tables %}{% table_card table %}{% endfor %}
-              </div>
-            </div>
+        <div id="location-tab-upcoming">
+          {% if upcoming_appointments %}
+            {% include "partials/_activities_carousel.html" with items=upcoming_appointments %}
           {% else %}
             <div class="rounded-xl border border-dashed border-divider px-4 py-6 text-center">
-              <p class="text-sm text-content-muted">{% trans "No upcoming tables." %}</p>
+              <p class="text-sm text-content-muted">{% trans "No upcoming tables or events right now." %}</p>
               {% if table_creation.allowed %}
                 <a href="{{ create_table_url }}" class="mt-2 inline-block text-sm font-semibold text-link hover:underline">{% trans "Create the first table" %} →</a>
               {% elif table_creation.needs_membership and table_creation.membership_pending %}
@@ -213,62 +227,14 @@
           {% endif %}
         </div>
 
-        <div id="tab-past" style="display:none">
-          {% if past_tables %}
-            <div class="embla overflow-hidden pb-2">
-              <div class="flex gap-3">
-                {% for table in past_tables %}{% table_card table %}{% endfor %}
-              </div>
-            </div>
+        <div id="location-tab-past" style="display:none">
+          {% if past_appointments %}
+            {% include "partials/_activities_carousel.html" with items=past_appointments %}
           {% else %}
-            <p class="text-sm text-content-muted italic">{% trans "No past tables." %}</p>
+            <p class="text-sm text-content-muted italic">{% trans "No past tables or events yet." %}</p>
           {% endif %}
         </div>
-
-        {% if future_tables or past_tables %}
-          <div class="mt-3">
-            <a id="see-all-tables" href="{% url 'table-index' %}?at={{ location.slug|urlencode }}"
-               data-upcoming-href="{% url 'table-index' %}?at={{ location.slug|urlencode }}"
-               data-past-href="{% url 'table-index' %}?when=past&amp;at={{ location.slug|urlencode }}"
-               class="text-sm text-link font-semibold hover:underline">
-              {% trans "See all tables" %} →
-            </a>
-          </div>
-        {% endif %}
       </section>
-
-      {# ── Eventi organizzati ───────────────────────────── #}
-      {% if organized_events or event_creation.allowed or event_creation.needs_membership %}
-        <section>
-          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-            <h2 class="text-lg font-bold text-content">{% trans "Organized events" %}</h2>
-            {% if organized_events %}
-              <a class="text-sm text-link font-semibold hover:underline"
-                 href="{% url 'event-index' %}?at={{ location.slug|urlencode }}">{% trans "See all events" %} →</a>
-            {% endif %}
-          </div>
-          {% if event_creation.allowed %}
-            <a class="text-link font-semibold" href="{% url 'location-event-create' location.slug %}">{% trans "Create event" %}</a>
-          {% elif event_creation.needs_membership %}
-            <p class="mb-3 text-sm text-content-muted">
-              {% trans "Only members can propose events here." %}
-              {% if event_creation.membership_pending %}{% trans "Your membership request is pending." %}
-              {% elif location.enable_membership %}<a class="font-semibold text-link hover:underline" href="{% url 'location-request-membership' location.slug %}">{% trans "Become a member" %}</a>{% endif %}
-            </p>
-          {% endif %}
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {% for event in organized_events %}{% event_card event today %}{% endfor %}
-          </div>
-        </section>
-      {% endif %}
-      {% if sponsored_events %}
-        <section>
-          <h2 class="text-lg font-bold text-content mb-4">{% trans "Events we take part in" %}</h2>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {% for event in sponsored_events %}{% event_card event today %}{% endfor %}
-          </div>
-        </section>
-      {% endif %}
 
       {# ── Giochi più giocati ──────────────────────────── #}
       {# Se i giochi più giocati sono nascosti, la sezione resta solo per i link alla libreria #}
@@ -604,22 +570,7 @@
 {% endblock content %}
 
 
-{% block extrabodyjs %}
-  <script>
-    function showTab(tab) {
-      const isUpcoming = tab === 'upcoming';
-      document.getElementById('tab-upcoming').style.display = isUpcoming ? '' : 'none';
-      document.getElementById('tab-past').style.display    = isUpcoming ? 'none' : '';
-      const active   = 'px-3 py-1.5 text-xs font-semibold rounded-md transition-all bg-surface text-content shadow-sm';
-      const inactive = 'px-3 py-1.5 text-xs font-semibold rounded-md transition-all bg-transparent text-content-soft hover:text-content';
-      document.getElementById('btn-upcoming').className = isUpcoming ? active : inactive;
-      document.getElementById('btn-past').className     = isUpcoming ? inactive : active;
-      // Keep "See all tables" pointing at the tab being viewed
-      const seeAll = document.getElementById('see-all-tables');
-      if (seeAll) seeAll.href = isUpcoming ? seeAll.dataset.upcomingHref : seeAll.dataset.pastHref;
-    }
-  </script>
-{% endblock %}
+
 
 {% block jsonld %}
   <script type="application/ld+json">{{ location_jsonld|safe }}</script>

@@ -137,6 +137,10 @@ HOME_MODULES_QUERIES = 1 + 5 + 1
 # (services.event_attendance.day_attendance): the participants' days and the players at the tables.
 CARD_ATTENDANCE_QUERIES = {'home': 2, 'circolo': 2, 'associazione': 2}
 
+# A location's «Attività» (services.appointments): its upcoming and its past events, each query
+# with the days prefetched, where the old sections read the organized and the sponsored ones.
+LOCATION_ACTIVITIES_QUERIES = {'home': 0, 'circolo': 1, 'associazione': 1}
+
 
 class PageQueriesTest(TestCase):
     @classmethod
@@ -155,7 +159,7 @@ class PageQueriesTest(TestCase):
                 self.client.get(urls[page])  # the first request warms per-process caches
                 with CaptureQueriesContext(connection) as ctx:
                     self.client.get(urls[page])
-                self.assertLessEqual(len(ctx), budget + CARD_ATTENDANCE_QUERIES[page]
+                self.assertLessEqual(len(ctx), budget + CARD_ATTENDANCE_QUERIES[page] + LOCATION_ACTIVITIES_QUERIES[page]
                                      + (HOME_MODULES_QUERIES if page == 'home' else 0))
 
 

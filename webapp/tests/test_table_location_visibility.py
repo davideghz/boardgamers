@@ -45,11 +45,11 @@ class TableLocationVisibilityTest(TestCase):
 
         detail = self.client.get(reverse('location-detail', kwargs={'slug': self.location.slug}))
         for tab, context_key, expected in [
-            ('upcoming', 'future_tables', [earlier_upcoming, self.upcoming]),
-            ('past', 'past_tables', [later_past, self.past]),
+            ('upcoming', 'upcoming_appointments', [earlier_upcoming, self.upcoming]),
+            ('past', 'past_appointments', [later_past, self.past]),
         ]:
             with self.subTest(tab=tab, view='detail'):
-                self.assertEqual(list(detail.context[context_key]), expected)
+                self.assertEqual([item for kind, item in detail.context[context_key] if kind == 'table'], expected)
             with self.subTest(tab=tab, view='index'):
                 response = self.client.get(
                     reverse('table-index'), {'location': self.location.slug, 'tab': tab})

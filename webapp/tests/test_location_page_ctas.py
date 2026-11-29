@@ -4,6 +4,7 @@ from django.urls import reverse
 
 from webapp.factories import LocationFactory, UserProfileFactory
 from webapp.models import Location, Membership
+from webapp.services.appointments import events_at
 from webapp.services.ui_personas import seed_ui_personas
 from webapp.tests.test_location_table_access import add_membership, italian
 
@@ -76,7 +77,9 @@ class LocationPageCtasTest(TestCase):
 
     def test_empty_tables_invite_only_who_can_create(self):
         create_first = italian('Create the first table')
-        empty = italian('No upcoming tables.')
+        empty = italian('No upcoming tables or events right now.')
+        # «Attività» is empty only without the association's events too
+        events_at([self.data.associazione.pk]).delete()
 
         response = self.get(self.data.associazione, 'newcomer')
         self.assertContains(response, empty)
@@ -134,7 +137,7 @@ class ManagersOnlyEmptyStateTest(TestCase):
 
         response = self.client.get(reverse('location-detail', args=[location.slug]))
 
-        self.assertContains(response, italian('No upcoming tables.'))
+        self.assertContains(response, italian('No upcoming tables or events right now.'))
         self.assertNotContains(
             response, italian('Your membership request is pending: once it is approved you can propose tables here.'))
 

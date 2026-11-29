@@ -110,6 +110,7 @@ class LocationPastTablesLimitTest(TestCase):
 
         response = self.client.get(reverse('location-detail', args=[location.slug]))
 
-        self.assertEqual(len(response.context['past_tables']), 12)
+        past = [item for kind, item in response.context['past_appointments'] if kind == 'table']
+        self.assertEqual(len(past), 12)
         self.assertEqual(response.context['past_tables_count'], 15)
-        self.assertEqual(response.context['past_tables'][0].date, today - datetime.timedelta(days=1))
+        self.assertEqual(past[0].date, today - datetime.timedelta(days=1))

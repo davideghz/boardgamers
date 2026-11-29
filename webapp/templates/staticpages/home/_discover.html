@@ -13,18 +13,11 @@
     <div class="flex items-center justify-between mb-1 gap-3 flex-wrap">
       <div class="flex items-center gap-3">
         <h2 id="home-appointments-title" class="text-lg font-bold text-content">{% trans "Activities" context "navigation" %}</h2>
-        <a href="{% url 'appointment-search' %}" aria-label="{% trans "See all activities" %}" class="text-sm text-link font-semibold hover:underline">{% trans "See all" context "activities" %} →</a>
+        {% url 'appointment-search' as search_url %}
+        <a href="{{ search_url }}" data-tab-link="appointments-" data-upcoming-href="{{ search_url }}" data-past-href="{{ search_url }}?when=past"
+           aria-label="{% trans "See all activities" %}" class="text-sm text-link font-semibold hover:underline">{% trans "See all" context "activities" %} →</a>
       </div>
-      <div class="flex items-center bg-surface-input rounded-lg p-0.5 gap-0.5">
-        <button type="button" id="appointments-btn-upcoming" onclick="showTab('upcoming', 'appointments-')" aria-pressed="true"
-                class="px-3 py-1.5 text-xs font-semibold rounded-md transition-all bg-surface text-content shadow-sm">
-          {% trans "Upcoming" %}
-        </button>
-        <button type="button" id="appointments-btn-past" onclick="showTab('past', 'appointments-')" aria-pressed="false"
-                class="px-3 py-1.5 text-xs font-semibold rounded-md transition-all bg-transparent text-content-soft hover:text-content">
-          {% trans "Past" %}
-        </button>
-      </div>
+      {% include "partials/_activities_toggle.html" with prefix="appointments-" only %}
     </div>
 
     <p class="text-xs text-content-muted mb-4">
@@ -45,17 +38,7 @@
 
     <div id="appointments-tab-upcoming">
       {% if upcoming_appointments %}
-        <div class="embla overflow-hidden pb-2">
-          <div class="flex gap-3">
-            {% for kind, item in upcoming_appointments %}
-              {% if kind == 'table' %}
-                {% table_card item %}
-              {% else %}
-                <div class="w-[270px] flex-shrink-0">{% event_card item today %}</div>
-              {% endif %}
-            {% endfor %}
-          </div>
-        </div>
+        {% include "partials/_activities_carousel.html" with items=upcoming_appointments %}
       {% else %}
         <p class="text-sm text-content-muted">
           {% trans "No upcoming tables or events right now." %}
@@ -71,17 +54,7 @@
     {# Past: the most recent first, with the same rule (the user's locations, else all) #}
     <div id="appointments-tab-past" style="display:none">
       {% if past_appointments %}
-        <div class="embla overflow-hidden pb-2">
-          <div class="flex gap-3">
-            {% for kind, item in past_appointments %}
-              {% if kind == 'table' %}
-                {% table_card item %}
-              {% else %}
-                <div class="w-[270px] flex-shrink-0">{% event_card item today %}</div>
-              {% endif %}
-            {% endfor %}
-          </div>
-        </div>
+        {% include "partials/_activities_carousel.html" with items=past_appointments %}
       {% else %}
         <p class="text-sm text-content-muted italic">{% trans "No past tables or events yet." %}</p>
       {% endif %}

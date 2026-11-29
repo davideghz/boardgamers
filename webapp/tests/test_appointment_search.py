@@ -174,8 +174,9 @@ class AppointmentSearchTest(TestCase):
 
         response = self.client.get(reverse('home'))
         # In the sidebar and in the drawer: "Find a place to play" and "Activities"; then the hero's
-        # "Find a place to play" and the "See all" of the home's "Activities"
-        self.assertContains(response, f'href="{self.url}"', count=6)
+        # "Find a place to play" and the "See all" of the home's "Activities" (with the address of
+        # its upcoming tab in data-upcoming-href)
+        self.assertContains(response, f'href="{self.url}"', count=7)
         # The tables and events indexes are linked from their sections, hidden while the home joins
         # tables and events (HOME_SPLIT_TABLES_AND_EVENTS): "See all" of the joint one leads to the search
         self.assertContains(response, f'href="{reverse("master-event-list")}"')
@@ -183,11 +184,12 @@ class AppointmentSearchTest(TestCase):
         self.assertNotContains(response, draft.name)
         self.assertNotContains(response, past.name)
 
-    def test_location_organized_events_link_to_the_events_at_the_location(self):
-        events = f'href="{reverse("event-index")}?at={self.club.slug}"'
-        self.assertContains(self.client.get(reverse('location-detail', args=[self.club.slug])), events)
-        response = self.client.get(reverse('location-detail', args=[self.venue.slug]))
-        self.assertNotContains(response, f'href="{reverse("event-index")}?at={self.venue.slug}"')
+    def test_location_activities_link_to_the_search_at_the_location(self):
+        for location in (self.club, self.venue):
+            with self.subTest(location.name):
+                response = self.client.get(reverse('location-detail', args=[location.slug]))
+                self.assertContains(response, f'href="{self.url}?at={location.slug}"')
+                self.assertContains(response, f'data-past-href="{self.url}?when=past&amp;at={location.slug}"')
 
     def test_one_list_pattern(self):
         """E2, like My activities: type and period as segments, the keywords, the filters as

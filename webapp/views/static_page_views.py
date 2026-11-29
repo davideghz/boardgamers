@@ -1,5 +1,4 @@
 import json
-from datetime import date, time
 from types import SimpleNamespace
 
 from django.contrib import messages
@@ -8,7 +7,7 @@ from django.contrib.gis.geos import Point
 from django.contrib.gis.db.models.functions import Distance as DbDistance
 from django.contrib.gis.measure import Distance
 
-from django.db.models import Count, Max, OuterRef, Prefetch, Q
+from django.db.models import Count, OuterRef, Prefetch
 from django.http import Http404
 from django.shortcuts import render, redirect
 from django.urls import reverse, translate_url
@@ -27,7 +26,7 @@ from webapp.messages import MSG_INSERT_ADDRESS_TO_FIND_NEAR_LOCATIONS, MSG_CONTA
     MSG_CONTACT_MESSAGE_ERROR
 from webapp.models import Comment, UserProfile, Game, Table, Location, FAQ, Player, Event, MasterEvent, MasterEventDate, \
     Membership, LocationAccess
-from webapp.services.appointments import with_matching_day
+from webapp.services.appointments import by_day, events_at, past_events, with_matching_day
 from webapp.services.event_attendance import day_attendance
 from webapp.services.manager_todo import manager_todo
 from webapp.services.my_activities import next_activities
@@ -48,37 +47,6 @@ from django.contrib.auth.models import User
 #: sections are still in the template (staticpages/home/_discover.html): True shows them again
 #: instead of the joint one.
 HOME_SPLIT_TABLES_AND_EVENTS = False
-
-
-def _by_day(tables, events, today, *, past=False):
-    """Tables and events in one list of (kind, item), by day and time: an upcoming event by its
-    next day from today, a past one by its last day, with that day's opening time. Past ones come
-    from the most recent."""
-    def event_day(event):
-        dates = event.sorted_dates
-        day = dates[-1] if past and dates else next((d for d in dates if d.date >= today), None)
-        return (day.date, day.opening_time or time.min) if day else (date.max, time.max)
-
-    items = [((table.date, table.time or time.min), 'table', table) for table in tables]
-    items += [(event_day(event), 'event', event) for event in events]
-    items.sort(key=lambda item: item[0], reverse=past)
-    return [(kind, item) for _key, kind, item in items]
-
-
-def _past_events(location_ids=None, limit=6):
-    """Published events whose days are all past, the most recent first; those of `location_ids`
-    (organizing, hosting or sponsoring) when given."""
-    events = Event.objects.filter(status=Event.PUBLISHED)
-    if location_ids is not None:
-        events = events.filter(pk__in=Event.objects.filter(
-            Q(organizer_location__in=location_ids) | Q(venue_location__in=location_ids)
-            | Q(sponsor_locations__in=location_ids)).values('pk'))
-    return list(
-        events.annotate(last_date=Max('dates__date'))
-        .filter(last_date__lt=timezone.localdate())
-        .select_related('organizer_location', 'venue_location')  # read by every event card
-        .prefetch_related('dates')
-        .order_by('-last_date', 'name')[:limit])
 
 
 def homepage_view(request):
@@ -161,17 +129,15 @@ def homepage_view(request):
     # locations, else the public ones
     upcoming_events = []
     if my_location_ids:
-        at_my_locations = Event.objects.filter(
-            Q(organizer_location__in=my_location_ids) | Q(venue_location__in=my_location_ids)
-            | Q(sponsor_locations__in=my_location_ids))
-        upcoming_events = list(upcoming_events_queryset().filter(pk__in=at_my_locations.values('pk'))[:6])
+        upcoming_events = list(upcoming_events_queryset().filter(
+            pk__in=events_at(my_location_ids).values('pk'))[:6])
     shows_my_events = bool(upcoming_events)
     if not upcoming_events:
         upcoming_events = upcoming_events_queryset(limit=6)
     # The past ones follow the same rule
-    past_events = _past_events(my_location_ids) if my_location_ids else []
-    if not past_events:
-        past_events = _past_events()
+    ended_events = past_events(my_location_ids) if my_location_ids else []
+    if not ended_events:
+        ended_events = past_events()
 
     upcoming_manifestations = list(with_matching_day(
         MasterEvent.objects.filter(status=Event.PUBLISHED).select_related('venue_location').prefetch_related('dates'),
@@ -186,12 +152,12 @@ def homepage_view(request):
         'has_my_locations': bool(my_location_ids),
         'upcoming_events': upcoming_events,
         'split_tables_and_events': HOME_SPLIT_TABLES_AND_EVENTS,
-        'upcoming_appointments': _by_day(future_tables, upcoming_events, today),
-        'past_appointments': _by_day(past_tables, past_events, today, past=True),
+        'upcoming_appointments': by_day(future_tables, upcoming_events, today),
+        'past_appointments': by_day(past_tables, ended_events, today, past=True),
         'shows_my_appointments': shows_my_tables and shows_my_events,
         'upcoming_manifestations': upcoming_manifestations,
         # The people expected on the day each event card shows
-        'day_attendance': day_attendance([*upcoming_events, *past_events]),
+        'day_attendance': day_attendance([*upcoming_events, *ended_events]),
         'nearby_locations': nearby_locations,
         'location_message': location_message,
         'login_form': CustomLoginForm(),

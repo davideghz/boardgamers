@@ -156,6 +156,13 @@ for something a component already does is a bug.
   `staticpages/home/_discover.html`, hidden: `HOME_SPLIT_TABLES_AND_EVENTS = True` brings them
   back instead of the joint one. Change what the home lists in the queries they share
   (`future_tables`, `past_tables`, `upcoming_events`; `past_events` is for the joint one only).
+- **A location's page** has the same «Attività»: its tables and the events it organizes, hosts
+  or sponsors, by day, In programma / Passati, at most `LOCATION_ACTIVITIES` cards, «Vedi tutte»
+  to the search at the location. The home and the location page share
+  `services/appointments.py` (`by_day`, `events_at`, `past_events`) and
+  `partials/_activities_toggle.html` / `_activities_carousel.html`, with `showTab(tab, prefix)` in
+  `base_webapp.html`: a third list of activities uses them too. Creating a table stays the page's
+  main action; «Crea evento» sits by the section's title, for who may.
 - **Rows or cards, the same for every kind.** Lists to scan (Search, Tavoli, Eventi,
   Manifestazioni, My activities, management lists) use `appointment_row`. Showcases with covers
   (the home's discover sections, a location's events) use cards: `table_card` for tables,

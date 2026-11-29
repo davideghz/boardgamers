@@ -74,7 +74,8 @@ class OrganizedEventFlowTest(TestCase):
         self.assertContains(detail, self.club.name)
         self.assertContains(detail, self.fair.name)
         self.assertContains(self.client.get(reverse('location-detail', args=[self.club.slug])), event.name)
-        self.assertNotContains(self.client.get(reverse('location-detail', args=[self.fair.slug])), event.name)
+        # The fair hosts it: its «Attività» lists it too, as the home does for its locations
+        self.assertContains(self.client.get(reverse('location-detail', args=[self.fair.slug])), event.name)
 
     def test_member_can_propose_and_cannot_edit_or_publish(self):
         profile = UserProfileFactory()

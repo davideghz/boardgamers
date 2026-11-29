@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 13:48+0100\n"
+"POT-Creation-Date: 2026-11-29 14:06+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3749,17 +3749,25 @@ msgstr ""
 msgid "Log in to follow"
 msgstr "Accedi per seguire"
 
-msgid "Tables at this location"
-msgstr "Tavoli in questa associazione"
+msgctxt "navigation"
+msgid "Activities"
+msgstr "Attività"
 
-msgid "Past"
-msgstr "Passati"
+msgid "See all activities"
+msgstr "Vedi tutte le attività"
+
+msgctxt "activities"
+msgid "See all"
+msgstr "Vedi tutte"
 
 msgid "Only members of this location can join its tables."
 msgstr "Ai tavoli di questa associazione possono partecipare solo i soci."
 
-msgid "No upcoming tables."
-msgstr "Nessun tavolo in programma."
+msgid "Only members can propose events here."
+msgstr "Qui solo i soci possono proporre eventi."
+
+msgid "No upcoming tables or events right now."
+msgstr "Al momento non ci sono tavoli né eventi in programma."
 
 msgid ""
 "Your membership request is pending: once it is approved you can propose "
@@ -3774,20 +3782,8 @@ msgstr "Diventa socio per proporre tavoli"
 msgid "Only members can create tables here."
 msgstr "Solo i soci possono creare un tavolo."
 
-msgid "No past tables."
-msgstr "Nessun tavolo passato."
-
-msgid "See all tables"
-msgstr "Vedi tutti i tavoli"
-
-msgid "See all events"
-msgstr "Vedi tutti gli eventi"
-
-msgid "Only members can propose events here."
-msgstr "Qui solo i soci possono proporre eventi."
-
-msgid "Events we take part in"
-msgstr "Eventi a cui partecipiamo"
+msgid "No past tables or events yet."
+msgstr "Ancora nessun tavolo né evento passato."
 
 msgid "Most played games"
 msgstr "Giochi più giocati"
@@ -4271,10 +4267,6 @@ msgstr "Decidi chi può creare e unirsi ai tavoli"
 
 msgid "Manage this location's affiliations with national networks"
 msgstr "Gestisci le affiliazioni nazionali di questa associazione"
-
-msgctxt "navigation"
-msgid "Activities"
-msgstr "Attività"
 
 msgid "Create events, publish drafts and follow their tables"
 msgstr "Crea eventi, pubblica le bozze e segui i loro tavoli"
@@ -4953,6 +4945,9 @@ msgstr "Aggiungi sponsor"
 msgid "Remove sponsor"
 msgstr "Rimuovi sponsor"
 
+msgid "Past"
+msgstr "Passati"
+
 msgid "Is your club missing?"
 msgstr "Manca il tuo club?"
 
@@ -5426,13 +5421,6 @@ msgstr "Iscriviti gratis"
 msgid "Discover more"
 msgstr "Più info"
 
-msgid "See all activities"
-msgstr "Vedi tutte le attività"
-
-msgctxt "activities"
-msgid "See all"
-msgstr "Vedi tutte"
-
 msgid "Login"
 msgstr "Login"
 
@@ -5462,14 +5450,11 @@ msgstr ""
 msgid "Find locations to follow"
 msgstr "Trova associazioni da seguire"
 
-msgid "No upcoming tables or events right now."
-msgstr "Al momento non ci sono tavoli né eventi in programma."
-
 msgid "Create a table"
 msgstr "Crea un tavolo"
 
-msgid "No past tables or events yet."
-msgstr "Ancora nessun tavolo né evento passato."
+msgid "See all tables"
+msgstr "Vedi tutti i tavoli"
 
 msgid "to see tables from locations you follow."
 msgstr "per vedere i tavoli delle associazioni che segui."
@@ -5504,6 +5489,9 @@ msgstr "Nessun tavolo passato nelle associazioni che segui."
 
 msgid "No past tables yet."
 msgstr "Ancora nessun tavolo passato."
+
+msgid "See all events"
+msgstr "Vedi tutti gli eventi"
 
 msgid "See all festivals"
 msgstr "Vedi tutte le manifestazioni"
@@ -7125,6 +7113,18 @@ msgstr ""
 
 msgid "Connect account"
 msgstr "Collega account"
+
+#~ msgid "Tables at this location"
+#~ msgstr "Tavoli in questa associazione"
+
+#~ msgid "No upcoming tables."
+#~ msgstr "Nessun tavolo in programma."
+
+#~ msgid "No past tables."
+#~ msgstr "Nessun tavolo passato."
+
+#~ msgid "Events we take part in"
+#~ msgstr "Eventi a cui partecipiamo"
 
 #~ msgid "Reserve your seat at the game you like best"
 #~ msgstr "Riserva il tuo posto per il gioco che preferisci"

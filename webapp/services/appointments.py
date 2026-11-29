@@ -1,5 +1,8 @@
+from datetime import date, time
+
 from django.core.paginator import Paginator
-from django.db.models import Exists, F, OuterRef, Subquery, Value
+from django.db.models import Exists, F, Max, OuterRef, Q, Subquery, Value
+from django.utils import timezone
 
 from webapp.models import Event, Location, MasterEvent, Table
 
@@ -67,3 +70,41 @@ def paginate_appointments(querysets, page_number, *, newest_first, per_page=15):
             item.matching_time = row['result_time']
             items.append((kind, item))
     return page, items
+
+
+# ── «Attività»: tables and events together, by day (the home and a location's page) ──
+
+def events_at(location_ids):
+    """The events of these locations: those they organize, host or sponsor."""
+    return Event.objects.filter(
+        Q(organizer_location__in=location_ids) | Q(venue_location__in=location_ids)
+        | Q(sponsor_locations__in=location_ids))
+
+
+def by_day(tables, events, today, *, past=False):
+    """Tables and events in one list of (kind, item), by day and time: an upcoming event by its
+    next day from today, a past one by its last day, with that day's opening time. Past ones come
+    from the most recent."""
+    def event_day(event):
+        dates = event.sorted_dates
+        day = dates[-1] if past and dates else next((d for d in dates if d.date >= today), None)
+        return (day.date, day.opening_time or time.min) if day else (date.max, time.max)
+
+    items = [((table.date, table.time or time.min), 'table', table) for table in tables]
+    items += [(event_day(event), 'event', event) for event in events]
+    items.sort(key=lambda item: item[0], reverse=past)
+    return [(kind, item) for _key, kind, item in items]
+
+
+def past_events(location_ids=None, limit=6):
+    """Published events whose days are all past, the most recent first; those of `location_ids`
+    (organizing, hosting or sponsoring) when given."""
+    events = Event.objects.filter(status=Event.PUBLISHED)
+    if location_ids is not None:
+        events = events.filter(pk__in=events_at(location_ids).values('pk'))
+    return list(
+        events.annotate(last_date=Max('dates__date'))
+        .filter(last_date__lt=timezone.localdate())
+        .select_related('organizer_location', 'venue_location')  # read by every event card
+        .prefetch_related('dates')
+        .order_by('-last_date', 'name')[:limit])

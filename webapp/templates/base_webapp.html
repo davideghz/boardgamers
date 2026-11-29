@@ -433,6 +433,28 @@
     });
   </script>
 
+  <script>
+    // ── «In programma» / «Passati» of an «Attività» section (partials/_activities_toggle.html):
+    // shows prefix+'tab-upcoming' or prefix+'tab-past', and points the links marked
+    // data-tab-link="<prefix>" to their data-upcoming-href or data-past-href
+    function showTab(tab, prefix = '') {
+      const isUpcoming = tab === 'upcoming';
+      document.getElementById(prefix + 'tab-upcoming').style.display = isUpcoming ? '' : 'none';
+      document.getElementById(prefix + 'tab-past').style.display = isUpcoming ? 'none' : '';
+      const active = 'px-3 py-1.5 text-xs font-semibold rounded-md transition-all bg-surface text-content shadow-sm';
+      const inactive = 'px-3 py-1.5 text-xs font-semibold rounded-md transition-all bg-transparent text-content-soft hover:text-content';
+      const upcoming = document.getElementById(prefix + 'btn-upcoming');
+      const past = document.getElementById(prefix + 'btn-past');
+      upcoming.className = isUpcoming ? active : inactive;
+      past.className = isUpcoming ? inactive : active;
+      upcoming.setAttribute('aria-pressed', isUpcoming);
+      past.setAttribute('aria-pressed', !isUpcoming);
+      document.querySelectorAll(`[data-tab-link="${prefix}"]`).forEach(link => {
+        link.href = isUpcoming ? link.dataset.upcomingHref : link.dataset.pastHref;
+      });
+    }
+  </script>
+
   <script src="https://cdn.jsdelivr.net/npm/embla-carousel@8/embla-carousel.umd.js"></script>
   <script>
     // ── Embla carousels ─────────────────────────────────────────────────

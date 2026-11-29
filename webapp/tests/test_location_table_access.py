@@ -7,6 +7,7 @@ from django.utils.translation import gettext
 
 from webapp.factories import LocationFactory, SuperUserProfileFactory, UserProfileFactory
 from webapp.models import Membership, Table
+from webapp.services.appointments import events_at
 from webapp.tests.access_matrix import ANYONE, MANAGERS, MEMBERS, PENDING, AccessMatrixMixin, add_membership
 
 
@@ -121,7 +122,9 @@ class CreateTableCallToActionTest(TestCase):
 
     def test_visitors_get_no_create_table_button(self):
         negozio = self.data.negozio
-        Table.objects.filter(location=negozio).delete()  # the empty state offers the first table too
+        # The empty «Attività» offers the first table too: no table and no event at the shop
+        Table.objects.filter(location=negozio).delete()
+        events_at([negozio.pk]).delete()
         for label in ('Create table here', 'Create the first table'):
             with self.subTest(label):
                 self.assertNotContains(self.page(negozio), italian(label))
