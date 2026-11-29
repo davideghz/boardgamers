@@ -4,7 +4,7 @@ from unittest.mock import patch
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
-from django.utils.translation import ngettext, override
+from django.utils.translation import ngettext, override, pgettext
 
 from webapp.models import Event, EventDate, EventParticipantDate, LocationFollower, Table
 from webapp.services.manager_todo import (
@@ -149,7 +149,7 @@ class ManagerTodoTest(TestCase):
 
 
 class HomeDiscoverCardsTest(TestCase):
-    """The home lists its tables and events together in "Tables and events", by day; every card
+    """The home lists its tables and events together in "Activities", by day; every card
     (tables, events, festivals) has the table card's layout. The separate Tables and Events
     sections come back with HOME_SPLIT_TABLES_AND_EVENTS."""
 
@@ -208,7 +208,7 @@ class HomeDiscoverCardsTest(TestCase):
     def test_one_section_instead_of_tables_and_events(self):
         html = self.get('player').content.decode()
         with override('it'):
-            joint, tables, events = italian('Tables and events'), italian('Tables'), italian('Events')
+            joint, tables, events = pgettext('navigation', 'Activities'), italian('Tables'), italian('Events')
         section = self.section(html, joint)
         self.assertIn(self.data.tables['upcoming'].title, section)
         self.assertIn('Evento Demo', section)
@@ -219,7 +219,7 @@ class HomeDiscoverCardsTest(TestCase):
         with patch('webapp.views.static_page_views.HOME_SPLIT_TABLES_AND_EVENTS', True):
             html = self.get('player').content.decode()
         with override('it'):
-            joint, tables, events = italian('Tables and events'), italian('Tables'), italian('Events')
+            joint, tables, events = pgettext('navigation', 'Activities'), italian('Tables'), italian('Events')
         self.assertNotIn(f'>{joint}</h2>', html)
         self.assertIn(self.data.tables['upcoming'].title, self.section(html, tables))
         self.assertIn('Evento Demo', self.section(html, events))
@@ -227,12 +227,11 @@ class HomeDiscoverCardsTest(TestCase):
     def test_events_and_festivals_have_the_table_card_layout(self):
         """Festivals have their own card, made from the event card."""
         from django.utils.formats import date_format
-        from django.utils.translation import pgettext
 
         html = self.get().content.decode()
         festival = self.data.manifestation
         with override('it'):
-            joint, festivals = italian('Tables and events'), italian('Festivals')
+            joint, festivals = pgettext('navigation', 'Activities'), italian('Festivals')
             festival_type = pgettext('appointment type', 'Festival')
             days = f"{date_format(festival.start_date, 'j M')} – {date_format(festival.end_date, 'j M Y')}"
             badge = date_format(festival.start_date, 'D')

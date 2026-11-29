@@ -44,7 +44,7 @@ from django.contrib.auth import login as auth_login, logout as auth_logout
 from django.contrib.auth.models import User
 
 
-#: The home shows its tables and events together, in "Tables and events". The two separate
+#: The home shows its tables and events together, in "Activities". The two separate
 #: sections are still in the template (staticpages/home/_discover.html): True shows them again
 #: instead of the joint one.
 HOME_SPLIT_TABLES_AND_EVENTS = False

@@ -1,6 +1,6 @@
 {% load i18n custom_tags %}
 {# What is on: tables and events (from the user's locations first), manifestations and locations #}
-  {# ── TAVOLI ED EVENTI ─────────────────────────────────────────────── #}
+  {# ── ATTIVITÀ: TAVOLI ED EVENTI ───────────────────────────────────── #}
   {% comment %}
   The tables and the events of the two sections below, together and by day, in one carousel of
   cards with the table card's layout; «Passati» has the past tables and events, the most recent
@@ -12,8 +12,8 @@
 
     <div class="flex items-center justify-between mb-1 gap-3 flex-wrap">
       <div class="flex items-center gap-3">
-        <h2 id="home-appointments-title" class="text-lg font-bold text-content">{% trans "Tables and events" %}</h2>
-        <a href="{% url 'appointment-search' %}" aria-label="{% trans "See all tables and events" %}" class="text-sm text-link font-semibold hover:underline">{% trans "See all" %} →</a>
+        <h2 id="home-appointments-title" class="text-lg font-bold text-content">{% trans "Activities" context "navigation" %}</h2>
+        <a href="{% url 'appointment-search' %}" aria-label="{% trans "See all activities" %}" class="text-sm text-link font-semibold hover:underline">{% trans "See all" context "activities" %} →</a>
       </div>
       <div class="flex items-center bg-surface-input rounded-lg p-0.5 gap-0.5">
         <button type="button" id="appointments-btn-upcoming" onclick="showTab('upcoming', 'appointments-')" aria-pressed="true"

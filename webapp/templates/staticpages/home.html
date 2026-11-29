@@ -127,7 +127,7 @@
 {% block extrabodyjs %}
   {% include "partials/_location_map.html" %}
   <script>
-    // ── Upcoming / past toggle (prefix 'appointments-' for "Tables and events") ──
+    // ── Upcoming / past toggle (prefix 'appointments-' for "Activities") ──
     function showTab(tab, prefix = '') {
       const isUpcoming = tab === 'upcoming';
       document.getElementById(prefix + 'tab-upcoming').style.display = isUpcoming ? '' : 'none';

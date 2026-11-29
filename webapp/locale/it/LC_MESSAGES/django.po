@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 09:55+0100\n"
+"POT-Creation-Date: 2026-11-29 10:30+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -5360,11 +5360,12 @@ msgstr "Iscriviti gratis"
 msgid "Discover more"
 msgstr "Più info"
 
-msgid "Tables and events"
-msgstr "Tavoli ed eventi"
+msgid "See all activities"
+msgstr "Vedi tutte le attività"
 
-msgid "See all tables and events"
-msgstr "Vedi tutti i tavoli e gli eventi"
+msgctxt "activities"
+msgid "See all"
+msgstr "Vedi tutte"
 
 msgid "Login"
 msgstr "Login"
@@ -7053,6 +7054,12 @@ msgstr ""
 
 msgid "Connect account"
 msgstr "Collega account"
+
+#~ msgid "Tables and events"
+#~ msgstr "Tavoli ed eventi"
+
+#~ msgid "See all tables and events"
+#~ msgstr "Vedi tutti i tavoli e gli eventi"
 
 #~ msgctxt "navigation"
 #~ msgid "Locations"

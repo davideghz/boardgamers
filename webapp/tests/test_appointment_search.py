@@ -173,7 +173,7 @@ class AppointmentSearchTest(TestCase):
         MasterEventDate.objects.create(master_event=past, date=timezone.localdate() - timedelta(days=1))
 
         response = self.client.get(reverse('home'))
-        # The menu, the hero and the "See all" of "Tables and events"
+        # The menu, the hero and the "See all" of the home's "Activities"
         self.assertContains(response, f'href="{self.url}"', count=3)
         # The events index is linked from the Events section, hidden while the home joins tables
         # and events (HOME_SPLIT_TABLES_AND_EVENTS): "See all" of the joint one leads to the search

@@ -108,7 +108,7 @@ for something a component already does is a bug.
 - **Management** is a panel by task: "In attesa di te" first (`services/manager_todo.py`), then the
   tools grouped by what one wants to do.
 - **Home** is made of modules by role: to-do, next activities, my locations, first steps, discover.
-  In discover, «Tavoli ed eventi» shows the tables and the events together, by day
+  In discover, «Attività» shows the tables and the events together, by day
   (`upcoming_appointments` and `past_appointments` from `_by_day` in `static_page_views.py`), with
   In programma / Passati; the past events follow the same rule as the upcoming ones (the user's
   locations, else all), the most recent first. The separate Tavoli and Eventi sections are still in
