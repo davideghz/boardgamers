@@ -193,10 +193,10 @@
 
   {% if upcoming_manifestations %}
     <section class="mb-10">
-      <div class="flex flex-wrap justify-between items-center mb-4 gap-3">
+      <div class="flex items-center gap-3 mb-4">
         <h2 class="text-lg font-bold text-content">{% translate "Festivals" %}</h2>
         <a class="text-sm text-link font-semibold hover:underline" href="{% url 'master-event-list' %}" aria-label="{% translate "See all festivals" %}">
-          {% translate "See all" %} →
+          {% translate "See all" context "festivals" %} →
         </a>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
