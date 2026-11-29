@@ -10,7 +10,7 @@
   <div class="mb-6">
     {% back_link 'event_detail' event.slug label=event.name %}
     <div class="flex items-center justify-between gap-3 flex-wrap">
-      <h1 class="text-2xl font-extrabold text-content">{% trans "Bookable tables" %}</h1>
+      <h1 class="text-2xl font-extrabold text-content">{% if event.table_booking_enabled %}{% trans "Bookable tables" %}{% else %}{% trans "Internal program" %}{% endif %}</h1>
       {% if can_create_table %}
         {% if event.dates.exists %}
           <a href="{% url 'event-table-create' event.slug %}{% if selected_date %}?date={{ selected_date|date:'Y-m-d' }}{% if selected_area %}&area={{ selected_area.id }}{% endif %}{% endif %}"
@@ -32,6 +32,20 @@
       {% endif %}
     </div>
   </div>
+
+  {% if not event.table_booking_enabled %}
+    {# Tables not open to the public: say so where they are made #}
+    <div class="mb-6 flex items-start gap-3 rounded-xl border border-divider bg-surface-alt p-4 text-sm">
+      {% include "components/icon.html" with name="lock" class="mt-0.5 w-4 h-4 flex-shrink-0 text-content-muted" only %}
+      <div class="space-y-1">
+        <p class="font-semibold text-content">{% trans "These tables are internal" %}</p>
+        <p class="text-xs text-content-muted">
+          {% trans "Only the event's managers see and create them: they are not listed among the activities and nobody can book a seat." %}
+          {% if is_manager %}<a href="{% url 'event-manage-data' event.slug %}" class="font-semibold text-link hover:underline">{% trans "Open them to the public" %}</a>{% endif %}
+        </p>
+      </div>
+    </div>
+  {% endif %}
 
   {# ── Filters ──────────────────────────────────────────────────────── #}
   {# Date pills: a day is always selected, so they stay visible. Below lg they #}

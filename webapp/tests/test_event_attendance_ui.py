@@ -76,3 +76,37 @@ class EventAttendanceTest(TestCase):
         response = self.page(self.data.open_day)
         self.assertEqual(response.context['participants'], [])
         self.assertNotContains(response, 'id="event-participants"')
+
+
+class TablesOpenToThePublicTest(TestCase):
+    """Event.table_booking_enabled says whether the tables are open to the public, not whether the
+    event has tables: off, the managers still create them in the internal program, which says so."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.data = seed_ui_personas()
+
+    def test_the_option_explains_itself(self):
+        self.client.force_login(self.data.manager.user)
+        response = self.client.get(reverse('event-manage-data', args=[self.data.open_day.slug]))
+        self.assertContains(response, italian('Tables open to the public'))
+        self.assertContains(response, 'aria-describedby="id_table_booking_enabled_helptext"')
+        self.assertNotContains(response, italian('Table booking'))
+
+    def test_the_internal_program_says_its_tables_are_internal(self):
+        program = reverse('event-program', args=[self.data.open_day.slug])
+        self.client.force_login(self.data.manager.user)
+        response = self.client.get(program)
+        self.assertContains(response, italian('Internal program'))
+        self.assertContains(response, italian('These tables are internal'))
+        self.assertContains(response, reverse('event-table-create', args=[self.data.open_day.slug]))
+        self.assertContains(response, reverse('event-manage-data', args=[self.data.open_day.slug]))
+        # Nobody else opens it
+        self.client.force_login(self.data.newcomer.user)
+        self.assertNotEqual(self.client.get(program).status_code, 200)
+
+    def test_open_tables_have_no_notice(self):
+        self.client.force_login(self.data.manager.user)
+        response = self.client.get(reverse('event-program', args=[self.data.event.slug]))
+        self.assertContains(response, italian('Bookable tables'))
+        self.assertNotContains(response, italian('These tables are internal'))

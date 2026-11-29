@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 13:01+0100\n"
+"POT-Creation-Date: 2026-11-29 13:11+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2673,6 +2673,14 @@ msgstr ""
 "Un admin ha bloccato questo evento: non è visibile al pubblico. Contattaci "
 "se pensi sia un errore."
 
+msgid "Tables open to the public"
+msgstr "Tavoli aperti al pubblico"
+
+msgid ""
+"On: anyone can see the event's tables and book a seat. Off: the tables stay "
+"internal, only the managers see and create them in the internal program."
+msgstr "Attiva: chiunque vede i tavoli dell’evento e può prenotare un posto. Disattivata: i tavoli restano interni, li vedono e li creano solo i gestori nel programma interno."
+
 msgid "The venue has approved this event’s use of its play areas and stations."
 msgstr ""
 "L'associazione ha autorizzato questo evento a usare le sue aree di gioco e "
@@ -2924,13 +2932,6 @@ msgid ""
 msgstr ""
 "Se disattivata, i tavoli di questo evento non mostrano la classifica e "
 "nessuno può compilarla."
-
-msgid ""
-"When off, the program is visible only to the event managers and the event "
-"page doesn't show your tables."
-msgstr ""
-"Se disattivata, il programma è visibile solo ai gestori dell'evento e la "
-"pagina dell'evento non mostra la sezione con i tuoi tavoli."
 
 msgid "Custom button"
 msgstr "Pulsante personalizzato"
@@ -3268,11 +3269,25 @@ msgstr "Torna all'evento"
 msgid "View events"
 msgstr "Vedi gli eventi"
 
+msgid "Internal program"
+msgstr "Programma interno"
+
 msgid "Create table"
 msgstr "Crea un tavolo qui"
 
 msgid "Add dates first"
 msgstr "Prima aggiungi le date"
+
+msgid "These tables are internal"
+msgstr "Questi tavoli sono interni"
+
+msgid ""
+"Only the event's managers see and create them: they are not listed among the "
+"activities and nobody can book a seat."
+msgstr "Li vedono e li creano solo i gestori dell’evento: non compaiono tra le attività e nessuno può prenotare un posto."
+
+msgid "Open them to the public"
+msgstr "Aprili al pubblico"
 
 msgid "All days"
 msgstr "Tutti i giorni"
@@ -7107,6 +7122,13 @@ msgstr ""
 msgid "Connect account"
 msgstr "Collega account"
 
+#~ msgid ""
+#~ "When off, the program is visible only to the event managers and the event "
+#~ "page doesn't show your tables."
+#~ msgstr ""
+#~ "Se disattivata, il programma è visibile solo ai gestori dell'evento e la "
+#~ "pagina dell'evento non mostra la sezione con i tuoi tavoli."
+
 #~ msgid "Find a table"
 #~ msgstr "Trova un tavolo"
 
@@ -7540,9 +7562,6 @@ msgstr "Collega account"
 
 #~ msgid "See the program"
 #~ msgstr "Vedi il programma"
-
-#~ msgid "External program link"
-#~ msgstr "Link al programma esterno"
 
 #~ msgid "Opens the organizers' website"
 #~ msgstr "Apre il sito degli organizzatori"

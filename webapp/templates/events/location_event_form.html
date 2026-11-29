@@ -59,7 +59,9 @@
       {% include "partials/_event_venue.html" %}
     {% endif %}
     {% for field in form %}
-      {% if field.name not in form.venue_fields and field.name != 'name' and field.name != 'description' and field.name != 'cover' %}
+      {% if field.name == 'table_booking_enabled' %}
+        {% include "events/_table_booking_toggle.html" with field=field only %}
+      {% elif field.name not in form.venue_fields and field.name != 'name' and field.name != 'description' and field.name != 'cover' %}
         {% include "events/_location_event_form_field.html" with field=field only %}
       {% endif %}
     {% endfor %}

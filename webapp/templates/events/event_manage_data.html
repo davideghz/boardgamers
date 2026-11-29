@@ -95,29 +95,8 @@
       </div>
     </label>
 
-    {# ── Table booking toggle ────────────────────────────────────────── #}
-    <div class="rounded-xl border border-divider bg-surface">
-      <label for="{{ form.table_booking_enabled.id_for_label }}"
-             class="flex items-start justify-between gap-4 p-4 rounded-xl cursor-pointer hover:bg-surface-alt transition-colors">
-        <div>
-          <p class="text-sm font-semibold text-content">{% trans "Table booking" %}</p>
-          <p class="text-xs text-content-muted mt-0.5">{% trans "When off, the program is visible only to the event managers and the event page doesn't show your tables." %}</p>
-        </div>
-        <div class="relative flex-shrink-0 mt-0.5">
-          <input type="checkbox"
-                 id="{{ form.table_booking_enabled.id_for_label }}"
-                 name="table_booking_enabled"
-                 class="sr-only peer"
-                 {% if form.table_booking_enabled.value %}checked{% endif %}>
-          <div class="w-11 h-6 rounded-full bg-surface-input
- peer-checked:bg-primary
-                      after:content-[''] after:absolute after:top-0.5 after:left-0.5
-                      after:bg-surface after:rounded-full after:h-5 after:w-5
-                      after:transition-all after:shadow-sm
-                      peer-checked:after:translate-x-5"></div>
-        </div>
-      </label>
-    </div>
+    {# ── Tables open to the public ───────────────────────────────────── #}
+    {% include "events/_table_booking_toggle.html" with field=form.table_booking_enabled only %}
 
     {# ── Custom button ───────────────────────────────────────────────── #}
     <div class="rounded-xl border border-divider bg-surface p-4 space-y-3">

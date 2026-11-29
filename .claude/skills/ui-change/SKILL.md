@@ -124,6 +124,10 @@ for something a component already does is a bug.
   changed («Le tue giornate», «Aggiorna giornate»). The main column lists the participants
   (`_event_participants.html`, the people behind the count, each with their days when the event
   has more than one), as a table lists its players.
+  `Event.table_booking_enabled` is «Tavoli aperti al pubblico» (`events/_table_booking_toggle.html`):
+  whether the tables are public and bookable, not whether there are tables. Off, the managers
+  still create them in the «Programma interno», which says they are internal; nobody else sees
+  them, and they are left out of the activities and of the public attendance.
 - **Creating** goes through "+ Crea"; ask for the context (which location) only when it is not
   known, and offer only the locations where the viewer may create.
 - **A location's event** is created where most are: one evening at the location itself. The form
