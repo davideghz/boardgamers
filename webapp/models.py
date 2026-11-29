@@ -2181,6 +2181,24 @@ class Event(ScheduleMixin, DateTimeModel, ModelMeta, SlugModel):
             return self.venue_location.name
         return self.venue_name or self.city or self.address or ''
 
+    @property
+    def venue_address_line(self):
+        """The venue's address with its city, the city once: what the event page shows under «Dove»."""
+        address, city = (self.venue.address or '').strip(), (self.venue.city or '').strip()
+        if city and city.lower() not in address.lower():
+            return f'{address}, {city}' if address else city
+        return address
+
+    @property
+    def place_label(self):
+        """Who and where in one line, the same on the event's cards and rows: the organizing
+        location, and the venue only when it is another one."""
+        if not self.organizer_location_id:
+            return self.venue_label
+        if self.is_at_organizer_location or not self.venue_label:
+            return self.organizer_location.name
+        return f'{self.organizer_location.name} · {self.venue_label}'
+
     def structured_data(self, request=None):
         """schema.org/Event JSON-LD payload for search-engine rich results, or
         None. `startDate` and `location` are required by schema.org; when either

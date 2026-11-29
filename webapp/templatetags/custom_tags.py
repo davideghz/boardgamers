@@ -86,8 +86,7 @@ def event_card(context, event, today=None):
         'event': event,
         'day': day,
         'attendance': _card_attendance(context, event, day),
-        'subtitle': (event.organizer_location.name + ('' if event.is_at_organizer_location else f' · {event.venue_label}')
-                     if event.organizer_location_id else ''),
+        'subtitle': event.place_label if event.organizer_location_id else '',
         'is_concluded': event.is_concluded(today),
         'manage_url': (reverse('event-manage', args=[event.slug])
                        if event.pk in context.get('managed_event_ids', ()) else None),
@@ -336,8 +335,7 @@ def appointment_row(context, kind, item, past=False, status=None, mine=False, ur
         if getattr(item, 'matching_time', None):
             kicker.append(time_format(item.matching_time, 'H:i'))
         if kind == 'event':
-            meta = [item.organizer_location.name if item.organizer_location_id else '',
-                    '' if item.is_at_organizer_location else item.venue_label]
+            meta = [item.place_label]  # the organizing location, and the venue when another one
             image = item.cover_url
         else:
             meta = [item.venue_label]

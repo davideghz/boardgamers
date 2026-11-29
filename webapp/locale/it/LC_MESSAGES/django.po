@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 11:31+0100\n"
+"POT-Creation-Date: 2026-11-29 12:11+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2695,6 +2695,14 @@ msgid "You have no locations where you can create an event."
 msgstr "Non ci sono associazioni in cui puoi creare un evento."
 
 #, python-format
+msgid ""
+"Part of <a class=\"font-semibold underline-offset-2 hover:underline\" "
+"href=\"%(url)s\">%(name)s</a>"
+msgstr ""
+"Fa parte di <a class=\"font-semibold underline-offset-2 hover:underline\" "
+"href=\"%(url)s\">%(name)s</a>"
+
+#, python-format
 msgid "Reserved for members of %(name)s"
 msgstr "Riservato ai soci di %(name)s"
 
@@ -2788,11 +2796,19 @@ msgstr "Date"
 msgid "today"
 msgstr "oggi"
 
-msgid "How to get there"
-msgstr "Come arrivare"
+msgctxt "event venue"
+msgid "Where"
+msgstr "Dove"
+
+msgctxt "event venue"
+msgid "At the organizing location"
+msgstr "Nella sede dell’associazione"
 
 msgid "Map not available"
 msgstr "Mappa non disponibile"
+
+msgid "Organized by"
+msgstr "Organizzato da"
 
 msgid "Games are better with friends: invite them to join you at the event!"
 msgstr ""
@@ -3451,17 +3467,23 @@ msgstr ""
 msgid ""
 "It takes place at <strong>%(name)s</strong>, with its tables and its game "
 "library."
-msgstr "Si svolge presso <strong>%(name)s</strong>, con i suoi tavoli e la sua ludoteca."
+msgstr ""
+"Si svolge presso <strong>%(name)s</strong>, con i suoi tavoli e la sua "
+"ludoteca."
 
 msgid ""
 "For another venue or other tables and games, change them after creating it, "
 "from the event's management."
-msgstr "Per un altro luogo, altri tavoli o altri giochi, cambiali dopo averlo creato, dalla gestione dell’evento."
+msgstr ""
+"Per un altro luogo, altri tavoli o altri giochi, cambiali dopo averlo "
+"creato, dalla gestione dell’evento."
 
 msgid ""
 "The location's managers can change the venue, the tables or the games after "
 "it is created."
-msgstr "I gestori dell’associazione potranno cambiare luogo, tavoli o giochi dopo la creazione."
+msgstr ""
+"I gestori dell’associazione potranno cambiare luogo, tavoli o giochi dopo la "
+"creazione."
 
 #, python-format
 msgid "Library – %(name)s"
@@ -3804,6 +3826,9 @@ msgstr "Sabato"
 
 msgid "Sunday"
 msgstr "Domenica"
+
+msgid "How to get there"
+msgstr "Come arrivare"
 
 msgid "Affiliations declared by this location."
 msgstr "Affiliazioni dichiarate da questa associazione."

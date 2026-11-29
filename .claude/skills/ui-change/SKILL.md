@@ -108,6 +108,13 @@ for something a component already does is a bug.
   button is «Trova dove giocare» (the search, every type) for visitors and for who has no tie to a
   location, with "+ Crea" under it only when signed in; "+ Crea" itself for the others. Then Home,
   Le mie attività; Esplora: Attività, Manifestazioni, Associazioni, Giochi; Informazioni.
+- **The event page** says who and where as the cards do. On top of the header the organizing
+  location (a link; the city for an event without one), then the name, the dates and, with a pin,
+  the venue when it is another one and its address with the city (`venue_address_line`); a
+  festival's event adds «Fa parte di …». The side column has, after the dates, «Dove» («Nella
+  sede dell'associazione», or the venue with its link, its address to the maps, the map and an
+  unregistered venue's phone and email) and «Organizzato da», a small card of the location. Cards
+  and rows read `Event.place_label`: the organizing location, and the venue when another one.
 - **Creating** goes through "+ Crea"; ask for the context (which location) only when it is not
   known, and offer only the locations where the viewer may create.
 - **A location's event** is created where most are: one evening at the location itself. The form

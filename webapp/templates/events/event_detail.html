@@ -22,7 +22,13 @@
       <div>
     {% endif %}
 
-      {% if event.venue.city %}
+      {# On top, who organizes it (the city where there is no organizing location) #}
+      {% if event.organizer_location_id %}
+        <p class="mb-2 lg:mb-3">
+          <a href="{% url 'location-detail' event.organizer_location.slug %}"
+             class="text-xs font-bold uppercase tracking-widest hover:underline {% if event.cover or event.organizer_location.cover %}text-link lg:text-blue-300{% else %}text-blue-300{% endif %}">{{ event.organizer_location.name }}</a>
+        </p>
+      {% elif event.venue.city %}
         <p class="flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest {% if event.cover or event.organizer_location.cover %}text-link lg:text-blue-300{% else %}text-blue-300{% endif %} mb-2 lg:mb-3">
           <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-3.5 h-3.5 flex-shrink-0">
             <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
@@ -34,9 +40,10 @@
 
       <h1 class="text-2xl lg:text-4xl font-extrabold {% if event.cover or event.organizer_location.cover %}text-content lg:text-white{% else %}text-white{% endif %} leading-tight mb-3 lg:mb-4">{{ event.name }}</h1>
 
+      <div class="mb-5 lg:mb-7 space-y-2 lg:space-y-3">
       {% if event_dates %}
-        {# Mobile: a single date range, as on the event cards #}
-        <p class="lg:hidden flex items-center gap-1.5 text-sm font-semibold {% if event.cover or event.organizer_location.cover %}text-content-muted{% else %}text-slate-200{% endif %} mb-5">
+        {# Mobile: a single date range #}
+        <p class="lg:hidden flex items-center gap-1.5 text-sm font-semibold {% if event.cover or event.organizer_location.cover %}text-content-muted{% else %}text-slate-200{% endif %}">
           <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4 flex-shrink-0 {% if event.cover or event.organizer_location.cover %}text-link{% else %}text-blue-300{% endif %}">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 9v7.5" />
           </svg>
@@ -46,7 +53,7 @@
             {{ event.start_date|date:"j M" }} – {{ event.end_date|date:"j M Y" }}
           {% endif %}
         </p>
-        <div class="hidden lg:flex flex-wrap items-center gap-1.5 mb-7">
+        <div class="hidden lg:flex flex-wrap items-center gap-1.5">
           <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4 text-blue-300 flex-shrink-0">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 9v7.5" />
           </svg>
@@ -57,6 +64,22 @@
           {% endfor %}
         </div>
       {% endif %}
+      {# Where: the venue when it is not the organizing location, then its address #}
+      {% if event.venue_address_line or event.venue_label and not event.is_at_organizer_location %}
+        <p class="flex items-start gap-1.5 text-sm font-semibold {% if event.cover or event.organizer_location.cover %}text-content-muted lg:text-slate-200{% else %}text-slate-200{% endif %}">
+          {% include "components/icon.html" with name="map-pin" class="mt-0.5 w-4 h-4 flex-shrink-0" only %}
+          <span>
+            {% if event.venue_label and not event.is_at_organizer_location %}{{ event.venue_label }}{% if event.venue_address_line %} · {% endif %}{% endif %}{{ event.venue_address_line }}
+          </span>
+        </p>
+      {% endif %}
+      {% if event.master_event.is_published %}
+        <p class="flex items-center gap-1.5 text-sm {% if event.cover or event.organizer_location.cover %}text-content-muted lg:text-slate-200{% else %}text-slate-200{% endif %}">
+          {% include "components/icon.html" with name="squares" class="w-4 h-4 flex-shrink-0" only %}
+          <span>{% blocktrans with url=event.master_event.get_absolute_url name=event.master_event.name %}Part of <a class="font-semibold underline-offset-2 hover:underline" href="{{ url }}">{{ name }}</a>{% endblocktrans %}</span>
+        </p>
+      {% endif %}
+      </div>
 
       <div class="flex flex-col sm:flex-row sm:items-center gap-3">
 
@@ -138,15 +161,6 @@
     <div class="lg:col-span-2 space-y-8">
 
       {# ── Description ─────────────────────────────────── #}
-      {% if event.master_event.is_published %}
-        <p class="text-sm text-content-muted">
-          {% translate "Festival" %} ·
-          <a class="font-semibold text-link hover:underline" href="{{ event.master_event.get_absolute_url }}">{{ event.master_event.name }}</a>
-        </p>
-      {% endif %}
-      {% if event.organizer_location %}
-        {% include "events/_event_locations.html" with event=event only %}
-      {% endif %}
       {% if event.description %}
         <section>
           <h2 class="text-lg font-bold text-content mb-3">{% trans "About" %}</h2>
@@ -509,16 +523,31 @@
             <hr class="border-divider-soft">
           {% endif %}
 
-          {# Contacts #}
-          {% if event.phone or event.email %}
+          {% comment %}
+          Where: the venue (just «at the location» when it is the organizing one), its address to the
+          maps, the map, and the contacts of an unregistered venue
+          {% endcomment %}
+          {% if event.venue_label or event.venue_address_line or event.phone or event.email %}
             <div>
               <h3 class="text-sm font-bold text-content mb-2 flex items-center gap-1.5">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4 text-content-muted">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 8.511c.884.284 1.5 1.128 1.5 2.097v4.286c0 1.136-.847 2.1-1.98 2.193-.34.027-.68.052-1.02.072v3.091l-3-3c-1.354 0-2.694-.055-4.02-.163a2.115 2.115 0 0 1-.825-.242m9.345-8.334a2.126 2.126 0 0 0-.476-.095 48.64 48.64 0 0 0-8.048 0c-1.131.094-1.976 1.057-1.976 2.192v4.286c0 .837.46 1.58 1.155 1.951m9.345-8.334V6.637c0-1.621-1.152-3.026-2.76-3.235A48.455 48.455 0 0 0 11.25 3c-2.115 0-4.198.137-6.24.402-1.608.209-2.76 1.614-2.76 3.235v6.226c0 1.621 1.152 3.026 2.76 3.235.577.075 1.157.14 1.74.194V21l4.155-4.155" />
-                </svg>
-                {% trans "Contacts" %}
+                {% include "components/icon.html" with name="map-pin" class="w-4 h-4 text-content-muted" only %}
+                {% trans "Where" context "event venue" %}
               </h3>
               <div class="space-y-1.5">
+                {% if event.is_at_organizer_location %}
+                  <p class="text-sm font-semibold text-content">{% trans "At the organizing location" context "event venue" %}</p>
+                {% elif event.venue_location_id %}
+                  <a href="{% url 'location-detail' event.venue_location.slug %}" class="block text-sm font-semibold text-link hover:underline">{{ event.venue_label }}</a>
+                {% elif event.venue_label %}
+                  <p class="text-sm font-semibold text-content">{{ event.venue_label }}</p>
+                {% endif %}
+                {% if event.venue_address_line %}
+                  <a href="https://www.google.com/maps/search/?api=1&query={{ event.venue_address_line|urlencode }}"
+                     target="_blank" rel="noopener noreferrer"
+                     class="block text-sm text-content-muted text-decoration-none hover:text-primary transition-colors">
+                    {{ event.venue_address_line }}
+                  </a>
+                {% endif %}
                 {% if event.phone %}
                   <a href="tel:{{ event.phone }}" class="flex items-center gap-2 text-sm text-content-soft hover:text-content transition-colors text-decoration-none">
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4 text-content-muted flex-shrink-0">
@@ -536,22 +565,7 @@
                   </a>
                 {% endif %}
               </div>
-            </div>
-            <hr class="border-divider-soft">
-          {% endif %}
-
-          {# Address + map #}
-          {% if event.venue.address %}
-            <div>
-              <h3 class="text-sm font-bold text-content mb-2 flex items-center gap-1.5">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4 text-content-muted"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" /><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z" /></svg>
-                {% trans "How to get there" %}
-              </h3>
-              <a href="https://www.google.com/maps/search/?api=1&query={{ event.venue.address|urlencode }}"
-                 target="_blank" rel="noopener noreferrer"
-                 class="text-sm text-content-muted text-decoration-none hover:text-primary transition-colors">
-                {{ event.venue.address }}
-              </a>
+              {% if event.venue_address_line %}
               {% if event.venue.latitude and event.venue.longitude %}
                 <div class="mt-3 rounded-lg overflow-hidden" id="gmp-map" style="height:140px"></div>
                 <script>
@@ -575,6 +589,26 @@
                   {% trans "Map not available" %}
                 </div>
               {% endif %}
+              {% endif %}
+            </div>
+          {% endif %}
+
+          {# Organized by: the organizing location, as a small card #}
+          {% if event.organizer_location_id %}
+            <hr class="border-divider-soft">
+            <div>
+              <h3 class="text-sm font-bold text-content mb-2">{% trans "Organized by" %}</h3>
+              {% with organizer=event.organizer_location %}
+                <a href="{% url 'location-detail' organizer.slug %}"
+                   class="flex items-center gap-3 rounded-xl border border-divider p-2 text-decoration-none hover:bg-surface-alt transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
+                  <img src="{{ organizer.cover_url }}" alt="" loading="lazy" class="w-12 h-12 flex-shrink-0 rounded-lg object-cover">
+                  <span class="min-w-0 flex-1">
+                    <span class="block line-clamp-2 break-words text-sm font-semibold text-content">{{ organizer.name }}</span>
+                    {% if organizer.city %}<span class="block truncate text-xs text-content-muted">{{ organizer.city }}</span>{% endif %}
+                  </span>
+                  {% include "components/icon.html" with name="chevron-right" class="w-4 h-4 flex-shrink-0 text-content-muted" only %}
+                </a>
+              {% endwith %}
             </div>
           {% endif %}
 
