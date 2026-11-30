@@ -89,3 +89,28 @@ class EventTablesSectionTest(TestCase):
         self.assertIn(create, self.section(self.page('manager')))
         self.assertNotIn(create, self.section(self.page('newcomer')))
         self.assertNotIn(create, self.section(self.page()))
+
+
+class TableCoverTest(TestCase):
+    """A table with a game shows a cover, its game's or the default one, never «Game TBD»: that is
+    only for a table without a game (partials/_table_cover.html)."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.data = seed_ui_personas()
+
+    def test_a_game_without_an_image(self):
+        table = Table.objects.get(title='Tavolo in fiera')  # the demo's Catan has no image
+        self.assertFalse(table.game.image)
+        url = reverse('event_table_detail', args=[table.event.slug, table.slug])
+        response = self.client.get(url)
+        self.assertNotContains(response, italian('Game TBD'))
+        self.assertContains(response, f'src="{table.cover_url}"')
+        section = self.client.get(table.event.get_absolute_url()).content.decode()
+        self.assertIn(f'src="{table.cover_url}"', section)
+
+    def test_a_table_without_a_game(self):
+        table = Table.objects.get(title='Tavolo in fiera')
+        Table.objects.filter(pk=table.pk).update(game=None)
+        url = reverse('event_table_detail', args=[table.event.slug, table.slug])
+        self.assertContains(self.client.get(url), italian('Game TBD'))
