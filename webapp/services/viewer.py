@@ -81,6 +81,12 @@ class Viewer:
         return self._ties['member']
 
     @property
+    def has_no_location(self):
+        """Signed in, with no location of their own: they neither run one nor are a member of one.
+        The home invites them, and only them, to add their location."""
+        return self.is_authenticated and not self.managed_location_ids and not self.member_location_ids
+
+    @property
     def pending_location_ids(self):
         """Where a membership request waits for approval."""
         return self._ties['pending']

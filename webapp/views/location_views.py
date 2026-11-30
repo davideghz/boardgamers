@@ -167,8 +167,6 @@ def index_view(request, template_name="locations/location_index.html"):
         'reset_url': reverse('locations-index', query=kept),
         'map_locations': map_locations,
         'map_selected': map_selected,
-        # Who already runs a location doesn't need the invitation to add one.
-        'manages_locations': bool(viewer.managed_location_ids),
         'meta': Meta(
             title=(selected_network.name
                    if selected_network else _("Game Locations")),

@@ -174,7 +174,8 @@ def homepage_view(request):
 
     # Quick links for logged-in users, each with the user's role (the same list as the locations index)
     quick_locations = viewer.my_locations
-    context['manages_locations'] = bool(viewer.managed_location_ids)
+    # «Aggiungi la tua associazione» on the home: for who has no location yet, neither run nor joined
+    context['invites_to_add_location'] = viewer.has_no_location
     context['quick_locations'] = quick_locations
     if viewer.is_authenticated:
         context.update(_home_modules(viewer))

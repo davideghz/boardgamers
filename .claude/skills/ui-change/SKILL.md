@@ -138,7 +138,11 @@ for something a component already does is a bug.
   still create them in the «Programma interno», which says they are internal; nobody else sees
   them, and they are left out of the activities and of the public attendance.
 - **Creating** goes through "+ Crea"; ask for the context (which location) only when it is not
-  known, and offer only the locations where the viewer may create.
+  known, and offer only the locations where the viewer may create. The lists (Associazioni,
+  Manifestazioni) offer no way to add a location or a festival. The home invites to add a
+  location (the dashed card closing «Associazioni» and the banner under it) only who is signed in
+  and has no location: neither runs one nor is a member of one (`viewer.has_no_location`);
+  visitors have the hero's «Porta qui la tua associazione» instead.
 - **A location's event** is created where most are: one evening at the location itself. The form
   asks for name, description, cover and the first day; the event takes place at the
   organizing location, with its tables (`layout_mode` venue) and its game library

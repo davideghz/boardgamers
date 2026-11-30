@@ -227,7 +227,7 @@
           {% for location in nearby_locations %}
             {% location_card location %}
           {% endfor %}
-          {% if user.is_authenticated and not manages_locations %}{% include "partials/_add_location_card.html" %}{% endif %}
+          {% if invites_to_add_location %}{% include "partials/_add_location_card.html" %}{% endif %}
         </div>
       </div>
 
@@ -236,13 +236,13 @@
         <div id="locations-map" style="width:100%;height:420px;border-radius:0.75rem;overflow:hidden"></div>
       </div>
 
-      {% if user.is_authenticated and not manages_locations %}
+      {% if invites_to_add_location %}
         <div class="mt-5">
           {% include "partials/_add_location_cta.html" %}
         </div>
       {% endif %}
     </section>
-  {% elif user.is_authenticated and not manages_locations %}
+  {% elif invites_to_add_location %}
     <section class="mb-10">
       {% include "partials/_add_location_cta.html" %}
     </section>

@@ -107,14 +107,26 @@ class HomeByPersonaTest(TestCase):
         self.assertTrue(response.context['shows_my_tables'])
         self.assertEqual(self.table_ids(response), {self.data.tables['upcoming'].pk, self.data.tables['members'].pk})
 
-    def test_add_location_invites_skip_who_runs_one(self):
-        cta = italian('Have a location to add?')
-        self.assertContains(self.get('newcomer'), cta)
+    def test_add_location_invites_only_who_has_no_location(self):
+        """The home invites to add a location only who is signed in and neither runs one nor is a
+        member of one; the lists invite no one."""
+        cta, card = italian('Have a location to add?'), italian('Is your club missing?')
+        for persona, invited in (('newcomer', True), ('player', True), ('organizer', True), ('admin', True),
+                                 ('member', False), ('manager', False)):
+            with self.subTest(persona):
+                html = self.get(persona).content.decode()
+                self.assertEqual(cta in html, invited)
+                self.assertEqual(card in html, invited)
         # Visitors get the invitation once, in the hero ("Bring your club here")
         self.assertNotContains(self.get(), cta)
-        self.assertNotContains(self.get('manager'), cta)
-        self.client.force_login(self.data.manager.user)
-        self.assertNotContains(self.client.get(reverse('locations-index')), cta)
+        for persona in (None, 'newcomer', 'manager'):
+            with self.subTest(index=persona):
+                self.client.logout()
+                if persona:
+                    self.client.force_login(self.data.profile(persona).user)
+                main = self.client.get(reverse('locations-index')).content.decode().split('<main', 1)[1]
+                self.assertNotIn(f'href="{reverse("location-create")}"', main)
+                self.assertNotIn(cta, main)
 
     def test_the_locations_section_has_no_add_link_of_its_own(self):
         """Adding a location goes through "+ Crea" and, for who runs none, the section's card and
