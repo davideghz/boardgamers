@@ -284,6 +284,8 @@ class PresetListsTest(TestCase):
         response = self.get('master-event-list')
         self.assertEqual(response.context['drafts'], [('manifestation', draft)])
         self.assertContains(response, draft.get_absolute_url())
-        # Creating goes through «+ Crea», not through the list
+        # Creating goes through «+ Crea», not through the lists of festivals and events
         main = response.content.decode().split('<main', 1)[1]
         self.assertNotIn(f'href="{reverse("master-event-create")}"', main)
+        main = self.get('event-index').content.decode().split('<main', 1)[1]
+        self.assertNotIn(f'href="{reverse("event-create")}"', main)

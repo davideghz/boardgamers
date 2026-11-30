@@ -139,7 +139,7 @@ for something a component already does is a bug.
   them, and they are left out of the activities and of the public attendance.
 - **Creating** goes through "+ Crea"; ask for the context (which location) only when it is not
   known, and offer only the locations where the viewer may create. The lists (Associazioni,
-  Manifestazioni) offer no way to add a location or a festival. The home invites to add a
+  Eventi, Manifestazioni) offer no way to add a location, an event or a festival. The home invites to add a
   location (the dashed card closing «Associazioni» and the banner under it) only who is signed in
   and has no location: neither runs one nor is a member of one (`viewer.has_no_location`);
   visitors have the hero's «Porta qui la tua associazione» instead.

@@ -10,11 +10,8 @@ and shows its own state, like My activities.
 
 {% block content %}
 <div class="max-w-2xl">
-  {# No «Crea manifestazione» in the list: creating goes through «+ Crea» #}
-  {% if preset == 'events' %}
-    {% url 'event-create' as create_url %}{% trans "Create event" as create_label %}
-  {% endif %}
-  {% page_header page_title count=paginator.count action_label=create_label action_url=create_url %}
+  {# No «Crea evento» or «Crea manifestazione» in the lists: creating goes through «+ Crea» #}
+  {% page_header page_title count=paginator.count %}
 
   {% with segment="rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors sm:px-3" segment_on="bg-surface text-content shadow-sm" segment_off="text-content-soft hover:text-content" %}
   <div class="mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
