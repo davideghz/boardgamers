@@ -110,6 +110,38 @@ class NextActivitiesTest(TestCase):
         rows = dict(self.home('member')['next_activities'])
         self.assertEqual(rows['event'].matching_date, second.date)
 
+    def next_section(self, persona):
+        self.client.force_login(self.data.profile(persona).user)
+        html = self.client.get(reverse('home')).content.decode()
+        start = html.index('aria-labelledby="home-next"')
+        return html[start:html.index('</section>', start)]
+
+    def test_compact_rows_say_only_what_is_worth_knowing(self):
+        section = self.next_section('member')
+        self.assertIn('Tavolo per soci', section)
+        self.assertNotIn('<img', section)  # no covers
+        # Being in the list goes without saying, and so does the usual state
+        self.assertNotIn(italian("You're in"), section)
+        self.assertNotIn(italian("You're attending"), section)
+        with override('it'):
+            open_label, ongoing_label = pgettext('status', 'Open'), pgettext('status', 'Ongoing')
+        self.assertNotIn(f'>{open_label}<', section)
+        self.assertNotIn(italian('You organize'), section)
+        # Another state is shown
+        Table.objects.filter(pk=self.data.tables['members'].pk).update(status=Table.ONGOING)
+        self.assertIn(ongoing_label, self.next_section('member'))
+
+    def test_who_runs_and_does_not_attend_organizes(self):
+        section = self.next_section('organizer')  # the festival they run
+        self.assertIn(italian('You organize'), section)
+
+    def test_a_table_named_after_its_game_says_it_once(self):
+        table = self.data.tables['members']
+        table.game = self.data.tables['fair'].game
+        table.title = str(table.game)
+        table.save()
+        self.assertEqual(self.next_section('member').count(table.title), 1)
+
     def test_a_table_created_and_left_stays_with_its_author(self):
         table = self.data.tables['members']
         table.player_set.filter(user_profile=self.data.member).delete()

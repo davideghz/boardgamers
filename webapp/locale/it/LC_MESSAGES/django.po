@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 15:56+0100\n"
+"POT-Creation-Date: 2026-11-30 16:38+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2350,6 +2350,9 @@ msgstr "Link Copiato!"
 msgid "Share"
 msgstr "Condividi"
 
+msgid "You organize"
+msgstr "Organizzi tu"
+
 msgctxt "create menu"
 msgid "Create"
 msgstr "Crea"
@@ -3420,9 +3423,6 @@ msgstr ""
 
 msgid "Publishing..."
 msgstr "Pubblicazione in corso..."
-
-msgid "Game TBD"
-msgstr "Gioco da decidere"
 
 msgid "Useful links"
 msgstr "Link utili"
@@ -5106,6 +5106,9 @@ msgstr "Risultati di ricerca disponibili"
 #, python-format
 msgid "Remove filter: %(name)s"
 msgstr "Rimuovi il filtro: %(name)s"
+
+msgid "Game TBD"
+msgstr "Gioco da decidere"
 
 msgid "Your email is not verified."
 msgstr "La tua email non è verificata."

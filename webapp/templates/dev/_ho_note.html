@@ -1,8 +1,0 @@
-{# TEMP (dev/home-options): only a state worth knowing, as a dot and a word; else «Organizzi tu» when you don't play #}
-{% if s.note %}
-  <span class="inline-flex flex-shrink-0 items-center gap-1 text-[11px] font-semibold {% if s.note.1 == 'warning' %}text-warning{% elif s.note.1 == 'danger' %}text-danger{% elif s.note.1 == 'success' %}text-success{% elif s.note.1 == 'info' %}text-link{% else %}text-content-muted{% endif %}">
-    <span class="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true"></span>{{ s.note.0 }}
-  </span>
-{% elif s.organizer %}
-  <span class="flex-shrink-0 text-[11px] font-semibold text-content-muted">Organizzi tu</span>
-{% endif %}

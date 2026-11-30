@@ -1,5 +1,5 @@
 {% load i18n custom_tags %}
-{# The first rows of My activities (services/my_activities.py), at most three #}
+{# The first rows of My activities (services/my_activities.py), at most three, as compact rows #}
 <section aria-labelledby="home-next">
   <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
     <h2 id="home-next" class="text-lg font-bold text-content">{% trans "Your next activities" %}</h2>
@@ -9,7 +9,7 @@
   </div>
   <ul class="space-y-2">
     {% for kind, activity in next_activities %}
-      <li>{% appointment_row kind activity mine=True %}</li>
+      <li>{% appointment_compact kind activity %}</li>
     {% endfor %}
   </ul>
 </section>

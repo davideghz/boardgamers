@@ -1,5 +1,5 @@
 import json
-from datetime import date, time as dt_time
+from datetime import time as datetime_time
 from types import SimpleNamespace
 
 from django.contrib import messages
@@ -33,7 +33,7 @@ from webapp.services.manager_todo import manager_todo
 from webapp.services.my_activities import next_activities
 from webapp.services import ui_personas
 from webapp.services.viewer import get_viewer
-from webapp.templatetags.custom_tags import STATUS_BADGES
+from webapp.templatetags.custom_tags import STATUS_BADGES, TYPE_BADGES
 from webapp.views.event_views import upcoming_events_queryset
 
 # for debug page
@@ -445,66 +445,21 @@ def ui_gallery(request):
         'statuses': list(STATUS_BADGES),
         'sample_table_meta': ['Circolo Demo', 'Organized by demo_socio'],
         'sample_event_meta': ['Fiera Demo'],
+        # The home's compact rows (appointment_compact), from what appointment_summary gives
+        'compact_samples': [
+            ({'url': '#', 'title': 'Terraforming Mars', 'type_label': TYPE_BADGES['table'], 'day': timezone.localdate(),
+              'time': datetime_time(21, 0), 'place': 'Circolo Demo · Sala grande', 'count': '4/4',
+              'count_label': _('players'), 'participation': 'table', 'status_label': STATUS_BADGES['full'][0],
+              'status_tone': STATUS_BADGES['full'][1]}, 'Serata Demo', True),
+            ({'url': '#', 'title': 'Manifestazione Demo', 'type_label': TYPE_BADGES['manifestation'], 'day': timezone.localdate(),
+              'time': datetime_time(10, 0), 'place': 'Fiera Demo', 'count': None}, 'Milano', False),
+        ],
         'icon_names': ['chevron-right', 'chevron-down', 'plus', 'check', 'bolt', 'clock', 'exclamation', 'map-pin',
                        'calendar', 'lock', 'user-plus', 'users', 'cog'],
         # A search picker as a filter chip (Search's venue filter), off; on, it reads the location
         'filter_chip': LocationPickerWidget(button_label=_('Find a venue'), value_key='slug', scope='venue',
                                             chip_label=_('Venue')).render('location', ''),
         'meta': Meta(title='UI components'),
-    })
-
-
-#: TEMP (dev/home-options/): fixed sample activities, the same for whoever opens the page
-#: (kind, title, day, time, detail, place, players or people, status, participation, «when»)
-HOME_OPTIONS_SAMPLES = [
-    ('table', 'Lords of Waterdeep', date(2026, 12, 1), dt_time(20, 30), 'Lords of Waterdeep',
-     'Club Dado Giallo · Boardgames · Tavolo Oro', '3/5', 'open', 'table', 'Domani'),
-    ('manifestation', 'Fiera Review', date(2026, 12, 13), dt_time(10, 0), 'Bologna',
-     'Padiglione 1', None, None, 'event', 'tra 13 giorni'),
-    ('table', 'Root', date(2026, 12, 25), dt_time(20, 0), 'Root · Serata Ludica',
-     'Anonima Giocatori · Area 1 · Tavolo 1', '1/5', 'full', 'table', 'tra 25 giorni'),
-    ('event', 'Serata Ludica', date(2026, 12, 25), dt_time(20, 30), '',
-     'Anonima Giocatori', 1, 'draft', 'event', 'tra 25 giorni'),
-]
-#: States the home's next activities would leave unsaid, being the default
-HOME_OPTIONS_QUIET_STATES = {'open', 'published', 'upcoming'}
-
-
-def home_options(request):
-    """TEMP, DEBUG only: the home's «Your next activities» in a few slimmer shapes, on fixed
-    sample activities (HOME_OPTIONS_SAMPLES), to choose one."""
-    from django.templatetags.static import static
-
-    from webapp.templatetags.custom_tags import TYPE_BADGES
-
-    if not settings.DEBUG:
-        raise Http404
-    covers = {'table': settings.DEFAULT_GAME_COVER_URL, 'event': settings.DEFAULT_LOCATION_COVER_URL,
-              'manifestation': settings.DEFAULT_FESTIVAL_COVER_URL}
-    items = []
-    for kind, title, day, time, detail, place, count, status, participation, when in HOME_OPTIONS_SAMPLES:
-        status_label, status_tone = STATUS_BADGES[status] if status else (None, None)
-        parts = detail.split(' · ') if detail else []
-        items.append({
-            'kind': kind, 'type_label': TYPE_BADGES[kind], 'title': title, 'url': '#',
-            'day': day, 'time': time, 'other_year': False, 'status_label': status_label,
-            'status_tone': status_tone, 'place': place, 'count': count, 'participation': participation,
-            'image_url': static(covers[kind]), 'when': when,
-            'detail': detail,  # as the current row says it
-            # The options: a table named after its game says it once; a state only when it says something
-            'short_detail': ' · '.join(parts[1:] if parts and parts[0] == title else parts),
-            'note': None if status in HOME_OPTIONS_QUIET_STATES | {None} else (status_label, status_tone),
-            'organizer': not participation,
-        })
-    groups = []
-    for s in items:
-        if groups and groups[-1]['day'] == s['day']:
-            groups[-1]['items'].append(s)
-        else:
-            groups.append({'day': s['day'], 'when': s['when'], 'items': [s]})
-    return render(request, 'dev/home_options.html', {
-        'items': items, 'groups': groups, 'more_activities': True,
-        'meta': Meta(title='Home: prossime attività'),
     })
 
 

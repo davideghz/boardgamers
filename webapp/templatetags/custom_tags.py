@@ -399,6 +399,26 @@ def appointment_row(context, kind, item, past=False, status=None, mine=False, ur
     return {'s': summary, 'url': url or summary['url'], 'actions': actions}
 
 
+#: The states a compact row leaves unsaid, being the usual ones of what is still to come
+QUIET_STATES = {'open', 'published', 'upcoming'}
+
+
+@register.inclusion_tag("components/appointment_compact.html", takes_context=True)
+def appointment_compact(context, kind, item):
+    """One of the user's own tables, events or festivals in the home's «Your next activities»:
+    the row of My activities (appointment_row with `mine`) without the cover, as tall as its date
+    block, which sits on its left edge. The type opens the detail line, and a table named after
+    its game says it once. The list is the user's, so being in it goes without saying: the row
+    shows a state only when it is not the usual one (QUIET_STATES), else «You organize» when
+    the user neither plays nor attends."""
+    s = appointment_row(context, kind, item, mine=True)['s']
+    detail = s['detail'].split(' · ') if s['detail'] else []
+    if kind == 'table' and item.game_id and detail and detail[0] == s['title']:
+        detail = detail[1:]
+    return {'s': s, 'detail': ' · '.join(detail),
+            'show_status': bool(s['status_label']) and s['status'] not in QUIET_STATES}
+
+
 @register.inclusion_tag("components/create_menu.html", takes_context=True)
 def create_menu(context, menu_id, location=None, primary=False, trigger_id=None, secondary_class="",
                 icon_class=None, label=None):
