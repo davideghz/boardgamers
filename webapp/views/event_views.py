@@ -234,6 +234,24 @@ class EventPublicAccessMixin:
         return event
 
 
+def _event_hero(event):
+    """The event page's hero (partials/_hero.html). An event of a public festival belongs to it: the
+    festival's banner and name on top, and the way back to it (`festival`); its organizer is in the
+    side column. Otherwise its own cover (or its organizer's) and its organizer, or its city."""
+    festival = event.master_event if event.master_event_id and event.master_event.is_published else None
+    if festival:
+        return {'festival': festival, 'hero_image': festival.cover_url, 'hero_kicker': festival.name,
+                'hero_kicker_url': festival.get_absolute_url()}
+    hero = {'festival': None, 'hero_image': event.cover_url if event.cover or (
+        event.organizer_location_id and event.organizer_location.cover) else None}
+    if event.organizer_location_id:
+        hero.update(hero_kicker=event.organizer_location.name, hero_kicker_url=reverse(
+            'location-detail', args=[event.organizer_location.slug]))
+    elif event.venue.city:
+        hero.update(hero_kicker=event.venue.city, hero_kicker_icon='map-pin')
+    return hero
+
+
 def tables_section(request, tables, days, today, user_profile):
     """«Tavoli» (events/_event_tables.html) on an event's or a festival's page, while they are open
     to the public: of `tables`, those of one day of `days` (`?day=`, else the next one, else the
@@ -315,6 +333,7 @@ class EventDetailView(EventPublicAccessMixin, DetailView):
             'library_games': library_games,
             'library_total': library_total,
             'library_hint': library_hint,
+            **_event_hero(event),
             'library_url': reverse('event-games', args=[event.slug]),
             'games_program_url': reverse('event-program', args=[event.slug]),
             'game_query': f'?from_event={event.slug}',

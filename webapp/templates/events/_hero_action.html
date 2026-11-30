@@ -1,0 +1,62 @@
+{% load i18n custom_tags %}
+{# The event hero's main action (partials/_hero.html): attend, the days, or why not #}
+
+        {# CTA 1 — attend (hidden once the event is over) #}
+        {% if event.is_published and not is_concluded %}
+          {% if event_join.needs_membership and not is_participant %}
+            {# The way to become a member is in the sidebar #}
+            <span class="inline-flex items-center justify-center gap-2 font-bold px-6 py-3 rounded-full text-sm cursor-default
+ {% if hero_image %}border border-divider text-content lg:bg-slate-900/70 lg:backdrop-blur-sm lg:border-white/30 lg:text-white{% else %}bg-slate-900/70 backdrop-blur-sm border border-white/30 text-white{% endif %}">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z" />
+              </svg>
+              {% blocktrans with name=event.organizer_location.name %}Reserved for members of {{ name }}{% endblocktrans %}
+            </span>
+          {% elif user.is_authenticated %}
+            {% if event.organizer_location_id %}
+              {% if is_participant %}{% participation_status "event" %}{% endif %}
+              {% if registration_dates|length > 1 %}
+                {# More days: they are chosen in the side column #}
+                {% if is_participant or event_join.allowed %}
+                  <a href="#event-attendance"
+                     class="inline-flex items-center justify-center rounded-full bg-primary px-6 py-3 text-sm font-bold text-white hover:bg-primary/90">
+                    {% if is_participant %}{% translate "Your event dates" %}{% else %}{% translate "Attend this event" %}{% endif %}
+                  </a>
+                {% endif %}
+              {% elif registration_dates and event_join.allowed and not is_participant %}
+                {# One day: nothing to choose, attend at once #}
+                <form method="post" action="{% url 'event-join' event.slug %}">
+                  {% csrf_token %}
+                  <input type="hidden" name="days" value="{{ registration_dates.0.pk }}">
+                  <button type="submit"
+                          class="inline-flex items-center justify-center rounded-full bg-primary px-6 py-3 text-sm font-bold text-white hover:bg-primary/90">
+                    {% translate "Attend this event" %}
+                  </button>
+                </form>
+              {% endif %}
+            {% elif is_participant %}
+              {% participation_status "event" leave_dialog="leave-event-dialog" %}
+            {% elif event_join.allowed %}
+              <form method="post" action="{% url 'event-join' event.slug %}">
+                {% csrf_token %}
+                <button type="submit"
+                        class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-primary hover:bg-primary/90 text-white font-bold px-6 py-3 rounded-full transition-colors text-sm">
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M18 7.5v3m0 0v3m0-3h3m-3 0h-3m-2.25-4.125a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0ZM3 19.235v-.11a6.375 6.375 0 0 1 12.75 0v.109A12.318 12.318 0 0 1 9.374 21c-2.331 0-4.512-.645-6.374-1.766Z" />
+                  </svg>
+                  {% trans "Attend this event" %}
+                </button>
+              </form>
+            {% endif %}
+          {% else %}
+            <a href="{% url 'login' %}?next={% url 'event_detail' event.slug %}"
+               class="inline-flex items-center justify-center gap-2 bg-primary hover:bg-primary/90 text-white font-bold px-6 py-3 rounded-full transition-colors text-decoration-none text-sm">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M18 7.5v3m0 0v3m0-3h3m-3 0h-3m-2.25-4.125a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0ZM3 19.235v-.11a6.375 6.375 0 0 1 12.75 0v.109A12.318 12.318 0 0 1 9.374 21c-2.331 0-4.512-.645-6.374-1.766Z" />
+              </svg>
+              {% trans "Log in to attend" %}
+            </a>
+          {% endif %}
+        {% endif %}
+
+

@@ -64,7 +64,7 @@ one, look for the page that already shows the same thing for a sibling object (a
 festival, a location and an event, a card and a row) and reuse it. When it is not reusable as it
 is, make it so first (a partial with a few parameters, a function the two views call) and then use
 it in both places: never a second version that looks or works differently. Write the least code
-that does the job. Examples: «Tavoli» (`events/_event_tables.html`, `tables_section`) and the
+that does the job. Examples: the hero (`partials/_hero.html`), «Tavoli» (`events/_event_tables.html`, `tables_section`) and the
 program (`events/_program.html`, `program_context`, `program_grid`) serve both an event and a
 festival, as the library (`events/_event_library.html`, `events/_library.html`,
 `library_context`); card and row share `appointment_body.html`.
@@ -125,10 +125,12 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
   button is «Trova dove giocare» (the search, every type) for visitors and for who has no tie to a
   location, with "+ Crea" under it only when signed in; "+ Crea" itself for the others. Then Home,
   Le mie attività; Esplora: Attività, Manifestazioni, Associazioni, Giochi; Informazioni.
-- **The event page** says who and where as the cards do. On top of the header the organizing
-  location (a link; the city for an event without one), then the name, the dates and, with a pin,
-  the venue when it is another one and its address with the city (`venue_address_line`); a
-  festival's event adds «Fa parte di …». The side column has, after the dates, «Dove» («Nella
+- **The event page** says who and where as the cards do. Its hero (`partials/_hero.html`, the
+  festival page's too, with `events/_hero_meta.html` and `events/_hero_action.html`; `_event_hero`
+  in the view) has on top the organizing location (a link; the city for an event without one),
+  then the name, the dates and, with a pin, the venue when it is another one and its address with
+  the city (`venue_address_line`). An event of a public festival belongs to it: «← festival» above
+  the hero, the festival's banner and name on top of it; its organizer only in the side column. The side column has, after the dates, «Dove» («Nella
   sede dell'associazione», or the venue with its link, its address to the maps, the map and an
   unregistered venue's phone and email) and «Organizzato da», a small card of the location. Cards
   and rows read `Event.place_label`: the organizing location, and the venue when another one.
@@ -154,9 +156,9 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
   strip on phones, a grid from tablets. Under a game, «N tavoli» only when it has tables still to
   be played, here and in the library page; no word when it has none. Its managers, when the
   library is private or still empty, get a line saying so with «Gestisci la ludoteca».
-- **The festival page** (`masters/detail.html`) is built as an event's, with the same hero: the
-  cover with the details on it from lg up and under it on phones («Manifestazione», name, dates,
-  venue, the main action), then the action bar. The main column: «Informazioni»; «Eventi», one row per event with what it brings
+- **The festival page** (`masters/detail.html`) is built as an event's, with the same hero
+  (`partials/_hero.html` with `masters/_hero_meta.html` and `masters/_hero_action.html`:
+  «Manifestazione», name, dates, venue, the main action), then the action bar. The main column: «Informazioni»; «Eventi», one row per event with what it brings
   («Tavoli prenotabili», «Ludoteca · N», else «Gioco libero»; on phones under its name);
   «Tavoli», the event page's section (`events/_event_tables.html`, `tables_section`) with all its
   events' public tables, each saying whose it is, and the festival's program

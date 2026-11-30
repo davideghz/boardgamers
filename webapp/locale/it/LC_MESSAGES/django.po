@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 14:50+0100\n"
+"POT-Creation-Date: 2026-11-30 15:56+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2688,6 +2688,13 @@ msgstr[1] "Vedi tutto il programma, altri %(n)s tavoli"
 msgid "No tables yet for this day."
 msgstr "Ancora nessun tavolo per questo giorno."
 
+#, python-format
+msgid "Reserved for members of %(name)s"
+msgstr "Riservato ai soci di %(name)s"
+
+msgid "Log in to attend"
+msgstr "Accedi per partecipare"
+
 msgid "Search by game name…"
 msgstr "Cerca per nome…"
 
@@ -2864,21 +2871,6 @@ msgstr "Scegli l'associazione organizzatrice"
 
 msgid "You have no locations where you can create an event."
 msgstr "Non ci sono associazioni in cui puoi creare un evento."
-
-#, python-format
-msgid ""
-"Part of <a class=\"font-semibold underline-offset-2 hover:underline\" "
-"href=\"%(url)s\">%(name)s</a>"
-msgstr ""
-"Fa parte di <a class=\"font-semibold underline-offset-2 hover:underline\" "
-"href=\"%(url)s\">%(name)s</a>"
-
-#, python-format
-msgid "Reserved for members of %(name)s"
-msgstr "Riservato ai soci di %(name)s"
-
-msgid "Log in to attend"
-msgstr "Accedi per partecipare"
 
 msgid "Read more"
 msgstr "Espandi"
@@ -7121,6 +7113,14 @@ msgstr ""
 
 msgid "Connect account"
 msgstr "Collega account"
+
+#, python-format
+#~ msgid ""
+#~ "Part of <a class=\"font-semibold underline-offset-2 hover:underline\" "
+#~ "href=\"%(url)s\">%(name)s</a>"
+#~ msgstr ""
+#~ "Fa parte di <a class=\"font-semibold underline-offset-2 hover:underline\" "
+#~ "href=\"%(url)s\">%(name)s</a>"
 
 #, python-format
 #~ msgid "Game catalog – %(name)s"

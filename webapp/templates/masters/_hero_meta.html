@@ -1,0 +1,14 @@
+{% load i18n custom_tags %}
+{# The festival hero's lines (partials/_hero.html): its dates and where #}
+          {% if master.start_date %}
+            <p class="flex items-center gap-1.5 text-sm font-semibold text-content-muted lg:text-slate-200">
+              {% include "components/icon.html" with name="calendar" class="w-4 h-4 text-link lg:text-blue-300" only %}
+              {% if master.start_date == master.end_date %}{{ master.start_date|date:"j M Y" }}{% else %}{{ master.start_date|date:"j M" }} – {{ master.end_date|date:"j M Y" }}{% endif %}
+            </p>
+          {% endif %}
+          {% if master.venue_label %}
+            <p class="flex items-start gap-1.5 text-sm font-semibold text-content-muted lg:text-slate-200">
+              {% include "components/icon.html" with name="map-pin" class="mt-0.5 w-4 h-4" only %}
+              <span>{{ master.venue_label }}{% with address=master.venue.address|default:"" city=master.venue.city|default:"" %}{% if address %} · {{ address }}{% endif %}{% if city and city not in address %}, {{ city }}{% endif %}{% endwith %}</span>
+            </p>
+          {% endif %}

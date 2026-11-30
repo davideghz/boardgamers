@@ -141,3 +141,38 @@ class FestivalProgramTest(TestCase):
         response = self.client.post(reverse('join_table', args=[table.slug]) + '?from=festival', follow=True)
         self.assertEqual(response.redirect_chain[-1][0], f'{url}?from=festival')
         self.assertContains(response, back)
+
+
+class FestivalEventPageTest(TestCase):
+    """An event of a festival belongs to it: the way back to the festival, the festival's banner and
+    name on top of the hero; its organizer only in the side column («Organizzato da»)."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.data = seed_ui_personas()
+        cls.master = cls.data.manifestation
+        cls.event = Event.objects.get(name='Negozio Demo in fiera')
+
+    def hero(self, html):
+        start = html.index('<section class="mb-4">')
+        return html[start:html.index('</section>', start)]
+
+    def test_the_festivals_banner_and_the_way_back(self):
+        html = self.client.get(self.event.get_absolute_url()).content.decode()
+        self.assertIn(f'href="{self.master.get_absolute_url()}"', html[:html.index('<section class="mb-4">')])
+        hero = self.hero(html)
+        self.assertIn(f'src="{self.master.cover_url}"', hero)
+        self.assertIn(self.master.name, hero)
+        self.assertNotIn(reverse('location-detail', args=[self.event.organizer_location.slug]), hero)
+        self.assertIn(italian('Organized by'), html)
+
+    def test_an_event_on_its_own_keeps_its_hero(self):
+        event = self.data.event
+        html = self.client.get(event.get_absolute_url()).content.decode()
+        hero = self.hero(html)
+        self.assertIn(reverse('location-detail', args=[event.organizer_location.slug]), hero)
+        self.assertNotIn(self.master.get_absolute_url(), html)
+
+    def test_the_festival_page_has_the_same_hero(self):
+        html = self.client.get(self.master.get_absolute_url()).content.decode()
+        self.assertIn('event-hero-cover', self.hero(html))
