@@ -149,9 +149,12 @@ class MasterProgramTest(TestCase):
         Table.objects.create(event=self.event, date=self.day, time=time(9), title='Opening round')
         Table.objects.create(date=self.day, location=self.club, title='Standalone session')
         page = self.master.get_absolute_url()
-        response = self.client.get(page)
+        initiatives = reverse('master-event-initiatives', args=[self.master.slug])
+        program = reverse('master-event-program', args=[self.master.slug])
+        response = self.client.get(initiatives)
         self.assertContains(response, self.event.name)
         self.assertContains(response, self.club.name)
+        response = self.client.get(program)
         self.assertContains(response, table.get_absolute_url())
         self.assertLess(response.content.index(b'Opening round'), response.content.index(b'Final round'))
         self.assertNotContains(response, 'Standalone session')
@@ -159,11 +162,11 @@ class MasterProgramTest(TestCase):
 
         self.event.table_booking_enabled = False
         self.event.save(update_fields=['table_booking_enabled'])
-        self.assertContains(self.client.get(page), self.event.name)
-        self.assertNotContains(self.client.get(page), table.title)
+        self.assertContains(self.client.get(initiatives), self.event.name)
+        self.assertNotContains(self.client.get(program), table.title)
         self.event.status = Event.DRAFT
         self.event.save(update_fields=['status'])
-        self.assertNotContains(self.client.get(page), self.event.name)
+        self.assertNotContains(self.client.get(initiatives), self.event.name)
 
     def test_public_event_does_not_disclose_unpublished_manifestation(self):
         set_master(self.event, self.master, self.manager.user)

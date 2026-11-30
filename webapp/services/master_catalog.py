@@ -60,3 +60,14 @@ class MasterCatalog:
         return [CatalogEntry(game, sponsor_locations=sorted(brought_by[game.pk], key=lambda location: location.name),
                              first_table_date=min(tables[game.pk], default=None), table_count=len(tables[game.pk]))
                 for game in games if brought_by[game.pk]]
+
+
+def festival_nav(master):
+    """What the festival's bar (masters/_festival_nav.html) links to: how many initiatives (its
+    public events), the program when some of them have tables open to the public, the library when some
+    have a public one. A few queries per page."""
+    return {
+        'event_count': public_children(master).count(),
+        'has_program': public_program(master).exists(),
+        'has_library': MasterCatalog(master).games().exists(),
+    }

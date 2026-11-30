@@ -7,11 +7,11 @@
 
   {% include "events/_status_banner.html" %}
 
-  {# An event of a festival belongs to it: the way back #}
-  {% if festival %}{% back_link 'master-event-detail' festival.slug label=festival.name %}{% endif %}
 
   {# ── HERO: an event of a festival has the festival's banner and name on top ── #}
   {% include "partials/_hero.html" with hero_title=event.name hero_meta="events/_hero_meta.html" hero_action="events/_hero_action.html" %}
+  {# An event of a festival belongs to it: the festival's bar, on «Events» #}
+  {% if festival %}{% include "masters/_festival_nav.html" with master=festival nav=festival_nav current='initiatives' only %}{% endif %}
 
   {# ── Actions (plan F3) ────────────────────────────────────────────── #}
   <div class="mb-8">
@@ -361,6 +361,13 @@
     </div>{# /sidebar #}
 
   </div>{# /grid #}
+
+  {# ── THE DAYS TO CHOOSE ───────────────────────────────────────────── #}
+  {% if user.is_authenticated and event.is_published and not is_concluded and event_join.allowed and registration_dates|length > 1 %}
+    {% url 'event-join' event.slug as attend_url %}
+    {% if is_participant %}{% trans "Update dates" as attend_label %}{% else %}{% trans "Attend this event" as attend_label %}{% endif %}
+    {% include "components/attend_days_dialog.html" with dialog_id="attend-days" action=attend_url days=registration_dates submit_label=attend_label csrf_token=csrf_token only %}
+  {% endif %}
 
   {# ── JOINED CONFIRMATION ──────────────────────────────────────────── #}
   {% if just_joined %}

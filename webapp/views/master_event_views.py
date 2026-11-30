@@ -14,12 +14,12 @@ from django.views.decorators.http import require_http_methods, require_POST, req
 from meta.views import Meta
 
 from webapp.forms import AddEventManagerForm, EventDateForm, MasterEventForm, SponsorForm
-from webapp.models import Event, MasterEvent, MasterEventDate, MasterEventDateParticipant
+from webapp.models import Event, MasterEvent, MasterEventDate, MasterEventDateParticipant, Table
 from webapp.services.event_attendance import manifestation_attendance
-from webapp.services.event_games import EVENT_PAGE_GAMES as FESTIVAL_PAGE_GAMES
-from webapp.services.master_catalog import MasterCatalog
+from webapp.services.master_catalog import MasterCatalog, festival_nav
 from webapp.services.master_events import linkable_events, public_children, public_program, set_master
-from webapp.views.event_views import library_context, program_context, program_grid, tables_section
+from webapp.services.my_activities import festival_activities
+from webapp.views.event_views import library_context, program_context, program_grid
 
 
 def managed_master(request, slug, *, lock=False):
@@ -40,13 +40,10 @@ def visible_master(request, slug):
     return master, can_manage, can_approve
 
 
-@require_safe
-def detail(request, slug):
-    """A festival's page, as an event's: the header, then «Eventi» (what each brings: tables open to
-    the public, a library, or just free play), «Tavoli» one day at a time, «Ludoteca» (the games of
-    all its events' public libraries) and «Sponsor»; the side column has «Partecipa» with the days,
-    where it is and its links."""
-    master, can_manage, can_approve = visible_master(request, slug)
+def festival_context(request, master, tab):
+    """What every page of the festival needs (masters/base_festival.html): the banner, whole on the
+    overview and reduced on the others, the bar with `tab` current, and «Partecipa»: its days with
+    the people expected, the ones the user chose, the panel to choose them."""
     days = list(master.dates.all())
     attendance = manifestation_attendance(master, days)
     today = timezone.localdate()
@@ -61,37 +58,52 @@ def detail(request, slug):
         day.expected = len(attendance[day.date])
         day.selectable = can_register and day.date >= today
         day.selected = day.pk in selected
+    return {
+        'master': master, 'festival_nav': festival_nav(master), 'festival_tab': tab,
+        'hero_compact': tab != 'overview', 'is_concluded': master.is_concluded(),
+        'days': days, 'attend_days': [day for day in days if day.selectable],
+        'my_days': [day for day in days if day.selected],
+        'registration_open': registration_open, 'can_register': can_register,
+        'has_registration': bool(selected),
+        'unique_people': len(set().union(*attendance.values())),
+    }
 
-    catalog = MasterCatalog(master)
-    games_per_event = catalog.games_per_event()
+
+@require_safe
+def detail(request, slug):
+    """A festival's overview: «Your festival» (the user's tables and events there), what one can do
+    (book a table, look at the library, the initiatives), «Informazioni» and «Sponsor»; the side
+    column has «Partecipa» with the days, where it is and its links. Its tables, program and library
+    have their own pages, in the festival's bar."""
+    master, can_manage, can_approve = visible_master(request, slug)
+    context = festival_context(request, master, 'overview')
+    today = timezone.localdate()
+    nav = context['festival_nav']
+    return render(request, 'masters/detail.html', {
+        **context,
+        'can_manage': can_manage, 'can_approve': can_approve and master.status == Event.DRAFT,
+        'my_activities': festival_activities(request.user, master) if request.user.is_authenticated else [],
+        'open_tables': public_program(master).filter(status=Table.OPEN, date__gte=today).count()
+        if nav['has_program'] else 0,
+        'library_total': MasterCatalog(master).games().count() if nav['has_library'] else 0,
+        'sponsors': master.sponsors.all(),
+        'meta': Meta(title=master.name, image=request.build_absolute_uri(master.cover_url)),
+    })
+
+
+@require_safe
+def initiatives(request, slug):
+    """The festival's initiatives: its public events, one row each with what it brings (tables
+    open to the public, a library, or just free play), so one knows where to book and where to play."""
+    master, *_permissions = visible_master(request, slug)
+    games_per_event = MasterCatalog(master).games_per_event()
     events = list(public_children(master).prefetch_related('dates'))
     for event in events:
         event.library_games = games_per_event.get(event.pk, 0)
         event.library_games_label = str(event.library_games)
-
-    # «Tavoli»: the event page's section, with all its events' public tables
-    profile = request.user.user_profile if request.user.is_authenticated else None
-    tables = public_program(master)
-    tables_context = tables_section(request, tables, sorted(set(tables.values_list('date', flat=True))),
-                                    today, profile)
-
-    games = catalog.games()
-    library_total = games.count()
-    return render(request, 'masters/detail.html', {
-        'master': master, 'can_manage': can_manage, 'can_approve': can_approve and master.status == Event.DRAFT,
-        'events': events, **tables_context, 'has_tables': bool(tables_context['tables_day']),
-        'program_url': reverse('master-event-program', args=[master.slug]),
-        'program_label': _('Program as a grid, by event'), 'tables_back': 'festival', 'tables_show_event': True,
-        'library_games': catalog.entries(games[:FESTIVAL_PAGE_GAMES]) if library_total else [],
-        'library_total': library_total,
-        'library_url': reverse('master-event-games', args=[master.slug]),
-        'games_program_url': reverse('master-event-program', args=[master.slug]), 'game_query': '',
-        'can_view_program': True, 'is_concluded': master.is_concluded(),
-        'sponsors': master.sponsors.all(),
-        'days': days, 'registration_open': registration_open, 'can_register': can_register,
-        'has_registration': bool(selected),
-        'unique_people': len(set().union(*attendance.values())),
-        'meta': Meta(title=master.name, image=request.build_absolute_uri(master.cover_url)),
+    return render(request, 'masters/initiatives.html', {
+        **festival_context(request, master, 'initiatives'), 'events': events,
+        'meta': Meta(title=_('Initiatives – %(name)s') % {'name': master.name}),
     })
 
 
@@ -104,7 +116,7 @@ def catalog(request, slug):
     context = library_context(request, games=catalog.games(), entries=catalog.entries,
                               sponsors=catalog.locations(), filter_sponsor=catalog.games_of, per_page=24)
     context.update({
-        'master': master, 'can_view_program': True, 'is_concluded': master.is_concluded(),
+        **festival_context(request, master, 'library'), 'can_view_program': True,
         'games_program_url': reverse('master-event-program', args=[master.slug]), 'game_query': '',
         'sponsors_label': _('Location'),
         'meta': Meta(title=_('Library – %(name)s') % {'name': master.name}),
@@ -130,7 +142,7 @@ def program(request, slug):
             lambda table: f'e{table.event_id}', _('Other')),
     )
     context.update({
-        'master': master,
+        **festival_context(request, master, 'program'),
         'program_back_url': master.get_absolute_url(), 'program_back_label': _('Back to the festival'),
         'all_areas_label': pgettext('events', 'All'), 'areas_label': _('Event'),
         'program_back': 'festival-program', 'program_shows_event': len(areas) > 1,

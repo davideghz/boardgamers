@@ -16,12 +16,12 @@
             {% if event.organizer_location_id %}
               {% if is_participant %}{% participation_status "event" %}{% endif %}
               {% if registration_dates|length > 1 %}
-                {# More days: they are chosen in the side column #}
-                {% if is_participant or event_join.allowed %}
-                  <a href="#event-attendance"
-                     class="inline-flex items-center justify-center rounded-full bg-primary px-6 py-3 text-sm font-bold text-white hover:bg-primary/90">
+                {# More days: they are chosen in the panel (components/attend_days_dialog.html) #}
+                {% if event_join.allowed %}
+                  <button type="button" onclick="document.getElementById('attend-days').showModal()"
+                          class="inline-flex items-center justify-center rounded-full bg-primary px-6 py-3 text-sm font-bold text-white hover:bg-primary/90">
                     {% if is_participant %}{% translate "Your event dates" %}{% else %}{% translate "Attend this event" %}{% endif %}
-                  </a>
+                  </button>
                 {% endif %}
               {% elif registration_dates and event_join.allowed and not is_participant %}
                 {# One day: nothing to choose, attend at once #}

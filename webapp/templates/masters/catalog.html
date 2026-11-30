@@ -1,4 +1,4 @@
-{% extends "base_webapp.html" %}
+{% extends "masters/base_festival.html" %}
 {% load i18n custom_tags %}
 
 {% comment %}
@@ -6,9 +6,8 @@ A festival's library (master_event_views.catalog): the event library's page with
 its events, each with who brings it, filtered by location (events/_library.html).
 {% endcomment %}
 
-{% block content %}
+{% block festival_content %}
   <div class="mb-6">
-    {% back_link 'master-event-detail' master.slug label=master.name %}
     <h1 class="text-2xl font-extrabold text-content">{% trans "Library" %}</h1>
     <p class="mt-1 text-sm text-content-muted">
       {% blocktrans count counter=total_count %}{{ counter }} game in the library{% plural %}{{ counter }} games in the library{% endblocktrans %}

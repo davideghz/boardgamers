@@ -1,20 +1,13 @@
-{% extends "base_webapp.html" %}
+{% extends "masters/base_festival.html" %}
 {% load i18n custom_tags %}
 
 {% comment %}
-A festival's page, as an event's (events/event_detail.html): the same hero, then the main column with
-«Informazioni», «Eventi» (what each brings: tables open to the public, a library, or free play),
-«Tavoli» one day at a time, «Ludoteca» (the games of all its events' public libraries) and
-«Sponsor»; the side column has «Partecipa» with the days, «Dove» and its links.
+A festival's overview (masters/base_festival.html with the whole banner): «Your festival», the
+user's tables and events there; what one can do (book a table, the library, the initiatives),
+«Informazioni» and «Sponsor»; the side column has «Partecipa» with the days, «Dove» and its links.
 {% endcomment %}
 
-{% block content %}
-  {% back_link 'master-event-list' label=_("Festivals") %}
-
-  {# ── Hero: the event page's ──────────────────────────────── #}
-  {% trans "Festival" context "appointment type" as festival_label %}
-  {% include "partials/_hero.html" with hero_image=master.cover_url hero_kicker=festival_label hero_title=master.name hero_meta="masters/_hero_meta.html" hero_action="masters/_hero_action.html" %}
-
+{% block festival_content %}
   {# ── Actions, and the approval while it is a draft ─────────── #}
   <div class="mb-8">
     {% if can_manage %}{% url 'master-event-manage-data' master.slug as edit_url %}{% url 'master-event-manage' master.slug as manage_url %}{% endif %}
@@ -37,44 +30,59 @@ A festival's page, as an event's (events/event_detail.html): the same hero, then
     {# ── Main column ─────────────────────────────────────── #}
     <div class="min-w-0 space-y-8 lg:col-span-2">
 
+      {% if my_activities or has_registration %}
+        <section id="festival-mine" aria-labelledby="festival-mine-title">
+          <h2 id="festival-mine-title" class="mb-3 text-lg font-bold text-content">{% trans "Your festival" %}</h2>
+          {% if has_registration %}
+            <div class="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-divider bg-surface px-4 py-3">
+              <p class="flex items-center gap-1.5 text-sm text-content">
+                {% include "components/icon.html" with name="check" class="w-4 h-4 text-success" only %}
+                <span>{% trans "You're coming on" %} <strong>{% for day in my_days %}{{ day.date|date:"D j M" }}{% if not forloop.last %}, {% endif %}{% endfor %}</strong></span>
+              </p>
+              {% if attend_days %}<button type="button" onclick="document.getElementById('attend-days').showModal()" class="rounded text-sm font-semibold text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">{% trans "Change dates" %}</button>{% endif %}
+            </div>
+          {% endif %}
+          <ul class="space-y-2">
+            {% for kind, activity in my_activities %}
+              <li>{% appointment_row kind activity mine=True compact=True edit=False %}</li>
+            {% endfor %}
+          </ul>
+        </section>
+      {% endif %}
+
+      {# What one can do here: the festival's other pages, with what they hold #}
+      {% if open_tables or library_total or festival_nav.event_count %}
+        <section aria-labelledby="festival-todo">
+          <h2 id="festival-todo" class="mb-3 text-lg font-bold text-content">{% trans "What you can do" %}</h2>
+          <div class="grid gap-3 sm:grid-cols-2">
+            {% if open_tables %}
+              {% url 'master-event-program' master.slug as program_url %}
+              {% trans "Book a table" as title %}
+              {% blocktrans count counter=open_tables asvar description %}{{ counter }} table with free seats{% plural %}{{ counter }} tables with free seats{% endblocktrans %}
+              {% include "components/manage_tile.html" with url=program_url icon="calendar" title=title description=description only %}
+            {% endif %}
+            {% if library_total %}
+              {% url 'master-event-games' master.slug as library_url %}
+              {% trans "Discover the library" as title %}
+              {% blocktrans count counter=library_total asvar description %}{{ counter }} game to play{% plural %}{{ counter }} games to play{% endblocktrans %}
+              {% include "components/manage_tile.html" with url=library_url icon="book" title=title description=description only %}
+            {% endif %}
+            {% if festival_nav.event_count %}
+              {% url 'master-event-initiatives' master.slug as initiatives_url %}
+              {% trans "See the initiatives" as title %}
+              {% blocktrans count counter=festival_nav.event_count asvar description %}{{ counter }} initiative at the festival{% plural %}{{ counter }} initiatives at the festival{% endblocktrans %}
+              {% include "components/manage_tile.html" with url=initiatives_url icon="squares" title=title description=description only %}
+            {% endif %}
+          </div>
+        </section>
+      {% endif %}
+
       {% if master.description %}
         <section>
           <h2 class="mb-3 text-lg font-bold text-content">{% trans "About" %}</h2>
           <div class="text-content">{{ master.description|render_markdown }}</div>
         </section>
       {% endif %}
-
-      {# Events: what each brings, so a visitor knows where to book and where to just play #}
-      <section id="master-event-events" aria-labelledby="master-event-events-title">
-        <h2 id="master-event-events-title" class="mb-3 text-lg font-bold text-content">{% translate "Events" %} <span class="font-semibold text-content-muted">{{ events|length }}</span></h2>
-        <ul class="space-y-2">
-          {% for event in events %}
-            <li>
-              {# On phones what it brings goes under its name, which keeps its width #}
-              <a href="{{ event.get_absolute_url }}" class="group flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border border-divider bg-surface p-3 text-decoration-none transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus sm:flex-nowrap">
-                <img src="{{ event.cover_url }}" alt="" loading="lazy" decoding="async" class="h-12 w-12 flex-shrink-0 rounded-lg border border-divider bg-surface-input object-cover">
-                <div class="min-w-0 flex-1">
-                  <p class="truncate text-sm font-bold text-content group-hover:text-link">{{ event.name }}</p>
-                  <p class="truncate text-xs text-content-muted">{{ event.organizer_location.name }}{% if event.start_date %} · {% if event.start_date == event.end_date %}{{ event.start_date|date:"j M" }}{% else %}{{ event.start_date|date:"j" }}–{{ event.end_date|date:"j M" }}{% endif %}{% endif %}</p>
-                </div>
-                <span class="flex w-full flex-wrap gap-1 pl-[3.75rem] sm:w-auto sm:flex-shrink-0 sm:justify-end sm:pl-0">
-                  {% if event.table_booking_enabled %}{% trans "Bookable tables" as tables_label %}{% include "components/badge.html" with label=tables_label tone="info" only %}{% endif %}
-                  {% if event.library_games %}{% trans "Library" as library %}{% with library_label=library|add:" · "|add:event.library_games_label %}{% include "components/badge.html" with label=library_label tone="success" only %}{% endwith %}{% endif %}
-                  {% if not event.table_booking_enabled and not event.library_games %}<span class="text-xs text-content-muted">{% trans "Free play" %}</span>{% endif %}
-                </span>
-              </a>
-            </li>
-          {% empty %}
-            <li class="text-sm text-content-muted">{% translate "No published events yet." %}</li>
-          {% endfor %}
-        </ul>
-      </section>
-
-      {# Tables: the event page's section, with all its events' public tables #}
-      {% if has_tables %}{% include "events/_event_tables.html" %}{% endif %}
-
-      {# Library: the event page's section, with the games of all its events, each with who brings it #}
-      {% include "events/_event_library.html" %}
 
       {% if sponsors %}
         <section id="master-event-sponsors" aria-labelledby="master-event-sponsors-title" class="scroll-mt-16">

@@ -1,0 +1,25 @@
+{% extends "base_webapp.html" %}
+{% load i18n custom_tags %}
+
+{% comment %}
+Every page of a festival (views.master_event_views.festival_context): the banner, whole on the
+overview (`festival_tab` 'overview') and a band on the others, then the festival's bar, then the
+page in `festival_content`. «Partecipa» opens the panel with its days, at the bottom.
+{% endcomment %}
+
+{% block content %}
+  {% if festival_tab == 'overview' %}{% back_link 'master-event-list' label=_("Festivals") %}{% endif %}
+
+  {% trans "Festival" context "appointment type" as festival_label %}
+  {% include "partials/_hero.html" with hero_image=master.cover_url hero_kicker=festival_label hero_title=master.name hero_meta="masters/_hero_meta.html" hero_action="masters/_hero_action.html" %}
+
+  {% include "masters/_festival_nav.html" with master=master nav=festival_nav current=festival_tab only %}
+
+  {% block festival_content %}{% endblock %}
+
+  {% if can_register and attend_days %}
+    {% url 'master-event-register' master.slug as attend_url %}
+    {% if has_registration %}{% trans "Update dates" as attend_label %}{% trans "To cancel, remove all the days and save." as attend_note %}{% else %}{% trans "Join" as attend_label %}{% endif %}
+    {% include "components/attend_days_dialog.html" with dialog_id="attend-days" action=attend_url days=attend_days submit_label=attend_label note=attend_note csrf_token=csrf_token only %}
+  {% endif %}
+{% endblock %}

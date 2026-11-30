@@ -36,6 +36,7 @@ from webapp.models import Event, Table, Player, Game, PlayArea, EventDate, Locat
 from webapp.services.appointments import with_matching_day, with_row_counts
 from webapp.services.event_attendance import attendance_by_day, select_event_days
 from webapp.services.event_games import catalog_entries, effective_catalog, library_preview, library_queryset
+from webapp.services.master_catalog import festival_nav
 from webapp.services.master_events import set_master
 from webapp.services.station_conflicts import station_conflict_ids
 from webapp.views.table_views import TABLE_BACK_PAGES, BaseTableDetailView, remove_layout_resource, warn_station_conflict
@@ -236,12 +237,12 @@ class EventPublicAccessMixin:
 
 def _event_hero(event):
     """The event page's hero (partials/_hero.html). An event of a public festival belongs to it: the
-    festival's banner and name on top, and the way back to it (`festival`); its organizer is in the
-    side column. Otherwise its own cover (or its organizer's) and its organizer, or its city."""
+    festival's banner and name on top, and the festival's bar under it (`festival_nav`); its
+    organizer is in the side column. Otherwise its own cover (or its organizer's) and its organizer, or its city."""
     festival = event.master_event if event.master_event_id and event.master_event.is_published else None
     if festival:
-        return {'festival': festival, 'hero_image': festival.cover_url, 'hero_kicker': festival.name,
-                'hero_kicker_url': festival.get_absolute_url()}
+        return {'festival': festival, 'festival_nav': festival_nav(festival), 'hero_image': festival.cover_url,
+                'hero_kicker': festival.name, 'hero_kicker_url': festival.get_absolute_url()}
     hero = {'festival': None, 'hero_image': event.cover_url if event.cover or (
         event.organizer_location_id and event.organizer_location.cover) else None}
     if event.organizer_location_id:
@@ -350,6 +351,10 @@ class EventDetailView(EventPublicAccessMixin, DetailView):
                 participant.selected_dates.filter(inferred_from_booking=False).values_list(
                     'event_date_id', flat=True) if participant else ())
             days = attendance_by_day([event], public=not (context['is_manager'] or self.request.user.is_superuser))
+            # The tiles of «Partecipa» (components/attend_days_dialog.html)
+            for day in context['registration_dates']:
+                day.selected = day.pk in context['selected_days']
+                day.expected = len(days.get(day.date, ()))
             attendees = defaultdict(set)  # who -> the days they come
             for day, people in days.items():
                 for who in people:

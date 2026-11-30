@@ -131,14 +131,17 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
   festival page's too, with `events/_hero_meta.html` and `events/_hero_action.html`; `_event_hero`
   in the view) has on top the organizing location (a link; the city for an event without one),
   then the name, the dates and, with a pin, the venue when it is another one and its address with
-  the city (`venue_address_line`). An event of a public festival belongs to it: «← festival» above
-  the hero, the festival's banner and name on top of it; its organizer only in the side column. The side column has, after the dates, «Dove» («Nella
+  the city (`venue_address_line`). An event of a public festival belongs to it: the festival's
+  banner and name on top of the hero, the festival's bar under it («Iniziative» current); its organizer only in the side column. The side column has, after the dates, «Dove» («Nella
   sede dell'associazione», or the venue with its link, its address to the maps, the map and an
   unregistered venue's phone and email) and «Organizzato da», a small card of the location. Cards
   and rows read `Event.place_label`: the organizing location, and the venue when another one.
   Attending: with one day left there is nothing to choose, so «Partecipa» registers that day at
   once and, once in, only «Annulla iscrizione» remains; with more days, the days are chosen and
-  changed («Le tue giornate», «Aggiorna giornate»). The main column lists the participants
+  changed in a panel (`components/attend_days_dialog.html`, the festival's too): one tile per day
+  (the date block, the hours, the people expected) that the whole tile ticks, «Tutte le giornate»,
+  one button to save. «Partecipa» in the hero opens it; the side column lists «Le tue giornate» with
+  «Cambia giornate», secondary, as the hero has the main action. The main column lists the participants
   (`_event_participants.html`, the people behind the count, each with their days when the event
   has more than one), as a table lists its players.
   With the tables open to the public, the main column lists them («Tavoli»,
@@ -158,24 +161,35 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
   strip on phones, a grid from tablets. Under a game, «N tavoli» only when it has tables still to
   be played, here and in the library page; no word when it has none. Its managers, when the
   library is private or still empty, get a line saying so with «Gestisci la ludoteca».
-- **The festival page** (`masters/detail.html`) is built as an event's, with the same hero
-  (`partials/_hero.html` with `masters/_hero_meta.html` and `masters/_hero_action.html`:
-  «Manifestazione», name, dates, venue, the main action), then the action bar. The main column: «Informazioni»; «Eventi», one row per event with what it brings
-  («Tavoli prenotabili», «Ludoteca · N», else «Gioco libero»; on phones under its name);
-  «Tavoli», the event page's section (`events/_event_tables.html`, `tables_section`) with all its
-  events' public tables, each saying whose it is, and the festival's program
-  (`masters/program.html`): the event program's body (`events/_program.html`, `program_context`)
-  with the events in the place of the areas, as filters and as the grid's columns; «Ludoteca», the event page's section (`events/_event_library.html`) with the games of all its
-  events' public libraries (a location's library counts here: a club brings its games to the fair),
-  each with who brings it; «Vedi tutti» leads to the festival's library, the event library's page
-  (`events/_library.html`, `library_context`, `MasterCatalog.entries` as `CatalogEntry`) filtered by
-  location; «Sponsor», logos with
-  `rel="sponsored"`. The side column (`masters/_attendance.html`): «Partecipa» with the days
-  («Aggiorna giornate» once in, the visitor logs in first) and the people attending, «Dove», «Link»
-  (`partials/_web_links.html`, shared with the location page). The managers' figures (unique
-  people, daily attendances) are on the management panel, not on the public page.
-  A table opened from the festival's page or program (`?from=festival`, `?from=festival-program`,
-  `TABLE_BACK_PAGES`) leads back there, also after joining it; opened from its event, to the event.
+- **The festival's pages** (`masters/base_festival.html`, `festival_context` in the views) are
+  four, each with the festival's banner (`partials/_hero.html` with `masters/_hero_meta.html` and
+  `masters/_hero_action.html`: «Manifestazione», name, dates, venue, «Partecipa»), whole on the
+  overview and a band (`hero_compact`: smaller, no action) on the others, so one always knows where
+  one is; then **the festival's bar** (`masters/_festival_nav.html`, `festival_nav`): «Panoramica»,
+  «Iniziative», «Programma» and «Ludoteca» (the last two only when the festival has them), the
+  current one marked, also under the hero of its events («Iniziative» current). No back links on
+  those pages: one way around the festival, everywhere. «Partecipa» opens the panel with its days.
+  - **Panoramica** (`masters/detail.html`): the action bar; «La tua manifestazione», the days chosen
+    («Ci sarai: …», «Cambia giornate») and the user's tables and events there as compact rows
+    (`festival_activities`, the rows of My activities); «Cosa puoi fare», `manage_tile` invites to
+    the other pages with what they hold («Prenota un tavolo», N tables with free seats; «Scopri la
+    ludoteca», N games; «Vedi le iniziative»); «Informazioni»; «Sponsor», logos with
+    `rel="sponsored"`. The side column (`masters/_attendance.html`): its days with the people
+    expected, the user's ticked, «Scegli le giornate» / «Cambia giornate» (the visitor logs in first,
+    and comes back with the panel open), «Dove», «Link» (`partials/_web_links.html`, shared with the
+    location page). The managers' figures are on the management panel, not on the public page.
+  - **Iniziative** (`masters/initiatives.html`): the festival's events («iniziative» inside a
+    festival, «eventi» elsewhere), one row each with what it brings («Tavoli prenotabili», «Ludoteca
+    · N», else «Gioco libero»; on phones under its name).
+  - **Programma** (`masters/program.html`): the event program's body (`events/_program.html`,
+    `program_context`) with all its events' public tables, the events in the place of the areas, as
+    filters and as the grid's columns.
+  - **Ludoteca** (`masters/catalog.html`): the event library's page (`events/_library.html`,
+    `library_context`, `MasterCatalog.entries` as `CatalogEntry`) with the games of all its events'
+    public libraries (a location's library counts here: a club brings its games to the fair), each
+    with who brings it, filtered by location.
+  A table opened from the festival's program (`?from=festival-program`, `TABLE_BACK_PAGES`) leads
+  back there, also after joining it; opened from its event, to the event.
 - **Creating** goes through "+ Crea"; ask for the context (which location) only when it is not
   known, and offer only the locations where the viewer may create. The lists (Associazioni,
   Eventi, Manifestazioni) offer no way to add a location, an event or a festival. The home invites to add a

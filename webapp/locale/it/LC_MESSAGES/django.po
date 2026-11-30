@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 19:58+0100\n"
+"POT-Creation-Date: 2026-11-30 20:41+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2350,6 +2350,24 @@ msgstr "Link Copiato!"
 msgid "Share"
 msgstr "Condividi"
 
+msgid "When are you coming?"
+msgstr "Quando ci sei?"
+
+msgid "Close"
+msgstr "Chiudi"
+
+msgid "Choose one or more days."
+msgstr "Scegli una o più giornate."
+
+#, python-format
+msgid "%(count)s expected attendee"
+msgid_plural "%(count)s expected attendees"
+msgstr[0] "%(count)s presenza prevista"
+msgstr[1] "%(count)s presenze previste"
+
+msgid "Every day"
+msgstr "Tutte le giornate"
+
 msgctxt "create menu"
 msgid "Create"
 msgstr "Crea"
@@ -2371,9 +2389,6 @@ msgstr[1] "Ci sono %(n)s problemi da correggere"
 
 msgid "You're in!"
 msgstr "Ci sei!"
-
-msgid "Close"
-msgstr "Chiudi"
 
 msgctxt "location"
 msgid "Created by you"
@@ -2592,8 +2607,11 @@ msgstr ""
 msgid "Your event dates"
 msgstr "Le tue giornate"
 
-msgid "Update dates"
-msgstr "Aggiorna giornate"
+msgid "Change dates"
+msgstr "Cambia giornate"
+
+msgid "Choose your dates"
+msgstr "Scegli le giornate"
 
 msgid "Attend this event"
 msgstr "Partecipa all’evento"
@@ -2927,6 +2945,9 @@ msgstr "Mappa non disponibile"
 
 msgid "Organized by"
 msgstr "Organizzato da"
+
+msgid "Update dates"
+msgstr "Aggiorna giornate"
 
 msgid "Games are better with friends: invite them to join you at the event!"
 msgstr ""
@@ -4815,20 +4836,17 @@ msgstr "Nessuna richiesta di uso degli spazi."
 msgid "Your festival dates"
 msgstr "Le tue giornate alla manifestazione"
 
-#, python-format
-msgid "%(count)s expected attendee"
-msgid_plural "%(count)s expected attendees"
-msgstr[0] "%(count)s presenza prevista"
-msgstr[1] "%(count)s presenze previste"
-
 msgid "No dates yet."
 msgstr "Ancora nessuna giornata."
 
+msgid "Overview"
+msgstr "Panoramica"
+
+msgid "Initiatives"
+msgstr "Iniziative"
+
 msgid "Join"
 msgstr "Partecipa"
-
-msgid "To cancel a direct registration, uncheck its date and save."
-msgstr "Per annullare un’adesione diretta, deseleziona la giornata e salva."
 
 msgid "Festivals"
 msgstr "Manifestazioni"
@@ -4837,11 +4855,44 @@ msgctxt "appointment type"
 msgid "Festival"
 msgstr "Manifestazione"
 
-msgid "Free play"
-msgstr "Gioco libero"
+msgid "To cancel, remove all the days and save."
+msgstr "Per annullare, togli tutte le giornate e salva."
 
-msgid "No published events yet."
-msgstr "Non ci sono ancora eventi pubblicati."
+msgid "Your festival"
+msgstr "La tua manifestazione"
+
+msgid "You're coming on"
+msgstr "Ci sarai:"
+
+msgid "What you can do"
+msgstr "Cosa puoi fare"
+
+msgid "Book a table"
+msgstr "Prenota un tavolo"
+
+#, python-format
+msgid "%(counter)s table with free seats"
+msgid_plural "%(counter)s tables with free seats"
+msgstr[0] "%(counter)s tavolo con posti liberi"
+msgstr[1] "%(counter)s tavoli con posti liberi"
+
+msgid "Discover the library"
+msgstr "Scopri la ludoteca"
+
+#, python-format
+msgid "%(counter)s game to play"
+msgid_plural "%(counter)s games to play"
+msgstr[0] "%(counter)s gioco da provare"
+msgstr[1] "%(counter)s giochi da provare"
+
+msgid "See the initiatives"
+msgstr "Vedi le iniziative"
+
+#, python-format
+msgid "%(counter)s initiative at the festival"
+msgid_plural "%(counter)s initiatives at the festival"
+msgstr[0] "%(counter)s iniziativa alla manifestazione"
+msgstr[1] "%(counter)s iniziative alla manifestazione"
 
 msgid "Links"
 msgstr "Link"
@@ -4858,6 +4909,12 @@ msgid ""
 msgstr ""
 "Scegli un’immagine orizzontale. In assenza di una copertina, la "
 "manifestazione usa l’immagine predefinita."
+
+msgid "Free play"
+msgstr "Gioco libero"
+
+msgid "No published events yet."
+msgstr "Non ci sono ancora eventi pubblicati."
 
 msgid "Edit hours"
 msgstr "Modifica orari"
@@ -6816,8 +6873,9 @@ msgstr "Unisciti a un tavolo: %(url)s"
 msgid "Calendar – %(name)s"
 msgstr "Calendario – %(name)s"
 
-msgid "Program as a grid, by event"
-msgstr "Programma a griglia, per evento"
+#, python-format
+msgid "Initiatives – %(name)s"
+msgstr "Iniziative – %(name)s"
 
 msgid "Back to the festival"
 msgstr "Torna alla manifestazione"
@@ -7114,6 +7172,9 @@ msgstr ""
 msgid "Connect account"
 msgstr "Collega account"
 
+#~ msgid "Program as a grid, by event"
+#~ msgstr "Programma a griglia, per evento"
+
 #~ msgid "Choose an image"
 #~ msgstr "Scegli un'immagine…"
 
@@ -7143,9 +7204,6 @@ msgstr "Collega account"
 
 #~ msgid "Featured games"
 #~ msgstr "Giochi in evidenza"
-
-#~ msgid "See the tables"
-#~ msgstr "Vedi i tavoli"
 
 #~ msgid "Reservation not needed"
 #~ msgstr "Prenotazione non necessaria"

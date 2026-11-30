@@ -8,9 +8,10 @@ from webapp.tests.test_location_table_access import italian
 
 
 class FestivalPageTest(TestCase):
-    """A festival's page, as an event's: «Eventi» says what each brings (tables open to the public,
-    a library, or free play), «Tavoli» one day at a time, «Ludoteca» from all its events, «Sponsor»;
-    the side column has «Partecipa», «Dove» and its links."""
+    """A festival's overview: «Your festival» (the days chosen, the user's tables and events there),
+    «What you can do» (book a table, the library, the initiatives), «Sponsor»; the side column has
+    «Partecipa», «Dove» and its links. «Iniziative» says what each event brings (tables open to the
+    public, a library, or free play). The days are chosen in one panel, an event's too."""
 
     @classmethod
     def setUpTestData(cls):
@@ -29,7 +30,8 @@ class FestivalPageTest(TestCase):
         return html[start:html.index('</section>', start)]
 
     def test_what_each_event_brings(self):
-        events = self.section(self.get().content.decode(), 'master-event-events')
+        url = reverse('master-event-initiatives', args=[self.master.slug])
+        events = self.section(self.get(url=url).content.decode(), 'master-event-events')
         shop, association = events.index('Negozio Demo in fiera'), events.index('Associazione Demo in fiera')
         shop_row = events[shop:events.index('</li>', shop)]
         association_row = events[association:events.index('</li>', association)]
@@ -38,19 +40,24 @@ class FestivalPageTest(TestCase):
         self.assertIn(italian('Free play'), association_row)
         self.assertNotIn(italian('Bookable tables'), association_row)
 
-    def test_the_tables_open_to_the_public(self):
+    def test_what_you_can_do(self):
+        """The festival's other pages, with what they hold: no tables nor library on the overview."""
         response = self.get('newcomer')
-        self.assertIn('Tavolo in fiera', self.section(response.content.decode(), 'event-tables'))  # the event page's section
-        self.assertEqual(response.context['tables_day'], self.master.start_date)
+        todo = self.section(response.content.decode(), 'festival-todo')
+        for name in ('master-event-program', 'master-event-games', 'master-event-initiatives'):
+            self.assertIn(f'href="{reverse(name, args=[self.master.slug])}"', todo)
+        self.assertIn(italian('Book a table'), todo)
+        self.assertEqual((response.context['open_tables'], response.context['library_total']), (4, 2))
+        self.assertNotContains(response, 'id="event-tables"')
+        self.assertNotContains(response, 'id="event-library"')
 
-    def test_the_library_of_all_its_events(self):
-        response = self.get()
-        library = self.section(response.content.decode(), 'event-library')  # the event page's section
-        self.assertEqual(response.context['library_total'], 2)
-        for name in EVENT_GAMES[:2]:
-            self.assertIn(name, library)
-        self.assertIn('Negozio Demo', library)
-        self.assertIn(f'href="{reverse("master-event-games", args=[self.master.slug])}"', library)
+    def test_your_festival(self):
+        """The days chosen and the tables played there; nothing for who has neither."""
+        self.assertNotContains(self.get('newcomer'), 'id="festival-mine"')
+        player = self.section(self.get('player').content.decode(), 'festival-mine')
+        self.assertIn(italian("You're coming on"), player)
+        self.assertNotIn('Tavolo in fiera', player)
+        self.assertIn('Tavolo in fiera', self.section(self.get('manager').content.decode(), 'festival-mine'))
 
     def test_a_locations_library_counts_at_a_festival(self):
         """A club that brings its own library to the fair: its games count for its event."""
@@ -68,13 +75,38 @@ class FestivalPageTest(TestCase):
         for url in (self.master.website, self.master.facebook_url, self.master.instagram_url):
             self.assertIn(f'href="{url}"', html)
 
+    def dialog(self, html):
+        start = html.index('<dialog id="attend-days"')
+        return html[start:html.index('</dialog>', start)]
+
     def test_take_part_by_persona(self):
-        self.assertContains(self.get(), italian('Log in to attend'))
+        visitor = self.get()
+        self.assertContains(visitor, italian('Log in to attend'))
+        self.assertContains(visitor, '%23attend-days')  # back from the login, the panel opens
+        self.assertNotContains(visitor, '<dialog id="attend-days"')
         newcomer = self.get('newcomer').content.decode()
-        attend = self.section(newcomer, 'master-event-attendance')
-        self.assertIn(italian('Join'), attend)
-        # The player picked the first day: they update it
-        self.assertIn(italian('Update dates'), self.section(self.get('player').content.decode(), 'master-event-attendance'))
+        self.assertIn(italian('Choose your dates'), self.section(newcomer, 'master-event-attendance'))
+        panel = self.dialog(newcomer)
+        self.assertEqual(panel.count('name="days"'), 2)
+        self.assertNotIn(' checked>', panel)
+        self.assertIn('name="csrfmiddlewaretoken"', panel)
+        self.assertIn(italian('Join'), panel)
+        # The player picked the first day: it is ticked, and they update it
+        player = self.get('player').content.decode()
+        self.assertIn(italian('Change dates'), self.section(player, 'master-event-attendance'))
+        panel = self.dialog(player)
+        self.assertEqual(panel.count(' checked>'), 1)
+        self.assertIn(italian('Update dates'), panel)
+
+    def test_the_banner_on_every_page(self):
+        """Whole on the overview, a band on the program, the library and the initiatives."""
+        self.assertFalse(self.get().context['hero_compact'])
+        for name in ('master-event-program', 'master-event-games', 'master-event-initiatives'):
+            with self.subTest(name):
+                response = self.get(url=reverse(name, args=[self.master.slug]))
+                self.assertTrue(response.context['hero_compact'])
+                self.assertContains(response, 'hero-band-cover')
+                self.assertContains(response, self.master.name)
 
     def test_the_figures_are_for_the_managers(self):
         figure = italian('Expected daily attendances')
@@ -127,7 +159,6 @@ class FestivalProgramTest(TestCase):
     def test_the_festival_page_leads_to_it(self):
         html = self.client.get(self.master.get_absolute_url()).content.decode()
         self.assertIn(f'href="{self.program}"', html)
-        self.assertIn('?from=festival"', html)
 
     def test_a_table_leads_back_to_the_festival(self):
         table = self.data.tables['fair']
@@ -157,9 +188,8 @@ class FestivalEventPageTest(TestCase):
         start = html.index('<section class="mb-4">')
         return html[start:html.index('</section>', start)]
 
-    def test_the_festivals_banner_and_the_way_back(self):
+    def test_the_festivals_banner_and_its_bar(self):
         html = self.client.get(self.event.get_absolute_url()).content.decode()
-        self.assertIn(f'href="{self.master.get_absolute_url()}"', html[:html.index('<section class="mb-4">')])
         hero = self.hero(html)
         self.assertIn(f'src="{self.master.cover_url}"', hero)
         self.assertIn(self.master.name, hero)
@@ -178,3 +208,51 @@ class FestivalEventPageTest(TestCase):
         self.assertIn('hero-cover', self.hero(html))
         # Its cover fades in as an event's: the rule is the site's, not one page's
         self.assertIn('.hero-cover {', html)
+
+
+class FestivalNavTest(TestCase):
+    """The festival's bar, the same on its pages and on its events, the current one marked:
+    «Overview», «Initiatives», «Program» when some tables are open to the public, «Library» when
+    some events have a public one (masters/_festival_nav.html)."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.data = seed_ui_personas()
+        cls.master = cls.data.manifestation
+        cls.event = Event.objects.get(name='Negozio Demo in fiera')
+
+    def bar(self, url):
+        html = self.client.get(url).content.decode()
+        start = html.index(f'aria-label="{self.master.name}"')
+        return html[start:html.index('</nav>', start)]
+
+    def current(self, bar):
+        import re
+        return re.findall(r'aria-current="page">([^<]+)<', bar)
+
+    def test_on_every_page_with_the_current_one(self):
+        pages = {
+            self.master.get_absolute_url(): italian('Overview'),
+            self.event.get_absolute_url(): italian('Initiatives'),
+            reverse('master-event-initiatives', args=[self.master.slug]): italian('Initiatives'),
+            reverse('master-event-program', args=[self.master.slug]): italian('Program'),
+            reverse('master-event-games', args=[self.master.slug]): italian('Library'),
+        }
+        for url, current in pages.items():
+            with self.subTest(url):
+                bar = self.bar(url)
+                self.assertEqual(self.current(bar), [current])
+                for target in (reverse('master-event-program', args=[self.master.slug]),
+                               reverse('master-event-games', args=[self.master.slug])):
+                    self.assertIn(f'href="{target}"', bar)
+
+    def test_only_what_the_festival_has(self):
+        shop = self.event
+        Event.objects.filter(pk=shop.pk).update(table_booking_enabled=False, enable_public_games=False)
+        bar = self.bar(self.master.get_absolute_url())
+        self.assertNotIn(reverse('master-event-program', args=[self.master.slug]), bar)
+        self.assertNotIn(reverse('master-event-games', args=[self.master.slug]), bar)
+
+    def test_not_on_an_event_on_its_own(self):
+        html = self.client.get(self.data.event.get_absolute_url()).content.decode()
+        self.assertNotIn(f'aria-label="{self.master.name}"', html)

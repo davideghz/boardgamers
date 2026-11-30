@@ -1,11 +1,11 @@
 {% load i18n %}
-{# The festival hero's main action (partials/_hero.html): take part, or log in first #}
+{# The festival hero's main action (partials/_hero.html): the panel with its days, or log in first #}
         {% if registration_open %}
           {% if can_register %}
-            <a href="#master-event-attendance" class="inline-flex items-center justify-center rounded-full bg-primary px-6 py-3 text-sm font-bold text-white hover:bg-primary/90">
+            <button type="button" onclick="document.getElementById('attend-days').showModal()" class="inline-flex items-center justify-center rounded-full bg-primary px-6 py-3 text-sm font-bold text-white hover:bg-primary/90">
               {% if has_registration %}{% trans "Your festival dates" %}{% else %}{% trans "Join" %}{% endif %}
-            </a>
+            </button>
           {% else %}
-            <a href="{% url 'login' %}?next={{ master.get_absolute_url|urlencode }}%23master-event-attendance" class="inline-flex items-center justify-center rounded-full bg-primary px-6 py-3 text-sm font-bold text-white hover:bg-primary/90">{% trans "Log in to attend" %}</a>
+            <a href="{% url 'login' %}?next={{ master.get_absolute_url|urlencode }}%23attend-days" class="inline-flex items-center justify-center rounded-full bg-primary px-6 py-3 text-sm font-bold text-white hover:bg-primary/90">{% trans "Log in to attend" %}</a>
           {% endif %}
         {% endif %}

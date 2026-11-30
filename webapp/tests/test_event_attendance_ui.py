@@ -11,7 +11,8 @@ from webapp.tests.test_location_table_access import italian
 class EventAttendanceTest(TestCase):
     """Attending an event from its page. With one day there is nothing to choose: «Attend», then
     only the cancellation. With more days, the days to choose and «Update dates». The page lists who
-    comes, the same people as the count."""
+    comes, the same people as the count. The days are chosen in a panel, the festival's too
+    (components/attend_days_dialog.html)."""
 
     @classmethod
     def setUpTestData(cls):
@@ -48,6 +49,12 @@ class EventAttendanceTest(TestCase):
         self.assertContains(response, 'type="checkbox" name="days"')
         self.assertContains(response, italian('Update dates'))
         self.assertContains(response, italian('Cancel event registration'))
+        html = response.content.decode()
+        panel = html[html.index('<dialog id="attend-days"'):]
+        panel = panel[:panel.index('</dialog>')]
+        self.assertEqual(panel.count(' checked>'), 2)  # the two evenings the member chose
+        self.assertIn('name="csrfmiddlewaretoken"', panel)
+        self.assertContains(response, italian('Change dates'))
 
     def test_the_page_lists_who_comes(self):
         event = self.data.event  # the player attends it

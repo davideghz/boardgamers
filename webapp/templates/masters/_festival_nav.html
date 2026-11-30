@@ -1,0 +1,20 @@
+{% load i18n %}
+{% comment %}
+The festival's bar: its pages, the same on each of them and on its events (`nav` from
+services.master_catalog.festival_nav, `current`: 'overview', 'initiatives', 'program', 'library').
+On an event of the festival, «Iniziative» is the current one. On phones it fills the width (and scrolls sideways if it must).
+{% endcomment %}
+{% with on="bg-surface text-content shadow-sm" off="text-content-soft hover:text-content" item="flex-1 whitespace-nowrap rounded-md px-2 py-1.5 text-center sm:flex-none sm:px-3 text-xs font-semibold transition-colors text-decoration-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus" %}
+<nav aria-label="{{ master.name }}" class="mb-6 overflow-x-auto" style="scrollbar-width: none">
+  <div class="flex w-full items-center gap-0.5 rounded-lg sm:inline-flex sm:w-auto bg-surface-input p-0.5">
+    <a href="{{ master.get_absolute_url }}" class="{{ item }} {% if current == 'overview' %}{{ on }}{% else %}{{ off }}{% endif %}"{% if current == 'overview' %} aria-current="page"{% endif %}>{% trans "Overview" %}</a>
+    <a href="{% url 'master-event-initiatives' master.slug %}" class="{{ item }} {% if current == 'initiatives' %}{{ on }}{% else %}{{ off }}{% endif %}"{% if current == 'initiatives' %} aria-current="page"{% endif %}>{% trans "Initiatives" %}</a>
+    {% if nav.has_program %}
+      <a href="{% url 'master-event-program' master.slug %}" class="{{ item }} {% if current == 'program' %}{{ on }}{% else %}{{ off }}{% endif %}"{% if current == 'program' %} aria-current="page"{% endif %}>{% trans "Program" %}</a>
+    {% endif %}
+    {% if nav.has_library %}
+      <a href="{% url 'master-event-games' master.slug %}" class="{{ item }} {% if current == 'library' %}{{ on }}{% else %}{{ off }}{% endif %}"{% if current == 'library' %} aria-current="page"{% endif %}>{% trans "Library" %}</a>
+    {% endif %}
+  </div>
+</nav>
+{% endwith %}

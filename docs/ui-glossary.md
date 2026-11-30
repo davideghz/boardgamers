@@ -22,6 +22,7 @@ they are ambiguous in English too; the URLs (`/locations/`, `/events/`, …) don
 | `LocationGame` (the games of a location) | **Ludoteca** | Libreria | «Ludoteca dell'associazione organizzatrice». As a kind of venue, write «ludoteca» only in prose. |
 | `Event` | **Evento** | | An event of a location, also over several days. |
 | `MasterEvent` | **Manifestazione** | | Groups events of different organizers. |
+| An event inside a festival | **Iniziativa**, plural **Iniziative** | Evento | Only inside a festival: its bar, its page «Iniziative». Elsewhere, and on the event's own page, it stays **Evento**. |
 | Home page | **Home** | Homepage | |
 | The home section with tables and events together | **Attività** | Tavoli ed eventi, Appuntamenti | The same name as the menu entry of the search, where its «Vedi tutte» leads (`{% trans "Activities" context "navigation" %}`); «Le tue prossime attività» are the user's own. |
 | `cover` (the image of a location, table, event, festival) | **Copertina**, in forms «Immagine di copertina» | Cover | |

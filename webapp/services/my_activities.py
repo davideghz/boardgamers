@@ -14,9 +14,9 @@ from webapp.services.appointments import paginate_appointments, with_matching_da
 MyActivities = namedtuple('MyActivities', 'sources locations')
 
 
-def my_activities(user, *, past=False, organizer=False, activity_type='all', venue='', query=''):
+def my_activities(user, *, past=False, organizer=False, activity_type='all', venue='', query='', festival=None):
     """The sources for paginate_appointments ('table', 'event', 'manifestation' querysets) and
-    the locations they happen at, for the venue filter."""
+    the locations they happen at, for the venue filter. With `festival`, only its tables and events."""
     profile = user.user_profile
     today = timezone.localdate()
     period = {'date__lt' if past else 'date__gte': today}
@@ -89,6 +89,9 @@ def my_activities(user, *, past=False, organizer=False, activity_type='all', ven
                                | Q(game__name__icontains=query) | Q(event__name__icontains=query))
         events = events.filter(Q(name__icontains=query) | Q(description__icontains=query))
         festivals = festivals.filter(Q(name__icontains=query) | Q(description__icontains=query))
+    if festival:
+        tables = tables.filter(event__master_event=festival)
+        events = events.filter(master_event=festival)
 
     sources = {}
     if activity_type != 'events':
@@ -100,7 +103,8 @@ def my_activities(user, *, past=False, organizer=False, activity_type='all', ven
         sources['event'] = events.annotate(attending=attending).select_related(
             'organizer_location', 'venue_location', 'master_event')
         # Festivals go with the events: My activities has no tab of their own for them
-        sources['manifestation'] = festivals.annotate(attending=attending_festival).select_related('venue_location')
+        if not festival:
+            sources['manifestation'] = festivals.annotate(attending=attending_festival).select_related('venue_location')
     return MyActivities(sources, locations)
 
 
@@ -108,3 +112,11 @@ def next_activities(user, count):
     """The first `count` upcoming rows of My activities, as (kind, item), and whether there are more."""
     _page, items = paginate_appointments(my_activities(user).sources, 1, newest_first=False, per_page=count + 1)
     return items[:count], len(items) > count
+
+
+def festival_activities(user, festival, count=10):
+    """The user's next tables and events at the festival, as (kind, item), for «Your festival» on
+    its page: the rows of My activities, there."""
+    _page, items = paginate_appointments(my_activities(user, festival=festival).sources, 1,
+                                         newest_first=False, per_page=count)
+    return items
