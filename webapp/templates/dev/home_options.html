@@ -1,0 +1,75 @@
+{% extends "base_webapp.html" %}
+{% load i18n custom_tags %}
+{% comment %}
+TEMP (dev/home-options/, DEBUG only): «Le tue prossime attività» as the home has it now (Davide's
+compact rows, appointment_compact) next to three shapes with images, on the signed-in user's own
+next activities. Delete with the view (static_page_views.home_options) once one is chosen.
+{% endcomment %}
+
+{% block content %}
+<div class="mx-auto max-w-4xl">
+  <h1 class="mb-2 text-2xl font-extrabold text-content">«Le tue prossime attività»: con o senza immagini</h1>
+  <div class="mb-8 space-y-2 text-sm text-content-muted">
+    <p>Le tue prossime attività vere (entra come una persona demo da <a href="{% url 'dev-personas' %}" class="text-link hover:underline">/dev/personas/</a>), nella forma adottata e in tre forme con le immagini. Tutte seguono le stesse regole: niente «Sei iscritto», lo stato solo quando dice qualcosa.</p>
+  </div>
+
+  {% if not entries %}
+    <p class="text-sm text-content-muted">Nessuna attività in programma per questo utente: entra come «player» o «manager».</p>
+  {% else %}
+
+  {# ── ADOPTED ── #}
+  <section class="mb-12">
+    <p class="mb-1 text-xs font-bold uppercase tracking-widest text-link">Adottata · Righe compatte (Davide)</p>
+    <p class="mb-4 text-sm text-content-muted">Niente immagini: il riquadro della data è il bordo sinistro della riga.</p>
+    <h2 class="mb-3 text-lg font-bold text-content">Le tue prossime attività</h2>
+    <ul class="space-y-2">{% for e in entries %}<li>{% appointment_compact e.kind e.item %}</li>{% endfor %}</ul>
+  </section>
+
+  {# ── OPTION E ── #}
+  <section class="mb-12">
+    <p class="mb-1 text-xs font-bold uppercase tracking-widest text-link">Opzione E · La prossima con l'immagine</p>
+    <p class="mb-4 text-sm text-content-muted">La prima è una card con la copertina (della partita, dell'evento o quella predefinita), dove c'è l'attenzione; le altre sono le righe compatte.</p>
+    <h2 class="mb-3 text-lg font-bold text-content">Le tue prossime attività</h2>
+    {% with e=entries.0 %}
+      <a href="{{ e.s.url }}" class="group mb-2 flex flex-col overflow-hidden rounded-xl border border-divider bg-surface text-decoration-none transition-shadow hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus sm:flex-row">
+        <div class="h-36 w-full flex-shrink-0 overflow-hidden bg-surface-input sm:h-auto sm:w-48">
+          <img src="{{ e.s.image_url }}" alt="" class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105">
+        </div>
+        <div class="min-w-0 flex-1 px-4 py-3">
+          <p class="truncate text-xs font-bold uppercase tracking-wide text-link">{{ e.s.day|date:"l j F" }}{% if e.s.time %}, {{ e.s.time|time:"H:i" }}{% endif %}</p>
+          <p class="mt-1 truncate text-lg font-bold text-content">{{ e.s.title }}</p>
+          <p class="mb-2 truncate text-xs text-content-muted"><span class="text-[10px] font-semibold uppercase tracking-wide">{{ e.s.type_label }}</span>{% if e.s.detail %} · {{ e.s.detail }}{% endif %}</p>
+          {% include "components/place_line.html" with place=e.s.place count=e.s.count count_label=e.s.count_label only %}
+        </div>
+      </a>
+    {% endwith %}
+    <ul class="space-y-2">{% for e in entries|slice:"1:" %}<li>{% appointment_compact e.kind e.item %}</li>{% endfor %}</ul>
+  </section>
+
+  {# ── OPTION F ── #}
+  <section class="mb-12">
+    <p class="mb-1 text-xs font-bold uppercase tracking-widest text-link">Opzione F · Miniatura solo se l'immagine è vera</p>
+    <p class="mb-4 text-sm text-content-muted">Le righe compatte con una miniatura a destra solo quando c'è un'immagine vera (la copertina del gioco o dell'evento, quella dell'associazione); senza, niente segnaposto.</p>
+    <h2 class="mb-3 text-lg font-bold text-content">Le tue prossime attività</h2>
+    <style>.ho-thumb > a > div:last-child { padding-right: 4.25rem; }</style>
+    <ul class="space-y-2">
+      {% for e in entries %}
+        <li class="relative{% if e.real_image %} ho-thumb{% endif %}">
+          {% appointment_compact e.kind e.item %}
+          {% if e.real_image %}<img src="{{ e.real_image }}" alt="" class="pointer-events-none absolute right-2 top-1/2 h-12 w-12 -translate-y-1/2 rounded-lg border border-divider object-cover">{% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  {# ── OPTION G ── #}
+  <section class="mb-12">
+    <p class="mb-1 text-xs font-bold uppercase tracking-widest text-link">Opzione G · Le righe delle liste, più leggere</p>
+    <p class="mb-4 text-sm text-content-muted">Le righe di «Le mie attività» e della ricerca, con la copertina sul bordo sinistro, con le stesse regole delle righe compatte.</p>
+    <h2 class="mb-3 text-lg font-bold text-content">Le tue prossime attività</h2>
+    <ul class="space-y-2">{% for e in entries %}<li>{% include "components/appointment_row.html" with s=e.g url=e.s.url only %}</li>{% endfor %}</ul>
+  </section>
+
+  {% endif %}
+</div>
+{% endblock content %}

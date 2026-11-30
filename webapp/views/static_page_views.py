@@ -396,6 +396,37 @@ PERSONA_SUMMARIES = {
 }
 
 
+def home_options(request):
+    """TEMP, DEBUG only: «Your next activities» as the home has it (appointment_compact), next to
+    three shapes with images (E, F, G), on the signed-in user's own next activities. Delete with
+    dev/home_options.html once one is chosen."""
+    from webapp.templatetags.custom_tags import QUIET_STATES, appointment_row
+
+    if not settings.DEBUG:
+        raise Http404
+    if not request.user.is_authenticated:
+        return redirect('dev-personas')
+    activities, more = next_activities(request.user, 4)
+    entries = []
+    for kind, item in activities:
+        s = appointment_row({'user': request.user}, kind, item, mine=True)['s']
+        if kind == 'table':
+            real = item.custom_cover or (item.game_id and item.game.image)
+        elif kind == 'event':
+            real = item.cover or (item.organizer_location_id and item.organizer_location.cover)
+        else:
+            real = item.cover
+        quiet = s['status'] in QUIET_STATES
+        entries.append({
+            'kind': kind, 'item': item, 's': s, 'real_image': s['image_url'] if real else None,
+            # G: the current row with the compact rows' rules: no «You're in», a state only when it says something
+            'g': {**s, 'participation': None, 'status_label': None if quiet else s['status_label']},
+        })
+    return render(request, 'dev/home_options.html', {
+        'entries': entries, 'more_activities': more, 'meta': Meta(title='Home: prossime attività'),
+    })
+
+
 def ui_personas_view(request):
     """Sign in as a demo persona with one click, or sign out to look as a visitor. DEBUG only:
     it signs in without a password, and only the users of `seed_ui_personas`."""
