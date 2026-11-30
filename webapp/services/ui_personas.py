@@ -20,8 +20,9 @@ from django.db.models import Q
 from django.utils import timezone
 
 from webapp.models import (
-    Event, EventDate, EventParticipant, Location, LocationFollower, LocationNetwork, MasterEvent, MasterEventDate,
-    MasterEventDateParticipant, Member, Membership, Network, Player, Table, UserProfile,
+    Event, EventDate, EventGame, EventGameTag, EventParticipant, Game, Location, LocationFollower, LocationGame,
+    LocationNetwork, MasterEvent, MasterEventDate, MasterEventDateParticipant, Member, Membership, Network, Player,
+    Table, UserProfile,
 )
 
 # Shared by every demo user: the data only exists on DEBUG databases.
@@ -35,6 +36,9 @@ MANIFESTATION_NAME = 'Manifestazione Demo'
 NETWORK_NAMES = ('Federazione Demo', 'Rete Ludica Demo')
 
 MILAN = (45.4642, 9.19)
+# The shop's game library, and the games an event picks for itself (a custom library)
+SHOP_GAMES = ('Carcassonne', 'Azul', 'Ticket to Ride')
+EVENT_GAMES = ('Catan', 'Dixit', '7 Wonders')
 
 #: The images the seed draws (seed_ui_personas(images=True), the command does it): a logo for each
 #: network and a cover for the shop and the Circolo. The Associazione keeps none, so its events show
@@ -61,8 +65,11 @@ class UiPersonas:
     # propose events and join them, only the manager opens tables.
     associazione: Location
     manifestation: MasterEvent
-    # Shop event with tables.
+    # The three usual events, all one day at the organizer's own place, with the defaults of a new
+    # location's event (its play areas and stations): open_day without bookable tables, event with
+    # them and the shop's game library, library_event with them and a library of its own.
     event: Event
+    library_event: Event
     # Weekly association night, without tables.
     night: Event
     # The most common event: one afternoon at the shop, open to everyone, without bookable tables.
@@ -148,6 +155,24 @@ def _event(name, organizer, creator, dates, status=Event.PUBLISHED, hours=EVENIN
     return event
 
 
+def _games(names):
+    """The demo's games, reused when a database already has them."""
+    return [Game.objects.filter(name=name).order_by('pk').first() or Game.objects.create(name=name, description='')
+            for name in names]
+
+
+def _game_libraries(shop, event):
+    """The shop's game library (SHOP_GAMES), and the event's own selection (EVENT_GAMES), one of them
+    featured on the event page."""
+    for game in _games(SHOP_GAMES):
+        LocationGame.objects.create(location=shop, game=game)
+    featured = EventGameTag.objects.create(event=event, name='In evidenza', show_on_event_page=True)
+    for n, game in enumerate(_games(EVENT_GAMES)):
+        event_game = EventGame.objects.create(event=event, game=game)
+        if n == 0:
+            event_game.tags.add(featured)
+
+
 def _join_event(event, profile, dates):
     participant = EventParticipant.objects.create(event=event, user_profile=profile)
     for event_date in event.dates.filter(date__in=dates):
@@ -226,8 +251,15 @@ def seed_ui_personas(images=False):
         event_join_permission=Location.PERM_MEMBERS_ONLY,
     )
 
+    standard = {'layout_mode': Event.LayoutMode.VENUE}  # the location's own play areas and stations
+    # At the shop with bookable tables, and the shop's game library, public on the event page
     event = _event('Evento Demo', negozio, manager, [today + timedelta(days=14)], venue_location=negozio,
-                   hours=AFTERNOON_HOURS)
+                   hours=AFTERNOON_HOURS, catalog_mode=Event.CATALOG_LOCATION, enable_public_games=True, **standard)
+    # At the shop with bookable tables, and a library of its own: the games picked for the day
+    library_event = _event('Giornata Demo con ludoteca', negozio, manager, [today + timedelta(days=20)],
+                           venue_location=negozio, hours=AFTERNOON_HOURS, catalog_mode=Event.CATALOG_SELECTED,
+                           enable_public_games=True, **standard)
+    _game_libraries(negozio, library_event)
     nights = [today + timedelta(days=days) for days in (2, 9, 16)]
     # The association's weekly evenings run without tables: no table booking.
     night = _event('Serata Demo', associazione, manager, nights, venue_location=associazione,
@@ -237,8 +269,8 @@ def seed_ui_personas(images=False):
     # One afternoon at the shop, open to everyone, where people just come and play: no bookable tables
     # With the defaults of a new location's event: the shop's tables and game library
     open_day = _event('Pomeriggio Demo', negozio, manager, [today + timedelta(days=6)], venue_location=negozio,
-                      hours=OPEN_DAY_HOURS, table_booking_enabled=False,
-                      layout_mode=Event.LayoutMode.VENUE, catalog_mode=Event.CATALOG_LOCATION)
+                      hours=OPEN_DAY_HOURS, table_booking_enabled=False, catalog_mode=Event.CATALOG_LOCATION,
+                      **standard)
     draft_event = _event('Proposta del socio', associazione, member, [today + timedelta(days=23)],
                          status=Event.DRAFT, venue_location=associazione)
 
@@ -274,7 +306,13 @@ def seed_ui_personas(images=False):
         'event': Table.objects.create(
             title="Tavolo dell'evento", author=manager,
             event=event, date=event.dates.get().date, time=time(15, 0)),
+        # With one of the games the event picked for itself
+        'library': Table.objects.create(
+            title='Tavolo della ludoteca', author=manager, event=library_event,
+            game=library_event.games.order_by('pk').first().game,
+            date=library_event.dates.get().date, time=time(15, 30)),
     }
+    Player.objects.create(table=tables['library'], user_profile=manager)
     for key, author in (('upcoming', manager), ('past', manager), ('members', member), ('event', manager)):
         Player.objects.create(table=tables[key], user_profile=author)
     for key in ('upcoming', 'past', 'event'):
@@ -301,5 +339,5 @@ def seed_ui_personas(images=False):
     return UiPersonas(
         newcomer=newcomer, player=player, member=member, manager=manager, organizer=organizer, admin=admin,
         negozio=negozio, circolo=circolo, associazione=associazione, manifestation=manifestation,
-        event=event, night=night, open_day=open_day, draft_event=draft_event, tables=tables,
+        event=event, library_event=library_event, night=night, open_day=open_day, draft_event=draft_event, tables=tables,
     )

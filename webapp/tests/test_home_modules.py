@@ -287,7 +287,8 @@ class HomeEventsTest(TestCase):
     """Events follow the tables' rule: those of the user's locations (organizing, hosting or
     sponsoring), else all the upcoming ones."""
 
-    ALL = ['Associazione Demo in fiera', 'Evento Demo', 'Negozio Demo in fiera', 'Pomeriggio Demo', 'Serata Demo']
+    ALL = ['Associazione Demo in fiera', 'Evento Demo', 'Giornata Demo con ludoteca', 'Negozio Demo in fiera',
+           'Pomeriggio Demo', 'Serata Demo']
 
     @classmethod
     def setUpTestData(cls):
@@ -304,7 +305,7 @@ class HomeEventsTest(TestCase):
             None: self.ALL,
             'newcomer': self.ALL,
             'organizer': self.ALL,
-            'player': ['Evento Demo', 'Negozio Demo in fiera', 'Pomeriggio Demo'],
+            'player': ['Evento Demo', 'Giornata Demo con ludoteca', 'Negozio Demo in fiera', 'Pomeriggio Demo'],
             'member': ['Associazione Demo in fiera', 'Serata Demo'],
             'manager': self.ALL,
         }
@@ -318,7 +319,8 @@ class HomeEventsTest(TestCase):
 
     def test_a_sponsored_event_counts(self):
         self.data.night.sponsor_locations.add(self.data.negozio)
-        self.assertEqual(self.events('player'), ['Evento Demo', 'Negozio Demo in fiera', 'Pomeriggio Demo', 'Serata Demo'])
+        self.assertEqual(self.events('player'), ['Evento Demo', 'Giornata Demo con ludoteca', 'Negozio Demo in fiera',
+                                                 'Pomeriggio Demo', 'Serata Demo'])
 
 
 class MyLocationsEverywhereTest(TestCase):

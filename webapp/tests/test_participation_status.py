@@ -41,7 +41,8 @@ class ParticipationStatusTest(TestCase):
 
     def test_events_without_an_organizer_offer_leaving_after_a_confirmation(self):
         event = self.data.event
-        Event.objects.filter(pk=event.pk).update(organizer_location=None)
+        # Without an organizer it can't use a location's play areas: its own layout
+        Event.objects.filter(pk=event.pk).update(organizer_location=None, layout_mode=Event.LayoutMode.EVENT)
         EventParticipant.objects.get_or_create(event=event, user_profile=self.data.player)
         self.login('player')
 
