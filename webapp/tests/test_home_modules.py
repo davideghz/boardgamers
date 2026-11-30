@@ -352,3 +352,9 @@ class MyLocationsEverywhereTest(TestCase):
 class HomeTitleTest(TestCase):
     def test_the_home_is_called_as_its_menu_entry(self):
         self.assertContains(self.client.get(reverse('home')), f'<title>{italian("Home")} – Board-Gamers.com</title>')
+
+    def test_the_description_says_where_to_play(self):
+        description = italian('Find a place to play board games near you: tables, events and festivals at '
+                              'associations, game libraries and shops.')
+        self.assertTrue(description.startswith('Trova dove giocare'))
+        self.assertContains(self.client.get(reverse('home')), f'content="{description}"')
