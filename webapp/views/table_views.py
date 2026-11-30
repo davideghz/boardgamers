@@ -238,13 +238,21 @@ class BaseTableDetailView(generic.DetailView):
         return self.render_to_response(context)
 
 
+#: The pages a table's page leads back to when opened from them (?from=): a festival's page and
+#: its program; otherwise the table's event or location
+TABLE_BACK_PAGES = ('festival', 'festival-program')
+
+
 class TableDetailView(BaseTableDetailView):
     template_name = "tables/table_detail.html"
 
     def dispatch(self, request, *args, **kwargs):
         table = get_object_or_404(Table.objects.visible_to(request.user).select_related('event'), slug=kwargs['slug'])
         if table.event_id:
-            return redirect('event_table_detail', event_slug=table.event.slug, table_slug=table.slug)
+            # Keeping where it was opened from (a festival's page or program), for the way back
+            url = reverse('event_table_detail', kwargs={'event_slug': table.event.slug, 'table_slug': table.slug})
+            came_from = request.GET.get('from')
+            return redirect(f'{url}?from={came_from}' if came_from in TABLE_BACK_PAGES else url)
         return super().dispatch(request, *args, **kwargs)
 
     def get_comment_redirect(self):
@@ -717,7 +725,9 @@ class JoinTableView(LoginRequiredMixin, View):
         for warning in result.warnings:
             messages.warning(request, warning.message)
 
-        return redirect('table-detail', slug=self.kwargs['slug'])
+        came_from = request.GET.get('from')
+        url = reverse('table-detail', kwargs={'slug': self.kwargs['slug']})
+        return redirect(f'{url}?from={came_from}' if came_from in TABLE_BACK_PAGES else url)
 
 
 class SaveTableResultView(LoginRequiredMixin, View):

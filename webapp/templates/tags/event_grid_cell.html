@@ -1,6 +1,6 @@
 {% load i18n %}
 
-<a href="{% url 'event_table_detail' event_slug=table.event.slug table_slug=table.slug %}"
+<a href="{% url 'event_table_detail' event_slug=table.event.slug table_slug=table.slug %}{% if back %}?from={{ back }}{% endif %}"
    class="block rounded-lg border bg-surface px-2 py-1.5 hover:shadow-sm transition-all
           {% if table.has_conflict %}border-red-300 ring-1 ring-red-200{% else %}border-divider hover:border-divider{% endif %}">
   <p class="text-xs font-bold text-content leading-snug line-clamp-2">

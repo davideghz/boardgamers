@@ -38,7 +38,7 @@ from webapp.services.event_attendance import attendance_by_day, select_event_day
 from webapp.services.event_games import catalog_entries, effective_catalog, library_preview, library_queryset
 from webapp.services.master_events import set_master
 from webapp.services.station_conflicts import station_conflict_ids
-from webapp.views.table_views import BaseTableDetailView, remove_layout_resource, warn_station_conflict
+from webapp.views.table_views import TABLE_BACK_PAGES, BaseTableDetailView, remove_layout_resource, warn_station_conflict
 
 logger = logging.getLogger(__name__)
 
@@ -234,6 +234,41 @@ class EventPublicAccessMixin:
         return event
 
 
+def tables_section(request, tables, days, today, user_profile):
+    """«Tavoli» (events/_event_tables.html) on an event's or a festival's page, while they are open
+    to the public: of `tables`, those of one day of `days` (`?day=`, else the next one, else the
+    last), at most EVENT_PAGE_TABLES of them, or with `?tables=mine` all those the user joined.
+    Their rows say «You're in», and «Overlaps» when two of them clash in time."""
+    tables = (tables.select_related('game', 'play_area', 'physical_table', 'category', 'event__organizer_location')
+              .prefetch_related('player_set')
+              .order_by('date', 'time', 'pk'))
+    mine = list(tables.filter(players=user_profile)) if user_profile else []
+    overlapping = set()
+    for i, table in enumerate(mine):
+        for other in mine[i + 1:]:
+            if table.overlaps_with(other):
+                overlapping |= {table.pk, other.pk}
+
+    try:
+        day = datetime.date.fromisoformat(request.GET.get('day', ''))
+    except ValueError:
+        day = None
+    if day not in days:
+        day = next((d for d in days if d >= today), days[-1] if days else None)
+    only_mine = bool(mine) and request.GET.get('tables') == 'mine'
+    shown = mine if only_mine else (list(tables.filter(date=day)) if day else [])
+    return {
+        'tables_day': day,
+        'tables_days': days if len(days) > 1 else [],
+        'tables_shown': shown if only_mine else shown[:EVENT_PAGE_TABLES],
+        'tables_more': 0 if only_mine else max(len(shown) - EVENT_PAGE_TABLES, 0),
+        'only_my_tables': only_mine,
+        'has_my_tables': bool(mine),
+        'joined_table_ids': {table.pk for table in mine},
+        'overlapping_table_ids': overlapping,
+    }
+
+
 class EventDetailView(EventPublicAccessMixin, DetailView):
     """Slim event landing page: intro, sponsors, contacts + CTA to the program."""
     queryset = Event.objects.select_related('creator', 'organizer_location', 'venue_location', 'master_event')
@@ -280,6 +315,9 @@ class EventDetailView(EventPublicAccessMixin, DetailView):
             'library_games': library_games,
             'library_total': library_total,
             'library_hint': library_hint,
+            'library_url': reverse('event-games', args=[event.slug]),
+            'games_program_url': reverse('event-program', args=[event.slug]),
+            'game_query': f'?from_event={event.slug}',
             'can_view_program': event.can_view_program(self.request.user),
             # Public link to the program: only while table booking is on.
             'program_url': (
@@ -308,52 +346,16 @@ class EventDetailView(EventPublicAccessMixin, DetailView):
         context['participant_count'] = len(context['participants'])
         context['multiple_days'] = len(event_dates) > 1
         if context['program_url']:
-            context.update(self._tables_section(event, user_profile, event_dates, today))
+            context.update(tables_section(self.request, Table.objects.filter(event=event),
+                                          [day.date for day in event_dates], today, user_profile))
+            context['can_create_event_table'] = bool(self.request.user.is_authenticated and (
+                self.request.user.is_superuser or event.can_create_table(user_profile)))
+            context['program_label'] = _('Program as a grid, by area')
         context['meta'] = event.as_meta(self.request)
         event_data = event.structured_data(self.request)
         context['event_jsonld'] = (
             json.dumps(event_data, ensure_ascii=False) if event_data else None)
         return context
-
-    def _tables_section(self, event, user_profile, event_dates, today):
-        """«Tavoli» on the event page, while they are open to the public: the tables of one day
-        (`?day=`, else the next one, else the last), at most EVENT_PAGE_TABLES of them, or with
-        `?tables=mine` all those the user joined. Their rows say «You're in», and «Overlaps» when
-        two of them clash in time."""
-        tables = (Table.objects.filter(event=event)
-                  .select_related('game', 'play_area', 'physical_table', 'category', 'event')
-                  .prefetch_related('player_set')
-                  .order_by('date', 'time', 'pk'))
-        mine = list(tables.filter(players=user_profile)) if user_profile else []
-        overlapping = set()
-        for i, table in enumerate(mine):
-            for other in mine[i + 1:]:
-                if table.overlaps_with(other):
-                    overlapping |= {table.pk, other.pk}
-
-        days = [day.date for day in event_dates]
-        try:
-            day = datetime.date.fromisoformat(self.request.GET.get('day', ''))
-        except ValueError:
-            day = None
-        if day not in days:
-            day = next((d for d in days if d >= today), days[-1] if days else None)
-        only_mine = bool(mine) and self.request.GET.get('tables') == 'mine'
-        shown = mine if only_mine else (list(tables.filter(date=day)) if day else [])
-        user = self.request.user
-        return {
-            'tables_day': day,
-            'tables_days': days if len(days) > 1 else [],
-            'tables_shown': shown if only_mine else shown[:EVENT_PAGE_TABLES],
-            'tables_more': 0 if only_mine else max(len(shown) - EVENT_PAGE_TABLES, 0),
-            'only_my_tables': only_mine,
-            'has_my_tables': bool(mine),
-            'joined_table_ids': {table.pk for table in mine},
-            'overlapping_table_ids': overlapping,
-            'can_create_event_table': bool(user.is_authenticated and (
-                user.is_superuser or event.can_create_table(user_profile))),
-        }
-
 
 class EventGamesView(EventPublicAccessMixin, DetailView):
     """Public list of the games in the event's library."""
@@ -370,53 +372,67 @@ class EventGamesView(EventPublicAccessMixin, DetailView):
             raise EventSectionUnavailable(event, _('Game catalog unavailable'))
         return event
 
-    @staticmethod
-    def _selected(options, raw_id):
-        """The option whose id is `raw_id`, or None if it's missing or not valid."""
-        return next((option for option in options if str(option.pk) == raw_id), None)
-
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         event = self.object
-        tags = list(event.game_tags.all())
-        sponsors = list(event.sponsor_locations.only('id', 'name').order_by('name'))
-        selected_tag = self._selected(tags, self.request.GET.get('tag'))
-        selected_sponsor = self._selected(sponsors, self.request.GET.get('sponsor'))
-        q = self.request.GET.get('q', '').strip()
-
-        games = effective_catalog(event)
-        total_count = games.count()
-        if q:
-            games = games.filter(name__icontains=q)
         selections = EventGame.objects.filter(event=event)
-        if selected_tag:
-            games = games.filter(pk__in=selections.filter(tags=selected_tag).values('game_id'))
-        if selected_sponsor:
-            games = games.filter(pk__in=selections.filter(sponsor_locations=selected_sponsor).values('game_id'))
-
-        paginator = Paginator(games, self.paginate_by)
-        page_obj = paginator.get_page(self.request.GET.get('page'))
-        is_concluded = event.is_concluded()
+        context.update(library_context(
+            self.request, games=effective_catalog(event),
+            entries=lambda games: catalog_entries(event, games),
+            tags=list(event.game_tags.all()),
+            sponsors=list(event.sponsor_locations.only('id', 'name').order_by('name')),
+            filter_tag=lambda games, tag: games.filter(pk__in=selections.filter(tags=tag).values('game_id')),
+            filter_sponsor=lambda games, sponsor: games.filter(
+                pk__in=selections.filter(sponsor_locations=sponsor).values('game_id')),
+            per_page=self.paginate_by,
+        ))
         context.update({
-            'entries': catalog_entries(event, page_obj.object_list),
             'can_view_program': event.can_view_program(self.request.user),
-            'total_count': total_count,
-            'tags': tags,
-            'sponsors': sponsors,
-            'selected_tag': selected_tag,
-            'selected_sponsor': selected_sponsor,
-            'has_filters': bool(q or selected_tag or selected_sponsor),
-            'q': q,
-            'paginator': paginator,
-            'page_obj': page_obj,
-            'is_paginated': page_obj.has_other_pages(),
-            'is_concluded': is_concluded,
+            'is_concluded': event.is_concluded(),
+            'games_program_url': reverse('event-program', args=[event.slug]),
+            'game_query': f'?from_event={event.slug}',
+            'sponsors_label': _('Sponsor location'),
             'meta': Meta(
                 title=_("Library – %(name)s") % {'name': event.name},
                 description=_("Board games available at %(name)s.") % {'name': event.name},
             ),
         })
         return context
+
+
+def library_context(request, *, games, entries, tags=(), sponsors=(), filter_tag=None, filter_sponsor=None,
+                    per_page=16):
+    """What a library page shows (events/_library.html), for an event or a festival: the `games`
+    (a queryset), searched by name and filtered by tag and by location (`sponsors`), a page of
+    them as `entries(games)` (CatalogEntry)."""
+    def selected(options, raw_id):
+        return next((option for option in options if raw_id and str(option.pk) == raw_id), None)
+
+    selected_tag = selected(tags, request.GET.get('tag'))
+    selected_sponsor = selected(sponsors, request.GET.get('sponsor'))
+    q = request.GET.get('q', '').strip()
+    total_count = games.count()
+    if q:
+        games = games.filter(name__icontains=q)
+    if selected_tag:
+        games = filter_tag(games, selected_tag)
+    if selected_sponsor:
+        games = filter_sponsor(games, selected_sponsor)
+    paginator = Paginator(games, per_page)
+    page_obj = paginator.get_page(request.GET.get('page'))
+    return {
+        'entries': entries(page_obj.object_list),
+        'total_count': total_count,
+        'tags': tags,
+        'sponsors': sponsors,
+        'selected_tag': selected_tag,
+        'selected_sponsor': selected_sponsor,
+        'has_filters': bool(q or selected_tag or selected_sponsor),
+        'q': q,
+        'paginator': paginator,
+        'page_obj': page_obj,
+        'is_paginated': page_obj.has_other_pages(),
+    }
 
 
 def upcoming_events_queryset(limit=None, managed_event_ids=()):
@@ -443,38 +459,14 @@ def upcoming_events_queryset(limit=None, managed_event_ids=()):
     return qs[:limit] if limit else qs
 
 
-def _build_program_grid(event, tables, selected_area, *, user):
-    """Build a station/area × time grid. Columns adapt to the most granular
-    structure available: stations, else play areas, else a single 'General'
-    column ("area generale" fallback)."""
+def program_grid(tables, columns, col_key, unassigned_label):
+    """A program's grid: `columns` ({'key', 'label', 'sub'}) × the tables' times; `col_key` gives a
+    table's column, and the tables outside them go in a last column, `unassigned_label`."""
     UNASSIGNED = 'none'
-    assigned_stations = {table.physical_table_id for table in tables if table.physical_table_id}
-    stations = event.layout_stations_for(user, include=assigned_stations).select_related('play_area')
-    if selected_area:
-        stations = stations.filter(play_area=selected_area)
-    stations = list(stations)
-
-    if stations:
-        columns = [{'key': f's{s.id}', 'label': s.name,
-                    'sub': s.play_area.name if s.play_area_id else ''} for s in stations]
-
-        def col_key(t):
-            return f's{t.physical_table_id}' if t.physical_table_id else UNASSIGNED
-    else:
-        areas = list(event.effective_play_areas())
-        if selected_area:
-            areas = [a for a in areas if a.id == selected_area.id]
-        columns = [{'key': f'a{a.id}', 'label': a.name, 'sub': ''} for a in areas]
-
-        def col_key(t):
-            return f'a{t.play_area_id}' if t.play_area_id else UNASSIGNED
-
     tables = list(tables)
     col_keys = {c['key'] for c in columns}
     if any(col_key(t) not in col_keys for t in tables):
-        label = _('No station') if columns else _('General')
-        columns = columns + [{'key': UNASSIGNED, 'label': label, 'sub': ''}]
-
+        columns = columns + [{'key': UNASSIGNED, 'label': unassigned_label, 'sub': ''}]
     key_index = {c['key']: i for i, c in enumerate(columns)}
     rows = []
     for slot_time in sorted({t.time for t in tables}):
@@ -486,6 +478,177 @@ def _build_program_grid(event, tables, selected_area, *, user):
                     cells[idx].append(t)
         rows.append({'time': slot_time, 'cells': cells})
     return {'columns': columns, 'rows': rows}
+
+
+def _build_program_grid(event, tables, selected_area, *, user):
+    """Build a station/area × time grid. Columns adapt to the most granular
+    structure available: stations, else play areas, else a single 'General'
+    column ("area generale" fallback)."""
+    assigned_stations = {table.physical_table_id for table in tables if table.physical_table_id}
+    stations = event.layout_stations_for(user, include=assigned_stations).select_related('play_area')
+    if selected_area:
+        stations = stations.filter(play_area=selected_area)
+    stations = list(stations)
+
+    if stations:
+        columns = [{'key': f's{s.id}', 'label': s.name,
+                    'sub': s.play_area.name if s.play_area_id else ''} for s in stations]
+
+        def col_key(t):
+            return f's{t.physical_table_id}' if t.physical_table_id else 'none'
+    else:
+        areas = list(event.effective_play_areas())
+        if selected_area:
+            areas = [a for a in areas if a.id == selected_area.id]
+        columns = [{'key': f'a{a.id}', 'label': a.name, 'sub': ''} for a in areas]
+
+        def col_key(t):
+            return f'a{t.play_area_id}' if t.play_area_id else 'none'
+
+    return program_grid(tables, columns, col_key, _('No station') if columns else _('General'))
+
+
+def program_context(request, *, dates, tables, areas=(), area_filter=None, categories=(), build_grid,
+                    can_view_private_conflicts=False):
+    """What a program page shows (events/_program.html), for an event or a festival: its days
+    (`dates`, objects with a `date`), the `tables` (a queryset), the filters by area (`areas`, objects
+    with `id` and `name`, applied by `area_filter`), by category and by game, the agenda and the
+    grid (`build_grid(tables, selected_area)`)."""
+    today = timezone.localdate()
+
+    # ── Date filtering ────────────────────────────────────────────────
+    event_dates = dates
+    show_past = request.GET.get('show_past') == '1'
+
+    # "All days" (date=all) lists every day one after the other; it's the
+    # default until the event starts. Single-day events don't need it.
+    has_many_dates = len(event_dates) > 1
+    selected_date_str = request.GET.get('date')
+    selected_date = None
+    all_days = False
+    if selected_date_str == 'all':
+        all_days = has_many_dates
+    elif selected_date_str:
+        try:
+            selected_date = datetime.date.fromisoformat(selected_date_str)
+        except ValueError:
+            pass
+    elif has_many_dates and event_dates[0].date > today:
+        all_days = True
+
+    if not selected_date and not all_days:
+        future_dates = event_dates.filter(date__gte=today)
+        if future_dates.exists():
+            selected_date = future_dates.first().date
+        elif event_dates.exists():
+            selected_date = event_dates.first().date
+
+    # Days that have at least one table: an empty day points to the first one.
+    table_dates = set(tables.values_list('date', flat=True))
+    first_table_date = next(
+        (d.date for d in event_dates if d.date >= today and d.date in table_dates), None)
+
+    # Dates shown in pills (past hidden unless show_past)
+    visible_dates = event_dates if show_past else event_dates.filter(date__gte=today)
+    has_past_dates = event_dates.filter(date__lt=today).exists()
+
+    # ── Area, category and game filtering ─────────────────────────────
+    def selected(options, raw_id):
+        return next((option for option in options if raw_id and str(option.id) == raw_id), None)
+
+    selected_area = selected(areas, request.GET.get('area'))
+    selected_category = selected(categories, request.GET.get('category'))
+    selected_game_id = request.GET.get('game')
+    selected_game = None
+    if selected_game_id:
+        try:
+            selected_game_id = int(selected_game_id)
+            selected_game = Game.objects.filter(id=selected_game_id).first()
+            if not selected_game:
+                selected_game_id = None
+        except (ValueError, TypeError):
+            selected_game_id = None
+
+    # ── Tables queryset ───────────────────────────────────────────────
+    tables_qs = (
+        tables
+        .select_related('game', 'author', 'author__user', 'play_area', 'physical_table', 'category',
+                        'event__organizer_location')
+        .prefetch_related(
+            Prefetch('player_set', queryset=Player.objects.select_related('user_profile__user', 'guest_profile'))
+        )
+    )
+    if selected_date:
+        tables_qs = tables_qs.filter(date=selected_date)
+    elif all_days:
+        tables_qs = tables_qs.filter(date__in=[d.date for d in visible_dates])
+    if selected_area:
+        tables_qs = area_filter(tables_qs, selected_area)
+    if selected_game_id:
+        tables_qs = tables_qs.filter(game_id=selected_game_id)
+    if selected_category:
+        tables_qs = tables_qs.filter(category=selected_category)
+
+    tables_qs = tables_qs.order_by('date', 'time')
+
+    tables_list = list(tables_qs)
+    conflict_ids = station_conflict_ids(tables_list, public_only=not can_view_private_conflicts)
+    for t in tables_list:
+        t.has_conflict = t.id in conflict_ids
+
+    # ── View mode: vertical agenda (default) or the grid ──────────────
+    # The grid is per day, so "all days" is always an agenda.
+    view_mode = 'grid' if request.GET.get('view') == 'grid' and not all_days else 'list'
+    agenda_days = [
+        {
+            'date': day,
+            'slots': [
+                {'time': slot_time, 'tables': list(group)}
+                for slot_time, group in groupby(day_tables, key=lambda tb: tb.time)
+            ],
+        }
+        for day, day_tables in groupby(tables_list, key=lambda tb: tb.date)
+    ]
+    grid = build_grid(tables_list, selected_area) if view_mode == 'grid' else None
+
+    # ── Games present in the program (for the filter modal) ───────────
+    game_ids = tables.filter(game__isnull=False).values_list('game_id', flat=True).distinct()
+    games_in_event = Game.objects.filter(id__in=game_ids).order_by('name')
+
+    active_filter_count = sum(bool(f) for f in (selected_area, selected_category, selected_game))
+
+    return {
+        'event_dates': event_dates,
+        'visible_dates': visible_dates,
+        'has_past_dates': has_past_dates,
+        'show_past': show_past,
+        'play_areas': areas,
+        'selected_date': selected_date,
+        'all_days': all_days,
+        'has_many_dates': has_many_dates,
+        'selected_area': selected_area,
+        'selected_game_id': selected_game_id,
+        'selected_game': selected_game,
+        'categories': categories,
+        'selected_category_id': selected_category.id if selected_category else None,
+        'selected_category': selected_category,
+        # Shown on the mobile "Filters" button; the day is navigation, not a filter
+        'active_filter_count': active_filter_count,
+        'view_mode': view_mode,
+        'view_qs': '&view=grid' if view_mode == 'grid' else '',
+        'agenda_days': agenda_days,
+        'grid': grid,
+        'has_tables': bool(tables_list),
+        # Empty state: no tables at all, the filters hide the day's tables, or the day is empty.
+        'event_has_tables': bool(table_dates),
+        'filters_hide_tables': bool(active_filter_count) and (
+            selected_date in table_dates if selected_date
+            else any(d.date in table_dates for d in visible_dates)),
+        'first_table_date': first_table_date if first_table_date != selected_date else None,
+        'has_conflicts': bool(conflict_ids),
+        'games_in_event': games_in_event,
+        'today': today,
+    }
 
 
 class EventProgramView(EventPublicAccessMixin, DetailView):
@@ -504,176 +667,27 @@ class EventProgramView(EventPublicAccessMixin, DetailView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         event = self.object
-        today = timezone.localdate()
         user_profile = self.request.user.user_profile if self.request.user.is_authenticated else None
-
         is_manager = bool(user_profile and event.is_manager(user_profile))
-        can_view_private_conflicts = is_manager or self.request.user.is_superuser
-        can_create_table = bool(user_profile and event.can_create_table(user_profile))
-
-        # ── Date filtering ────────────────────────────────────────────────
-        event_dates = event.dates.all()
-        show_past = self.request.GET.get('show_past') == '1'
-
-        # "All days" (date=all) lists every day one after the other; it's the
-        # default until the event starts. Single-day events don't need it.
-        has_many_dates = len(event_dates) > 1
-        selected_date_str = self.request.GET.get('date')
-        selected_date = None
-        all_days = False
-        if selected_date_str == 'all':
-            all_days = has_many_dates
-        elif selected_date_str:
-            try:
-                selected_date = datetime.date.fromisoformat(selected_date_str)
-            except ValueError:
-                pass
-        elif has_many_dates and event_dates[0].date > today:
-            all_days = True
-
-        if not selected_date and not all_days:
-            future_dates = event_dates.filter(date__gte=today)
-            if future_dates.exists():
-                selected_date = future_dates.first().date
-            elif event_dates.exists():
-                selected_date = event_dates.first().date
-
-        # Days that have at least one table: an empty day points to the first one.
-        table_dates = set(Table.objects.filter(event=event).values_list('date', flat=True))
-        first_table_date = next(
-            (d.date for d in event_dates if d.date >= today and d.date in table_dates), None)
-
-        # Dates shown in pills (past hidden unless show_past)
-        visible_dates = event_dates if show_past else event_dates.filter(date__gte=today)
-        has_past_dates = event_dates.filter(date__lt=today).exists()
-
-        # ── Area filtering ────────────────────────────────────────────────
-        play_areas = event.effective_play_areas()
-        selected_area_id = self.request.GET.get('area')
-        selected_area = None
-        if selected_area_id:
-            try:
-                selected_area = play_areas.get(id=selected_area_id)
-            except (PlayArea.DoesNotExist, ValueError):
-                pass
-
-        # ── Game filtering ────────────────────────────────────────────────
-        selected_game_id = self.request.GET.get('game')
-        selected_game = None
-        if selected_game_id:
-            try:
-                selected_game_id = int(selected_game_id)
-                selected_game = Game.objects.filter(id=selected_game_id).first()
-                if not selected_game:
-                    selected_game_id = None
-            except (ValueError, TypeError):
-                selected_game_id = None
-
-        # ── Category filtering ────────────────────────────────────────────
-        categories = event.table_categories.all()
-        selected_category_id = self.request.GET.get('category')
-        selected_category = None
-        if selected_category_id:
-            try:
-                selected_category = categories.get(id=selected_category_id)
-            except (EventTableCategory.DoesNotExist, ValueError):
-                selected_category_id = None
-
-        # ── Tables queryset ───────────────────────────────────────────────
-        tables_qs = (
-            Table.objects
-            .filter(event=event)
-            .select_related('game', 'author', 'author__user', 'play_area', 'physical_table', 'category')
-            .prefetch_related(
-                Prefetch('player_set', queryset=Player.objects.select_related('user_profile__user', 'guest_profile'))
-            )
-        )
-        if selected_date:
-            tables_qs = tables_qs.filter(date=selected_date)
-        elif all_days:
-            tables_qs = tables_qs.filter(date__in=[d.date for d in visible_dates])
-        if selected_area:
-            # Effective area: from the assigned station, or the table's own area.
-            tables_qs = tables_qs.filter(
-                Q(physical_table__play_area=selected_area) |
-                Q(physical_table__isnull=True, play_area=selected_area)
-            )
-        if selected_game_id:
-            tables_qs = tables_qs.filter(game_id=selected_game_id)
-        if selected_category:
-            tables_qs = tables_qs.filter(category=selected_category)
-
-        tables_qs = tables_qs.order_by('date', 'time')
-
-        tables_list = list(tables_qs)
-        conflict_ids = station_conflict_ids(tables_list, public_only=not can_view_private_conflicts)
-        for t in tables_list:
-            t.has_conflict = t.id in conflict_ids
-
-        # ── View mode: vertical agenda (default) or station/area grid ──────
-        # The grid is per day, so "all days" is always an agenda.
-        view_mode = 'grid' if self.request.GET.get('view') == 'grid' and not all_days else 'list'
-        agenda_days = [
-            {
-                'date': day,
-                'slots': [
-                    {'time': slot_time, 'tables': list(group)}
-                    for slot_time, group in groupby(day_tables, key=lambda tb: tb.time)
-                ],
-            }
-            for day, day_tables in groupby(tables_list, key=lambda tb: tb.date)
-        ]
-        grid = None
-        if view_mode == 'grid':
-            grid = _build_program_grid(event, tables_list, selected_area, user=self.request.user)
-
-        # ── Games present in this event (for the filter modal) ────────────
-        game_ids = (
-            Table.objects
-            .filter(event=event, game__isnull=False)
-            .values_list('game_id', flat=True)
-            .distinct()
-        )
-        games_in_event = Game.objects.filter(id__in=game_ids).order_by('name')
-
-        active_filter_count = sum(bool(f) for f in (selected_area, selected_category, selected_game))
-
+        context.update(program_context(
+            self.request, dates=event.dates.all(), tables=Table.objects.filter(event=event),
+            # Effective area: from the assigned station, or the table's own area
+            areas=list(event.effective_play_areas()),
+            area_filter=lambda qs, area: qs.filter(
+                Q(physical_table__play_area=area) | Q(physical_table__isnull=True, play_area=area)),
+            categories=list(event.table_categories.all()),
+            build_grid=lambda tables, area: _build_program_grid(event, tables, area, user=self.request.user),
+            can_view_private_conflicts=is_manager or self.request.user.is_superuser,
+        ))
         context.update({
             'event': event,
             'is_manager': is_manager,
-            'can_create_table': can_create_table,
-            'event_dates': event_dates,
-            'visible_dates': visible_dates,
-            'has_past_dates': has_past_dates,
-            'show_past': show_past,
-            'play_areas': play_areas,
-            'selected_date': selected_date,
-            'all_days': all_days,
-            'has_many_dates': has_many_dates,
-            'selected_area': selected_area,
-            'selected_game_id': selected_game_id,
-            'selected_game': selected_game,
-            'categories': categories,
-            'selected_category_id': selected_category_id,
-            'selected_category': selected_category,
-            # Shown on the mobile "Filters" button; the day is navigation, not a filter
-            'active_filter_count': active_filter_count,
-            'view_mode': view_mode,
-            'view_qs': '&view=grid' if view_mode == 'grid' else '',
-            'agenda_days': agenda_days,
-            'grid': grid,
-            'has_tables': bool(tables_list),
-            # Empty state: the event has no tables at all, the filters hide
-            # the day's tables, or the day itself is empty.
-            'event_has_tables': bool(table_dates),
-            'filters_hide_tables': bool(active_filter_count) and (
-                selected_date in table_dates if selected_date
-                else any(d.date in table_dates for d in visible_dates)),
-            'first_table_date': first_table_date if first_table_date != selected_date else None,
-            'has_conflicts': bool(conflict_ids),
-            'games_in_event': games_in_event,
-            'today': today,
-            'is_concluded': event.is_concluded(today),
+            'can_create_table': bool(user_profile and event.can_create_table(user_profile)),
+            'is_concluded': event.is_concluded(context['today']),
+            'program_back_url': event.get_absolute_url(),
+            'program_back_label': _('Back to the event'),
+            'all_areas_label': _('All areas'),
+            'areas_label': _('Area'),
         })
         context['meta'] = event.as_meta(self.request)
         return context
@@ -791,8 +805,17 @@ class EventTableDetailView(BaseTableDetailView):
         )
         # Who may join is the organizing location's rule for its events
         organizer = event.organizer_location
+        # Back to where the table was opened: the festival's page or program, when the event is
+        # part of a public festival; else the event
+        back = ('event_detail', event.slug, event.name)
+        festival = event.master_event
+        came_from = self.request.GET.get('from')
+        if festival and festival.is_published and came_from in TABLE_BACK_PAGES:
+            back = (('master-event-program', festival.slug, _('Program')) if came_from == 'festival-program'
+                    else ('master-event-detail', festival.slug, festival.name))
         context.update({
             'event': event,
+            'back': back,
             'table_join': organizer.event_join_access(user_profile) if organizer else LocationAccess(),
             'join_location': organizer,
             'is_event_manager': self.is_table_host,  # an event table: its host is the event

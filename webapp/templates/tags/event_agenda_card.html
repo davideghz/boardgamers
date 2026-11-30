@@ -1,6 +1,6 @@
 {% load i18n custom_tags %}
 
-<a href="{% url 'event_table_detail' event_slug=table.event.slug table_slug=table.slug %}"
+<a href="{% url 'event_table_detail' event_slug=table.event.slug table_slug=table.slug %}{% if back %}?from={{ back }}{% endif %}"
    class="group flex items-stretch gap-3 rounded-xl border {% if joined %}border-success/40{% else %}border-divider{% endif %} bg-surface hover:shadow-sm transition-all overflow-hidden">
 
   {# Cover thumbnail: absolutely filled so the row height is driven by the text, image cropped via object-cover #}
@@ -31,6 +31,9 @@
         {% if overlaps %}{% badge _("Overlaps") "warning" %}{% endif %}
       </div>
     {% endif %}
+
+    {# In a festival's lists: whose table it is #}
+    {% if show_event %}<p class="mt-0.5 truncate text-xs font-semibold text-content-soft">{{ table.event.organizer_location.name|default:table.event.name }}</p>{% endif %}
 
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1.5 text-xs text-content-muted">
       {# Time range #}

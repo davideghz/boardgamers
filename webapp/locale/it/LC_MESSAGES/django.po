@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 13:38+0100\n"
+"POT-Creation-Date: 2026-11-30 14:50+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -563,6 +563,12 @@ msgstr "Modalità suggerita"
 msgid "Expansion"
 msgstr "Espansione"
 
+msgid "Enter a Facebook profile URL."
+msgstr "Inserisci l’indirizzo di un profilo Facebook."
+
+msgid "Enter an Instagram profile URL."
+msgstr "Inserisci l’indirizzo di un profilo Instagram."
+
 msgid "Enable game loans"
 msgstr "Abilita i prestiti"
 
@@ -578,14 +584,8 @@ msgstr "Durata predefinita del prestito (giorni)"
 msgid "Facebook profile"
 msgstr "Profilo Facebook"
 
-msgid "Enter a Facebook profile URL."
-msgstr "Inserisci l’indirizzo di un profilo Facebook."
-
 msgid "Instagram profile"
 msgstr "Profilo Instagram"
-
-msgid "Enter an Instagram profile URL."
-msgstr "Inserisci l’indirizzo di un profilo Instagram."
 
 msgid "Default table time"
 msgstr "Orario default dei tavoli"
@@ -2685,14 +2685,118 @@ msgid_plural "See the whole program, %(n)s more tables"
 msgstr[0] "Vedi tutto il programma, ancora %(n)s tavolo"
 msgstr[1] "Vedi tutto il programma, altri %(n)s tavoli"
 
-msgid "Program as a grid, by area"
-msgstr "Programma a griglia, per area"
-
 msgid "No tables yet for this day."
 msgstr "Ancora nessun tavolo per questo giorno."
 
+msgid "Search by game name…"
+msgstr "Cerca per nome…"
+
+msgid "Search"
+msgstr "Cerca"
+
+msgid "Tag"
+msgstr "Tag"
+
+msgid "All tags"
+msgstr "Tutti i tag"
+
+#, python-format
+msgid "%(counter)s game found"
+msgid_plural "%(counter)s games found"
+msgstr[0] "%(counter)s gioco trovato"
+msgstr[1] "%(counter)s giochi trovati"
+
+msgid "Clear filters"
+msgstr "Rimuovi filtri"
+
+msgid "No games found."
+msgstr "Nessun gioco trovato."
+
+msgid "No games in the library yet."
+msgstr "Nessun gioco in ludoteca."
+
+msgid "All days"
+msgstr "Tutti i giorni"
+
+msgid "Hide past days"
+msgstr "Nascondi giorni passati"
+
+msgid "Show past days"
+msgstr "Mostra giorni passati"
+
 msgid "Remove filter"
 msgstr "Rimuovi filtro"
+
+msgid "Filter by game"
+msgstr "Filtra per gioco"
+
+msgid "All categories"
+msgstr "Tutte le categorie"
+
+msgid "Agenda"
+msgstr "Agenda"
+
+msgid "Grid"
+msgstr "Griglia"
+
+msgid ""
+"Some tables share a station at overlapping times. Conflicting tables are "
+"marked below."
+msgstr ""
+"Alcuni tavoli condividono una postazione in orari sovrapposti. I tavoli in "
+"conflitto sono segnalati qui sotto."
+
+msgid "There are no bookable tables for this event yet."
+msgstr "Non ci sono ancora tavoli prenotabili per questo evento."
+
+msgid ""
+"Create the first table: it will show up here and participants will be able "
+"to book a seat."
+msgstr ""
+"Crea il primo tavolo: comparirà qui e i partecipanti potranno prenotare un "
+"posto."
+
+msgid "Create the first table"
+msgstr "Crea il primo tavolo"
+
+msgid "Add dates first"
+msgstr "Prima aggiungi le date"
+
+msgid ""
+"The organizers are still putting the program together: check back in a few "
+"days."
+msgstr ""
+"Gli organizzatori stanno ancora preparando il programma: torna a dare "
+"un'occhiata tra qualche giorno."
+
+msgid "No tables match the selected filters."
+msgstr "Nessun tavolo corrisponde ai filtri selezionati."
+
+msgid "Remove filters"
+msgstr "Rimuovi i filtri"
+
+msgid "There are no bookable tables on this day."
+msgstr "In questo giorno non ci sono tavoli prenotabili."
+
+#, python-format
+msgid "The first day with bookable tables is %(day)s."
+msgstr "Il primo giorno con tavoli prenotabili è %(day)s."
+
+#, python-format
+msgid "Go to %(day)s"
+msgstr "Vai al %(day)s"
+
+msgid "See all days"
+msgstr "Vedi tutti i giorni"
+
+msgid "Create a table on this day"
+msgstr "Crea un tavolo in questo giorno"
+
+msgid "There are no bookable tables in the coming days."
+msgstr "Non ci sono tavoli prenotabili nei prossimi giorni."
+
+msgid "All games"
+msgstr "Tutti i giochi"
 
 msgid "Proposal waiting"
 msgstr "Proposta in attesa"
@@ -2844,36 +2948,6 @@ msgid "%(counter)s game in the library"
 msgid_plural "%(counter)s games in the library"
 msgstr[0] "%(counter)s gioco in ludoteca"
 msgstr[1] "%(counter)s giochi in ludoteca"
-
-msgid "Search by game name…"
-msgstr "Cerca per nome…"
-
-msgid "Search"
-msgstr "Cerca"
-
-msgid "Tag"
-msgstr "Tag"
-
-msgid "All tags"
-msgstr "Tutti i tag"
-
-msgid "Sponsor location"
-msgstr "Associazione sponsor"
-
-#, python-format
-msgid "%(counter)s game found"
-msgid_plural "%(counter)s games found"
-msgstr[0] "%(counter)s gioco trovato"
-msgstr[1] "%(counter)s giochi trovati"
-
-msgid "Clear filters"
-msgstr "Rimuovi filtri"
-
-msgid "No games found."
-msgstr "Nessun gioco trovato."
-
-msgid "No games in the library yet."
-msgstr "Nessun gioco in ludoteca."
 
 msgid "Play areas"
 msgstr "Aree di gioco"
@@ -3280,9 +3354,6 @@ msgstr "Tavoli prenotabili"
 msgid "Internal program"
 msgstr "Programma interno"
 
-msgid "Add dates first"
-msgstr "Prima aggiungi le date"
-
 msgid "These tables are internal"
 msgstr "Questi tavoli sono interni"
 
@@ -3295,89 +3366,6 @@ msgstr ""
 
 msgid "Open them to the public"
 msgstr "Aprili al pubblico"
-
-msgid "All days"
-msgstr "Tutti i giorni"
-
-msgid "Hide past days"
-msgstr "Nascondi giorni passati"
-
-msgid "Show past days"
-msgstr "Mostra giorni passati"
-
-msgid "All areas"
-msgstr "Tutte le aree"
-
-msgid "Filter by game"
-msgstr "Filtra per gioco"
-
-msgid "All categories"
-msgstr "Tutte le categorie"
-
-msgid "Agenda"
-msgstr "Agenda"
-
-msgid "Grid"
-msgstr "Griglia"
-
-msgid ""
-"Some tables share a station at overlapping times. Conflicting tables are "
-"marked below."
-msgstr ""
-"Alcuni tavoli condividono una postazione in orari sovrapposti. I tavoli in "
-"conflitto sono segnalati qui sotto."
-
-msgid "There are no bookable tables for this event yet."
-msgstr "Non ci sono ancora tavoli prenotabili per questo evento."
-
-msgid ""
-"Create the first table: it will show up here and participants will be able "
-"to book a seat."
-msgstr ""
-"Crea il primo tavolo: comparirà qui e i partecipanti potranno prenotare un "
-"posto."
-
-msgid "Create the first table"
-msgstr "Crea il primo tavolo"
-
-msgid ""
-"The organizers are still putting the program together: check back in a few "
-"days."
-msgstr ""
-"Gli organizzatori stanno ancora preparando il programma: torna a dare "
-"un'occhiata tra qualche giorno."
-
-msgid "No tables match the selected filters."
-msgstr "Nessun tavolo corrisponde ai filtri selezionati."
-
-msgid "Remove filters"
-msgstr "Rimuovi i filtri"
-
-msgid "There are no bookable tables on this day."
-msgstr "In questo giorno non ci sono tavoli prenotabili."
-
-#, python-format
-msgid "The first day with bookable tables is %(day)s."
-msgstr "Il primo giorno con tavoli prenotabili è %(day)s."
-
-#, python-format
-msgid "Go to %(day)s"
-msgstr "Vai al %(day)s"
-
-msgid "See all days"
-msgstr "Vedi tutti i giorni"
-
-msgid "Create a table on this day"
-msgstr "Crea un tavolo in questo giorno"
-
-msgid "There are no bookable tables in the coming days."
-msgstr "Non ci sono tavoli prenotabili nei prossimi giorni."
-
-msgid "All games"
-msgstr "Tutti i giochi"
-
-msgid "Area"
-msgstr "Area"
 
 msgid "Edit table"
 msgstr "Modifica tavolo"
@@ -4822,12 +4810,6 @@ msgstr "Rifiuta richiesta"
 msgid "No venue layout requests."
 msgstr "Nessuna richiesta di uso degli spazi."
 
-msgid "Unique people expected"
-msgstr "Persone uniche previste"
-
-msgid "Expected daily attendances"
-msgstr "Presenze giornaliere previste"
-
 msgid "Your festival dates"
 msgstr "Le tue giornate alla manifestazione"
 
@@ -4840,20 +4822,27 @@ msgstr[1] "%(count)s presenze previste"
 msgid "No dates yet."
 msgstr "Ancora nessuna giornata."
 
+msgid "Join"
+msgstr "Partecipa"
+
 msgid "To cancel a direct registration, uncheck its date and save."
 msgstr "Per annullare un’adesione diretta, deseleziona la giornata e salva."
-
-msgid "Save registration"
-msgstr "Salva adesione"
 
 msgid "Festivals"
 msgstr "Manifestazioni"
 
+msgctxt "appointment type"
+msgid "Festival"
+msgstr "Manifestazione"
+
+msgid "Free play"
+msgstr "Gioco libero"
+
 msgid "No published events yet."
 msgstr "Non ci sono ancora eventi pubblicati."
 
-msgid "No public sessions yet."
-msgstr "Non ci sono ancora tavoli pubblici."
+msgid "Links"
+msgstr "Link"
 
 msgid "Create festival"
 msgstr "Crea manifestazione"
@@ -4923,6 +4912,12 @@ msgid ""
 msgstr ""
 "La vedono solo i suoi gestori finché un amministratore non la approva. Fino "
 "ad allora puoi collegare solo eventi che gestisci."
+
+msgid "Unique people expected"
+msgstr "Persone uniche previste"
+
+msgid "Expected daily attendances"
+msgstr "Presenze giornaliere previste"
 
 msgid "Festival info"
 msgstr "Dati della manifestazione"
@@ -6142,10 +6137,6 @@ msgctxt "appointment type"
 msgid "Event"
 msgstr "Evento"
 
-msgctxt "appointment type"
-msgid "Festival"
-msgstr "Manifestazione"
-
 msgctxt "location role"
 msgid "Owner"
 msgstr "Titolare"
@@ -6329,8 +6320,14 @@ msgstr "Eventi organizzati – %(name)s"
 msgid "Event unavailable"
 msgstr "Evento non disponibile"
 
+msgid "Program as a grid, by area"
+msgstr "Programma a griglia, per area"
+
 msgid "Game catalog unavailable"
 msgstr "Catalogo non disponibile"
+
+msgid "Sponsor location"
+msgstr "Associazione sponsor"
 
 #, python-format
 msgid "Board games available at %(name)s."
@@ -6341,6 +6338,12 @@ msgstr "Generale"
 
 msgid "Program unavailable"
 msgstr "Programma non disponibile"
+
+msgid "All areas"
+msgstr "Tutte le aree"
+
+msgid "Area"
+msgstr "Area"
 
 msgid "This event has already ended, registration is closed."
 msgstr "Questo evento è già terminato, le iscrizioni sono chiuse."
@@ -6821,9 +6824,19 @@ msgstr "Unisciti a un tavolo: %(url)s"
 msgid "Calendar – %(name)s"
 msgstr "Calendario – %(name)s"
 
+msgid "Program as a grid, by event"
+msgstr "Programma a griglia, per evento"
+
+msgid "Back to the festival"
+msgstr "Torna alla manifestazione"
+
+msgctxt "events"
+msgid "All"
+msgstr "Tutti"
+
 #, python-format
-msgid "Game catalog – %(name)s"
-msgstr "Catalogo dei giochi – %(name)s"
+msgid "Program – %(name)s"
+msgstr "Programma – %(name)s"
 
 msgid "Add at least one date: a festival is published with its calendar."
 msgstr ""
@@ -7080,9 +7093,6 @@ msgstr "Completo"
 msgid "You are in"
 msgstr "Ci sei"
 
-msgid "Links"
-msgstr "Link"
-
 msgid "Bring a guest"
 msgstr "Porta un ospite"
 
@@ -7095,9 +7105,6 @@ msgstr "1 iscritto altrove"
 
 msgid "Open on Board-Gamers"
 msgstr "Apri su Board-Gamers"
-
-msgid "Join"
-msgstr "Partecipa"
 
 msgid "One moment…"
 msgstr "Un attimo…"
@@ -7114,6 +7121,19 @@ msgstr ""
 
 msgid "Connect account"
 msgstr "Collega account"
+
+#, python-format
+#~ msgid "Game catalog – %(name)s"
+#~ msgstr "Catalogo dei giochi – %(name)s"
+
+#~ msgid "See the whole program"
+#~ msgstr "Vedi tutto il programma"
+
+#~ msgid "Save registration"
+#~ msgstr "Salva adesione"
+
+#~ msgid "No public sessions yet."
+#~ msgstr "Non ci sono ancora tavoli pubblici."
 
 #~ msgid "All the games available at the event"
 #~ msgstr "Tutti i giochi disponibili all'evento"
@@ -7612,9 +7632,6 @@ msgstr "Collega account"
 #~ msgid "Event created! It will be published once approved by an admin."
 #~ msgstr ""
 #~ "Evento creato! Sarà pubblicato dopo l’approvazione di un amministratore."
-
-#~ msgid "See the program"
-#~ msgstr "Vedi il programma"
 
 #~ msgid "Opens the organizers' website"
 #~ msgstr "Apre il sito degli organizzatori"

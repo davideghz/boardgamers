@@ -1,6 +1,10 @@
 from collections import defaultdict
 
-from webapp.services.event_games import catalog_game_sources, games_from_catalog_sources
+from django.db.models import Q
+from django.utils import timezone
+
+from webapp.models import Event, Location, Table
+from webapp.services.event_games import CatalogEntry, catalog_game_sources, games_from_catalog_sources
 from webapp.services.master_events import public_children, public_program
 
 
@@ -13,8 +17,31 @@ class MasterCatalog:
     def games(self):
         return games_from_catalog_sources(self.selections, self.inventory)
 
+    def games_per_event(self):
+        """How many games each event with a public library brings: {event pk: count}, in two
+        queries (the games it picked, the titles of its location's library)."""
+        counts = defaultdict(set)
+        for event_id, game_id in self.selections.values_list('event_id', 'game_id'):
+            counts[event_id].add(game_id)
+        # Only the events that use their location's library, not every event of those locations
+        event_ids = set(self.events.filter(Event.location_catalog_condition()).values_list('pk', flat=True))
+        for event_id, game_id in self.inventory.values_list('location__organized_events__pk', 'game_id'):
+            if event_id in event_ids:
+                counts[event_id].add(game_id)
+        return {event_id: len(games) for event_id, games in counts.items()}
+
+    def locations(self):
+        """The locations whose events bring games: the library page's filter."""
+        return list(Location.objects.filter(organized_events__in=self.events).distinct().order_by('name'))
+
+    def games_of(self, games, location):
+        """`games` brought by the events of `location`."""
+        return games.filter(Q(pk__in=self.selections.filter(event__organizer_location=location).values('game_id'))
+                            | Q(pk__in=self.inventory.filter(location=location).values('game_id')))
+
     def entries(self, games):
-        """Attach the event, organizer and public sessions for a page of games."""
+        """A page of games as an event's library shows them (CatalogEntry): who brings each one
+        (`sponsor_locations`: the locations of its events) and their public tables still to come."""
         games = list(games)
         if not games:
             return []
@@ -22,13 +49,14 @@ class MasterCatalog:
         pairs = set(self.selections.filter(game_id__in=game_ids).values_list('game_id', 'event_id'))
         pairs.update(self.inventory.filter(game_id__in=game_ids).values_list('game_id', 'location__organized_events__pk'))
         events = self.events.in_bulk({event_id for _, event_id in pairs})
-        pairs = [pair for pair in pairs if pair[1] in events]
-
+        brought_by = defaultdict(set)
+        for game_id, event_id in pairs:
+            if event_id in events and events[event_id].organizer_location_id:
+                brought_by[game_id].add(events[event_id].organizer_location)
         tables = defaultdict(list)
-        for table in public_program(self.master).filter(game_id__in=game_ids, event_id__in=events.keys()):
-            tables[table.game_id, table.event_id].append(table)
-
-        offers = defaultdict(list)
-        for game_id, event_id in sorted(pairs, key=lambda pair: (events[pair[1]].name, pair[1])):
-            offers[game_id].append({'event': events[event_id], 'tables': tables[game_id, event_id]})
-        return [{'game': game, 'offers': offers[game.pk]} for game in games if offers[game.pk]]
+        for table in public_program(self.master).filter(game_id__in=game_ids, event_id__in=events.keys(),
+                                                        date__gte=timezone.localdate()).exclude(status=Table.CLOSED):
+            tables[table.game_id].append(table.date)
+        return [CatalogEntry(game, sponsor_locations=sorted(brought_by[game.pk], key=lambda location: location.name),
+                             first_table_date=min(tables[game.pk], default=None), table_count=len(tables[game.pk]))
+                for game in games if brought_by[game.pk]]

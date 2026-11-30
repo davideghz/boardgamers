@@ -40,15 +40,16 @@ class MasterCatalogTest(TestCase):
         )
         Table.objects.create(location=self.club, game=shared, title='Standalone table', date=self.day)
         page = self.client.get(self.url)
-        entries = {entry['game']: entry['offers'] for entry in page.context['entries']}
+        # The event library's page: one entry per game, who brings it, its public tables
+        self.assertTemplateUsed(page, 'events/_library.html')
+        entries = {entry.game: entry for entry in page.context['entries']}
+        self.assertEqual(len(page.context['entries']), 2)
         self.assertEqual(set(entries), {shared, only_library})
-        self.assertEqual(entries[shared], [
-            {'event': self.live, 'tables': [first]}, {'event': self.curated, 'tables': [second]},
-        ])
-        self.assertEqual(entries[only_library], [{'event': self.live, 'tables': []}])
-        self.assertContains(page, 'Azul', count=1)
-        self.assertContains(page, first.get_absolute_url())
-        self.assertContains(page, second.get_absolute_url())
+        self.assertEqual(entries[shared].sponsor_locations, [self.club])
+        self.assertEqual((entries[shared].table_count, entries[only_library].table_count), (2, 0))
+        program = reverse('master-event-program', args=[self.master.slug])
+        self.assertContains(page, f'{program}?game={shared.pk}&amp;date={self.day:%Y-%m-%d}')
+        self.assertNotContains(page, f'?game={only_library.pk}')
         self.assertContains(page, self.club.name)
         self.assertNotContains(page, 'Standalone table')
         self.assertNotContains(page, 'Private inventory note')
@@ -65,9 +66,10 @@ class MasterCatalogTest(TestCase):
         self.curated.save(update_fields=['table_booking_enabled'])
         page = self.client.get(self.url)
         self.assertContains(page, game.name)
-        self.assertContains(page, self.curated.name)
-        self.assertNotContains(page, self.live.name)
-        self.assertNotContains(page, table.get_absolute_url())
+        [entry] = page.context['entries']
+        self.assertEqual(entry.sponsor_locations, [self.club])  # through the curated event only
+        self.assertEqual(entry.table_count, 0)  # its tables are internal
+        self.assertNotContains(page, f'?game={game.pk}')
 
         self.curated.enable_public_games = False
         self.curated.save(update_fields=['enable_public_games'])
@@ -91,7 +93,7 @@ class MasterCatalogTest(TestCase):
         self.live.catalog_mode = Event.CATALOG_LOCATION
         self.live.save()
         page = self.client.get(self.url)
-        self.assertEqual([entry['game'] for entry in page.context['entries']], list(effective_catalog(self.live)))
+        self.assertEqual([entry.game for entry in page.context['entries']], list(effective_catalog(self.live)))
         self.assertContains(page, active.name)
         self.assertContains(page, played.name)
         self.assertNotContains(page, withdrawn.name)

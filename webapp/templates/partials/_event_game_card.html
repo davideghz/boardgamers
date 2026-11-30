@@ -1,10 +1,10 @@
 {% load i18n %}
-{# A game of an event's library: square cover tile with tags, details below. Requires `entry` (a CatalogEntry, see services/event_games.py), `event`, `is_concluded` and `can_view_program`. #}
+{# A game of an event's or a festival's library: square cover tile with tags, details below. Requires `entry` (a CatalogEntry, see services/event_games.py), `game_query` (appended to the game's link), `games_program_url` (its tables), `is_concluded` and `can_view_program`; `event` for a location's title. #}
 {% with game=entry.game %}
 {% url 'game-detail' game.slug as game_url %}
 <div class="group flex flex-col min-w-0">
   <div class="relative aspect-square rounded-xl overflow-hidden bg-surface-input border border-divider">
-    <a href="{{ game_url }}?from_event={{ event.slug }}" tabindex="-1" aria-hidden="true">
+    <a href="{{ game_url }}{{ game_query }}" tabindex="-1" aria-hidden="true">
       <img src="{{ game.cover_url }}" alt="" loading="lazy" decoding="async"
            class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
     </a>
@@ -17,7 +17,7 @@
     {% endif %}
   </div>
   <div class="pt-2 px-0.5 flex flex-col gap-1 min-w-0">
-    <a href="{{ game_url }}?from_event={{ event.slug }}"
+    <a href="{{ game_url }}{{ game_query }}"
        class="text-sm font-bold text-content leading-snug line-clamp-2 hover:text-link text-decoration-none">{{ game.name }}</a>
     {% if game.min_players or game.min_playtime %}
       <div class="flex items-center gap-3 text-xs text-content-muted">
@@ -57,7 +57,7 @@
     {# Its tables still to be played, when there are some: no table needs no word #}
     {% if entry.table_count and not is_concluded and can_view_program %}
       <div class="text-xs">
-        <a href="{% url 'event-program' event.slug %}?game={{ entry.game_id }}&amp;date={{ entry.first_table_date|date:'Y-m-d' }}"
+        <a href="{{ games_program_url }}?game={{ entry.game_id }}&amp;date={{ entry.first_table_date|date:'Y-m-d' }}"
            class="font-semibold text-link hover:underline text-decoration-none whitespace-nowrap">{% blocktrans count counter=entry.table_count %}{{ counter }} table{% plural %}{{ counter }} tables{% endblocktrans %} →</a>
       </div>
     {% endif %}

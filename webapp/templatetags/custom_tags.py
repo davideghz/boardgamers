@@ -161,14 +161,16 @@ def event_table_card(table):
 
 
 @register.inclusion_tag("tags/event_agenda_card.html")
-def event_agenda_card(table, joined=False, overlaps=False):
-    # The event page marks the tables the viewer joined, and those that clash in time
-    return {'table': table, 'joined': joined, 'overlaps': overlaps}
+def event_agenda_card(table, joined=False, overlaps=False, back='', show_event=False):
+    # The event page marks the tables the viewer joined, and those that clash in time; `back`
+    # ('festival', 'festival-program') makes the table's page lead back there; a festival's lists
+    # say whose table it is (`show_event`)
+    return {'table': table, 'joined': joined, 'overlaps': overlaps, 'back': back, 'show_event': show_event}
 
 
 @register.inclusion_tag("tags/event_grid_cell.html")
-def event_grid_cell(table):
-    return {'table': table}
+def event_grid_cell(table, back=''):
+    return {'table': table, 'back': back}
 
 
 @register.simple_tag(takes_context=True)

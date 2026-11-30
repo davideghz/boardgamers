@@ -1,23 +1,25 @@
 from datetime import date
+from types import SimpleNamespace
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.core.paginator import Paginator
 from django.db import transaction
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
-from django.utils.translation import gettext as _
+from django.utils.translation import gettext as _, pgettext
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 from meta.views import Meta
 
 from webapp.forms import AddEventManagerForm, EventDateForm, MasterEventForm, SponsorForm
 from webapp.models import Event, MasterEvent, MasterEventDate, MasterEventDateParticipant
 from webapp.services.event_attendance import manifestation_attendance
+from webapp.services.event_games import EVENT_PAGE_GAMES as FESTIVAL_PAGE_GAMES
 from webapp.services.master_catalog import MasterCatalog
 from webapp.services.master_events import linkable_events, public_children, public_program, set_master
+from webapp.views.event_views import library_context, program_context, program_grid, tables_section
 
 
 def managed_master(request, slug, *, lock=False):
@@ -40,6 +42,10 @@ def visible_master(request, slug):
 
 @require_safe
 def detail(request, slug):
+    """A festival's page, as an event's: the header, then «Eventi» (what each brings: tables open to
+    the public, a library, or just free play), «Tavoli» one day at a time, «Ludoteca» (the games of
+    all its events' public libraries) and «Sponsor»; the side column has «Partecipa» with the days,
+    where it is and its links."""
     master, can_manage, can_approve = visible_master(request, slug)
     days = list(master.dates.all())
     attendance = manifestation_attendance(master, days)
@@ -55,33 +61,82 @@ def detail(request, slug):
         day.expected = len(attendance[day.date])
         day.selectable = can_register and day.date >= today
         day.selected = day.pk in selected
+
+    catalog = MasterCatalog(master)
+    games_per_event = catalog.games_per_event()
+    events = list(public_children(master).prefetch_related('dates'))
+    for event in events:
+        event.library_games = games_per_event.get(event.pk, 0)
+        event.library_games_label = str(event.library_games)
+
+    # «Tavoli»: the event page's section, with all its events' public tables
+    profile = request.user.user_profile if request.user.is_authenticated else None
+    tables = public_program(master)
+    tables_context = tables_section(request, tables, sorted(set(tables.values_list('date', flat=True))),
+                                    today, profile)
+
+    games = catalog.games()
+    library_total = games.count()
     return render(request, 'masters/detail.html', {
         'master': master, 'can_manage': can_manage, 'can_approve': can_approve and master.status == Event.DRAFT,
-        'events': public_children(master), 'tables': public_program(master),
+        'events': events, **tables_context, 'has_tables': bool(tables_context['tables_day']),
+        'program_url': reverse('master-event-program', args=[master.slug]),
+        'program_label': _('Program as a grid, by event'), 'tables_back': 'festival', 'tables_show_event': True,
+        'library_games': catalog.entries(games[:FESTIVAL_PAGE_GAMES]) if library_total else [],
+        'library_total': library_total,
+        'library_url': reverse('master-event-games', args=[master.slug]),
+        'games_program_url': reverse('master-event-program', args=[master.slug]), 'game_query': '',
+        'can_view_program': True, 'is_concluded': master.is_concluded(),
         'sponsors': master.sponsors.all(),
-        'has_catalog': MasterCatalog(master).games().exists(),
         'days': days, 'registration_open': registration_open, 'can_register': can_register,
+        'has_registration': bool(selected),
         'unique_people': len(set().union(*attendance.values())),
-        'person_days': sum(map(len, attendance.values())),
         'meta': Meta(title=master.name, image=request.build_absolute_uri(master.cover_url)),
     })
 
 
 @require_safe
 def catalog(request, slug):
+    """The festival's library: the event library's page (events/_library.html) with the games of
+    all its events' public libraries, each with who brings it, filtered by location."""
     master, *_permissions = visible_master(request, slug)
     catalog = MasterCatalog(master)
-    games = catalog.games()
-    q = request.GET.get('q', '').strip()
-    if q:
-        games = games.filter(name__icontains=q)
-    paginator = Paginator(games, 24)
-    page_obj = paginator.get_page(request.GET.get('page'))
-    return render(request, 'masters/catalog.html', {
-        'master': master, 'entries': catalog.entries(page_obj.object_list), 'q': q,
-        'page_obj': page_obj, 'paginator': paginator, 'is_paginated': page_obj.has_other_pages(),
-        'meta': Meta(title=_('Game catalog – %(name)s') % {'name': master.name}),
+    context = library_context(request, games=catalog.games(), entries=catalog.entries,
+                              sponsors=catalog.locations(), filter_sponsor=catalog.games_of, per_page=24)
+    context.update({
+        'master': master, 'can_view_program': True, 'is_concluded': master.is_concluded(),
+        'games_program_url': reverse('master-event-program', args=[master.slug]), 'game_query': '',
+        'sponsors_label': _('Location'),
+        'meta': Meta(title=_('Library – %(name)s') % {'name': master.name}),
     })
+    return render(request, 'masters/catalog.html', context)
+
+
+@require_safe
+def program(request, slug):
+    """The festival's program: the event program's page (events/_program.html) with all its
+    events' public tables; its events take the place of an event's areas, as filters and as the
+    grid's columns."""
+    master, *_permissions = visible_master(request, slug)
+    events = [event for event in public_children(master) if event.table_booking_enabled]
+    areas = [SimpleNamespace(id=event.pk, name=event.organizer_location.name if event.organizer_location_id
+                             else event.name, event=event) for event in events]
+    context = program_context(
+        request, dates=master.dates.all(), tables=public_program(master), areas=areas,
+        area_filter=lambda tables, area: tables.filter(event_id=area.id),
+        build_grid=lambda tables, area: program_grid(
+            tables, [{'key': f'e{a.id}', 'label': a.name, 'sub': a.event.name}
+                     for a in areas if not area or a.id == area.id],
+            lambda table: f'e{table.event_id}', _('Other')),
+    )
+    context.update({
+        'master': master,
+        'program_back_url': master.get_absolute_url(), 'program_back_label': _('Back to the festival'),
+        'all_areas_label': pgettext('events', 'All'), 'areas_label': _('Event'),
+        'program_back': 'festival-program', 'program_shows_event': len(areas) > 1,
+        'meta': Meta(title=_('Program – %(name)s') % {'name': master.name}),
+    })
+    return render(request, 'masters/program.html', context)
 
 
 @login_required
@@ -108,6 +163,9 @@ def manage_index(request, slug):
     its four pages: data, dates, linked events, sponsors and managers."""
     master = managed_master(request, slug)
     date_count = master.dates.count()
+    # The attendance figures, for its managers only (the public page has the people expected)
+    days = list(master.dates.all())
+    attendance = manifestation_attendance(master, days)
     pending = []
     if not date_count:
         pending.append(_('Add at least one date: a festival is published with its calendar.'))
@@ -117,6 +175,8 @@ def manage_index(request, slug):
         'master': master, 'can_approve': MasterEvent.can_approve(request.user), 'pending': pending,
         'date_count': date_count, 'event_count': master.events.count(),
         'sponsor_count': master.sponsors.count(), 'manager_count': master.managers.count(),
+        'unique_people': len(set().union(*attendance.values())) if days else 0,
+        'person_days': sum(map(len, attendance.values())) if days else 0,
         'meta': Meta(title=_('Manage – %(name)s') % {'name': master.name}),
     })
 

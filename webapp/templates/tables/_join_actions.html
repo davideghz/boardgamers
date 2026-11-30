@@ -42,7 +42,7 @@ Leaving opens #leave-table-dialog (tables/_leave_dialog.html), included once by 
   </a>
 
 {% else %}
-  <form method="post" action="{% url 'join_table' table.slug %}">
+  <form method="post" action="{% url 'join_table' table.slug %}{% if request.GET.from %}?from={{ request.GET.from|urlencode }}{% endif %}">
     {% csrf_token %}
     <button type="submit"
             {% if not table.unlimited_seats and available_seats <= 0 %}disabled{% endif %}

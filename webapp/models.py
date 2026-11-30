@@ -232,6 +232,18 @@ class LocationAccess:
         return self.membership == Membership.ACTIVE
 
 
+#: A location's or a festival's Facebook page and Instagram profile
+FACEBOOK_URL_VALIDATOR = RegexValidator(
+    r'\Ahttps?://(?:(?:www|m|web)\.)?(?:facebook\.com|fb\.com)/'
+    r'(?:[\w.-]+|(?:people|pages|p)/[^/?#]+(?:/\d+)?|share/[\w-]+)/?(?:[?#]|\Z)',
+    _('Enter a Facebook profile URL.'), flags=re.IGNORECASE,
+)
+INSTAGRAM_URL_VALIDATOR = RegexValidator(
+    r'\Ahttps?://(?:www\.)?instagram\.com/[\w.]+/?(?:[?#]|\Z)',
+    _('Enter an Instagram profile URL.'), flags=re.IGNORECASE,
+)
+
+
 class Location(DateTimeModel, ModelMeta, SlugModel):
     # How long after a table's start its leaderboard stays editable (days).
     # Event tables always use the default.
@@ -275,20 +287,9 @@ class Location(DateTimeModel, ModelMeta, SlugModel):
     )
     website = models.URLField(null=True, blank=True)
     facebook_url = models.URLField(
-        _('Facebook profile'), blank=True, max_length=500,
-        validators=[RegexValidator(
-            r'\Ahttps?://(?:(?:www|m|web)\.)?(?:facebook\.com|fb\.com)/'
-            r'(?:[\w.-]+|(?:people|pages|p)/[^/?#]+(?:/\d+)?|share/[\w-]+)/?(?:[?#]|\Z)',
-            _('Enter a Facebook profile URL.'), flags=re.IGNORECASE,
-        )],
-    )
+        _('Facebook profile'), blank=True, max_length=500, validators=[FACEBOOK_URL_VALIDATOR])
     instagram_url = models.URLField(
-        _('Instagram profile'), blank=True, max_length=500,
-        validators=[RegexValidator(
-            r'\Ahttps?://(?:www\.)?instagram\.com/[\w.]+/?(?:[?#]|\Z)',
-            _('Enter an Instagram profile URL.'), flags=re.IGNORECASE,
-        )],
-    )
+        _('Instagram profile'), blank=True, max_length=500, validators=[INSTAGRAM_URL_VALIDATOR])
     opening_hours = models.JSONField(null=True, blank=True)
     default_table_time = models.TimeField(
         default=datetime.time(20, 30),
@@ -2518,6 +2519,11 @@ class MasterEvent(ScheduleMixin, DateTimeModel, SlugModel):
                                     validators=[MinValueValidator(-180), MaxValueValidator(180)])
     managers = models.ManyToManyField(UserProfile, related_name='managed_master_events', blank=True)
     sponsors = models.ManyToManyField(Sponsor, related_name='master_events', blank=True, verbose_name=_('Sponsors'))
+    # Its own pages on the web: shown on the festival page, each only when set
+    website = models.URLField(_('Website'), blank=True, validators=[URLValidator(schemes=['http', 'https'])])
+    facebook_url = models.URLField(_('Facebook profile'), blank=True, max_length=500, validators=[FACEBOOK_URL_VALIDATOR])
+    instagram_url = models.URLField(
+        _('Instagram profile'), blank=True, max_length=500, validators=[INSTAGRAM_URL_VALIDATOR])
     status = models.CharField(max_length=20, choices=Event.STATUS_CHOICES, default=Event.DRAFT)
     approved_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, editable=False)
     approved_at = models.DateTimeField(null=True, blank=True, editable=False)

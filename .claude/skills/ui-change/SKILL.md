@@ -59,6 +59,16 @@ Rules that hold for every persona:
 Look at `/dev/ui/` (DEBUG only: every component in both themes) before writing markup. New markup
 for something a component already does is a bug.
 
+The same holds for whole sections and pages, and for the view code behind them: before building
+one, look for the page that already shows the same thing for a sibling object (an event and a
+festival, a location and an event, a card and a row) and reuse it. When it is not reusable as it
+is, make it so first (a partial with a few parameters, a function the two views call) and then use
+it in both places: never a second version that looks or works differently. Write the least code
+that does the job. Examples: «Tavoli» (`events/_event_tables.html`, `tables_section`) and the
+program (`events/_program.html`, `program_context`, `program_grid`) serve both an event and a
+festival, as the library (`events/_event_library.html`, `events/_library.html`,
+`library_context`); card and row share `appointment_body.html`.
+
 **Components** (`webapp/templates/components/`, tags in `webapp/templatetags/custom_tags.py`):
 
 | Need | Use |
@@ -144,6 +154,24 @@ for something a component already does is a bug.
   strip on phones, a grid from tablets. Under a game, «N tavoli» only when it has tables still to
   be played, here and in the library page; no word when it has none. Its managers, when the
   library is private or still empty, get a line saying so with «Gestisci la ludoteca».
+- **The festival page** (`masters/detail.html`) is built as an event's, with the same hero: the
+  cover with the details on it from lg up and under it on phones («Manifestazione», name, dates,
+  venue, the main action), then the action bar. The main column: «Informazioni»; «Eventi», one row per event with what it brings
+  («Tavoli prenotabili», «Ludoteca · N», else «Gioco libero»; on phones under its name);
+  «Tavoli», the event page's section (`events/_event_tables.html`, `tables_section`) with all its
+  events' public tables, each saying whose it is, and the festival's program
+  (`masters/program.html`): the event program's body (`events/_program.html`, `program_context`)
+  with the events in the place of the areas, as filters and as the grid's columns; «Ludoteca», the event page's section (`events/_event_library.html`) with the games of all its
+  events' public libraries (a location's library counts here: a club brings its games to the fair),
+  each with who brings it; «Vedi tutti» leads to the festival's library, the event library's page
+  (`events/_library.html`, `library_context`, `MasterCatalog.entries` as `CatalogEntry`) filtered by
+  location; «Sponsor», logos with
+  `rel="sponsored"`. The side column (`masters/_attendance.html`): «Partecipa» with the days
+  («Aggiorna giornate» once in, the visitor logs in first) and the people attending, «Dove», «Link»
+  (`partials/_web_links.html`, shared with the location page). The managers' figures (unique
+  people, daily attendances) are on the management panel, not on the public page.
+  A table opened from the festival's page or program (`?from=festival`, `?from=festival-program`,
+  `TABLE_BACK_PAGES`) leads back there, also after joining it; opened from its event, to the event.
 - **Creating** goes through "+ Crea"; ask for the context (which location) only when it is not
   known, and offer only the locations where the viewer may create. The lists (Associazioni,
   Eventi, Manifestazioni) offer no way to add a location, an event or a festival. The home invites to add a

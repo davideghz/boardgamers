@@ -199,6 +199,7 @@ urlpatterns = [
     path("master-events/<slug:slug>/manage/events/", master_event_views.manage_events, name="master-event-manage-events"),
     path("master-events/<slug:slug>/manage/people/", master_event_views.manage_people, name="master-event-manage-people"),
     path("master-events/<slug:slug>/games/", master_event_views.catalog, name="master-event-games"),
+    path("master-events/<slug:slug>/program/", master_event_views.program, name="master-event-program"),
     path("master-events/<slug:slug>/register/", master_event_views.register, name="master-event-register"),
     path("master-events/<slug:slug>/calendar/", master_event_views.calendar, name="master-event-calendar"),
     path("master-events/<slug:slug>/managers/", master_event_views.managers, name="master-event-managers"),

@@ -22,7 +22,7 @@ from django.utils import timezone
 from webapp.models import (
     Event, EventDate, EventGame, EventGameTag, EventParticipant, Game, Location, LocationFollower, LocationGame,
     LocationNetwork, MasterEvent, MasterEventDate, MasterEventDateParticipant, Member, Membership, Network, Player,
-    Table, UserProfile,
+    Sponsor, Table, UserProfile,
 )
 
 # Shared by every demo user: the data only exists on DEBUG databases.
@@ -45,6 +45,8 @@ EVENT_GAMES = ('Catan', 'Dixit', '7 Wonders')
 #: the cards and the page of an event whose location has no image; the shop's, those with one.
 NETWORK_LOGO_COLORS = {'Federazione Demo': '#1f6f5c', 'Rete Ludica Demo': '#8a5cc2'}
 LOCATION_COVER_COLORS = {'Negozio Demo': '#c2572f', 'Circolo Demo': '#3b6fb6'}
+# The festival's sponsors, with the colour of their drawn logo
+SPONSOR_LOGO_COLORS = {'Editore Demo': '#b3407a', 'Caffè Demo': '#8a6a0c'}
 
 
 @dataclass
@@ -101,6 +103,7 @@ def delete_ui_personas():
     Table.objects.filter(author__in=profiles).delete()
     Event.objects.filter(creator__in=profiles).delete()
     MasterEvent.objects.filter(managers__in=profiles, name=MANIFESTATION_NAME).delete()
+    Sponsor.objects.filter(name__in=SPONSOR_LOGO_COLORS, master_events__isnull=True).delete()
     Location.objects.filter(
         Q(creator__in=profiles) | Q(managers__in=profiles), name__in=LOCATION_NAMES).delete()
     Network.objects.filter(name__in=NETWORK_NAMES, affiliations__isnull=True).delete()
@@ -173,6 +176,20 @@ def _game_libraries(shop, event):
             event_game.tags.add(featured)
 
 
+#: More tables of the shop at the festival, on both days: (title, day index, time, game index)
+FAIR_TABLES = (('Partita a Dixit', 0, time(15, 0), 1), ('Torneo di Catan', 1, time(10, 30), 0),
+               ('Dixit del pomeriggio', 1, time(16, 0), 1))
+
+
+def _fair_tables(event, author, days):
+    """The shop's tables at the festival besides «Tavolo in fiera», so its program has more days."""
+    games = [entry.game for entry in event.games.order_by('pk')]
+    for title, day, at, game in FAIR_TABLES:
+        table = Table.objects.create(title=title, author=author, event=event, game=games[game],
+                                     date=days[day], time=at)
+        Player.objects.create(table=table, user_profile=author)
+
+
 def _join_event(event, profile, dates):
     participant = EventParticipant.objects.create(event=event, user_profile=profile)
     for event_date in event.dates.filter(date__in=dates):
@@ -212,8 +229,12 @@ def _demo_png(name, color, size, *, logo=False):
     return ContentFile(output.getvalue())
 
 
-def add_demo_images(locations, networks):
-    """Draw the network logos and the covers of LOCATION_COVER_COLORS, for the given objects."""
+def add_demo_images(locations, networks, sponsors=()):
+    """Draw the network and sponsor logos and the covers of LOCATION_COVER_COLORS, for the given objects."""
+    for sponsor in sponsors:
+        if sponsor.name in SPONSOR_LOGO_COLORS and not sponsor.logo:
+            sponsor.logo.save(f'sponsor-{sponsor.pk}.png',
+                              _demo_png(sponsor.name, SPONSOR_LOGO_COLORS[sponsor.name], (640, 160), logo=True))
     for network in networks:
         if network.name in NETWORK_LOGO_COLORS and not network.logo:
             network.logo.save(f'{network.slug or "network"}.png',
@@ -281,16 +302,28 @@ def seed_ui_personas(images=False):
     venue = {'venue_name': 'Fiera Demo', 'address': 'Viale Fiera 1', 'city': 'Milano'}
     manifestation = MasterEvent.objects.create(
         name=MANIFESTATION_NAME, status=Event.PUBLISHED, latitude=lat, longitude=lng,
-        description='Manifestazione dei dati dimostrativi.', **venue)
+        description='Manifestazione dei dati dimostrativi.',
+        website='https://example.com/manifestazione-demo',
+        facebook_url='https://www.facebook.com/manifestazionedemo',
+        instagram_url='https://www.instagram.com/manifestazionedemo', **venue)
+    sponsors = [Sponsor.objects.create(name=name, website=f'https://example.com/{slug}')
+                for name, slug in zip(SPONSOR_LOGO_COLORS, ('editore-demo', 'caffe-demo'))]
+    manifestation.sponsors.add(*sponsors)
     manifestation.managers.add(organizer)
     for day in manifestation_days:
         MasterEventDate.objects.create(master_event=manifestation, date=day,
                                        opening_time=FAIR_HOURS[0], closing_time=FAIR_HOURS[1])
     MasterEventDateParticipant.objects.create(
         master_event_date=manifestation.dates.first(), user_profile=player)
-    for name, location in (('Negozio Demo in fiera', negozio), ('Associazione Demo in fiera', associazione)):
-        _event(name, location, manager, manifestation_days, master_event=manifestation, hours=FAIR_HOURS,
-               latitude=str(lat), longitude=str(lng), **venue)
+    # The two kinds side by side: the shop with tables open to the public and the games it brings,
+    # the association with neither (people just come and play)
+    fair = {'master_event': manifestation, 'hours': FAIR_HOURS, 'latitude': str(lat), 'longitude': str(lng), **venue}
+    shop_at_fair = _event('Negozio Demo in fiera', negozio, manager, manifestation_days,
+                          catalog_mode=Event.CATALOG_SELECTED, enable_public_games=True, **fair)
+    for game in _games(EVENT_GAMES[:2]):
+        EventGame.objects.create(event=shop_at_fair, game=game)
+    _event('Associazione Demo in fiera', associazione, manager, manifestation_days, table_booking_enabled=False,
+           **fair)
 
     # Tables first: following a location before would notify its new tables.
     tables = {
@@ -306,13 +339,20 @@ def seed_ui_personas(images=False):
         'event': Table.objects.create(
             title="Tavolo dell'evento", author=manager,
             event=event, date=event.dates.get().date, time=time(15, 0)),
+        # At the festival, with one of the games the shop brings
+        'fair': Table.objects.create(
+            title='Tavolo in fiera', author=manager, event=shop_at_fair,
+            game=shop_at_fair.games.order_by('pk').first().game,
+            date=manifestation_days[0], time=time(11, 0)),
         # With one of the games the event picked for itself
         'library': Table.objects.create(
             title='Tavolo della ludoteca', author=manager, event=library_event,
             game=library_event.games.order_by('pk').first().game,
             date=library_event.dates.get().date, time=time(15, 30)),
     }
-    Player.objects.create(table=tables['library'], user_profile=manager)
+    for key in ('library', 'fair'):
+        Player.objects.create(table=tables[key], user_profile=manager)
+    _fair_tables(shop_at_fair, manager, manifestation_days)
     for key, author in (('upcoming', manager), ('past', manager), ('members', member), ('event', manager)):
         Player.objects.create(table=tables[key], user_profile=author)
     for key in ('upcoming', 'past', 'event'):
@@ -322,7 +362,7 @@ def seed_ui_personas(images=False):
 
     federazione, rete = (Network.objects.get_or_create(name=name)[0] for name in NETWORK_NAMES)
     if images:
-        add_demo_images((negozio, circolo, associazione), (federazione, rete))
+        add_demo_images((negozio, circolo, associazione), (federazione, rete), sponsors)
     LocationNetwork.objects.create(location=negozio, network=federazione)
     for location in (circolo, associazione):
         LocationNetwork.objects.create(location=location, network=rete)

@@ -54,11 +54,13 @@ class HomeModulesTest(TestCase):
 
     def test_manager_to_do(self):
         keys = [(item.key, item.location.name, item.count) for item in self.get('manager').context['todo_items']]
-        # The two fair events take table bookings and have no table yet; the association's
-        # weekly evenings run without tables on purpose, so they are not listed.
-        self.assertEqual(keys, [(MEMBERSHIP_REQUESTS, 'Circolo Demo', 1), (DRAFT_EVENTS, 'Associazione Demo', 1),
-                                (EVENTS_WITHOUT_TABLES, 'Associazione Demo', 1),
-                                (EVENTS_WITHOUT_TABLES, 'Negozio Demo', 1)])
+        # Every event taking table bookings has a table; the association's evenings and its day
+        # at the festival run without tables on purpose, so they are not listed.
+        self.assertEqual(keys, [(MEMBERSHIP_REQUESTS, 'Circolo Demo', 1), (DRAFT_EVENTS, 'Associazione Demo', 1)])
+        # A bookable event without tables is
+        Table.objects.filter(event__name='Negozio Demo in fiera').delete()
+        keys = [(item.key, item.location.name, item.count) for item in self.get('manager').context['todo_items']]
+        self.assertIn((EVENTS_WITHOUT_TABLES, 'Negozio Demo', 1), keys)
 
     def test_next_activities_are_the_users_with_their_state(self):
         response = self.get('member')

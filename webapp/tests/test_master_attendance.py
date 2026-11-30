@@ -30,6 +30,10 @@ class MasterAttendanceTest(TestCase):
         for day in dates:
             MasterEventDateParticipant.objects.create(master_event_date=day, user_profile=profile)
 
+    def person_days(self, page):
+        """The daily attendances: each day's people expected, added up (the managers' panel shows it)."""
+        return sum(day.expected for day in page.context['days'])
+
     def test_registration_before_the_program_and_idempotent_updates(self):
         self.assertRedirects(self.client.post(self.url, {'days': self.first.pk}), reverse('login') + f'?next={self.url}')
         self.client.force_login(self.first_person.user)
@@ -92,16 +96,16 @@ class MasterAttendanceTest(TestCase):
         Player.objects.create(table=standalone, user_profile=self.second_person)
 
         page = self.client.get(self.detail)
-        self.assertEqual((page.context['unique_people'], page.context['person_days']), (2, 3))
+        self.assertEqual((page.context['unique_people'], self.person_days(page)), (2, 3))
         self.assertEqual([day.expected for day in page.context['days']], [2, 1])
         for booking in bookings:
             booking.delete()
-        self.assertEqual(self.client.get(self.detail).context['person_days'], 3)
+        self.assertEqual(self.person_days(self.client.get(self.detail)), 3)
         self.client.force_login(self.first_person.user)
         self.client.post(self.url, {})
         self.assertTrue(participant.selected_dates.exists())
         page = self.client.get(self.detail)
-        self.assertEqual((page.context['unique_people'], page.context['person_days']), (2, 2))
+        self.assertEqual((page.context['unique_people'], self.person_days(page)), (2, 2))
 
     def test_public_attendance_excludes_draft_events_and_private_table_bookings(self):
         organizer = LocationFactory()
@@ -114,10 +118,10 @@ class MasterAttendanceTest(TestCase):
         EventParticipantDate.objects.create(participant=participant, event_date=event_date)
         table = Table.objects.create(event=private_program, date=self.day, title='Private table')
         Player.objects.create(table=table, user_profile=self.second_person)
-        self.assertEqual(self.client.get(self.detail).context['person_days'], 1)
+        self.assertEqual(self.person_days(self.client.get(self.detail)), 1)
         private_program.status = Event.DRAFT
         private_program.save(update_fields=['status'])
-        self.assertEqual(self.client.get(self.detail).context['person_days'], 0)
+        self.assertEqual(self.person_days(self.client.get(self.detail)), 0)
 
     def test_registered_dates_are_protected_until_people_cancel(self):
         self.register_directly(self.first_person, self.first)

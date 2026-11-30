@@ -41,6 +41,20 @@ then its four pages, as the location's and the event's panels (G1, G2).
       {% endif %}
     </section>
 
+    {# ── Attendance: the figures for its managers ─────────────────────── #}
+    {% if date_count %}
+      <dl class="mb-8 grid grid-cols-2 gap-2">
+        <div class="rounded-lg bg-surface-alt p-3">
+          <dt class="text-xs text-content-muted">{% translate "Unique people expected" %}</dt>
+          <dd class="mt-1 text-lg font-bold tabular-nums text-content">{{ unique_people }}</dd>
+        </div>
+        <div class="rounded-lg bg-surface-alt p-3">
+          <dt class="text-xs text-content-muted">{% translate "Expected daily attendances" %}</dt>
+          <dd class="mt-1 text-lg font-bold tabular-nums text-content">{{ person_days }}</dd>
+        </div>
+      </dl>
+    {% endif %}
+
     <div class="space-y-2">
       {% url 'master-event-manage-data' master.slug as url %}{% trans "Festival info" as title %}{% trans "Name, description, venue and cover image" as description %}
       {% manage_tile url title description icon="pencil" %}

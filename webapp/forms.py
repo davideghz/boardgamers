@@ -1089,8 +1089,8 @@ class SponsorForm(ModelForm, TailwindForm):
 class MasterEventForm(CroppedCoverMixin, EventVenueForm, TailwindForm):
     class Meta:
         model = MasterEvent
-        fields = ('name', 'description', 'cover', 'venue_location', 'venue_name', 'address', 'city', 'latitude',
-                  'longitude')
+        fields = ('name', 'description', 'cover', 'website', 'facebook_url', 'instagram_url', 'venue_location',
+                  'venue_name', 'address', 'city', 'latitude', 'longitude')
 
 
 class EventDateForm(TailwindForm):

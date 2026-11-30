@@ -1,0 +1,16 @@
+{% extends "base_webapp.html" %}
+{% load i18n custom_tags %}
+
+{% comment %}
+A festival's program (master_event_views.program): the event program's page with all its events'
+public tables, its events in the place of the areas (events/_program.html).
+{% endcomment %}
+
+{% block content %}
+  <div class="mb-6">
+    {% back_link 'master-event-detail' master.slug label=master.name %}
+    <h1 class="text-2xl font-extrabold text-content">{% trans "Bookable tables" %}</h1>
+  </div>
+
+  {% include "events/_program.html" %}
+{% endblock %}

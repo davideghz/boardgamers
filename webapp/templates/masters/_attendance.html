@@ -1,41 +1,30 @@
 {% load i18n %}
-<section id="master-event-attendance" class="scroll-mt-16 space-y-3 rounded-xl border border-divider bg-surface p-4 sm:p-5">
-  <h2 class="font-bold text-content">{% translate "Dates" %}</h2>
-
-  {% if days %}
-    <dl class="grid grid-cols-2 gap-2">
-      <div class="rounded-lg bg-surface-alt p-3">
-        <dt class="text-xs text-content-muted">{% translate "Unique people expected" %}</dt>
-        <dd class="mt-1 text-lg font-bold tabular-nums text-content">{{ unique_people }}</dd>
-      </div>
-      <div class="rounded-lg bg-surface-alt p-3">
-        <dt class="text-xs text-content-muted">{% translate "Expected daily attendances" %}</dt>
-        <dd class="mt-1 text-lg font-bold tabular-nums text-content">{{ person_days }}</dd>
-      </div>
-    </dl>
-  {% endif %}
-
+{% comment %}
+«Partecipa» in the festival page's side column: its days with hours and people expected; who is
+signed in picks the days («Partecipa», then «Aggiorna giornate»), a visitor logs in first. The
+people expected in all (unique), not the managers' daily figures.
+{% endcomment %}
+<section id="master-event-attendance" class="scroll-mt-20 space-y-3">
   {% if can_register %}
     <form method="post" action="{% url 'master-event-register' master.slug %}" class="space-y-3">
       {% csrf_token %}
       <fieldset>
-        <legend class="text-sm font-semibold text-content">{% translate "Your festival dates" %}</legend>
+        <legend class="mb-2 text-sm font-bold text-content">{% translate "Your festival dates" %}</legend>
+  {% else %}
+    <p class="text-sm font-bold text-content">{% translate "Dates" %}</p>
   {% endif %}
   <ul class="divide-y divide-divider">
     {% for day in days %}
-      <li class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-2 text-sm">
-        <div class="flex flex-col gap-y-1 sm:flex-row sm:flex-wrap sm:items-baseline sm:gap-x-3">
-          {% if day.selectable %}
-            <label class="inline-flex cursor-pointer items-center gap-2 font-semibold text-content">
-              <input type="checkbox" name="days" value="{{ day.pk }}" class="h-4 w-4 shrink-0 accent-primary"{% if day.selected %} checked{% endif %}>
-              {{ day.date|date:"l j F Y" }}
-            </label>
-          {% else %}
-            <span class="font-semibold text-content">{{ day.date|date:"l j F Y" }}</span>
-          {% endif %}
-          {% include "masters/_date_hours.html" with day=day only %}
-        </div>
-        <span class="text-xs tabular-nums text-content-muted">
+      <li class="flex items-start justify-between gap-3 py-2 text-sm">
+        {% if day.selectable %}
+          <label class="inline-flex cursor-pointer items-start gap-2 font-semibold text-content">
+            <input type="checkbox" name="days" value="{{ day.pk }}" class="mt-0.5 h-4 w-4 shrink-0 accent-primary"{% if day.selected %} checked{% endif %}>
+            <span class="flex flex-col">{{ day.date|date:"D j M" }}<span class="text-xs font-normal">{% include "masters/_date_hours.html" with day=day only %}</span></span>
+          </label>
+        {% else %}
+          <span class="flex flex-col font-semibold text-content">{{ day.date|date:"D j M" }}<span class="text-xs font-normal">{% include "masters/_date_hours.html" with day=day only %}</span></span>
+        {% endif %}
+        <span class="whitespace-nowrap text-xs tabular-nums text-content-muted">
           {% blocktranslate count count=day.expected %}{{ count }} expected attendee{% plural %}{{ count }} expected attendees{% endblocktranslate %}
         </span>
       </li>
@@ -45,11 +34,16 @@
   </ul>
   {% if can_register %}
       </fieldset>
-      <p class="text-xs text-content-muted">{% translate "To cancel a direct registration, uncheck its date and save." %}</p>
-      <button type="submit" class="rounded-full bg-primary px-4 py-2 text-sm font-bold text-white hover:bg-primary/90">{% translate "Save registration" %}</button>
+      <button type="submit" class="w-full rounded-full bg-primary px-4 py-2.5 text-sm font-bold text-white hover:bg-primary/90">
+        {% if has_registration %}{% translate "Update dates" %}{% else %}{% translate "Join" %}{% endif %}
+      </button>
+      {% if has_registration %}<p class="text-xs text-content-muted">{% translate "To cancel a direct registration, uncheck its date and save." %}</p>{% endif %}
     </form>
   {% elif registration_open %}
-    <a class="inline-flex rounded-full border border-divider px-4 py-2 text-sm font-semibold text-link hover:bg-surface-alt"
+    <a class="flex w-full justify-center rounded-full bg-primary px-4 py-2.5 text-sm font-bold text-white hover:bg-primary/90"
        href="{% url 'login' %}?next={{ master.get_absolute_url|urlencode }}%23master-event-attendance">{% translate "Log in to attend" %}</a>
+  {% endif %}
+  {% if days %}
+    <p class="text-center text-xs text-content-muted">{% blocktrans count n=unique_people %}{{ n }} person attending{% plural %}{{ n }} people attending{% endblocktrans %}</p>
   {% endif %}
 </section>

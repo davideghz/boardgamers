@@ -1,101 +1,153 @@
 {% extends "base_webapp.html" %}
 {% load i18n custom_tags %}
 
+{% comment %}
+A festival's page, as an event's (events/event_detail.html): the same hero, then the main column with
+«Informazioni», «Eventi» (what each brings: tables open to the public, a library, or free play),
+«Tavoli» one day at a time, «Ludoteca» (the games of all its events' public libraries) and
+«Sponsor»; the side column has «Partecipa» with the days, «Dove» and its links.
+{% endcomment %}
+
 {% block content %}
   {% back_link 'master-event-list' label=_("Festivals") %}
-  <div class="max-w-3xl space-y-5">
-    <header>
+
+  {# ── Hero, as an event's: the cover with the details on it from lg up, under it on phones ── #}
+  <section class="mb-4">
+    <div class="overflow-hidden rounded-2xl border border-divider bg-surface lg:relative lg:border-0 lg:bg-slate-900 lg:px-10 lg:pt-24 lg:pb-9">
       {# Its cover, or the default festival image #}
-      <img src="{{ master.cover_url }}" alt="" class="mb-4 h-48 w-full rounded-2xl border border-divider bg-surface-input object-cover sm:h-64">
-      <h1 class="break-words text-3xl font-extrabold text-content">{{ master.name }}</h1>
-      {% if master.venue_label %}
-        <p class="mt-1 text-sm text-content-soft">
-          {% if master.venue_location %}
-            <a href="{% url 'location-detail' master.venue_location.slug %}" class="font-semibold text-link hover:underline">{{ master.venue_label }}</a>
-            {% if master.venue_location.address %} · {{ master.venue_location.address }}{% endif %}
-          {% else %}
-            {{ master.venue_label }}{% if master.address %} · {{ master.address }}{% endif %}
+      <img src="{{ master.cover_url }}" alt=""
+           class="event-hero-cover block w-full h-auto lg:absolute lg:inset-y-0 lg:right-0 lg:h-full lg:w-3/4 lg:object-cover pointer-events-none">
+      <div class="hidden lg:block absolute inset-0 pointer-events-none bg-brand-fade"></div>
+      <div class="relative p-5 lg:p-0">
+        <p class="mb-2 text-xs font-bold uppercase tracking-widest text-link lg:mb-3 lg:text-blue-300">{% trans "Festival" context "appointment type" %}</p>
+        <h1 class="mb-3 break-words text-2xl font-extrabold leading-tight text-content lg:mb-4 lg:text-4xl lg:text-white">{{ master.name }}</h1>
+        <div class="mb-5 space-y-2 lg:mb-7 lg:space-y-3">
+          {% if master.start_date %}
+            <p class="flex items-center gap-1.5 text-sm font-semibold text-content-muted lg:text-slate-200">
+              {% include "components/icon.html" with name="calendar" class="w-4 h-4 text-link lg:text-blue-300" only %}
+              {% if master.start_date == master.end_date %}{{ master.start_date|date:"j M Y" }}{% else %}{{ master.start_date|date:"j M" }} – {{ master.end_date|date:"j M Y" }}{% endif %}
+            </p>
           {% endif %}
-        </p>
-      {% endif %}
-      <div class="mt-4">
-        {% if can_manage %}{% url 'master-event-manage-data' master.slug as edit_url %}{% url 'master-event-manage' master.slug as manage_url %}{% endif %}
-        {% action_bar master.name edit_url=edit_url manage_url=manage_url %}
-      </div>
-      {% if has_catalog or can_approve or not master.is_published %}
-        <div class="mt-4 flex flex-wrap items-center gap-3">
-          {% if not master.is_published %}<span class="text-sm font-semibold text-content-muted">{{ master.get_status_display }}</span>{% endif %}
-          {% if has_catalog %}
-            <a href="{% url 'master-event-games' master.slug %}" class="rounded-full border border-divider px-4 py-2 text-sm font-semibold text-link hover:bg-surface-alt">{% translate "Game catalog" %}</a>
-          {% endif %}
-          {% if can_approve %}
-            <form method="post" action="{% url 'master-event-approve' master.slug %}">
-              {% csrf_token %}
-              <button type="submit" class="rounded-full bg-primary px-4 py-2 text-sm font-bold text-white hover:bg-primary/90">{% translate "Approve publication" %}</button>
-            </form>
+          {% if master.venue_label %}
+            <p class="flex items-start gap-1.5 text-sm font-semibold text-content-muted lg:text-slate-200">
+              {% include "components/icon.html" with name="map-pin" class="mt-0.5 w-4 h-4" only %}
+              <span>{{ master.venue_label }}{% with address=master.venue.address|default:"" city=master.venue.city|default:"" %}{% if address %} · {{ address }}{% endif %}{% if city and city not in address %}, {{ city }}{% endif %}{% endwith %}</span>
+            </p>
           {% endif %}
         </div>
-      {% endif %}
-    </header>
-    {% if master.description %}<div class="text-content">{{ master.description|render_markdown }}</div>{% endif %}
+        {% if registration_open %}
+          {% if can_register %}
+            <a href="#master-event-attendance" class="inline-flex items-center justify-center rounded-full bg-primary px-6 py-3 text-sm font-bold text-white hover:bg-primary/90">
+              {% if has_registration %}{% trans "Your festival dates" %}{% else %}{% trans "Join" %}{% endif %}
+            </a>
+          {% else %}
+            <a href="{% url 'login' %}?next={{ master.get_absolute_url|urlencode }}%23master-event-attendance" class="inline-flex items-center justify-center rounded-full bg-primary px-6 py-3 text-sm font-bold text-white hover:bg-primary/90">{% trans "Log in to attend" %}</a>
+          {% endif %}
+        {% endif %}
+      </div>
+    </div>
+  </section>
 
-    {% include "masters/_attendance.html" %}
+  {# ── Actions, and the approval while it is a draft ─────────── #}
+  <div class="mb-8">
+    {% if can_manage %}{% url 'master-event-manage-data' master.slug as edit_url %}{% url 'master-event-manage' master.slug as manage_url %}{% endif %}
+    {% action_bar master.name edit_url=edit_url manage_url=manage_url %}
+    {% if can_approve or not master.is_published %}
+      <div class="mt-4 flex flex-wrap items-center gap-3">
+        {% if not master.is_published %}<span class="text-sm font-semibold text-content-muted">{{ master.get_status_display }}</span>{% endif %}
+        {% if can_approve %}
+          <form method="post" action="{% url 'master-event-approve' master.slug %}">
+            {% csrf_token %}
+            <button type="submit" class="rounded-full bg-primary px-4 py-2 text-sm font-bold text-white hover:bg-primary/90">{% translate "Approve publication" %}</button>
+          </form>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
 
-    <section class="rounded-xl border border-divider bg-surface p-4 sm:p-5">
-      <h2 class="font-bold text-content">{% translate "Events" %}</h2>
-      <ul class="mt-2 divide-y divide-divider">
-        {% for event in events %}
-          <li class="py-2 text-sm">
-            <a href="{{ event.get_absolute_url }}" class="font-semibold text-link hover:underline">{{ event.name }}</a>
-            <p class="text-content-muted">{{ event.organizer_location.name }}</p>
-          </li>
-        {% empty %}
-          <li class="py-2 text-sm text-content-muted">{% translate "No published events yet." %}</li>
-        {% endfor %}
-      </ul>
-    </section>
+  <div class="grid grid-cols-1 gap-8 lg:grid-cols-3">
 
-    {% regroup tables by date as program %}
-    <section id="master-event-program" class="space-y-3 rounded-xl border border-divider bg-surface p-4 sm:p-5">
-      <h2 class="font-bold text-content">{% translate "Program" %}</h2>
-      {% for day in program %}
+    {# ── Main column ─────────────────────────────────────── #}
+    <div class="min-w-0 space-y-8 lg:col-span-2">
+
+      {% if master.description %}
         <section>
-          <h3 class="text-sm font-bold text-content">{{ day.grouper|date:"l j F Y" }}</h3>
-          <ul class="mt-1 divide-y divide-divider">
-            {% for table in day.list %}
-              <li class="flex items-baseline gap-3 py-2 text-sm">
-                <time class="shrink-0 tabular-nums text-content-muted">{{ table.time|time:"H:i" }}</time>
-                <div class="min-w-0 break-words">
-                  <a href="{{ table.get_absolute_url }}" class="font-semibold text-link hover:underline">{{ table.title }}</a>
-                  <p class="text-content-muted">{{ table.event.name }} · {{ table.event.organizer_location.name }}</p>
+          <h2 class="mb-3 text-lg font-bold text-content">{% trans "About" %}</h2>
+          <div class="text-content">{{ master.description|render_markdown }}</div>
+        </section>
+      {% endif %}
+
+      {# Events: what each brings, so a visitor knows where to book and where to just play #}
+      <section id="master-event-events" aria-labelledby="master-event-events-title">
+        <h2 id="master-event-events-title" class="mb-3 text-lg font-bold text-content">{% translate "Events" %} <span class="font-semibold text-content-muted">{{ events|length }}</span></h2>
+        <ul class="space-y-2">
+          {% for event in events %}
+            <li>
+              {# On phones what it brings goes under its name, which keeps its width #}
+              <a href="{{ event.get_absolute_url }}" class="group flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border border-divider bg-surface p-3 text-decoration-none transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus sm:flex-nowrap">
+                <img src="{{ event.cover_url }}" alt="" loading="lazy" decoding="async" class="h-12 w-12 flex-shrink-0 rounded-lg border border-divider bg-surface-input object-cover">
+                <div class="min-w-0 flex-1">
+                  <p class="truncate text-sm font-bold text-content group-hover:text-link">{{ event.name }}</p>
+                  <p class="truncate text-xs text-content-muted">{{ event.organizer_location.name }}{% if event.start_date %} · {% if event.start_date == event.end_date %}{{ event.start_date|date:"j M" }}{% else %}{{ event.start_date|date:"j" }}–{{ event.end_date|date:"j M" }}{% endif %}{% endif %}</p>
                 </div>
+                <span class="flex w-full flex-wrap gap-1 pl-[3.75rem] sm:w-auto sm:flex-shrink-0 sm:justify-end sm:pl-0">
+                  {% if event.table_booking_enabled %}{% trans "Bookable tables" as tables_label %}{% include "components/badge.html" with label=tables_label tone="info" only %}{% endif %}
+                  {% if event.library_games %}{% trans "Library" as library %}{% with library_label=library|add:" · "|add:event.library_games_label %}{% include "components/badge.html" with label=library_label tone="success" only %}{% endwith %}{% endif %}
+                  {% if not event.table_booking_enabled and not event.library_games %}<span class="text-xs text-content-muted">{% trans "Free play" %}</span>{% endif %}
+                </span>
+              </a>
+            </li>
+          {% empty %}
+            <li class="text-sm text-content-muted">{% translate "No published events yet." %}</li>
+          {% endfor %}
+        </ul>
+      </section>
+
+      {# Tables: the event page's section, with all its events' public tables #}
+      {% if has_tables %}{% include "events/_event_tables.html" %}{% endif %}
+
+      {# Library: the event page's section, with the games of all its events, each with who brings it #}
+      {% include "events/_event_library.html" %}
+
+      {% if sponsors %}
+        <section id="master-event-sponsors" aria-labelledby="master-event-sponsors-title" class="scroll-mt-16">
+          <h2 id="master-event-sponsors-title" class="mb-3 text-lg font-bold text-content">{% translate "Sponsors" %}</h2>
+          <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {% for sponsor in sponsors %}
+              <li class="min-w-0">
+                {% if sponsor.website %}<a href="{{ sponsor.website }}" rel="sponsored noopener" target="_blank" class="group flex h-full flex-col items-center gap-2 rounded-xl border border-divider bg-surface p-3 text-center text-decoration-none hover:bg-surface-alt">{% else %}<div class="flex h-full flex-col items-center gap-2 rounded-xl border border-divider bg-surface p-3 text-center">{% endif %}
+                  {% if sponsor.logo %}<img src="{{ sponsor.logo.url }}" alt="" loading="lazy" class="h-14 w-full rounded-md bg-white object-contain p-1">{% endif %}
+                  <span class="w-full break-words text-sm font-semibold {% if sponsor.website %}text-link group-hover:underline{% else %}text-content{% endif %}">{{ sponsor.name }}</span>
+                {% if sponsor.website %}</a>{% else %}</div>{% endif %}
               </li>
             {% endfor %}
           </ul>
         </section>
-      {% empty %}
-        <p class="text-sm text-content-muted">{% translate "No public sessions yet." %}</p>
-      {% endfor %}
-    </section>
+      {% endif %}
+    </div>
 
-    {% if sponsors %}
-      <section id="master-event-sponsors" class="scroll-mt-16 rounded-xl border border-divider bg-surface p-4 sm:p-5">
-        <h2 class="font-bold text-content">{% translate "Sponsors" %}</h2>
-        <ul class="mt-3 grid gap-2 sm:grid-cols-2">
-          {% for sponsor in sponsors %}
-            <li class="flex min-w-0 items-center gap-3 rounded-lg border border-divider p-3 text-sm">
-              {% if sponsor.logo %}
-                <img src="{{ sponsor.logo.url }}" alt="" loading="lazy" class="h-12 w-20 shrink-0 rounded-md bg-white p-1 object-contain">
+    {# ── Side column: take part, where, links ─────────────── #}
+    <div class="lg:col-span-1">
+      <div class="sticky top-6 space-y-5 rounded-xl border border-divider bg-surface p-5">
+        {% include "masters/_attendance.html" %}
+        {% if master.venue_label %}
+          <div class="border-t border-divider pt-4">
+            <p class="mb-1 text-sm font-bold text-content">{% trans "Where" context "event venue" %}</p>
+            <p class="text-sm text-content">{% if master.venue_location %}<a href="{% url 'location-detail' master.venue_location.slug %}" class="font-semibold text-link hover:underline">{{ master.venue_label }}</a>{% else %}{{ master.venue_label }}{% endif %}</p>
+            {% with address=master.venue.address|default:"" city=master.venue.city|default:"" %}
+              {% if address or city %}
+                <a href="https://www.google.com/maps/search/?api=1&amp;query={{ address|add:' '|add:city|urlencode }}" target="_blank" rel="noopener noreferrer" class="text-sm text-link hover:underline">{{ address }}{% if city and city not in address %}{% if address %}, {% endif %}{{ city }}{% endif %}</a>
               {% endif %}
-              {% if sponsor.website %}
-                <a href="{{ sponsor.website }}" rel="sponsored noopener" class="min-w-0 break-words font-semibold text-link hover:underline">{{ sponsor.name }}</a>
-              {% else %}
-                <span class="min-w-0 break-words font-semibold text-content">{{ sponsor.name }}</span>
-              {% endif %}
-            </li>
-          {% endfor %}
-        </ul>
-      </section>
-    {% endif %}
+            {% endwith %}
+          </div>
+        {% endif %}
+        {% if master.website or master.facebook_url or master.instagram_url %}
+          <div class="border-t border-divider pt-4">
+            <p class="mb-2 text-sm font-bold text-content">{% trans "Links" %}</p>
+            {% include "partials/_web_links.html" with owner=master class="" only %}
+          </div>
+        {% endif %}
+      </div>
+    </div>
   </div>
 {% endblock %}
