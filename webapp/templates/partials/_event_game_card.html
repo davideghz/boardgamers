@@ -54,14 +54,11 @@
         {% endfor %}
       </ul>
     {% endif %}
-    {% if not is_concluded and can_view_program %}
+    {# Its tables still to be played, when there are some: no table needs no word #}
+    {% if entry.table_count and not is_concluded and can_view_program %}
       <div class="text-xs">
-        {% if entry.first_table_date %}
-          <a href="{% url 'event-program' event.slug %}?game={{ entry.game_id }}&amp;date={{ entry.first_table_date|date:'Y-m-d' }}"
-             class="font-semibold text-link hover:underline text-decoration-none whitespace-nowrap">{% trans "See the tables" %} →</a>
-        {% else %}
-          <span class="text-content-muted">{% trans "Reservation not needed" %}</span>
-        {% endif %}
+        <a href="{% url 'event-program' event.slug %}?game={{ entry.game_id }}&amp;date={{ entry.first_table_date|date:'Y-m-d' }}"
+           class="font-semibold text-link hover:underline text-decoration-none whitespace-nowrap">{% blocktrans count counter=entry.table_count %}{{ counter }} table{% plural %}{{ counter }} tables{% endblocktrans %} →</a>
       </div>
     {% endif %}
   </div>

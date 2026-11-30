@@ -35,7 +35,7 @@ from phonenumber_field.phonenumber import to_python
 from webapp.models import Event, Table, Player, Game, PlayArea, EventDate, Location, PhysicalTable, EventParticipant, EventParticipantDate, EventTableCategory, EventGame, EventGameTag, LocationAccess, UserProfile, GuestProfile
 from webapp.services.appointments import with_matching_day, with_row_counts
 from webapp.services.event_attendance import attendance_by_day, select_event_days
-from webapp.services.event_games import catalog_entries, effective_catalog, featured_games, library_queryset
+from webapp.services.event_games import catalog_entries, effective_catalog, library_preview, library_queryset
 from webapp.services.master_events import set_master
 from webapp.services.station_conflicts import station_conflict_ids
 from webapp.views.table_views import BaseTableDetailView, remove_layout_resource, warn_station_conflict
@@ -250,12 +250,23 @@ class EventDetailView(EventPublicAccessMixin, DetailView):
         is_participant = participant is not None
         today = timezone.localdate()
         is_concluded = event.is_concluded(today)
+        # «Ludoteca»: only an event's own library, not the location's (that is on the location's page).
         # The member who proposed a draft sees its page only: the program and the games wait for publishing
-        games = featured_games(event) if event.catalog_is_public and not self.previewed_by_proposer else []
+        is_manager = bool(user_profile and event.is_manager(user_profile))
+        own_library = not event.uses_location_library and not self.previewed_by_proposer
+        library_games, library_total = (
+            library_preview(event) if own_library and event.catalog_is_public else ([], 0))
+        # Its managers learn why the page shows no library: private, or chosen but still empty
+        library_hint = None
+        if own_library and is_manager and not library_total:
+            if effective_catalog(event).exists():
+                library_hint = 'private'
+            elif event.catalog_mode == Event.CATALOG_SELECTED:
+                library_hint = 'empty'
         event_dates = _dates_with_gaps(event)
         context.update({
             'previewed_by_proposer': self.previewed_by_proposer,
-            'is_manager': bool(user_profile and event.is_manager(user_profile)),
+            'is_manager': is_manager,
             'is_participant': is_participant,
             'event_join': (event.organizer_location.event_join_access(user_profile)
                            if event.organizer_location_id else LocationAccess()),
@@ -266,9 +277,9 @@ class EventDetailView(EventPublicAccessMixin, DetailView):
             'event_dates': event_dates,
             'today': today,
             'is_concluded': is_concluded,
-            'featured_games': games,
-            'has_library': event.catalog_is_public and not self.previewed_by_proposer and (
-                bool(games) or effective_catalog(event).exists()),
+            'library_games': library_games,
+            'library_total': library_total,
+            'library_hint': library_hint,
             'can_view_program': event.can_view_program(self.request.user),
             # Public link to the program: only while table booking is on.
             'program_url': (

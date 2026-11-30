@@ -8,7 +8,7 @@ from one query per relation, whatever the number of games.
 from dataclasses import dataclass, field
 from datetime import date
 
-from django.db.models import Exists, Min, OuterRef, Prefetch, Q
+from django.db.models import Count, Exists, Min, OuterRef, Prefetch, Q
 from django.utils import timezone
 
 from webapp.models import Event, EventGame, Game, Location, LocationGame, Table
@@ -16,6 +16,9 @@ from webapp.services.game_loans import with_game_loan_status
 
 #: Games shown on the event page, the rest are one click away in the library.
 FEATURED_GAMES_LIMIT = 12
+#: The games of an event's own library on its page, the featured first: a strip on phones,
+#: one or two rows from tablets; «Vedi tutti» has the rest.
+EVENT_PAGE_GAMES = 6
 
 
 def library_queryset(event):
@@ -69,6 +72,8 @@ class CatalogEntry:
     tags: list = field(default_factory=list)
     sponsor_locations: list = field(default_factory=list)
     first_table_date: date | None = None
+    #: Its tables still to be played (full ones included, closed or past ones not).
+    table_count: int = 0
 
     @property
     def game_id(self):
@@ -101,17 +106,18 @@ def attach_booking_dates(event, entries):
     Returns `entries` as a list."""
     entries = list(entries)
     if entries:
-        dates = dict(
+        tables = {
+            game_id: (first_date, count) for game_id, first_date, count in
             Table.objects
             .filter(event=event, game_id__in=[entry.game_id for entry in entries],
                     date__gte=timezone.localdate())
             .exclude(status=Table.CLOSED)
             .order_by()
             .values_list('game_id')
-            .annotate(first_date=Min('date'))
-        )
+            .annotate(first_date=Min('date'), count=Count('pk'))
+        }
         for entry in entries:
-            entry.first_table_date = dates.get(entry.game_id)
+            entry.first_table_date, entry.table_count = tables.get(entry.game_id, (None, 0))
     return entries
 
 
@@ -120,3 +126,12 @@ def featured_games(event):
     flagged = EventGame.objects.filter(
         event=event, game_id=OuterRef('pk'), tags__show_on_event_page=True)
     return catalog_entries(event, effective_catalog(event).filter(Exists(flagged))[:FEATURED_GAMES_LIMIT])
+
+
+def library_preview(event, limit=EVENT_PAGE_GAMES):
+    """The first games of an event's own library for its page, those featured first, then by
+    name; and how many games the library has. Returns (entries, total)."""
+    flagged = EventGame.objects.filter(event=event, game_id=OuterRef('pk'), tags__show_on_event_page=True)
+    games = effective_catalog(event)
+    preview = games.annotate(featured=Exists(flagged)).order_by('-featured', 'name', 'pk')[:limit]
+    return catalog_entries(event, preview), games.count()

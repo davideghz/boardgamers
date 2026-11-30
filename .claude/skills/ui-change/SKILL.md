@@ -137,6 +137,13 @@ for something a component already does is a bug.
   whether the tables are public and bookable, not whether there are tables. Off, the managers
   still create them in the «Programma interno», which says they are internal; nobody else sees
   them, and they are left out of the activities and of the public attendance.
+  «Ludoteca» (`events/_event_library.html`), right after «Tavoli», is only for an event with a
+  library of its own: one that uses its location's library shows none (the location's page has
+  it). The number of games and «Vedi tutti» by the title, then at most `EVENT_PAGE_GAMES`
+  (`services.event_games.library_preview`), the featured first with their tag on the cover: a
+  strip on phones, a grid from tablets. Under a game, «N tavoli» only when it has tables still to
+  be played, here and in the library page; no word when it has none. Its managers, when the
+  library is private or still empty, get a line saying so with «Gestisci la ludoteca».
 - **Creating** goes through "+ Crea"; ask for the context (which location) only when it is not
   known, and offer only the locations where the viewer may create. The lists (Associazioni,
   Eventi, Manifestazioni) offer no way to add a location, an event or a festival. The home invites to add a

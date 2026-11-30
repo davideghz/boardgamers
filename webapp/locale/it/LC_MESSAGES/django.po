@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 06:35+0100\n"
+"POT-Creation-Date: 2026-11-30 13:38+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2604,6 +2604,27 @@ msgstr "Vuoi lasciare l'evento?"
 msgid "Cancel event registration"
 msgstr "Annulla iscrizione all’evento"
 
+msgid "Library"
+msgstr "Ludoteca"
+
+msgid "See all"
+msgstr "Vedi tutti"
+
+#, python-format
+msgid "%(counter)s table"
+msgid_plural "%(counter)s tables"
+msgstr[0] "%(counter)s tavolo"
+msgstr[1] "%(counter)s tavoli"
+
+msgid "The event's library is not visible to the public."
+msgstr "La ludoteca dell'evento non è visibile al pubblico."
+
+msgid "The event's library has no games yet."
+msgstr "La ludoteca dell'evento non ha ancora giochi."
+
+msgid "Manage the library"
+msgstr "Gestisci la ludoteca"
+
 msgid "Not assigned"
 msgstr "Da assegnare"
 
@@ -2761,18 +2782,6 @@ msgstr "Espandi"
 msgid "Show less"
 msgstr "Nascondi"
 
-msgid "View library"
-msgstr "Vedi la ludoteca"
-
-msgid "All the games available at the event"
-msgstr "Tutti i giochi disponibili all'evento"
-
-msgid "Featured games"
-msgstr "Giochi in evidenza"
-
-msgid "See all"
-msgstr "Vedi tutti"
-
 msgid "Sponsored by"
 msgstr "Sostenuto da"
 
@@ -2829,9 +2838,6 @@ msgstr ""
 
 msgid "Share event"
 msgstr "Condividi evento"
-
-msgid "Library"
-msgstr "Ludoteca"
 
 #, python-format
 msgid "%(counter)s game in the library"
@@ -3602,12 +3608,6 @@ msgstr "Proponi un evento"
 msgid "guest of %(owner)s"
 msgstr "ospite di %(owner)s"
 
-#, python-format
-msgid "%(counter)s table"
-msgid_plural "%(counter)s tables"
-msgstr[0] "%(counter)s tavolo"
-msgstr[1] "%(counter)s tavoli"
-
 msgid "Manage location"
 msgstr "Gestisci associazione"
 
@@ -3806,6 +3806,9 @@ msgstr "Nessun gioco giocato in questa associazione."
 
 msgid "Games played"
 msgstr "Giochi giocati"
+
+msgid "View library"
+msgstr "Vedi la ludoteca"
 
 msgid "Add your games to the library"
 msgstr "Aggiungi i tuoi giochi alla ludoteca"
@@ -5047,12 +5050,6 @@ msgstr "Da portare"
 
 msgid "Where to find it:"
 msgstr "Dove trovarlo:"
-
-msgid "See the tables"
-msgstr "Vedi i tavoli"
-
-msgid "Reservation not needed"
-msgstr "Prenotazione non necessaria"
 
 msgid "Choose a suggestion to fill in the city and the coordinates."
 msgstr "Scegli un suggerimento per compilare città e coordinate."
@@ -7117,6 +7114,18 @@ msgstr ""
 
 msgid "Connect account"
 msgstr "Collega account"
+
+#~ msgid "All the games available at the event"
+#~ msgstr "Tutti i giochi disponibili all'evento"
+
+#~ msgid "Featured games"
+#~ msgstr "Giochi in evidenza"
+
+#~ msgid "See the tables"
+#~ msgstr "Vedi i tavoli"
+
+#~ msgid "Reservation not needed"
+#~ msgstr "Prenotazione non necessaria"
 
 #~ msgid ""
 #~ "Discover board game tables near you, create new games and meet other "
