@@ -1,0 +1,15 @@
+{# TEMP (dev/home-options): no cover, the card exactly as tall as the date block, which sits flush on its left edge #}
+<a href="{{ s.url }}"
+   class="group flex h-full items-stretch overflow-hidden rounded-xl border border-divider bg-surface transition-shadow hover:shadow-sm text-decoration-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
+  <div class="flex [&>div]:rounded-none [&>div]:border-r [&>div]:border-divider">
+    {% include "components/date_block.html" with day=s.day time=s.time other_year=s.other_year only %}
+  </div>
+  <div class="flex min-w-0 flex-1 flex-col justify-between gap-0.5 px-3 py-1.5">
+    <div class="flex items-center gap-2">
+      <p class="min-w-0 flex-1 truncate text-sm font-bold leading-tight text-content">{{ s.title }}</p>
+      {% include "dev/_ho_note.html" %}
+    </div>
+    <p class="truncate text-xs text-content-muted"><span class="text-[10px] font-semibold uppercase tracking-wide">{{ s.type_label }}</span>{% if s.short_detail %} · {{ s.short_detail }}{% endif %}</p>
+    {% include "components/place_line.html" with place=s.place count=s.count count_label=s.count_label only %}
+  </div>
+</a>

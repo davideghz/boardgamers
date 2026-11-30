@@ -1,4 +1,5 @@
 import json
+from datetime import date, time as dt_time
 from types import SimpleNamespace
 
 from django.contrib import messages
@@ -450,6 +451,60 @@ def ui_gallery(request):
         'filter_chip': LocationPickerWidget(button_label=_('Find a venue'), value_key='slug', scope='venue',
                                             chip_label=_('Venue')).render('location', ''),
         'meta': Meta(title='UI components'),
+    })
+
+
+#: TEMP (dev/home-options/): fixed sample activities, the same for whoever opens the page
+#: (kind, title, day, time, detail, place, players or people, status, participation, «when»)
+HOME_OPTIONS_SAMPLES = [
+    ('table', 'Lords of Waterdeep', date(2026, 12, 1), dt_time(20, 30), 'Lords of Waterdeep',
+     'Club Dado Giallo · Boardgames · Tavolo Oro', '3/5', 'open', 'table', 'Domani'),
+    ('manifestation', 'Fiera Review', date(2026, 12, 13), dt_time(10, 0), 'Bologna',
+     'Padiglione 1', None, None, 'event', 'tra 13 giorni'),
+    ('table', 'Root', date(2026, 12, 25), dt_time(20, 0), 'Root · Serata Ludica',
+     'Anonima Giocatori · Area 1 · Tavolo 1', '1/5', 'full', 'table', 'tra 25 giorni'),
+    ('event', 'Serata Ludica', date(2026, 12, 25), dt_time(20, 30), '',
+     'Anonima Giocatori', 1, 'draft', 'event', 'tra 25 giorni'),
+]
+#: States the home's next activities would leave unsaid, being the default
+HOME_OPTIONS_QUIET_STATES = {'open', 'published', 'upcoming'}
+
+
+def home_options(request):
+    """TEMP, DEBUG only: the home's «Your next activities» in a few slimmer shapes, on fixed
+    sample activities (HOME_OPTIONS_SAMPLES), to choose one."""
+    from django.templatetags.static import static
+
+    from webapp.templatetags.custom_tags import TYPE_BADGES
+
+    if not settings.DEBUG:
+        raise Http404
+    covers = {'table': settings.DEFAULT_GAME_COVER_URL, 'event': settings.DEFAULT_LOCATION_COVER_URL,
+              'manifestation': settings.DEFAULT_FESTIVAL_COVER_URL}
+    items = []
+    for kind, title, day, time, detail, place, count, status, participation, when in HOME_OPTIONS_SAMPLES:
+        status_label, status_tone = STATUS_BADGES[status] if status else (None, None)
+        parts = detail.split(' · ') if detail else []
+        items.append({
+            'kind': kind, 'type_label': TYPE_BADGES[kind], 'title': title, 'url': '#',
+            'day': day, 'time': time, 'other_year': False, 'status_label': status_label,
+            'status_tone': status_tone, 'place': place, 'count': count, 'participation': participation,
+            'image_url': static(covers[kind]), 'when': when,
+            'detail': detail,  # as the current row says it
+            # The options: a table named after its game says it once; a state only when it says something
+            'short_detail': ' · '.join(parts[1:] if parts and parts[0] == title else parts),
+            'note': None if status in HOME_OPTIONS_QUIET_STATES | {None} else (status_label, status_tone),
+            'organizer': not participation,
+        })
+    groups = []
+    for s in items:
+        if groups and groups[-1]['day'] == s['day']:
+            groups[-1]['items'].append(s)
+        else:
+            groups.append({'day': s['day'], 'when': s['when'], 'items': [s]})
+    return render(request, 'dev/home_options.html', {
+        'items': items, 'groups': groups, 'more_activities': True,
+        'meta': Meta(title='Home: prossime attività'),
     })
 
 
