@@ -57,11 +57,13 @@ class ParticipationStatusTest(TestCase):
         self.assertContains(response, ATTENDING)
         self.assertContains(response, f'data-confirm="{italian("Leave the event?")}"')
 
-    def test_my_activities_rows_carry_the_same_badges(self):
+    def test_my_activities_rows_leave_being_in_unsaid(self):
+        """My activities is the user's own list: «You're in» goes without saying there (the
+        public lists and cards still say it)."""
         self.login('member')
         upcoming = self.client.get(reverse('account-activities'))
-        self.assertContains(upcoming, YOURE_IN)
-        self.assertContains(upcoming, ATTENDING)
+        self.assertNotContains(upcoming, YOURE_IN)
+        self.assertNotContains(upcoming, ATTENDING)
 
         past = self.client.get(reverse('account-activities'), {'tab': 'past'})
         self.assertNotContains(past, YOURE_IN)

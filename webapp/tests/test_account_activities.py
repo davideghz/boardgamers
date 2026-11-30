@@ -181,10 +181,12 @@ class MyTablesInMyActivitiesTest(TestCase):
         everything = self.client.get(self.url).context['items']
         self.assertEqual(everything, [('table', self.created), ('table', self.joined)])
 
-    def test_created_tables_offer_edit_and_duplicate_and_seats_say_youre_in(self):
+    def test_created_tables_offer_edit_and_duplicate_and_say_who_organizes(self):
         response = self.client.get(self.url)
         edit = reverse('location-table-update', args=[self.club.slug, self.created.slug])
         self.assertContains(response, f'href="{edit}"')
         self.assertContains(response, f'href="{reverse("table-duplicate", args=[self.created.slug])}"')
         self.assertNotContains(response, reverse('table-duplicate', args=[self.joined.slug]))
-        self.assertContains(response, italian("You're in"), count=1)  # the joined table only
+        # The list is the user's: being in goes without saying; the table they made and don't play, they organize
+        self.assertNotContains(response, italian("You're in"))
+        self.assertContains(response, italian('You organize'), count=1)

@@ -45,8 +45,7 @@ class OwnActivitiesTest(TestCase):
         self.assertIn(('manifestation', festival), self.items())
         self.assertEqual(self.items(role='organizer'), [])  # they attend, they don't run it
         self.assertTrue(self.client.get(reverse('home')).context['more_activities'])
-        self.assertContains(self.client.get(reverse('account-activities'), {'q': festival.name}),
-                            italian("You're attending"))
+        self.assertContains(self.client.get(reverse('account-activities'), {'q': festival.name}), festival.name)
 
         # Not published (any more): gone for who only attends
         festival.status = Event.DRAFT

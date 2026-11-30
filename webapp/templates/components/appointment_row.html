@@ -1,15 +1,25 @@
 {% load custom_tags %}
 {% comment %}
-A table, an event or a festival in a list (appointment_row): the cover on the left edge, as tall as
-the row and about a square, then the body of its card (components/appointment_body.html). The
-whole row is the link; `actions` (label, url, icon) sit under it as links of their own.
+A table, an event or a festival in a list (appointment_row): the body of its card
+(components/appointment_body.html) with the cover on the left edge, as tall as the row; or, `compact`
+(the user's own lists), no cover and the date block itself as the left edge. The whole row is the
+link; `actions` (label, url, icon) sit under it as links of their own.
 {% endcomment %}
 {% if actions %}<div class="rounded-xl border border-divider bg-surface transition-shadow hover:shadow-md">{% endif %}
 <a href="{{ url }}"
-   class="group relative flex items-center gap-3 overflow-hidden {% if actions %}rounded-t-xl{% else %}rounded-xl border border-divider bg-surface transition-shadow hover:shadow-md{% endif %} py-3 pr-3 pl-[96px] text-decoration-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus sm:pl-28">
-  <img loading="lazy" decoding="async" src="{{ s.image_url }}" alt="" class="absolute inset-y-0 left-0 h-full w-[84px] border-r border-divider bg-surface-input object-cover sm:w-24">
-  <div class="min-w-0 flex-1">{% include "components/appointment_body.html" %}</div>
-  {% include "components/icon.html" with name="chevron-right" class="w-4 h-4 text-content-muted" only %}
+   class="group relative flex items-stretch overflow-hidden {% if actions %}rounded-t-xl{% else %}rounded-xl border border-divider bg-surface transition-shadow hover:shadow-md{% endif %} text-decoration-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus">
+  {% if compact %}
+    {% if s.day %}
+      <div class="flex [&>div]:rounded-none [&>div]:border-r [&>div]:border-divider">
+        {% include "components/date_block.html" with day=s.day time=s.time other_year=s.other_year only %}
+      </div>
+    {% endif %}
+    <div class="min-w-0 flex-1 px-3 py-1.5">{% include "components/appointment_body.html" with date_outside=True %}</div>
+  {% else %}
+    <img loading="lazy" decoding="async" src="{{ s.image_url }}" alt="" class="w-[84px] flex-shrink-0 border-r border-divider bg-surface-input object-cover sm:w-24">
+    <div class="min-w-0 flex-1 py-3 pl-3">{% include "components/appointment_body.html" %}</div>
+    <span class="flex items-center px-3">{% include "components/icon.html" with name="chevron-right" class="w-4 h-4 text-content-muted" only %}</span>
+  {% endif %}
 </a>
 {% if actions %}
   <ul class="flex flex-wrap gap-1 border-t border-divider-soft px-2 py-1.5">

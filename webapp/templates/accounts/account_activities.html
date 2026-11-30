@@ -97,7 +97,7 @@
       {% if items %}
         <ul class="space-y-2">
           {% for kind, activity in items %}
-            <li>{% appointment_row kind activity past=past mine=True %}</li>
+            <li>{% appointment_row kind activity past=past mine=True compact=True %}</li>
           {% endfor %}
         </ul>
         {% include "partials/_pagination.html" %}

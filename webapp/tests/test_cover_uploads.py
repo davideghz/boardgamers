@@ -314,7 +314,8 @@ class FestivalCoverTest(TestCase):
             with self.subTest(url=url):
                 self.assertContains(self.client.get(url), f'src="{default}"')
         self.client.force_login(self.data.player.user)
-        self.assertContains(self.client.get(reverse('account-activities')), f'src="{default}"')
+        # My activities has compact rows, without covers
+        self.assertNotContains(self.client.get(reverse('account-activities')), f'src="{default}"')
 
         festival.cover = 'master-event-covers/festa.png'
         festival.save(update_fields=['cover'])

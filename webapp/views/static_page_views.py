@@ -397,7 +397,7 @@ PERSONA_SUMMARIES = {
 
 
 def home_options(request):
-    """TEMP, DEBUG only: «Your next activities» as the home has it (appointment_compact), next to
+    """TEMP, DEBUG only: «Your next activities» as the home has it (compact appointment_row), next to
     three shapes with images (E, F, G), on the signed-in user's own next activities. Delete with
     dev/home_options.html once one is chosen."""
     from webapp.templatetags.custom_tags import QUIET_STATES, appointment_row
@@ -476,14 +476,16 @@ def ui_gallery(request):
         'statuses': list(STATUS_BADGES),
         'sample_table_meta': ['Circolo Demo', 'Organized by demo_socio'],
         'sample_event_meta': ['Fiera Demo'],
-        # The home's compact rows (appointment_compact), from what appointment_summary gives
-        'compact_samples': [
-            ({'url': '#', 'title': 'Terraforming Mars', 'type_label': TYPE_BADGES['table'], 'day': timezone.localdate(),
-              'time': datetime_time(21, 0), 'place': 'Circolo Demo · Sala grande', 'count': '4/4',
-              'count_label': _('players'), 'participation': 'table', 'status_label': STATUS_BADGES['full'][0],
-              'status_tone': STATUS_BADGES['full'][1]}, 'Serata Demo', True),
-            ({'url': '#', 'title': 'Manifestazione Demo', 'type_label': TYPE_BADGES['manifestation'], 'day': timezone.localdate(),
-              'time': datetime_time(10, 0), 'place': 'Fiera Demo', 'count': None}, 'Milano', False),
+        # Rows and compact rows (appointment_row), from what appointment_summary gives
+        'row_samples': [
+            {'url': '#', 'title': 'Terraforming Mars', 'type_label': TYPE_BADGES['table'], 'detail': 'Serata Demo',
+             'day': timezone.localdate(), 'time': datetime_time(21, 0), 'place': 'Circolo Demo · Sala grande',
+             'count': '4/4', 'count_label': _('players'), 'note_label': STATUS_BADGES['full'][0],
+             'note_tone': STATUS_BADGES['full'][1], 'image_url': settings.STATIC_URL + settings.DEFAULT_GAME_COVER_URL},
+            {'url': '#', 'title': 'Manifestazione Demo', 'type_label': TYPE_BADGES['manifestation'], 'detail': 'Milano',
+             'day': timezone.localdate(), 'time': datetime_time(10, 0), 'place': 'Fiera Demo', 'count': None,
+             'note_label': _('You organize'), 'note_tone': 'neutral',
+             'image_url': settings.STATIC_URL + settings.DEFAULT_FESTIVAL_COVER_URL},
         ],
         'icon_names': ['chevron-right', 'chevron-down', 'plus', 'check', 'bolt', 'clock', 'exclamation', 'map-pin',
                        'calendar', 'lock', 'user-plus', 'users', 'cog'],

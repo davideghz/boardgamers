@@ -52,11 +52,10 @@
   </div>
 
   <div>
-    <h2 class="mb-3 text-xs font-bold uppercase tracking-wide text-content-muted">appointment_compact (home: your next activities)</h2>
+    <h2 class="mb-3 text-xs font-bold uppercase tracking-wide text-content-muted">appointment_row: with the cover, and compact (the user's own lists)</h2>
     <ul class="space-y-2">
-      {% for s, detail, show_status in compact_samples %}
-        <li>{% include "components/appointment_compact.html" %}</li>
-      {% endfor %}
+      {% for s in row_samples %}<li>{% include "components/appointment_row.html" with s=s url=s.url only %}</li>{% endfor %}
+      {% for s in row_samples %}<li>{% include "components/appointment_row.html" with s=s url=s.url compact=True only %}</li>{% endfor %}
     </ul>
   </div>
 

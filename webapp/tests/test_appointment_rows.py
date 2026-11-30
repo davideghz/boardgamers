@@ -43,7 +43,7 @@ class AppointmentRowsTest(TestCase):
         row = self.row(html, 'Tavolo aperto')
         self.assertIn('text-lg font-extrabold leading-none text-content">{}</span>'.format(table.date.day), row)
         self.assertIn(f'font-bold leading-tight text-content">{table.time:%H:%M}</span>', row)  # in the date block
-        self.assertIn(f'src="{table.cover_url}" alt="" class="absolute inset-y-0 left-0', row)
+        self.assertIn(f'src="{table.cover_url}" alt="" class="w-[84px]', row)  # the cover on the left edge
         self.assertIn(f'</svg>\n{table.total_players}/{table.max_players}<span class="sr-only"> {italian("players")}<', row)
         # The type alone over the title: the date is in the badge
         self.assertNotIn(f'{table.time:%H:%M}</p>', row)
@@ -97,9 +97,10 @@ class AppointmentRowsTest(TestCase):
 
 
 class CardsAndRowsTest(TestCase):
-    """A card and a row have the same body (components/appointment_body.html): the type line with
-    the participation and the state, the date block, and always three lines: title, detail (blank
-    when there is none), place with the count."""
+    """A card, a row and a compact row have the same body (components/appointment_body.html): the
+    date block and always three lines: the title with a note worth knowing (the viewer's
+    participation, a state that is not the usual one, «You organize»), the type and the detail, the
+    place with the count."""
 
     @classmethod
     def setUpTestData(cls):
@@ -114,13 +115,9 @@ class CardsAndRowsTest(TestCase):
         return Template('{% load custom_tags %}' + source).render(
             Context({'request': request, 'user': request.user, **context}))
 
-    def block(self, html, start, end):
-        i = html.index(start)
-        return html[i:html.index(end, i) + len(end)]
-
     def body(self, html):
-        """From the type line to the end of the place line: the part card and row share."""
-        start = html.index('class="flex h-5 items-center')
+        """The body: what card and row share."""
+        start = html.index('class="flex h-full items-stretch gap-3"')
         place = html.index('class="flex items-center justify-between gap-2 text-xs', start)
         return html[start:html.index('\n</div>', place)]
 
@@ -133,7 +130,7 @@ class CardsAndRowsTest(TestCase):
         table = Table.objects.select_related('location', 'game').get(title='Tavolo aperto')
         card = self.render('{% table_card table %}', table=table)
         row = self.render('{% appointment_row "table" table %}', table=table)
-        self.assert_same(card, row, table.title, '>Tavolo<', '>Aperto<')
+        self.assert_same(card, row, table.title, '>Tavolo</span>')
 
     def test_an_event(self):
         event = self.data.event
@@ -141,20 +138,40 @@ class CardsAndRowsTest(TestCase):
         event.matching_date, event.matching_time = day.date, day.opening_time  # as a list gives it
         card = self.render('{% event_card event %}', event=event)
         row = self.render('{% appointment_row "event" event %}', event=event)
-        self.assert_same(card, row, event.name, '>Evento<', event.place_label)
+        self.assert_same(card, row, event.name, '>Evento</span>', event.place_label)
 
     def test_always_three_lines(self):
-        event = self.data.event  # no festival: the detail line stays, blank
+        event = self.data.event  # no festival: the type alone on the detail line
         event.matching_date, event.matching_time = event.dates.get().date, None
         body = self.body(self.render('{% appointment_row "event" event %}', event=event))
-        self.assertIn('text-xs text-content-muted">&nbsp;</p>', body)
+        self.assertIn('tracking-wide">Evento</span></p>', body)
         table = Table.objects.get(title='Tavolo aperto')
         body = self.body(self.render('{% appointment_row "table" table %}', table=table))
-        self.assertEqual(body.count('<p class="truncate'), 2)  # title and detail, then the place line
+        self.assertEqual(body.count('<p class'), 2)  # title and detail, then the place line
 
-    def test_the_participation_is_on_the_type_line(self):
+    def test_the_usual_state_goes_unsaid(self):
+        table = Table.objects.get(title='Tavolo aperto')
+        self.assertNotIn('>Aperto<', self.body(self.render('{% appointment_row "table" table %}', table=table)))
+        Table.objects.filter(pk=table.pk).update(status=Table.ONGOING)
+        table.refresh_from_db()
+        self.assertIn('In corso', self.body(self.render('{% appointment_row "table" table %}', table=table)))
+
+    def test_being_in_is_said_where_the_list_is_not_yours(self):
         self.client.force_login(self.data.player.user)
-        html = self.client.get(reverse('account-activities')).content.decode()
-        line = html[html.index('class="flex h-5 items-center'):]
-        line = line[:line.index('mt-1.5 flex items-stretch')]
-        self.assertIn(italian("You're in"), line)
+        mine = self.client.get(reverse('account-activities')).content.decode()
+        self.assertNotIn(italian("You're in"), mine)
+        self.assertNotIn('<img', mine[mine.index('<main'):mine.index('</main>')])  # compact: no covers
+        page = self.client.get(reverse('location-detail', args=[self.data.negozio.slug])).content.decode()
+        cards = page[page.index('id="location-activities-title"'):]
+        self.assertIn(italian("You're in"), cards)  # the location's «Attività» cards
+
+    def test_a_table_without_a_title(self):
+        table = Table.objects.get(title='Tavolo in fiera')
+        Table.objects.filter(pk=table.pk).update(title='')
+        table.refresh_from_db()
+        body = self.body(self.render('{% appointment_row "table" table %}', table=table))
+        self.assertIn(f'text-content">{table.game}</p>', body)  # the game names it, once
+        self.assertEqual(body.count(str(table.game)), 1)
+        Table.objects.filter(pk=table.pk).update(game=None)
+        table.refresh_from_db()
+        self.assertIn(italian('Game TBD'), self.body(self.render('{% appointment_row "table" table %}', table=table)))

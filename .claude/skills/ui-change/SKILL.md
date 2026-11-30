@@ -220,27 +220,33 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
   `event_card`, `festival_card`, all one template (`tags/appointment_card.html`). Card and row
   take their contents from `appointment_summary` (custom_tags.py) and share their pieces, so they
   can't drift apart: never add a field to one only.
-  Both are built on one body, `components/appointment_body.html`, with fixed slots, so every
-  row and every card has the same height and the same lines in the same places:
-  - the type line on top: the type, then on the right the viewer's participation («Sei iscritto»,
-    «Stai partecipando») and the state with the status badges («Passato» once over);
+  All three forms (card, row, compact row) are built on one body,
+  `components/appointment_body.html`, with fixed slots, so each has the same lines in the same places:
   - the date block (`components/date_block.html`: day of the week, day, month, the year when it is
     not this one, the time under a thin line; an event or festival by its next day, else the last,
     in a list the day it matched);
-  - next to it always three lines, each truncated to one: the title, level with the top of the
-    date block; one detail line (a table's game and event, an event's festival once published, a
-    festival's city), blank but kept when there is none; the place line
-    (`components/place_line.html`: pin, place with play area and station, and on its right a
-    table's players or the people expected that day), level with the bottom of the date block. No
-    count for a festival or an event not published yet.
+  - next to it always three lines, each truncated to one: the title (a table without one: its game,
+    else «Gioco da decidere») with, on its right, a note worth knowing, a dot and a word: the
+    viewer's participation («Sei iscritto», «Stai partecipando») where the list is not theirs; else
+    the state unless it is the usual one (`QUIET_STATES`: open, published, upcoming), «Passato»
+    once over; else «Organizzi tu» in the viewer's own lists when they neither play nor attend;
+    level with the top of the date block. Then the type and one detail (a table's game, unless it
+    is its title, and its event; an event's festival once published; a festival's city). Then the
+    place line (`components/place_line.html`: pin, place with play area and station, and on its
+    right a table's players or the people expected that day), level with the bottom of the date
+    block. No count for a festival or an event not published yet.
+  All of it comes from `appointment_summary`: never a rule in one template only.
   People expected are counted as the event page does (`day_attendance`): pages of cards pass
   `day_attendance` for all of them, lists count with `with_row_counts` (`paginate_appointments`
-  calls it): never a query per card or row. Never add a line to one of the two, or a line that
+  calls it): never a query per card or row. Never add a line to one of the forms, or a line that
   only some items have: it goes in a slot, or in the item's page.
-  What differs is only the cover and the extras. A card has the cover on top (150 px) and, for who
-  manages the event, a gear on it. A row (`components/appointment_row.html`) has the cover on its
-  left edge, as tall as the row and about a square, and in My activities «Modifica» and «Duplica»
-  under it. `result_row` stays for other lists (e.g. the locations to choose from).
+  What differs is only the frame. A card has the cover on top (150 px) and, for who manages the
+  event, a gear on it. A row (`appointment_row`) has the cover on its left edge, as tall as the
+  row: the public lists (Search, management). A compact row (`appointment_row … compact=True`)
+  has no cover and the date block as its left edge: the user's own lists («Le tue prossime
+  attività» on the home, My activities, both `mine=True`), with «Modifica» and «Duplica» under
+  it in My activities (`edit=False` on the home). `result_row` stays for other lists (e.g. the
+  locations to choose from).
   Sections side by side use the same form: never rows for one kind and cards for another.
   Cards in a section go in `partials/_card_strip.html` (the home's «Attività» and festivals, a
   location's «Attività»): a strip that scrolls sideways on phones, the next card peeking, and a

@@ -52,28 +52,34 @@ def location_card(context, location):
 # ── Cards and rows of tables, events and festivals: the same contents, two layouts ──
 
 def appointment_summary(kind, item, *, day=None, time=None, concluded=False, status=None, count=None,
-                        participation=None):
+                        participation=None, organizer=False):
     """What a card and a row say about a table, an event or a festival (kind 'table', 'event',
-    'manifestation'), in the same words and the same slots, so the two can't drift apart
-    (components/appointment_body.html):
+    'manifestation'), in the same words and the same slots, so they can't drift apart
+    (components/appointment_body.html): the date block (`day`, `time`; a table's own) and, next to
+    it, always three lines: the title with a `note` worth knowing; the type and one `detail` (a
+    table's game, unless it is its title, and its event; an event's festival; a festival's city);
+    the place line (place, play area and station, and the players or the people expected, `count`).
 
-    the type line (type, the viewer's participation, the state); the date block (`day`, `time`; a
-    table's own); then three lines, always: the title, one `detail` line (a table's game and its
-    event, an event's festival, a festival's city; blank when there is none) and the place line
-    (the place with play area and station, and the players or the people expected, `count`).
+    The note, a dot and a word: the viewer's participation where the list is not theirs already
+    (`participation`); else the state, unless it is the usual one (QUIET_STATES); else «You
+    organize» in the viewer's own lists when they neither play nor attend (`organizer`).
 
     The callers give what they know better: the event's day, whether it is over (`concluded`), the
     people expected that day (`count`)."""
     count_label = None
     if kind == 'table':
         day, time = item.date, item.time
-        title, status = item.title, status or item.status
+        # The title is optional: else the game, else «Game TBD», as the event's agenda says it
+        title = item.title or (str(item.game) if item.game_id else _('Game TBD'))
+        status = status or item.status
         if item.location_id:
             place = [item.location.name]
         else:
             place = [item.event.venue_label] if item.event_id else []
         place += [area.name for area in (item.play_area, item.physical_table) if area]
-        detail = [str(item.game) if item.game_id else '', item.event.name if item.event_id else '']
+        # A table named after its game says it once
+        game = str(item.game) if item.game_id else ''
+        detail = [game if game != title else '', item.event.name if item.event_id else '']
         count = f"{item.total_players}/{'∞' if item.unlimited_seats else item.max_players}"
         count_label = _('players')
     else:
@@ -94,10 +100,17 @@ def appointment_summary(kind, item, *, day=None, time=None, concluded=False, sta
         if count is not None:
             count_label = ngettext('person expected', 'people expected', count)
     status_label, status_tone = STATUS_BADGES.get(status, (status, 'neutral')) if status else (None, None)
+    if participation:
+        note = (_("You're attending") if participation == 'event' else _("You're in"), 'success')
+    elif status_label and status not in QUIET_STATES:
+        note = (status_label, status_tone)
+    else:
+        note = (_('You organize'), 'neutral') if organizer else (None, None)
     return {
         'kind': kind, 'type_label': TYPE_BADGES[kind], 'title': title, 'url': item.get_absolute_url(),
         'day': day, 'time': time, 'other_year': bool(day) and day.year != timezone.localdate().year,
         'status': status, 'status_label': status_label, 'status_tone': status_tone,
+        'note_label': note[0], 'note_tone': note[1],
         'detail': ' · '.join(part for part in detail if part), 'place': ' · '.join(part for part in place if part),
         'count': count, 'count_label': count_label, 'participation': participation, 'image_url': item.cover_url,
     }
@@ -264,6 +277,8 @@ STATUS_BADGES = {
     "rejected": (pgettext_lazy("status", "Rejected"), "danger"),
     "blocked": (pgettext_lazy("status", "Blocked"), "danger"),
 }
+#: The states cards and rows leave unsaid, being the usual ones of what is still to come
+QUIET_STATES = {'open', 'published', 'upcoming'}
 TYPE_BADGES = {
     "table": pgettext_lazy("appointment type", "Table"),
     "event": pgettext_lazy("appointment type", "Event"),
@@ -366,23 +381,25 @@ def in_list(value, names):
 
 
 @register.inclusion_tag("components/appointment_row.html", takes_context=True)
-def appointment_row(context, kind, item, past=False, status=None, mine=False, url=None):
+def appointment_row(context, kind, item, past=False, status=None, mine=False, url=None, compact=False, edit=True):
     """A table, event or manifestation (kind 'table', 'event', 'manifestation') in a list: the
     body of its card (appointment_summary), with the cover on the left edge.
 
     An event is dated by the day the list matched (`matching_date`, `matching_time`), and `past`
     lists mark it «Passato» as its card does once it is over.
 
-    `mine` (My activities): upcoming rows say whether the user plays or attends, read from the
-    `playing` / `attending` annotations, and the tables the user created offer edit and duplicate.
+    `mine` (the user's own lists: My activities, the home's next activities): being in it goes
+    without saying, so no «You're in»; «You organize» when the user neither plays nor attends
+    (the `playing` / `attending` annotations); the tables the user created offer edit and duplicate.
+    `compact`: no cover, the date block on the row's left edge. `edit=False` leaves out edit and
+    duplicate (the home's next activities).
     `url` replaces the item's page (e.g. its management page). Lists of many rows count for all of
     them first (services.appointments.with_row_counts)."""
-    participation, actions = None, []
+    organizer, actions = False, []
     if mine:
-        if not past and getattr(item, 'playing' if kind == 'table' else 'attending', False):
-            participation = 'table' if kind == 'table' else 'event'
+        organizer = not getattr(item, 'playing' if kind == 'table' else 'attending', False)
         user = context.get('user')
-        if kind == 'table' and not item.event_id and user and item.author_id == getattr(
+        if edit and kind == 'table' and not item.event_id and user and item.author_id == getattr(
                 getattr(user, 'user_profile', None), 'id', None):
             if item.status != item.CLOSED and item.location_id:
                 actions.append((_('Edit'), reverse('location-table-update', args=[item.location.slug, item.slug]),
@@ -395,28 +412,8 @@ def appointment_row(context, kind, item, past=False, status=None, mine=False, ur
             from webapp.services.event_attendance import day_attendance
             count = day_attendance([item]).get((item.pk, day), 0)
     summary = appointment_summary(kind, item, day=day, time=getattr(item, 'matching_time', None), concluded=past,
-                                  status=status, count=count, participation=participation)
-    return {'s': summary, 'url': url or summary['url'], 'actions': actions}
-
-
-#: The states a compact row leaves unsaid, being the usual ones of what is still to come
-QUIET_STATES = {'open', 'published', 'upcoming'}
-
-
-@register.inclusion_tag("components/appointment_compact.html", takes_context=True)
-def appointment_compact(context, kind, item):
-    """One of the user's own tables, events or festivals in the home's «Your next activities»:
-    the row of My activities (appointment_row with `mine`) without the cover, as tall as its date
-    block, which sits on its left edge. The type opens the detail line, and a table named after
-    its game says it once. The list is the user's, so being in it goes without saying: the row
-    shows a state only when it is not the usual one (QUIET_STATES), else «You organize» when
-    the user neither plays nor attends."""
-    s = appointment_row(context, kind, item, mine=True)['s']
-    detail = s['detail'].split(' · ') if s['detail'] else []
-    if kind == 'table' and item.game_id and detail and detail[0] == s['title']:
-        detail = detail[1:]
-    return {'s': s, 'detail': ' · '.join(detail),
-            'show_status': bool(s['status_label']) and s['status'] not in QUIET_STATES}
+                                  status=status, count=count, organizer=organizer)
+    return {'s': summary, 'url': url or summary['url'], 'actions': actions, 'compact': compact}
 
 
 @register.inclusion_tag("components/create_menu.html", takes_context=True)

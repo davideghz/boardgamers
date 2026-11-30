@@ -1,23 +1,25 @@
-{% load custom_tags %}
+{% load i18n %}
 {% comment %}
-The body of a table, an event or a festival, the same in its card and its row (`s` from
-appointment_summary): on top the type, the viewer's participation and the state; then the date
-block and, next to it, always three lines: the title level with the top of the date, a detail
-line (blank when there is none), the place and the count level with its bottom. Every card and
-every row has the same height and the same lines in the same places.
+The body of a table, an event or a festival, the same in its card, its row and its compact row (`s`
+from appointment_summary): the date block and, next to it, always three lines: the title with, on
+its right, a note worth knowing (a dot and a word: the viewer's participation, a state that is not
+the usual one, «You organize»), level with the top of the date; the type and the detail; the place
+with the count, level with its bottom. `date_outside`: the frame draws the date block itself (the
+compact row has it on its left edge).
 {% endcomment %}
-<div class="flex h-5 items-center justify-between gap-2 overflow-hidden">
-  <p class="min-w-0 truncate text-[11px] font-semibold uppercase tracking-wide text-content-muted">{{ s.type_label }}</p>
-  <span class="flex flex-shrink-0 items-center gap-1">
-    {% if s.participation %}{% participation_status s.participation compact=True %}{% endif %}
-    {% if s.status_label %}{% include "components/badge.html" with label=s.status_label tone=s.status_tone only %}{% endif %}
-  </span>
-</div>
-<div class="mt-1.5 flex items-stretch gap-3">
-  {% if s.day %}{% include "components/date_block.html" with day=s.day time=s.time other_year=s.other_year only %}{% endif %}
+<div class="flex h-full items-stretch gap-3">
+  {% if s.day and not date_outside %}{% include "components/date_block.html" with day=s.day time=s.time other_year=s.other_year only %}{% endif %}
   <div class="flex min-w-0 flex-1 flex-col justify-between gap-0.5">
-    <p class="truncate text-sm font-bold leading-tight text-content">{{ s.title }}</p>
-    <p class="truncate text-xs text-content-muted">{% if s.detail %}{{ s.detail }}{% else %}&nbsp;{% endif %}</p>
+    <div class="flex items-center gap-2">
+      <p class="min-w-0 flex-1 truncate text-sm font-bold leading-tight text-content">{{ s.title }}</p>
+      {% if s.note_label %}
+        <span class="inline-flex flex-shrink-0 items-center gap-1 text-[11px] font-semibold
+                     {% if s.note_tone == 'warning' %}text-warning{% elif s.note_tone == 'danger' %}text-danger{% elif s.note_tone == 'success' %}text-success{% elif s.note_tone == 'info' %}text-link{% else %}text-content-muted{% endif %}">
+          <span class="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true"></span>{{ s.note_label }}
+        </span>
+      {% endif %}
+    </div>
+    <p class="truncate text-xs text-content-muted"><span class="text-[10px] font-semibold uppercase tracking-wide">{{ s.type_label }}</span>{% if s.detail %} · {{ s.detail }}{% endif %}</p>
     {% include "components/place_line.html" with place=s.place count=s.count count_label=s.count_label only %}
   </div>
 </div>
