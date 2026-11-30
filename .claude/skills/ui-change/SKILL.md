@@ -63,8 +63,9 @@ The same holds for whole sections and pages, and for the view code behind them: 
 one, look for the page that already shows the same thing for a sibling object (an event and a
 festival, a location and an event, a card and a row) and reuse it. When it is not reusable as it
 is, make it so first (a partial with a few parameters, a function the two views call) and then use
-it in both places: never a second version that looks or works differently. Write the least code
-that does the job. Examples: the hero (`partials/_hero.html`), «Tavoli» (`events/_event_tables.html`, `tables_section`) and the
+it in both places: never a second version that looks or works differently. A shared partial takes
+its styles with it (`base.html`), never in the `{% block style %}` of the page it came from. Write
+the least code that does the job. Examples: the hero (`partials/_hero.html`), «Tavoli» (`events/_event_tables.html`, `tables_section`) and the
 program (`events/_program.html`, `program_context`, `program_grid`) serve both an event and a
 festival, as the library (`events/_event_library.html`, `events/_library.html`,
 `library_context`); card and row share `appointment_body.html`.

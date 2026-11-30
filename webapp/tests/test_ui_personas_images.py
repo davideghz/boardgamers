@@ -32,8 +32,8 @@ class DemoImagesTest(TestCase):
         self.assertEqual(with_image.cover_url, self.data.negozio.cover.url)
         self.assertEqual(without.cover_url, settings.STATIC_URL + settings.DEFAULT_LOCATION_COVER_URL)
         # The event page: the cover beside the header, or the plain gradient
-        self.assertContains(self.client.get(with_image.get_absolute_url()), 'class="event-hero-cover')
-        self.assertNotContains(self.client.get(without.get_absolute_url()), 'class="event-hero-cover')
+        self.assertContains(self.client.get(with_image.get_absolute_url()), 'class="hero-cover')
+        self.assertNotContains(self.client.get(without.get_absolute_url()), 'class="hero-cover')
 
 
 class DemoWithoutImagesTest(TestCase):

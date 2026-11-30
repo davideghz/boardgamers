@@ -376,18 +376,6 @@
 
 {% endblock %}
 
-{% block style %}
-  <style>
-    /* Desktop hero: fade the cover in from the left (see the HERO section) */
-    @media (min-width: 1024px) {
-      .event-hero-cover {
-        -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 35%);
-        mask-image: linear-gradient(to right, transparent 0%, #000 35%);
-      }
-    }
-  </style>
-{% endblock style %}
-
 {% block extrabodyjs %}
   {% if needs_phone %}{% include "partials/intl_tel_input.html" %}{% endif %}
 {% endblock %}

@@ -175,4 +175,6 @@ class FestivalEventPageTest(TestCase):
 
     def test_the_festival_page_has_the_same_hero(self):
         html = self.client.get(self.master.get_absolute_url()).content.decode()
-        self.assertIn('event-hero-cover', self.hero(html))
+        self.assertIn('hero-cover', self.hero(html))
+        # Its cover fades in as an event's: the rule is the site's, not one page's
+        self.assertIn('.hero-cover {', html)
