@@ -205,7 +205,8 @@
       </button>
 
       <div id="cover-body" class="mt-3 space-y-3"{% if not form.initial.custom_cover and not form.custom_cover.errors and not form.custom_cover.data %} style="display:none"{% endif %}>
-        {% include 'partials/_cover_field.html' with field=form.custom_cover saved_image=form.initial.custom_cover %}
+        {% trans "Upload an image to show instead of the game cover." as cover_help %}
+        {% include 'partials/_cover_field.html' with field=form.custom_cover saved_image=form.initial.custom_cover help_text=cover_help only %}
       </div>
     </div>
 

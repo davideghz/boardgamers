@@ -46,7 +46,7 @@ class MasterSponsorTest(TestCase):
         with sponsor.logo.open() as logo, Image.open(logo) as image:
             self.assertEqual((image.format, image.size), ('PNG', (512, 256)))
         self.assertContains(self.client.get(self.master.get_absolute_url()), sponsor.logo.url)
-        self.assertContains(self.client.get(self.edit_url(sponsor)), f'<img src="{sponsor.logo.url}"')
+        self.assertContains(self.client.get(self.edit_url(sponsor)), f'src="{sponsor.logo.url}"')
         self.client.post(self.edit_url(sponsor), {'name': 'New Publisher Name', 'website': 'https://example.org/new'})
         self.client.logout()
         response = self.client.get(self.master.get_absolute_url())

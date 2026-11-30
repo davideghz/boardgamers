@@ -1,26 +1,32 @@
 {% load i18n l10n %}
 {% comment %}
-Shared cover input. The field provides its prefixed name and ID, and
-saved_image is the file that was stored before the form was submitted.
-image_alt is the alternative text of the saved image (event variant only).
+The input of every image a page edits (covers, logos), the same everywhere: the saved image's
+preview, «Remove current image» (when there is one; named as forms.ImageInput expects), the picker,
+and with `crop_ratio` the crop editor (Cropper.js, loaded on demand; extra space saved in white,
+or transparent). The form gives the field its shared input (forms.image_input, NetworkLogoField).
 
-The location variant also accepts crop_ratio (enables the crop editor),
-preview_ratio (Tailwind aspect name, "square" by default), preview_caption and
-help_text.
+saved_image: the file stored before the form was submitted (field.initial).
+preview_ratio: Tailwind aspect name of the preview ("square" by default, "video", "[2/1]").
+logo: the preview contains the image on white instead of filling the frame.
+preview_caption, help_text, image_alt: words around it.
 {% endcomment %}
 {% with cover_id=field.id_for_label|default:field.html_name %}
-<div id="{{ cover_id }}-cover-field" data-cover-field class="{% if variant != "event" and variant != "location" %}space-y-3{% endif %}">
-{% if variant == "location" %}
-  {# --- Locations: preview, picker and optional Cropper.js editor --- #}
-  <figure id="{{ cover_id }}-preview" data-cover-preview class="mb-3 w-full max-w-40{% if not saved_image %} hidden{% endif %}">
-    <div class="aspect-{{ preview_ratio|default:'square' }} overflow-hidden rounded-xl">
-      <img data-cover-image class="w-full h-full object-cover" alt=""
-           {% if saved_image %}src="{{ saved_image.url }}"{% endif %}>
+<div id="{{ cover_id }}-cover-field" data-cover-field>
+  <figure id="{{ cover_id }}-preview" data-cover-preview class="mb-3 w-full max-w-40{% if not saved_image or field.field.widget.checked %} hidden{% endif %}">
+    <div class="aspect-{{ preview_ratio|default:'square' }} overflow-hidden rounded-xl{% if logo %} border border-divider bg-white p-1{% endif %}">
+      <img data-cover-image class="h-full w-full {% if logo %}object-contain{% else %}object-cover{% endif %}" alt="{{ image_alt|default:'' }}"
+           {% if saved_image %}src="{{ saved_image.url }}"{% endif %}{% if field.field.widget.checked %} hidden{% endif %}>
     </div>
-    <figcaption class="mt-1 text-xs text-content-muted">
-      {% if preview_caption %}{{ preview_caption }}{% else %}{% trans "Preview in the location list" %}{% endif %}
-    </figcaption>
+    {% if preview_caption %}<figcaption class="mt-1 text-xs text-content-muted">{{ preview_caption }}</figcaption>{% endif %}
   </figure>
+  {% if saved_image %}
+    <label class="mb-2 flex w-fit cursor-pointer select-none items-center gap-2 text-xs font-semibold text-danger">
+      {# Ticked again when another field's error sends the form back #}
+      <input type="checkbox" name="{{ field.html_name }}-clear" id="{{ cover_id }}-clear" data-cover-clear
+             class="h-4 w-4 cursor-pointer rounded border-divider"{% if field.field.widget.checked %} checked{% endif %}>
+      {% trans "Remove current image" %}
+    </label>
+  {% endif %}
   {{ field }}
   <label for="{{ field.id_for_label }}"
          class="flex items-center gap-2 w-full cursor-pointer rounded-xl border border-dashed border-divider px-4 py-3 text-sm text-content-muted hover:border-slate-400 hover:bg-surface-alt peer-focus-visible:ring-2 peer-focus-visible:ring-focus transition-colors">
@@ -33,56 +39,14 @@ help_text.
       {% trans "Adjust crop" %}
     </button>
   {% endif %}
-  <p id="{{ cover_id }}-help" data-cover-help class="mt-1 text-xs text-content-muted">{% if help_text %}{{ help_text }}{% else %}{% trans "For the list, choose a square image. If it's a logo, leave some space around it." %}{% endif %}</p>
-  <p class="mt-1 text-xs text-content-muted">{{ field.help_text }}</p>
-{% elif variant == "event" %}
-  {# --- Events: simple picker with a preview of the saved file --- #}
-  {% if saved_image %}
-    <img src="{{ saved_image.url }}" alt="{{ image_alt }}"
-         class="w-full h-40 object-cover rounded-xl mb-3">
-  {% endif %}
-  <label for="{{ field.id_for_label }}"
-         class="flex items-center gap-2 w-full cursor-pointer rounded-xl border border-dashed border-divider px-4 py-3 text-sm text-content-muted hover:border-slate-400 hover:bg-surface-alt transition-colors">
-    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4 flex-shrink-0"><path stroke-linecap="round" stroke-linejoin="round" d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" /></svg>
-    <span id="{{ cover_id }}-filename" data-cover-filename>{% trans "Choose an image…" %}</span>
-    {{ field }}
-  </label>
-  <p class="mt-1 text-xs text-content-muted">{{ field.help_text }}</p>
-{% else %}
-  {# --- Tables: preview of the saved file, removal and picker --- #}
-  <p class="text-[11px] text-content-muted -mt-1">
-    {% trans "Upload an image to show instead of the game cover." %} {{ field.help_text }}
-  </p>
+  <p id="{{ cover_id }}-help" data-cover-help class="mt-1 text-xs text-content-muted">{% if help_text %}{{ help_text }} {% endif %}{{ field.help_text }}</p>
 
-  <div id="{{ cover_id }}-preview" data-cover-preview class="flex items-center gap-3{% if not saved_image %} hidden{% endif %}">
-    <img id="{{ cover_id }}-image" data-cover-image alt=""
-         {% if saved_image %}src="{{ saved_image.url }}"{% endif %}
-         {% if field.field.widget.checked %}hidden{% endif %}
-         class="w-20 h-20 rounded-lg object-cover border border-divider flex-shrink-0">
-    {% if saved_image %}
-      <label class="flex items-center gap-2 text-xs font-semibold text-red-600 cursor-pointer select-none">
-        <input type="checkbox" name="{{ field.html_name }}-clear" id="{{ cover_id }}-clear" data-cover-clear
-               class="w-4 h-4 rounded border-divider text-red-600 cursor-pointer"
-               {% if field.field.widget.checked %}checked{% endif %}>
-        {% trans "Remove current image" %}
-      </label>
-    {% endif %}
-  </div>
-
-  <label for="{{ field.id_for_label }}"
-         class="flex items-center justify-center gap-2 w-full rounded-xl border-2 border-dashed border-divider px-4 py-2.5 text-sm font-semibold text-content-muted hover:border-primary/60 hover:text-link transition-colors cursor-pointer">
-    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5" /></svg>
-    <span id="{{ cover_id }}-filename" data-cover-filename>{% trans "Choose an image" %}</span>
-  </label>
-  <input type="file" name="{{ field.html_name }}" id="{{ field.id_for_label }}" accept="image/*" class="hidden">
-{% endif %}
-
-{% if field.data %}<p data-cover-reselect class="{% if variant == "event" or variant == "location" %}mt-1 {% endif %}text-xs text-content-muted">{% trans "Select the image again." %}</p>{% endif %}
+{% if field.data %}<p data-cover-reselect class="mt-1 text-xs text-content-muted">{% trans "Select the image again." %}</p>{% endif %}
 {% if field.errors %}
-  <p id="{{ field.auto_id }}_error" class="{% if variant == "event" or variant == "location" %}mt-1 {% endif %}text-xs font-semibold text-danger">{{ field.errors|join:", " }}</p>
+  <p id="{{ field.auto_id }}_error" class="mt-1 text-xs font-semibold text-danger">{{ field.errors|join:", " }}</p>
 {% endif %}
 
-{% if variant == "location" and crop_ratio %}
+{% if crop_ratio %}
   {# --- Crop editor: loaded on demand, the original file is the fallback --- #}
   <dialog id="{{ cover_id }}-dialog" data-cover-dialog aria-labelledby="{{ cover_id }}-dialog-title"
           class="m-auto w-[calc(100%-2rem)] max-w-xl rounded-2xl border border-divider bg-surface p-4 text-content shadow-xl backdrop:bg-black/60">
@@ -127,7 +91,7 @@ help_text.
 {% endif %}
 
 </div>
-{% if variant != "location" or not crop_ratio %}
+{% if not crop_ratio %}
 <script>
   (function () {
     const root = document.getElementById('{{ cover_id|escapejs }}-cover-field');
@@ -167,13 +131,13 @@ help_text.
         if (previewUrl) URL.revokeObjectURL(previewUrl);
         previewUrl = null;
         image.hidden = clear.checked;
+        preview.classList.toggle('hidden', clear.checked);
         if (savedUrl) image.src = savedUrl;
       });
     }
   })();
 </script>
-{% endif %}
-{% if variant == "location" and crop_ratio %}
+{% else %}
   <script>
     (function () {
       const root = document.getElementById('{{ cover_id|escapejs }}-cover-field');
@@ -196,9 +160,22 @@ help_text.
       const aspectRatio = Number(cropTemplate.content.querySelector('cropper-selection').getAttribute('aspect-ratio'));
       const canCrop = Number.isFinite(aspectRatio) && aspectRatio > 0 && typeof dialog.showModal === 'function' && typeof DataTransfer === 'function'
         && typeof ResizeObserver === 'function' && typeof image.decode === 'function';
+      const clear = coverElement('clear');
       let previewUrl;
       let chosen;
       let editor;
+
+      // «Remove current image»: no new file, the saved one hidden; choosing a file unticks it
+      if (clear) {
+        clear.addEventListener('change', function () {
+          chosen = null;
+          setUpload(null);
+          if (edit) edit.hidden = true;
+          showPreview(null);
+          image.hidden = clear.checked;
+          preview.classList.toggle('hidden', clear.checked);
+        });
+      }
 
       image.addEventListener('load', function () {
         preview.classList.remove('hidden');
@@ -374,6 +351,8 @@ help_text.
       }
 
       function useFile(file, crop) {
+        if (clear) clear.checked = false;
+        image.hidden = false;
         chosen = { source: editor.source, file, crop };
         setUpload(file);
         showPreview(file);
@@ -384,6 +363,8 @@ help_text.
       input.addEventListener('change', function () {
         const file = input.files[0];
         if (!canCrop) {
+          if (clear && file) clear.checked = false;
+          image.hidden = false;
           showPreview(file);
           return;
         }

@@ -49,12 +49,18 @@
         <div class="space-y-4 text-sm text-content">
           {% for field in form %}
             <div>
+              {% if field.field.widget.input_type == 'file' %}
+                {# The logo: the shared image input #}
+                <p class="mb-1.5 font-semibold">{{ field.label }}</p>
+                {% include "partials/_cover_field.html" with field=field saved_image=field.initial logo=True preview_ratio="[2/1]" only %}
+              {% else %}
               <label for="{{ field.id_for_label }}" class="mb-1.5 block font-semibold">{{ field.label }}</label>
               {% if field.help_text %}
                 <p class="mb-1.5 text-xs text-content-muted" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</p>
               {% endif %}
               <div class="break-words [&_input[type=file]]:max-w-full">{{ field }}</div>
               {% if field.errors %}<div class="mt-1.5 text-sm text-red-600 dark:text-red-400">{{ field.errors }}</div>{% endif %}
+              {% endif %}
             </div>
           {% endfor %}
           {% if form.non_field_errors %}<div class="text-red-600 dark:text-red-400">{{ form.non_field_errors }}</div>{% endif %}

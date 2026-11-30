@@ -7,7 +7,7 @@ from django.core.files.uploadedfile import UploadedFile
 from django.db import transaction
 from django.db.models import Q
 from django.forms import ModelForm, CharField, TextInput, PasswordInput, Textarea, \
-    Select, Form, EmailInput, NumberInput, DateInput, TimeInput, FileInput, HiddenInput, CheckboxInput, \
+    Select, Form, EmailInput, NumberInput, DateInput, TimeInput, HiddenInput, CheckboxInput, \
     ModelMultipleChoiceField, EmailField, ModelChoiceField, BooleanField, URLInput, ChoiceField, \
     inlineformset_factory, DateField, TimeField, Widget, Field, MultipleHiddenInput, CheckboxSelectMultiple, \
     ClearableFileInput, FileField, DecimalField, RadioSelect
@@ -337,21 +337,35 @@ def validate_custom_cover_size(cover):
     return cover
 
 
+class ImageInput(ClearableFileInput):
+    """The file input of an image, alone: partials/_cover_field.html draws the rest, the same for
+    every image (preview, «Remove current image» named as ClearableFileInput expects, crop editor)."""
+    template_name = 'django/forms/widgets/input.html'
+
+    def format_value(self, value):
+        return None  # a file input shows no value
+
+
+def image_input(form, name, *, crop=False, accept='image/*'):
+    """Give `form`'s image field `name` the shared input: optional, removable, described by the
+    component's help; `crop` lets the component crop it in the browser (COVER_MAX_SIDE)."""
+    field = form.fields[name]
+    field.required = False
+    attrs = {'class': 'sr-only peer', 'accept': accept, 'aria-describedby': f'{form[name].auto_id}-help'}
+    if crop:
+        attrs['data-crop-max-side'] = COVER_MAX_SIDE
+    field.widget = ImageInput(attrs=attrs)
+    field.widget.is_required = False
+
+
 class CroppedCoverMixin:
-    """The `cover` of locations, events and festivals: optional, size-checked, picked through
-    partials/_cover_field.html (variant "location"), which crops it in the browser."""
+    """The `cover` of locations, events and festivals: optional, removable, size-checked, cropped
+    in the browser by partials/_cover_field.html."""
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        field = self.fields['cover']
-        field.required = False
-        field.help_text = _("Max %(size)s") % {'size': filesizeformat(COVER_UPLOAD_MAX_BYTES)}
-        field.widget = FileInput(attrs={
-            'class': 'sr-only peer',
-            'accept': 'image/*',
-            'aria-describedby': f'{self["cover"].auto_id}-help',
-            'data-crop-max-side': COVER_MAX_SIDE,
-        })
+        image_input(self, 'cover', crop=True)
+        self.fields['cover'].help_text = _("Max %(size)s") % {'size': filesizeformat(COVER_UPLOAD_MAX_BYTES)}
 
     def clean_cover(self):
         return validate_custom_cover_size(self.cleaned_data.get('cover'))
@@ -430,6 +444,7 @@ class TableForm(ModelForm, TailwindForm):
 
     def __init__(self, *args, location=None, user=None, **kwargs):
         super().__init__(*args, **kwargs)
+        image_input(self, 'custom_cover')
         self.fields['custom_cover'].help_text = _("Max %(size)s") % {'size': filesizeformat(COVER_UPLOAD_MAX_BYTES)}
         self.staff_assigned_station = False
         if 'date' in self.fields:  # not on TableDuplicateForm
@@ -560,6 +575,7 @@ class EventTableForm(ModelForm, TailwindForm):
     def __init__(self, *args, event=None, user=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.event = event
+        image_input(self, 'custom_cover')
         self.fields['custom_cover'].help_text = _("Max %(size)s") % {'size': filesizeformat(COVER_UPLOAD_MAX_BYTES)}
         if event is not None:
             self.fields['event'].queryset = Event.objects.filter(pk=event.pk)
@@ -797,7 +813,8 @@ class LocationManageDataForm(LocationForm):
 
 
 class NetworkLogoField(FileField):
-    widget = ClearableFileInput(attrs={'accept': 'image/png,image/jpeg,image/webp'})
+    """A logo (a network's, an affiliation's, a sponsor's): the shared image input, removable."""
+    widget = ImageInput(attrs={'class': 'sr-only peer', 'accept': 'image/png,image/jpeg,image/webp'})
 
     def __init__(self, **kwargs):
         kwargs.setdefault('help_text', _('PNG, JPEG or WebP. Up to 2 MB and 2048 pixels per side.'))
@@ -889,7 +906,7 @@ class UserNotificationPreferencesForm(ModelForm, TailwindForm):
         ]
 
 
-class EventForm(ModelForm, TailwindForm):
+class EventForm(CroppedCoverMixin, ModelForm, TailwindForm):
     latitude = CharField(widget=HiddenInput(), required=False)
     longitude = CharField(widget=HiddenInput(), required=False)
 
@@ -899,14 +916,8 @@ class EventForm(ModelForm, TailwindForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields['cover'].required = False
-        self.fields['cover'].help_text = _("Max %(size)s") % {'size': filesizeformat(COVER_UPLOAD_MAX_BYTES)}
-        self.fields['cover'].widget = FileInput(attrs={'class': 'hidden'})
         if 'phone' in self.fields:  # not when creating a location's event (OrganizedEventCreateForm)
             _enhance_phone_widget(self.fields['phone'])
-
-    def clean_cover(self):
-        return validate_custom_cover_size(self.cleaned_data.get('cover'))
 
 
 class EventManageDataForm(EventForm):
@@ -1010,7 +1021,7 @@ class EventVenueForm(ModelForm):
         return data
 
 
-class OrganizedEventForm(CroppedCoverMixin, EventVenueForm, EventManageDataForm):
+class OrganizedEventForm(EventVenueForm, EventManageDataForm):
     # Phone and email belong to an unregistered venue: a registered location has its own contacts
     manual_venue_fields = (*EventVenueForm.manual_venue_fields, 'phone', 'email')
     venue_fields = ('venue_mode', 'venue_location', 'layout_mode', *manual_venue_fields)
@@ -1059,7 +1070,7 @@ class OrganizedEventForm(CroppedCoverMixin, EventVenueForm, EventManageDataForm)
         return data
 
 
-class OrganizedEventCreateForm(CroppedCoverMixin, EventForm):
+class OrganizedEventCreateForm(EventForm):
     """Creating a location's event. Most are one evening at the location itself, so the event
     takes place there, with its tables and its game library (organized_event_create sets them);
     the management page (OrganizedEventForm) changes the venue, the layout or the catalog."""
@@ -1081,9 +1092,6 @@ class SponsorForm(ModelForm, TailwindForm):
         model = Sponsor
         fields = ('name', 'logo', 'website')
 
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.fields['logo'].widget.template_name = 'partials/_sponsor_logo_input.html'
 
 
 class MasterEventForm(CroppedCoverMixin, EventVenueForm, TailwindForm):

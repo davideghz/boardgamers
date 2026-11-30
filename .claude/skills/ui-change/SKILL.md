@@ -87,6 +87,7 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
 | Confirming a POST | `confirm_dialog` (a `<dialog>`); never `confirm()` |
 | Form errors | `error_summary` at the top and `field_errors` by each field (aria-describedby, aria-invalid) |
 | Icons | `icon` / `components/icon.html` (inline SVG, Heroicons style); add new ones there |
+| Any image a page edits (covers, logos) | `partials/_cover_field.html` with the form's `image_input` (or `NetworkLogoField`): preview, «Rimuovi immagine» when one is saved, picker, `crop_ratio` for covers, `logo` for logos; never a file input of its own |
 | Menus that pop over | `popover` + `data-popover-menu` (positioned by the script in `base_webapp.html`) |
 
 **Who may do what** comes from code, not from template conditions:

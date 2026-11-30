@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 16:38+0100\n"
+"POT-Creation-Date: 2026-11-30 18:41+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2991,6 +2991,16 @@ msgstr "Info generali"
 msgid "Cover image"
 msgstr "Immagine di copertina"
 
+msgid "Preview"
+msgstr "Anteprima"
+
+msgid ""
+"Choose a landscape image. Without a cover, the event uses the location image "
+"or the default image."
+msgstr ""
+"Scegli un’immagine orizzontale. In assenza di una copertina, l’evento usa "
+"l’immagine dell’associazione oppure quella predefinita."
+
 msgid "We'll use this to show the location on the map."
 msgstr "Lo useremo per mostrare l'associazione sulla mappa."
 
@@ -3101,9 +3111,6 @@ msgid ""
 msgstr ""
 "Attivala per mostrare la ludoteca nella pagina evento. Fino ad allora può "
 "vederla solo chi gestisce l'evento."
-
-msgid "Preview"
-msgstr "Anteprima"
 
 msgid ""
 "The event catalog uses the organizing location library, plus the event "
@@ -3377,6 +3384,9 @@ msgstr "Data e ora"
 msgid "Select a game (optional)"
 msgstr "Seleziona un gioco (opzionale)"
 
+msgid "Upload an image to show instead of the game cover."
+msgstr "Carica un'immagine da mostrare al posto della copertina del gioco."
+
 msgid "Players"
 msgstr "Giocatori"
 
@@ -3466,13 +3476,6 @@ msgstr "Eventi organizzati"
 
 msgid "Create location event"
 msgstr "Crea evento"
-
-msgid ""
-"Choose a landscape image. Without a cover, the event uses the location image "
-"or the default image."
-msgstr ""
-"Scegli un’immagine orizzontale. In assenza di una copertina, l’evento usa "
-"l’immagine dell’associazione oppure quella predefinita."
 
 #, python-format
 msgid ""
@@ -3683,6 +3686,16 @@ msgstr "Modifica associazione"
 
 msgid "New location"
 msgstr "Nuova associazione"
+
+msgid "Preview in the location list"
+msgstr "Anteprima nell’elenco delle associazioni"
+
+msgid ""
+"For the list, choose a square image. If it's a logo, leave some space around "
+"it."
+msgstr ""
+"Per la lista, scegli un'immagine quadrata. Se è un logo, lascia un po' di "
+"spazio attorno."
 
 msgid "Create location"
 msgstr "Crea associazione"
@@ -4973,30 +4986,14 @@ msgstr "Gratuito e Open source"
 msgid "Back to %(label)s"
 msgstr "Torna a %(label)s"
 
-msgid "Preview in the location list"
-msgstr "Anteprima nell’elenco delle associazioni"
+msgid "Remove current image"
+msgstr "Rimuovi immagine"
 
 msgid "Choose an image…"
 msgstr "Scegli un'immagine…"
 
 msgid "Adjust crop"
 msgstr "Regola ritaglio"
-
-msgid ""
-"For the list, choose a square image. If it's a logo, leave some space around "
-"it."
-msgstr ""
-"Per la lista, scegli un'immagine quadrata. Se è un logo, lascia un po' di "
-"spazio attorno."
-
-msgid "Upload an image to show instead of the game cover."
-msgstr "Carica un'immagine da mostrare al posto della copertina del gioco."
-
-msgid "Remove current image"
-msgstr "Rimuovi immagine"
-
-msgid "Choose an image"
-msgstr "Scegli un'immagine…"
 
 msgid "Select the image again."
 msgstr "Seleziona di nuovo l'immagine."
@@ -7116,6 +7113,9 @@ msgstr ""
 
 msgid "Connect account"
 msgstr "Collega account"
+
+#~ msgid "Choose an image"
+#~ msgstr "Scegli un'immagine…"
 
 #, python-format
 #~ msgid ""
