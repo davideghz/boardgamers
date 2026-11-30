@@ -347,3 +347,8 @@ class MyLocationsEverywhereTest(TestCase):
                     self.assertIn(name, [location.name for location in index.context['nearby_locations']])
                 if locations:
                     self.assertContains(index, 'id="home-my-locations"')
+
+
+class HomeTitleTest(TestCase):
+    def test_the_home_is_called_as_its_menu_entry(self):
+        self.assertContains(self.client.get(reverse('home')), f'<title>{italian("Home")} – Board-Gamers.com</title>')

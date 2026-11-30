@@ -166,7 +166,7 @@ def homepage_view(request):
         'followed_location_ids': followed_location_ids,
         'today': today,
         'meta': Meta(
-            title=_("Find Board Game Tables Near You"),
+            title=_("Home"),  # as the menu entry: «Home – Board-Gamers.com»
             description=_("Discover board game tables near you, create new games and meet other players."),
         )
     }
