@@ -312,4 +312,4 @@ class FestivalPartnersAndProgramTest(TestCase):
     def test_the_program_by_initiative(self):
         response = self.client.get(reverse('master-event-program', args=[self.master.slug]))
         self.assertEqual([area.name for area in response.context['play_areas']], ['Negozio Demo in fiera'])
-        self.assertContains(response, 'Negozio Demo in fiera')
+        self.assertNotContains(response, 'popovertarget="filter-area-menu"')  # one initiative: no filter

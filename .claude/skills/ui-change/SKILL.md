@@ -95,6 +95,7 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
 | Any image a page edits (covers, logos) | `partials/_cover_field.html` with the form's `image_input` (or `NetworkLogoField`): preview, «Rimuovi immagine» when one is saved, picker, `crop_ratio` for covers, `logo` for logos; never a file input of its own |
 | Menus that pop over | `popover` + `data-popover-menu` (positioned by the script in `base_webapp.html`) |
 | A list's filter with more values | `filter_menu_chip` (a chip that opens its values; GET links, the page dropped) |
+| A filter over values from the whole site | `LocationPickerWidget(chip_label=…)` (the search dialog as a chip, Search's) |
 | A game in any list of games | `components/game_card.html` (the cover tile; a library passes its `entry`) |
 
 **Who may do what** comes from code, not from template conditions:
@@ -118,10 +119,14 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
   is set and keeps the type and the period.
   - A yes/no filter is a toggle chip: a link, `aria-current="true"` and a check when on.
   - A choice reads the filter's name when off («Associazione ▾», «Luogo ▾») and the value when on
-    («Circolo Demo ▾»). Among a short list (the user's own locations) it opens a `popover` menu
-    of links, with a short title saying where the entries come from, "Tutte le associazioni" first and a
-    check on the current one. Among many (every location) it is the search picker as a chip:
+    («Circolo Demo ▾»). Among the known values of the page (the user's own locations, a program's
+    games) it is `filter_menu_chip`: a `popover` menu of links, with a short title saying where the
+    entries come from when it helps, «Tutte/Tutti» first and a check on the current one; past
+    `FILTER_MENU_LOOKUP` values the menu gets a field on top that looks them up as one types.
+    Among the whole site's (every location) it is the search picker as a chip:
     `LocationPickerWidget(..., chip_label=...)`, with a × to remove it.
+  - A filter with a single value is not shown, unless it is the one chosen (it must be removable):
+    `filter_menu_chip` does it, the page only leaves out the empty row.
   - An order, not a filter, can be a chip too when it needs a choice: the locations index's «Vicino a
     Milano ▾» picks where the distance starts (the address, «Dove sono ora», «Ovunque, per
     nome»). "Azzera" leaves it alone. The browser's position goes to the session through a POST,

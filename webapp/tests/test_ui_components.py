@@ -174,5 +174,31 @@ class UiGalleryTest(TestCase):
         self.assertIn(b'name="light"', response.content)  # switch_field
         self.assertIn(b'<dialog id="demo-attend-dark"', response.content)  # attend_days_dialog
         self.assertIn(b'popovertarget="filter-demo-dark-menu"', response.content)  # filter_menu_chip
+        self.assertIn(b'data-menu-lookup', response.content)  # a long one looks its values up
         self.assertIn(b'Catan: Seafarers', response.content)  # game_card
         self.assertIn(b'href="/locations/demo/manage/"', response.content)  # location_row
+
+
+class FilterMenuChipTest(TestCase):
+    """filter_menu_chip: nothing with a single value unless it is the chosen one; a field to look
+    the values up past FILTER_MENU_LOOKUP, matching without accents."""
+
+    def render(self, options, query=''):
+        request = RequestFactory().get('/list/' + query)
+        return Template('{% load custom_tags %}{% filter_menu_chip "game" "Game" options "All" %}').render(
+            Context({'request': request, 'options': options}))
+
+    def test_a_single_value_is_no_filter(self):
+        self.assertNotIn('popovertarget', self.render([(1, 'Catan')]))
+        self.assertIn('popovertarget', self.render([(1, 'Catan')], '?game=1'))  # chosen: removable
+        self.assertIn('popovertarget', self.render([(1, 'Catan'), (2, 'Dixit')]))
+
+    def test_long_menus_look_their_values_up(self):
+        from webapp.templatetags.custom_tags import FILTER_MENU_LOOKUP
+        few = [(n, f'Game {n}') for n in range(FILTER_MENU_LOOKUP)]
+        self.assertNotIn('data-menu-lookup', self.render(few))
+        many = few + [(99, 'Città')]
+        html = self.render(many)
+        self.assertIn('data-menu-lookup', html)
+        self.assertIn('data-menu-option="citta"', html)
+        self.assertIn('data-menu-none hidden', html)

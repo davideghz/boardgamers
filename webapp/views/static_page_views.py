@@ -504,6 +504,9 @@ def ui_gallery(request):
         'switch_sample': _SwitchSample(),
         # A filter with more values (filter_menu_chip) and the games' tiles (components/game_card.html)
         'filter_options': [(1, 'Negozio Demo in fiera'), (2, 'Associazione Demo in fiera')],
+        # More than FILTER_MENU_LOOKUP values: the menu looks them up
+        'long_filter_options': list(enumerate(('7 Wonders', 'Agricola', 'Azul', 'Brass', 'Carcassonne', 'Catan',
+                                               'Dixit', 'Puerto Rico', 'Splendor', 'Ticket to Ride'), 1)),
         'game_samples': [
             SimpleNamespace(slug='catan', name='Catan', cover_url=settings.STATIC_URL + settings.DEFAULT_GAME_COVER_URL,
                             min_players=3, max_players=4, min_playtime=60, max_playtime=90, is_expansion=False),

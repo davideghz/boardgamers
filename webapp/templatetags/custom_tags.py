@@ -6,6 +6,7 @@ from django.urls import translate_url, reverse
 from django.utils import timezone
 from django.utils.safestring import mark_safe
 from django.utils.translation import get_language, gettext_lazy as _, ngettext, pgettext_lazy
+import unicodedata
 from urllib.parse import urlencode
 
 register = template.Library()
@@ -333,13 +334,23 @@ def page_header(title, count=None, subtitle=None, action_label=None, action_url=
             "action_url": action_url, "action_icon": action_icon, "back_url": back_url, "back_label": back_label}
 
 
+#: From how many values a filter's menu gets a field to look them up (filter_menu_chip)
+FILTER_MENU_LOOKUP = 8
+
+
 @register.inclusion_tag("components/filter_menu_chip.html", takes_context=True)
 def filter_menu_chip(context, param, label, options, all_label, icon=None, heading=None, selected_label=None):
     """A list's filter with more values (components/filter_menu_chip.html): the GET parameter
     `param`, `options` as (value, label). Each entry keeps the other parameters and drops the page.
-    `selected_label` names a current value that is not among the options."""
+    `selected_label` names a current value that is not among the options.
+
+    Nothing with a single value, unless one is chosen (it must be removable); with more than
+    FILTER_MENU_LOOKUP a field on top of the menu looks them up as one types."""
     request = context['request']
     current = request.GET.get(param, '')
+    options = list(options)
+    if len(options) < 2 and not current:
+        return {'hidden': True}
 
     def url(value):
         query = request.GET.copy()
@@ -350,10 +361,15 @@ def filter_menu_chip(context, param, label, options, all_label, icon=None, headi
             query.pop(param, None)
         return f'?{query.urlencode()}' if query else request.path
 
-    items = [{'label': name, 'url': url(str(value)), 'selected': str(value) == current} for value, name in options]
+    def key(name):  # what the lookup matches: lower case, no accents, as the field's words
+        return ''.join(c for c in unicodedata.normalize('NFD', str(name)) if not unicodedata.combining(c)).lower()
+
+    items = [{'label': name, 'key': key(name), 'url': url(str(value)), 'selected': str(value) == current}
+             for value, name in options]
     selected = next((item['label'] for item in items if item['selected']), None)
     return {'menu_id': f'filter-{param}-menu', 'label': label, 'icon': icon, 'heading': heading,
             'all_label': all_label, 'all_url': url(''), 'options': items,
+            'lookup': len(items) > FILTER_MENU_LOOKUP,
             'selected_label': selected or (selected_label if current else None)}
 
 

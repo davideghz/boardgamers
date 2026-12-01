@@ -34,12 +34,14 @@ class LocationFilterPickerTest(TestCase):
         self.client.force_login(self.profile.user)
         response = self.client.get(reverse('account-tables'), follow=True)
         self.assertEqual(response.context['locations'], [self.location])
-        self.assertContains(response, 'popovertarget="filter-location-menu"')
-        self.assertContains(response, f'?type=tables&amp;role=organizer&amp;location={self.location.slug}')
+        # A single location is no filter to choose (filter_menu_chip)
+        self.assertNotContains(response, 'popovertarget="filter-location-menu"')
         self.assertNotContains(response, self.other.name)
 
         response = self.client.get(reverse('account-activities'), {'location': self.location.slug})
         self.assertEqual(response.context['selected_location_name'], self.location.name)
+        self.assertContains(response, 'popovertarget="filter-location-menu"')  # chosen: removable
+        self.assertContains(response, f'?location={self.location.slug}')
         self.assertContains(response, f'<input type="hidden" name="location" value="{self.location.slug}">')
 
     def test_suggestions_are_the_users_locations_else_the_busiest(self):

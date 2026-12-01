@@ -103,14 +103,18 @@ class OwnActivitiesTest(TestCase):
                 self.login(persona)
                 response = self.client.get(reverse('account-activities'))
                 self.assertEqual([location.name for location in response.context['locations']], names)
+                # A single location is no filter (filter_menu_chip), unless it is the chosen one
                 menu = 'popovertarget="filter-location-menu"'
-                self.assertContains(response, menu) if names else self.assertNotContains(response, menu)
-                if names:  # the chip names the filter, the menu says where its locations come from
+                self.assertContains(response, menu) if len(names) > 1 else self.assertNotContains(response, menu)
+                if len(names) > 1:  # the chip names the filter, the menu says where its locations come from
                     self.assertContains(response, f'<span class="max-w-[12rem] truncate">{italian("Location")}</span>')
                     self.assertContains(response, italian('Locations of your activities'))
                     chosen = response.context['locations'][0]
                     on = self.client.get(reverse('account-activities'), {'location': chosen.slug})
                     self.assertContains(on, f'{italian("Location")}: </span>{chosen.name}</span>')
+                if len(names) == 1:  # chosen through a link: shown, to remove it
+                    on = self.client.get(reverse('account-activities'), {'location': response.context['locations'][0].slug})
+                    self.assertContains(on, menu)
                 self.assertContains(response, 'role=organizer')  # the "Organized by me" chip
                 self.assertNotContains(response, italian('Clear all'))  # nothing to clear yet
                 self.assertNotContains(response, '{#')  # no template comment leaks into the page

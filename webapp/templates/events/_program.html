@@ -43,11 +43,12 @@ empty states. The page gives
 
   {# Areas (or a festival's initiatives), categories and games: chips with a menu at every width #}
   {# (filter_menu_chip, as the libraries and My activities), «Azzera» when one is on #}
-  {% if area_options or category_options or game_options %}
+  {# A filter with one value shows nothing (filter_menu_chip): no row then #}
+  {% if area_options|length > 1 or category_options|length > 1 or game_options|length > 1 or active_filter_count %}
     <div role="group" aria-label="{% trans 'Filters' %}" class="mb-4 flex flex-wrap items-center gap-2">
-      {% if area_options %}{% filter_menu_chip 'area' areas_label area_options all_areas_label icon="map-pin" %}{% endif %}
-      {% if category_options %}{% filter_menu_chip 'category' _("Category") category_options _("All categories") icon="squares" %}{% endif %}
-      {% if game_options %}{% filter_menu_chip 'game' _("Game") game_options _("All games") %}{% endif %}
+      {% filter_menu_chip 'area' areas_label area_options all_areas_label icon="map-pin" %}
+      {% filter_menu_chip 'category' _("Category") category_options _("All categories") icon="squares" %}
+      {% filter_menu_chip 'game' _("Game") game_options _("All games") %}
       {% if active_filter_count %}
         <a href="?{% query_transform area='' category='' game='' %}" class="ml-auto rounded text-xs font-semibold text-content-soft hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">{% trans "Clear all" %}</a>
       {% endif %}

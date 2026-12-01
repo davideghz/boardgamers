@@ -3,8 +3,11 @@
 A list's filter with more values (filter_menu_chip): a chip that reads the filter's name when off
 and its value when on, and opens a menu (popover, data-popover-menu) with «all» and each value,
 the current one ticked. Each entry is a link that keeps the other GET parameters, so it works
-without JavaScript and the URL keeps the state.
+without JavaScript and the URL keeps the state. Nothing with a single value (`hidden`); with many
+(`lookup`) a field on top filters the entries as one types, Enter opens the first one left, and
+without JavaScript the whole list scrolls.
 {% endcomment %}
+{% if not hidden %}
 {% with item="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-semibold text-content hover:bg-surface-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus" %}
 <button type="button" popovertarget="{{ menu_id }}"
         class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus {% if selected_label %}border-primary bg-primary/10 text-link hover:bg-primary/20{% else %}border-divider bg-surface text-content-soft hover:bg-surface-alt hover:text-content{% endif %}">
@@ -14,17 +17,31 @@ without JavaScript and the URL keeps the state.
 </button>
 <div id="{{ menu_id }}" popover data-popover-menu aria-label="{{ label }}"
      class="max-h-72 w-64 overflow-y-auto rounded-xl border border-divider bg-surface p-1.5 text-content shadow-xl"
-     style="position: fixed; inset: auto; margin: 0;">
+     style="position: fixed; inset: auto; margin: 0;"
+     {% if lookup %}ontoggle="if (event.newState === 'open') this.querySelector('[data-menu-lookup]').focus()"{% endif %}>
+  {% if lookup %}
+    <div class="sticky -top-1.5 -mx-1.5 -mt-1.5 mb-1 bg-surface p-1.5">
+      <input type="search" data-menu-lookup autocomplete="off" aria-label="{{ label }}" placeholder="{% trans 'Search…' %}"
+             class="w-full rounded-lg border border-divider bg-surface px-3 py-1.5 text-sm text-content placeholder:text-content-muted focus:border-focus focus:outline-none focus:ring-2 focus:ring-focus/20"
+             oninput="var words = this.value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim(), menu = this.closest('[popover]'), left = 0;
+                      menu.querySelectorAll('[data-menu-option]').forEach(function (option) {
+                        var shown = !words || option.dataset.menuOption.includes(words); option.classList.toggle('hidden', !shown); if (shown) left++; });
+                      menu.querySelector('[data-menu-none]').hidden = left > 0;"
+             onkeydown="if (event.key === 'Enter') { event.preventDefault(); var first = this.closest('[popover]').querySelector('[data-menu-option]:not(.hidden)'); if (first) first.click(); }">
+    </div>
+  {% endif %}
   {% if heading %}<p class="px-3 pb-1.5 pt-1 text-xs font-semibold text-content-muted">{{ heading }}</p>{% endif %}
   <a href="{{ all_url }}" class="{{ item }}"{% if not selected_label %} aria-current="true"{% endif %}>
     <span class="w-4">{% if not selected_label %}{% include "components/icon.html" with name="check" class="w-4 h-4 text-link" only %}{% endif %}</span>
     {{ all_label }}
   </a>
   {% for option in options %}
-    <a href="{{ option.url }}" class="{{ item }}"{% if option.selected %} aria-current="true"{% endif %}>
+    <a href="{{ option.url }}" class="{{ item }}"{% if lookup %} data-menu-option="{{ option.key }}"{% endif %}{% if option.selected %} aria-current="true"{% endif %}>
       <span class="w-4">{% if option.selected %}{% include "components/icon.html" with name="check" class="w-4 h-4 text-link" only %}{% endif %}</span>
       <span class="truncate">{{ option.label }}</span>
     </a>
   {% endfor %}
+  {% if lookup %}<p data-menu-none hidden class="px-3 py-2 text-sm text-content-muted">{% trans "No results found." %}</p>{% endif %}
 </div>
 {% endwith %}
+{% endif %}
