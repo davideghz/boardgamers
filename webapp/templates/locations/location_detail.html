@@ -113,26 +113,7 @@
         {% else %}
           <h2 class="text-lg font-bold text-content mb-3">{% trans "About" %}</h2>
           {% if location.description %}
-            {% if location.description|length > 200 %}
-              <div class="relative">
-                <div id="location-description" class="prose-sm text-content-muted leading-relaxed line-clamp-3">{{ location.description|render_markdown }}</div>
-                <div id="location-description-fade" class="absolute bottom-0 left-0 right-0 h-6 bg-gradient-to-t from-surface to-transparent pointer-events-none"></div>
-              </div>
-              <button id="location-description-toggle"
-                      onclick="
-                        var p = document.getElementById('location-description');
-                        var fade = document.getElementById('location-description-fade');
-                        var btn = document.getElementById('location-description-toggle');
-                        var expanded = p.classList.toggle('line-clamp-3');
-                        fade.classList.toggle('hidden', !expanded);
-                        btn.textContent = expanded ? '{% trans "Read more" %}' : '{% trans "Show less" %}';
-                      "
-                      class="mt-1 text-xs font-semibold text-link hover:underline">
-                {% trans "Read more" %}
-              </button>
-            {% else %}
-              <div class="prose-sm text-content-muted leading-relaxed">{{ location.description|render_markdown }}</div>
-            {% endif %}
+            {% include "partials/_about.html" with text=location.description dom_id="location-description" only %}
           {% endif %}
         {% endif %}
         {% include "partials/_web_links.html" with owner=location only %}

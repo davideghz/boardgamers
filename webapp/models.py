@@ -2140,6 +2140,12 @@ class Event(ScheduleMixin, DateTimeModel, ModelMeta, SlugModel):
     # no link to it.
     table_booking_enabled = models.BooleanField(
         default=True, db_default=True, verbose_name=_('Table booking'))
+    # Off: the people attending (the list, the counts on its page, cards and rows) are for its
+    # managers only, in the management panel
+    show_participants = models.BooleanField(
+        default=True, db_default=True, verbose_name=_('Show participants'),
+        help_text=_('On: everyone sees how many people attend and, on the event page, who they are. '
+                    'Off: only the managers see them, in the management panel.'))
     # Optional button shown first among the event page cards (e.g. the organizers'
     # own program or ticket shop). Hidden unless both title and URL are set.
     custom_button_title = models.CharField(
@@ -2524,6 +2530,11 @@ class MasterEvent(ScheduleMixin, DateTimeModel, SlugModel):
     facebook_url = models.URLField(_('Facebook profile'), blank=True, max_length=500, validators=[FACEBOOK_URL_VALIDATOR])
     instagram_url = models.URLField(
         _('Instagram profile'), blank=True, max_length=500, validators=[INSTAGRAM_URL_VALIDATOR])
+    # Off: the people expected (by day and in all) are for its managers only
+    show_participants = models.BooleanField(
+        default=True, db_default=True, verbose_name=_('Show participants'),
+        help_text=_('On: everyone sees how many people are expected each day. '
+                    'Off: only the managers see them, in the management panel.'))
     status = models.CharField(max_length=20, choices=Event.STATUS_CHOICES, default=Event.DRAFT)
     approved_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, editable=False)
     approved_at = models.DateTimeField(null=True, blank=True, editable=False)

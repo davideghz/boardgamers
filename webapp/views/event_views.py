@@ -354,7 +354,7 @@ class EventDetailView(EventPublicAccessMixin, DetailView):
             # The tiles of «Partecipa» (components/attend_days_dialog.html)
             for day in context['registration_dates']:
                 day.selected = day.pk in context['selected_days']
-                day.expected = len(days.get(day.date, ()))
+                day.expected = len(days.get(day.date, ())) if event.show_participants else None
             attendees = defaultdict(set)  # who -> the days they come
             for day, people in days.items():
                 for who in people:

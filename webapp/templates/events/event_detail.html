@@ -31,26 +31,7 @@
       {% if event.description %}
         <section>
           <h2 class="text-lg font-bold text-content mb-3">{% trans "About" %}</h2>
-          {% if event.description|length > 200 %}
-            <div class="relative">
-              <div id="event-description" class="prose-sm text-content-muted leading-relaxed line-clamp-3">{{ event.description|render_markdown }}</div>
-              <div id="event-description-fade" class="absolute bottom-0 left-0 right-0 h-6 bg-gradient-to-t from-surface to-transparent pointer-events-none"></div>
-            </div>
-            <button id="event-description-toggle"
-                    onclick="
-                      var p = document.getElementById('event-description');
-                      var fade = document.getElementById('event-description-fade');
-                      var btn = document.getElementById('event-description-toggle');
-                      var expanded = p.classList.toggle('line-clamp-3');
-                      fade.classList.toggle('hidden', !expanded);
-                      btn.textContent = expanded ? '{% trans "Read more" %}' : '{% trans "Show less" %}';
-                    "
-                    class="mt-1 text-xs font-semibold text-link hover:underline">
-              {% trans "Read more" %}
-            </button>
-          {% else %}
-            <div class="prose-sm text-content-muted leading-relaxed">{{ event.description|render_markdown }}</div>
-          {% endif %}
+          {% include "partials/_about.html" with text=event.description dom_id="event-description" only %}
         </section>
       {% endif %}
 
@@ -86,7 +67,7 @@
       {% include "events/_event_library.html" %}
 
       {# ── Participants ──────────────────────────────────── #}
-      {% if participants and not previewed_by_proposer %}
+      {% if participants and event.show_participants and not previewed_by_proposer %}
         {% include "events/_event_participants.html" %}
       {% endif %}
 
@@ -200,7 +181,7 @@
                   {% trans "Log in to attend" %}
                 </a>
               {% endif %}
-              {% if participant_count %}
+              {% if participant_count and event.show_participants %}
                 <p class="mt-2 text-center text-xs">
                   <a href="#event-participants" class="text-content-muted hover:text-link hover:underline">
                     {% blocktrans count n=participant_count %}{{ n }} person attending{% plural %}{{ n }} people attending{% endblocktrans %}

@@ -99,8 +99,8 @@ def appointment_summary(kind, item, *, day=None, time=None, concluded=False, sta
             detail = [festival.name if festival and festival.status == 'published' else '']
         else:
             detail = [item.venue.city if item.venue else '']
-        if kind != 'event' or item.status != 'published' or day is None:
-            count = None  # a festival gathers several events; nobody attends a draft
+        if kind != 'event' or item.status != 'published' or day is None or not item.show_participants:
+            count = None  # a festival gathers several events; nobody attends a draft; or not shown
         if count is not None:
             count_label = ngettext('person expected', 'people expected', count)
     status_label, status_tone = STATUS_BADGES.get(status, (status, 'neutral')) if status else (None, None)

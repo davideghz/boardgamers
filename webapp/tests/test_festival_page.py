@@ -40,6 +40,18 @@ class FestivalPageTest(TestCase):
         self.assertIn(italian('Free play'), association_row)
         self.assertNotIn(italian('Bookable tables'), association_row)
 
+    def test_about_first_in_a_few_lines(self):
+        """«Informazioni» opens the main column, folded to a few lines with «Read more», as a
+        location's and an event's (partials/_about.html)."""
+        html = self.get('manager').content.decode()
+        about = html.index('id="festival-description"')
+        self.assertLess(about, html.index('id="festival-mine"'))
+        self.assertLess(about, html.index('id="festival-todo"'))
+        self.assertIn('line-clamp-3', html[html.rindex('<div', 0, about):about + 200])
+        self.assertIn(italian('Read more'), html)
+        for page in (self.data.event.get_absolute_url(), reverse('location-detail', args=[self.data.negozio.slug])):
+            self.assertTemplateUsed(self.get(url=page), 'partials/_about.html')
+
     def test_what_you_can_do(self):
         """The festival's other pages, with what they hold: no tables nor library on the overview."""
         response = self.get('newcomer')

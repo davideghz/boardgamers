@@ -1,7 +1,8 @@
 import json
-from datetime import time as datetime_time
+from datetime import time as datetime_time, timedelta
 from types import SimpleNamespace
 
+from django import forms
 from django.contrib import messages
 from django.contrib.gis.geoip2 import GeoIP2, GeoIP2Exception
 from django.contrib.gis.geos import Point
@@ -460,6 +461,15 @@ def ui_personas_view(request):
     })
 
 
+class _SwitchSample(forms.Form):
+    light = forms.BooleanField(initial=True, label=_('Show participants'), help_text=_(
+        'On: everyone sees how many people attend and, on the event page, who they are. '
+        'Off: only the managers see them, in the management panel.'))
+    dark = forms.BooleanField(initial=True, label=_('Show participants'), help_text=_(
+        'On: everyone sees how many people attend and, on the event page, who they are. '
+        'Off: only the managers see them, in the management panel.'))
+
+
 def ui_gallery(request):
     """Every UI component, in the light and the dark theme side by side. DEBUG only."""
     if not settings.DEBUG:
@@ -487,8 +497,15 @@ def ui_gallery(request):
              'note_label': _('You organize'), 'note_tone': 'neutral',
              'image_url': settings.STATIC_URL + settings.DEFAULT_FESTIVAL_COVER_URL},
         ],
-        'icon_names': ['chevron-right', 'chevron-down', 'plus', 'check', 'bolt', 'clock', 'exclamation', 'map-pin',
-                       'calendar', 'lock', 'user-plus', 'users', 'cog'],
+        'icon_names': ['chevron-right', 'chevron-down', 'plus', 'check', 'x-mark', 'bolt', 'clock', 'exclamation',
+                       'map-pin', 'calendar', 'lock', 'user-plus', 'users', 'cog'],
+        # A yes/no setting (components/switch_field.html), one per theme so their ids differ
+        'switch_sample': _SwitchSample(),
+        # The days to choose (components/attend_days_dialog.html)
+        'attend_days': [
+            SimpleNamespace(pk=n, date=timezone.localdate() + timedelta(days=n), selected=n == 1,
+                            opening_time=datetime_time(10, 0), closing_time=datetime_time(19, 0), expected=n * 4)
+            for n in (1, 2)],
         # A search picker as a filter chip (Search's venue filter), off; on, it reads the location
         'filter_chip': LocationPickerWidget(button_label=_('Find a venue'), value_key='slug', scope='venue',
                                             chip_label=_('Venue')).render('location', ''),

@@ -123,12 +123,31 @@ def _profile(persona, nickname, *, admin=False):
     )
 
 
+#: Filler for the demo descriptions: long enough for the pages to fold them («Read more»)
+LOREM = (
+    'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore '
+    'et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut '
+    'aliquip ex ea commodo consequat.\n\n'
+    'Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. '
+    'Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est '
+    'laborum.\n\n'
+    '- Curabitur pretium tincidunt lacus.\n'
+    '- Nulla gravida orci a odio.\n'
+    '- Nullam varius, turpis et commodo pharetra.'
+)
+
+
+def demo_description(intro):
+    """A demo description: one line saying what it is, then the filler."""
+    return f'{intro}\n\n{LOREM}'
+
+
 def _location(name, creator, **fields):
     lat, lng = MILAN
     return Location.objects.create(
         name=name, creator=creator, address='Via Demo 1', city='Milano',
         latitude=str(lat), longitude=str(lng), point=Point(lng, lat, srid=4326),
-        description=f'{name}: dati dimostrativi creati da seed_ui_personas.', **fields)
+        description=demo_description(f'{name}: dati dimostrativi creati da seed_ui_personas.'), **fields)
 
 
 def _member(location, profile, last_name, status, approved_by=None, today=None):
@@ -151,7 +170,7 @@ OPEN_DAY_HOURS = (time(16, 0), time(19, 30))
 def _event(name, organizer, creator, dates, status=Event.PUBLISHED, hours=EVENING_HOURS, **fields):
     event = Event.objects.create(
         name=name, status=status, creator=creator, organizer_location=organizer,
-        description=f'{name}: dati dimostrativi creati da seed_ui_personas.', **fields)
+        description=demo_description(f'{name}: dati dimostrativi creati da seed_ui_personas.'), **fields)
     opening, closing = hours
     for day in dates:
         EventDate.objects.create(event=event, date=day, opening_time=opening, closing_time=closing)
@@ -302,7 +321,7 @@ def seed_ui_personas(images=False):
     venue = {'venue_name': 'Fiera Demo', 'address': 'Viale Fiera 1', 'city': 'Milano'}
     manifestation = MasterEvent.objects.create(
         name=MANIFESTATION_NAME, status=Event.PUBLISHED, latitude=lat, longitude=lng,
-        description='Manifestazione dei dati dimostrativi.',
+        description=demo_description('Manifestazione dei dati dimostrativi.'),
         website='https://example.com/manifestazione-demo',
         facebook_url='https://www.facebook.com/manifestazionedemo',
         instagram_url='https://www.instagram.com/manifestazionedemo', **venue)

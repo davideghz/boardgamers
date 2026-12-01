@@ -61,6 +61,11 @@
     {% for field in form %}
       {% if field.name == 'table_booking_enabled' %}
         {% include "events/_table_booking_toggle.html" with field=field only %}
+      {% elif field.name == 'show_participants' %}
+        {% include "components/switch_field.html" with field=field only %}
+      {% elif field.name == 'leaderboard_enabled' %}
+        {% trans "Leaderboard in the event tables" as title %}{% trans "When off, the tables of this event don't show the leaderboard and nobody can fill it in." as help %}
+        {% include "components/switch_field.html" with field=field title=title help=help only %}
       {% elif field.name not in form.venue_fields and field.name != 'name' and field.name != 'description' and field.name != 'cover' %}
         {% include "events/_location_event_form_field.html" with field=field only %}
       {% endif %}

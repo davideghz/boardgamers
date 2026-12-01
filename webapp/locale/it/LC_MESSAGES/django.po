@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-01 06:12+0100\n"
+"POT-Creation-Date: 2026-12-01 06:46+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1211,6 +1211,14 @@ msgstr "Ludoteca pubblica"
 msgid "Table booking"
 msgstr "Prenotazione dei tavoli"
 
+msgid "Show participants"
+msgstr "Mostra i partecipanti"
+
+msgid ""
+"On: everyone sees how many people attend and, on the event page, who they "
+"are. Off: only the managers see them, in the management panel."
+msgstr "Acceso: tutti vedono quante persone partecipano e, nella pagina dell’evento, chi sono. Spento: li vedono solo i gestori, nel pannello di gestione."
+
 msgid "Button title"
 msgstr "Titolo del pulsante"
 
@@ -1275,6 +1283,11 @@ msgstr "Sponsor"
 
 msgid "Sponsors"
 msgstr "Sponsor"
+
+msgid ""
+"On: everyone sees how many people are expected each day. Off: only the "
+"managers see them, in the management panel."
+msgstr "Acceso: tutti vedono quante persone sono attese ogni giorno. Spento: le vedono solo i gestori, nel pannello di gestione."
 
 msgid "Manifestations"
 msgstr "Manifestazioni"

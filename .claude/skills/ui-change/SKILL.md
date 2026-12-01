@@ -87,6 +87,9 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
 | "You're in" / "You're attending" | `participation_status`; `joined_dialog` after joining |
 | Confirming a POST | `confirm_dialog` (a `<dialog>`); never `confirm()` |
 | Form errors | `error_summary` at the top and `field_errors` by each field (aria-describedby, aria-invalid) |
+| A description (location, event, festival) | `partials/_about.html`: three lines and «Espandi» when long, first in the main column |
+| A yes/no setting in a form | `components/switch_field.html`: title, what on and off do, the switch (the field's label and help text by default) |
+| Choosing the days to attend | `components/attend_days_dialog.html` (an event's and a festival's) |
 | Icons | `icon` / `components/icon.html` (inline SVG, Heroicons style); add new ones there |
 | Any image a page edits (covers, logos) | `partials/_cover_field.html` with the form's `image_input` (or `NetworkLogoField`): preview, «Rimuovi immagine» when one is saved, picker, `crop_ratio` for covers, `logo` for logos; never a file input of its own |
 | Menus that pop over | `popover` + `data-popover-menu` (positioned by the script in `base_webapp.html`) |
@@ -141,7 +144,13 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
   changed in a panel (`components/attend_days_dialog.html`, the festival's too): one tile per day
   (the date block, the hours, the people expected) that the whole tile ticks, «Tutte le giornate»,
   one button to save. «Partecipa» in the hero opens it; the side column lists «Le tue giornate» with
-  «Cambia giornate», secondary, as the hero has the main action. The main column lists the participants
+  «Cambia giornate», secondary, as the hero has the main action.
+  «Mostra i partecipanti» (`Event.show_participants`, `MasterEvent.show_participants`, on by
+  default, a switch in the data form): off, nobody sees on the public pages how many attend or who
+  (the list, «N persone partecipano», the count on cards and rows through `appointment_summary`,
+  the people expected on the days to choose and, on a festival, by day and in all), its managers
+  neither: they have them in the management panel. A festival's and its events' are separate.
+  The main column lists the participants
   (`_event_participants.html`, the people behind the count, each with their days when the event
   has more than one), as a table lists its players.
   With the tables open to the public, the main column lists them («Tavoli»,
@@ -170,11 +179,11 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
   «Iniziative», «Programma» and «Ludoteca» (the last two only when the festival has them), the
   current one marked, also under the hero of its events («Iniziative» current). No back links on
   those pages: one way around the festival, everywhere. «Partecipa» opens the panel with its days.
-  - **Panoramica** (`masters/detail.html`): the action bar; «La tua manifestazione», the days chosen
+  - **Panoramica** (`masters/detail.html`): the action bar; «Informazioni» first; «La tua manifestazione», the days chosen
     («Ci sarai: …», «Cambia giornate») and the user's tables and events there as compact rows
     (`festival_activities`, the rows of My activities); «Cosa puoi fare», `manage_tile` invites to
     the other pages with what they hold («Prenota un tavolo», N tables with free seats; «Scopri la
-    ludoteca», N games; «Vedi le iniziative»); «Informazioni»; «Sponsor», logos with
+    ludoteca», N games; «Vedi le iniziative»); «Sponsor», logos with
     `rel="sponsored"`. The side column (`masters/_attendance.html`): its days with the people
     expected, the user's ticked, «Scegli le giornate» / «Cambia giornate» (the visitor logs in first,
     and comes back with the panel open), «Dove», «Link» (`partials/_web_links.html`, shared with the

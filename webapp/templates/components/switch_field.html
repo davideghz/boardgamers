@@ -1,0 +1,23 @@
+{% comment %}
+A yes/no setting of a form as a switch: the title (`title`, else the field's label), what on and
+off do (`help`, else the field's help text), the switch on the right; the whole box toggles it.
+{% endcomment %}
+<div class="rounded-xl border border-divider bg-surface">
+  <label for="{{ field.id_for_label }}"
+         class="flex items-start justify-between gap-4 p-4 rounded-xl cursor-pointer hover:bg-surface-alt transition-colors">
+    <div>
+      <p class="text-sm font-semibold text-content">{{ title|default:field.label }}</p>
+      <p id="{{ field.id_for_label }}_helptext" class="text-xs text-content-muted mt-0.5">{{ help|default:field.help_text }}</p>
+    </div>
+    <div class="relative flex-shrink-0 mt-0.5">
+      <input type="checkbox" id="{{ field.id_for_label }}" name="{{ field.html_name }}" class="sr-only peer"
+             aria-describedby="{{ field.id_for_label }}_helptext"{% if field.value %} checked{% endif %}>
+      <div class="w-11 h-6 rounded-full bg-surface-input
+                  peer-checked:bg-primary peer-focus-visible:ring-2 peer-focus-visible:ring-focus
+                  after:content-[''] after:absolute after:top-0.5 after:left-0.5
+                  after:bg-surface after:rounded-full after:h-5 after:w-5
+                  after:transition-all after:shadow-sm
+                  peer-checked:after:translate-x-5"></div>
+    </div>
+  </label>
+</div>

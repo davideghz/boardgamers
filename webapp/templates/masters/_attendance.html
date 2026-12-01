@@ -3,7 +3,7 @@
 «Partecipa» in the festival overview's side column: its days with hours and people expected, the
 user's marked; the button opens the panel to choose them (components/attend_days_dialog.html, in
 masters/base_festival.html), a visitor logs in first. The people expected in all (unique), not the
-managers' daily figures.
+managers' daily figures; none of them when the festival does not show its participants.
 {% endcomment %}
 <section id="master-event-attendance" class="scroll-mt-20 space-y-3">
   <p class="text-sm font-bold text-content">{% if has_registration %}{% translate "Your festival dates" %}{% else %}{% translate "Dates" %}{% endif %}</p>
@@ -14,9 +14,11 @@ managers' daily figures.
           {% if day.selected %}{% include "components/icon.html" with name="check" class="mt-0.5 w-4 h-4 text-success" only %}<span class="sr-only">{% translate "You're attending" %}:</span>{% endif %}
           <span class="flex flex-col">{{ day.date|date:"D j M" }}<span class="text-xs font-normal">{% include "masters/_date_hours.html" with day=day only %}</span></span>
         </span>
-        <span class="whitespace-nowrap text-xs tabular-nums text-content-muted">
-          {% blocktranslate count count=day.expected %}{{ count }} expected attendee{% plural %}{{ count }} expected attendees{% endblocktranslate %}
-        </span>
+        {% if day.expected is not None %}
+          <span class="whitespace-nowrap text-xs tabular-nums text-content-muted">
+            {% blocktranslate count count=day.expected %}{{ count }} expected attendee{% plural %}{{ count }} expected attendees{% endblocktranslate %}
+          </span>
+        {% endif %}
       </li>
     {% empty %}
       <li class="py-2 text-sm text-content-muted">{% translate "No dates yet." %}</li>
@@ -31,7 +33,7 @@ managers' daily figures.
     <a class="flex w-full justify-center rounded-full border border-divider px-4 py-2.5 text-sm font-bold text-content hover:bg-surface-alt"
        href="{% url 'login' %}?next={{ master.get_absolute_url|urlencode }}%23attend-days">{% translate "Log in to attend" %}</a>
   {% endif %}
-  {% if days %}
+  {% if days and unique_people is not None %}
     <p class="text-center text-xs text-content-muted">{% blocktrans count n=unique_people %}{{ n }} person attending{% plural %}{{ n }} people attending{% endblocktrans %}</p>
   {% endif %}
 </section>

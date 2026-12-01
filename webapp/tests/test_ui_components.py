@@ -141,3 +141,5 @@ class UiGalleryTest(TestCase):
         self.assertIn(b'class="dark', response.content)
         self.assertIn(b'class="js-search-picker inline-flex"', response.content)  # the filter chip
         self.assertIn(b'Terraforming Mars', response.content)  # the rows, with the cover and compact (appointment_row)
+        self.assertIn(b'name="light"', response.content)  # switch_field
+        self.assertIn(b'<dialog id="demo-attend-dark"', response.content)  # attend_days_dialog

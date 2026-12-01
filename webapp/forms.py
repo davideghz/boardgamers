@@ -925,7 +925,7 @@ class EventManageDataForm(EventForm):
 
     class Meta(EventForm.Meta):
         fields = EventForm.Meta.fields + [
-            'leaderboard_enabled', 'table_booking_enabled',
+            'leaderboard_enabled', 'table_booking_enabled', 'show_participants',
             'custom_button_title', 'custom_button_subtitle', 'custom_button_url']
 
     def __init__(self, *args, **kwargs):
@@ -1029,13 +1029,13 @@ class OrganizedEventForm(EventVenueForm, EventManageDataForm):
     class Meta(EventManageDataForm.Meta):
         fields = ['name', 'description', 'cover', 'venue_location', 'layout_mode', 'venue_name', 'address', 'city',
                   'latitude', 'longitude', 'phone', 'email', 'catalog_mode', 'leaderboard_enabled', 'table_booking_enabled',
-                  'custom_button_title', 'custom_button_subtitle', 'custom_button_url']
+                  'show_participants', 'custom_button_title', 'custom_button_subtitle', 'custom_button_url']
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         if not self.instance.pk:
-            for name in ('layout_mode', 'leaderboard_enabled', 'table_booking_enabled', 'custom_button_title',
-                         'custom_button_subtitle', 'custom_button_url'):
+            for name in ('layout_mode', 'leaderboard_enabled', 'table_booking_enabled', 'show_participants',
+                         'custom_button_title', 'custom_button_subtitle', 'custom_button_url'):
                 self.fields.pop(name)
         else:
             self.fields['layout_mode'].required = False
@@ -1097,8 +1097,8 @@ class SponsorForm(ModelForm, TailwindForm):
 class MasterEventForm(CroppedCoverMixin, EventVenueForm, TailwindForm):
     class Meta:
         model = MasterEvent
-        fields = ('name', 'description', 'cover', 'website', 'facebook_url', 'instagram_url', 'venue_location',
-                  'venue_name', 'address', 'city', 'latitude', 'longitude')
+        fields = ('name', 'description', 'cover', 'website', 'facebook_url', 'instagram_url', 'show_participants',
+                  'venue_location', 'venue_name', 'address', 'city', 'latitude', 'longitude')
 
 
 class EventDateForm(TailwindForm):

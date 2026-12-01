@@ -81,6 +81,17 @@
   </div>
 
   <div>
+    <h2 class="mb-3 text-xs font-bold uppercase tracking-wide text-content-muted">switch_field · attend_days_dialog</h2>
+    <div class="space-y-3">
+      {% if theme == 'dark' %}{% include "components/switch_field.html" with field=switch_sample.dark only %}{% else %}{% include "components/switch_field.html" with field=switch_sample.light only %}{% endif %}
+      {% with dialog_id="demo-attend-"|add:theme %}
+        <button type="button" onclick="document.getElementById('{{ dialog_id }}').showModal()" class="rounded-full bg-primary px-4 py-2 text-sm font-bold text-white">Partecipa</button>
+        {% include "components/attend_days_dialog.html" with dialog_id=dialog_id action="#" days=attend_days submit_label="Update dates" only %}
+      {% endwith %}
+    </div>
+  </div>
+
+  <div>
     <h2 class="mb-3 text-xs font-bold uppercase tracking-wide text-content-muted">filter chip · LocationPickerWidget(chip_label=…)</h2>
     <div class="flex flex-wrap items-center gap-2">{{ filter_chip }}</div>
   </div>

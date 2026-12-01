@@ -2,9 +2,10 @@
 {% load i18n custom_tags %}
 
 {% comment %}
-A festival's overview (masters/base_festival.html with the whole banner): «Your festival», the
-user's tables and events there; what one can do (book a table, the library, the initiatives),
-«Informazioni» and «Sponsor»; the side column has «Partecipa» with the days, «Dove» and its links.
+A festival's overview (masters/base_festival.html with the whole banner): «Informazioni» first, in
+a few lines to unfold (partials/_about.html, as a location's and an event's); «Your festival», the
+user's tables and events there; what one can do (book a table, the library, the initiatives) and
+«Sponsor»; the side column has «Partecipa» with the days, «Dove» and its links.
 {% endcomment %}
 
 {% block festival_content %}
@@ -29,6 +30,13 @@ user's tables and events there; what one can do (book a table, the library, the 
 
     {# ── Main column ─────────────────────────────────────── #}
     <div class="min-w-0 space-y-8 lg:col-span-2">
+
+      {% if master.description %}
+        <section>
+          <h2 class="mb-3 text-lg font-bold text-content">{% trans "About" %}</h2>
+          {% include "partials/_about.html" with text=master.description dom_id="festival-description" only %}
+        </section>
+      {% endif %}
 
       {% if my_activities or has_registration %}
         <section id="festival-mine" aria-labelledby="festival-mine-title">
@@ -77,12 +85,6 @@ user's tables and events there; what one can do (book a table, the library, the 
         </section>
       {% endif %}
 
-      {% if master.description %}
-        <section>
-          <h2 class="mb-3 text-lg font-bold text-content">{% trans "About" %}</h2>
-          <div class="text-content">{{ master.description|render_markdown }}</div>
-        </section>
-      {% endif %}
 
       {% if sponsors %}
         <section id="master-event-sponsors" aria-labelledby="master-event-sponsors-title" class="scroll-mt-16">

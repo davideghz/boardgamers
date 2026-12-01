@@ -54,8 +54,9 @@ def festival_context(request, master, tab):
         selected = set(request.user.user_profile.master_event_registrations.filter(
             master_event_date__master_event=master, master_event_date__date__gte=today,
         ).values_list('master_event_date_id', flat=True))
+    shown = master.show_participants  # else the people expected are for the management panel
     for day in days:
-        day.expected = len(attendance[day.date])
+        day.expected = len(attendance[day.date]) if shown else None
         day.selectable = can_register and day.date >= today
         day.selected = day.pk in selected
     return {
@@ -65,7 +66,7 @@ def festival_context(request, master, tab):
         'my_days': [day for day in days if day.selected],
         'registration_open': registration_open, 'can_register': can_register,
         'has_registration': bool(selected),
-        'unique_people': len(set().union(*attendance.values())),
+        'unique_people': len(set().union(*attendance.values())) if shown else None,
     }
 
 
