@@ -19,8 +19,8 @@ def attend_buttons(html):
 
 class AttendTest(TestCase):
     """«Partecipa» on an event's and a festival's page (services/attend.py), the same for both: in
-    the banner on phones, in the side column from lg up; one day attends at once, more days open the
-    panel. Once in, the banner says «Stai partecipando» and, on phones, has «Cambia giornate» (more
+    the banner at every width, in the side column too from lg up; one day attends at once, more days open the
+    panel. Once in, the banner says «Stai partecipando» and, on phones, has «Modifica partecipazione» (more
     days) or «Annulla partecipazione» (one day), which the side column has on desktop. «Condividi» is
     in the side column, always. The side column ticks the days chosen; nothing ticked in the panel
     cancels. «Participation» off, an event's or a festival's: no «Partecipa»."""
@@ -51,10 +51,10 @@ class AttendTest(TestCase):
         banner = self.banner(html)
         self.assertIn(f'action="{reverse("event-join", args=[self.event.slug])}"', banner)
         self.assertIn(f'name="days" value="{self.event.dates.get().pk}"', banner)
-        # The banner's on phones, the side column's from lg up: never both on one screen
+        # The banner's at every width, the side column's from lg up
         self.assertEqual(attend_buttons(html), 2)
         self.assertEqual(attend_buttons(banner), 1)
-        self.assertIn('class="lg:hidden"', banner)
+        self.assertNotIn('class="lg:hidden"', banner)
         side = self.side(html)
         self.assertEqual(attend_buttons(side), 1)
         self.assertIn('class="hidden lg:block"', side)
@@ -77,7 +77,7 @@ class AttendTest(TestCase):
         html = self.page(self.night, 'member')
         self.assertIn("getElementById('attend-days')", self.banner(html))
         side = self.side(html)
-        self.assertIn(italian('Change dates'), side)
+        self.assertIn(italian('Edit participation'), side)
         self.assertEqual(side.count('<span class="sr-only">'), 2)  # the two evenings chosen, ticked
         panel = html[html.index('<dialog id="attend-days"'):]
         self.assertIn(f'data-cancel="{italian("Cancel participation")}"', panel)

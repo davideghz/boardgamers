@@ -109,7 +109,7 @@ class FestivalPageTest(TestCase):
         self.assertIn(italian('Attend'), panel)
         # The player picked the first day: it is ticked, and they update it
         player = self.get('player').content.decode()
-        self.assertIn(italian('Change dates'), player)
+        self.assertIn(italian('Edit participation'), player)
         panel = self.dialog(player)
         self.assertEqual(panel.count(' checked>'), 1)
         self.assertIn(italian('Update dates'), panel)

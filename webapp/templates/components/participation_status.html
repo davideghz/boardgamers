@@ -1,8 +1,8 @@
 {% load i18n %}
 {% comment %}
 "You're in" for a table, "You're attending" for an event or a festival. With `leave_dialog` a leave
-link next to it opens that confirm_dialog; with `change_dialog` a «Cambia giornate» link opens the
-days panel. `actions_class` limits those links (e.g. "lg:hidden" when the side column has them).
+link next to it opens that confirm_dialog; with `change_dialog` a «Modifica partecipazione» link opens
+the days panel. `actions_class` limits those links (e.g. "lg:hidden" when the side column has them).
 `compact` is the small version for cards.
 {% endcomment %}
 <span class="inline-flex flex-wrap items-center gap-2">
@@ -13,7 +13,7 @@ days panel. `actions_class` limits those links (e.g. "lg:hidden" when the side c
   {% if change_dialog %}
     <button type="button" onclick="document.getElementById('{{ change_dialog }}').showModal()"
             class="{{ actions_class }} rounded-full px-2 py-1 text-xs font-semibold text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
-      {% trans "Change dates" %}
+      {% trans "Edit participation" %}
     </button>
   {% elif leave_dialog %}
     <button type="button" onclick="document.getElementById('{{ leave_dialog }}').showModal()"

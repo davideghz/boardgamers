@@ -39,7 +39,7 @@ class EventAttendanceTest(TestCase):
         after = self.page(open_day, 'newcomer')
         self.assertContains(after, italian('Cancel participation'))
         self.assertNotContains(after, italian('Update dates'))
-        self.assertNotContains(after, italian('Change dates'))
+        self.assertNotContains(after, italian('Edit participation'))
         self.assertNotContains(after, f'action="{reverse("event-join", args=[open_day.slug])}"')
 
     def test_more_days_still_choose_them(self):
@@ -47,7 +47,7 @@ class EventAttendanceTest(TestCase):
         response = self.page(night, 'member')
         self.assertContains(response, 'type="checkbox" name="days"')
         self.assertContains(response, italian('Update dates'))
-        self.assertContains(response, italian('Change dates'))
+        self.assertContains(response, italian('Edit participation'))
         html = response.content.decode()
         panel = html[html.index('<dialog id="attend-days"'):]
         panel = panel[:panel.index('</dialog>')]

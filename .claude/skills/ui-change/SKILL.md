@@ -126,7 +126,8 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
 - **Detail pages** have one `action_bar` with only the allowed actions. The page's main action
   (join, create a table here) sits in the side column on desktop and in the one fixed bar on
   phones: never twice on the same screen. On an event's and a festival's page «Partecipa» is in the
-  banner at every width, and the side column only follows it up (`services/attend.py`).
+  banner at every width and, from lg up, at the top of the side column too, with «Condividi» under
+  it (`services/attend.py`).
 - **Navigation** (`partials/_navigation.html`, the same in the sidebar and the drawer): the main
   button is «Trova dove giocare» (the search, every type) for visitors and for who has no tie to a
   location, with "+ Crea" under it only when signed in; "+ Crea" itself for the others. Then Home,
@@ -137,15 +138,22 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
   then the name, the dates and, with a pin, the venue when it is another one and its address with
   the city (`venue_address_line`). An event of a public festival belongs to it: the festival's
   banner and name on top of the hero, the festival's bar under it («Iniziative» current); its organizer only in the side column. The side column has, after the dates, «Dove» («Nella
-  sede dell'associazione», or the venue with its link, its address to the maps, the map and an
-  unregistered venue's phone and email) and «Organizzato da», a small card of the location. Cards
+  sede dell'associazione», or the venue with its link, its address to the maps and the map,
+  `partials/_side_where.html`), «Contatti» (the event's phone and email) and «Organizzato da», a
+  small card of the location. Cards
   and rows read `Event.place_label`: the organizing location, and the venue when another one.
-  Attending: with one day left there is nothing to choose, so «Partecipa» registers that day at
-  once and, once in, only «Annulla iscrizione» remains; with more days, the days are chosen and
-  changed in a panel (`components/attend_days_dialog.html`, the festival's too): one tile per day
-  (the date block, the hours, the people expected) that the whole tile ticks, «Tutte le giornate»,
-  one button to save. «Partecipa» in the hero opens it; the side column lists «Le tue giornate» with
-  «Cambia giornate», secondary, as the hero has the main action.
+  Attending, the same on an event's and a festival's page (`services/attend.py`,
+  `partials/_attend_action.html`, `_attend_side.html`, `_attend_dialogs.html`): «Partecipa» in the
+  banner at every width and, from lg up, at the top of the side column, with «Condividi» always
+  under it (not in the action bar). One day left: «Partecipa» registers it at once. More days: it
+  opens the panel (`components/attend_days_dialog.html`): one tile per day (the date block, the
+  hours, the people expected) that the whole tile ticks, «Tutte le giornate», one button to save;
+  nothing ticked, it turns red, «Annulla partecipazione». Once in, the banner says «Stai
+  partecipando»; the side column has «Modifica partecipazione» (blue, the page's call as «Partecipa»
+  was) with more days, «Annulla partecipazione» with a confirmation with one; phones have them by
+  the badge. «Date» (`partials/_side_dates.html`) ticks the days chosen. «Partecipazioni»
+  (`participation_enabled`, on by default) off: no «Partecipa»; tables open to the public stay
+  bookable.
   «Mostra i partecipanti» (`Event.show_participants`, `MasterEvent.show_participants`, on by
   default, a switch in the data form): off, nobody sees on the public pages how many attend or who
   (the list, «N persone partecipano», the count on cards and rows through `appointment_summary`,
@@ -174,21 +182,20 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
   library is private or still empty, get a line saying so with «Gestisci la ludoteca».
 - **The festival's pages** (`masters/base_festival.html`, `festival_context` in the views) are
   four, each with the festival's banner (`partials/_hero.html` with `masters/_hero_meta.html` and
-  `masters/_hero_action.html`: «Manifestazione», name, dates, venue, «Partecipa»), whole on the
+  `partials/_attend_action.html`: «Manifestazione», name, dates, venue, «Partecipa»), whole on the
   overview and a band (`hero_compact`: smaller, no action) on the others, so one always knows where
   one is; then **the festival's bar** (`masters/_festival_nav.html`, `festival_nav`): «Panoramica»,
   «Iniziative», «Programma» and «Ludoteca» (the last two only when the festival has them), the
   current one marked, also under the hero of its events («Iniziative» current). No back links on
   those pages: one way around the festival, everywhere. «Partecipa» opens the panel with its days.
-  - **Panoramica** (`masters/detail.html`): the action bar; «Informazioni» first; «La tua manifestazione», the days chosen
-    («Ci sarai: …», «Cambia giornate») and the user's tables and events there as compact rows
-    (`festival_activities`, the rows of My activities); «Cosa puoi fare», `manage_tile` invites to
+  - **Panoramica** (`masters/detail.html`): the action bar, for its managers; «Informazioni» first;
+    «La tua manifestazione», the user's tables and events there as compact rows
+    (`festival_activities`, the rows of My activities), only when there are some; «Cosa puoi fare», `manage_tile` invites to
     the other pages with what they hold («Prenota un tavolo», N tables with free seats; «Scopri la
     ludoteca», N games; «Vedi le iniziative»); «Sponsor», logos with
-    `rel="sponsored"`. The side column (`masters/_attendance.html`): its days with the people
-    expected, the user's ticked, «Scegli le giornate» / «Cambia giornate» (the visitor logs in first,
-    and comes back with the panel open), «Dove», «Link» (`partials/_web_links.html`, shared with the
-    location page). The managers' figures are on the management panel, not on the public page.
+    `rel="sponsored"`. The side column is an event's: «Partecipa» and «Condividi», «Date» with
+    the user's days ticked and the people attending (the visitor logs in first, and comes back with
+    the panel open), «Dove», «Link» (`partials/_web_links.html`, shared with the location page). The managers' figures are on the management panel, not on the public page.
   - **Iniziative** (`masters/initiatives.html`): the festival's events («iniziative» inside a
     festival, «eventi» elsewhere), one row each with what it brings («Tavoli prenotabili», «Ludoteca
     · N», else «Gioco libero»; on phones under its name).
