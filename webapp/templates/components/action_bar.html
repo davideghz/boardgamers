@@ -3,8 +3,10 @@
 The actions of a detail page, in the same place on every one (plan F3): "Edit" straight to the
 data form, "Manage", and Share, in a "More" menu with Duplicate when there is one. The page's
 main action (join, create a table here, attend) keeps its place: the side column on desktop,
-the one fixed bar on phones.
+the one fixed bar on phones. Without `share` (an event's and a festival's page, whose side column
+has it) only Edit and Manage, and nothing when there are neither.
 {% endcomment %}
+{% if edit_url or manage_url or duplicate_url or share %}
 {% with pill="inline-flex items-center gap-1.5 rounded-full border border-divider bg-surface px-3 py-1.5 text-xs font-semibold text-content-soft hover:bg-surface-alt hover:text-content text-decoration-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus" item="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-semibold text-content hover:bg-surface-alt text-decoration-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus" %}
 <div role="group" aria-label="{% trans 'Page actions' %}" class="flex flex-wrap items-center gap-2" data-action-bar>
   {% if edit_url %}
@@ -25,10 +27,11 @@ the one fixed bar on phones.
         {% include "components/icon.html" with name="share" class="w-4 h-4" only %}<span>{% trans "Share" %}</span>
       </button>
     </div>
-  {% else %}
+  {% elif share %}
     <button type="button" onclick="bgShare(this)" data-share-title="{{ share_title }}" data-copied-label="{% trans 'Link copied!' %}" class="{{ pill }}">
       {% include "components/icon.html" with name="share" class="w-3.5 h-3.5" only %}<span>{% trans "Share" %}</span>
     </button>
   {% endif %}
 </div>
 {% endwith %}
+{% endif %}

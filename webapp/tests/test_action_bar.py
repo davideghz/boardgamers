@@ -7,7 +7,8 @@ from webapp.tests.test_location_table_access import italian
 
 class ActionBarTest(TestCase):
     """F3: on every detail page Edit, Manage and More (Duplicate, Share) sit in one bar, with
-    only the actions the viewer may use."""
+    only the actions the viewer may use. An event's and a festival's page have Share in the side
+    column instead (test_attend.py): their bar is Edit and Manage, for the managers only."""
 
     @classmethod
     def setUpTestData(cls):
@@ -22,9 +23,9 @@ class ActionBarTest(TestCase):
         self.assertEqual(html.count('data-action-bar'), 1)
         return html[start:html.index('\n</div>', start)]
 
-    def assert_actions(self, url, persona, *, edit=None, manage=None, duplicate=None):
+    def assert_actions(self, url, persona, *, edit=None, manage=None, duplicate=None, share=True):
         bar = self.bar(url, persona)
-        self.assertIn('onclick="bgShare(this)"', bar)  # everyone may share
+        self.assertEqual('onclick="bgShare(this)"' in bar, share)  # everyone may share
         for expected in (edit, manage, duplicate):
             if expected:
                 self.assertIn(f'href="{expected}"', bar)
@@ -53,8 +54,9 @@ class ActionBarTest(TestCase):
         event, table = self.data.event, self.data.tables['event']
         self.assert_actions(reverse('event_detail', args=[event.slug]), 'manager',
                             edit=reverse('event-manage-data', args=[event.slug]),
-                            manage=reverse('event-manage', args=[event.slug]))
-        self.assert_actions(reverse('event_detail', args=[event.slug]), 'player')
+                            manage=reverse('event-manage', args=[event.slug]), share=False)
+        self.client.force_login(self.data.player.user)
+        self.assertNotContains(self.client.get(reverse('event_detail', args=[event.slug])), 'data-action-bar')
         url = reverse('event_table_detail', args=[event.slug, table.slug])
         self.assert_actions(url, 'manager',
                             edit=reverse('event-table-update', args=[event.slug, table.slug]),
@@ -65,5 +67,6 @@ class ActionBarTest(TestCase):
         master = self.data.manifestation
         url = reverse('master-event-detail', args=[master.slug])
         self.assert_actions(url, 'organizer', edit=reverse('master-event-manage-data', args=[master.slug]),
-                            manage=reverse('master-event-manage', args=[master.slug]))
-        self.assert_actions(url, 'player')
+                            manage=reverse('master-event-manage', args=[master.slug]), share=False)
+        self.client.force_login(self.data.player.user)
+        self.assertNotContains(self.client.get(url), 'data-action-bar')

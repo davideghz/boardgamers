@@ -240,6 +240,8 @@ def manage_people(request, slug):
 @transaction.atomic
 def register(request, slug):
     master = get_object_or_404(MasterEvent.objects.select_for_update(), slug=slug, status=Event.PUBLISHED)
+    if not master.participation_enabled:
+        raise PermissionDenied
     destination = master.get_absolute_url()
     eligible = set(master.dates.filter(date__gte=timezone.localdate()).values_list('pk', flat=True))
     if not eligible:

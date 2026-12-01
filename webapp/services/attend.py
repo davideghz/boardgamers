@@ -1,7 +1,7 @@
 """«Partecipa» on an event's and a festival's page, one state for its banner, its side column and
 its dialogs (partials/_attend_action.html, partials/_attend_side.html, partials/_attend_dialogs.html).
 
-The states, in this order: nothing to do (None: a draft, participation off, no day left),
+The states, in this order: nothing to do (None: a draft, no day left, or its «Participation» off),
 'concluded', 'members' (members only and the viewer is not one), 'login', 'joined', 'join'.
 """
 from dataclasses import dataclass, field
@@ -91,7 +91,7 @@ def festival_attend(request, master, *, days, has_registration, is_concluded):
         return attend
     if is_concluded:
         attend.state = 'concluded'
-    elif not days:
+    elif not master.participation_enabled or not days:
         pass
     elif not request.user.is_authenticated:
         attend.state = 'login'

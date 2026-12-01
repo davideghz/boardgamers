@@ -2539,11 +2539,16 @@ class MasterEvent(VenueMixin, ScheduleMixin, DateTimeModel, SlugModel):
     facebook_url = models.URLField(_('Facebook profile'), blank=True, max_length=500, validators=[FACEBOOK_URL_VALIDATOR])
     instagram_url = models.URLField(
         _('Instagram profile'), blank=True, max_length=500, validators=[INSTAGRAM_URL_VALIDATOR])
+    # Off: no «Partecipa» on its page, which only informs; its events gather their own participants
+    participation_enabled = models.BooleanField(
+        default=True, db_default=True, verbose_name=_('Participation'),
+        help_text=_('On: people say which days they come with «Attend» on the festival page. '
+                    'Off: the page only informs; its events keep their own participation.'))
     # Off: the people expected (by day and in all) are for its managers only
     show_participants = models.BooleanField(
         default=True, db_default=True, verbose_name=_('Show participants'),
-        help_text=_('On: everyone sees how many people are expected each day. '
-                    'Off: only the managers see them, in the management panel.'))
+        help_text=_('On: everyone sees how many people attend and, choosing the days, how many are '
+                    'expected each day. Off: only the managers see them, in the management panel.'))
     status = models.CharField(max_length=20, choices=Event.STATUS_CHOICES, default=Event.DRAFT)
     approved_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, editable=False)
     approved_at = models.DateTimeField(null=True, blank=True, editable=False)

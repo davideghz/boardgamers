@@ -18,11 +18,12 @@ def attend_buttons(html):
 
 
 class AttendTest(TestCase):
-    """«Partecipa» on an event's and a festival's page (services/attend.py), the same for both: the
-    call in the banner only; one day attends at once, more days open the panel. Once in, the banner
-    says «Stai partecipando» and, on phones, has «Cambia giornate» (more days) or «Annulla
-    partecipazione» (one day), which the side column has on desktop. The side column ticks the days
-    chosen; nothing ticked in the panel cancels. An event's «Participation» off: no «Partecipa»."""
+    """«Partecipa» on an event's and a festival's page (services/attend.py), the same for both: in
+    the banner on phones, in the side column from lg up; one day attends at once, more days open the
+    panel. Once in, the banner says «Stai partecipando» and, on phones, has «Cambia giornate» (more
+    days) or «Annulla partecipazione» (one day), which the side column has on desktop. «Condividi» is
+    in the side column, always. The side column ticks the days chosen; nothing ticked in the panel
+    cancels. «Participation» off, an event's or a festival's: no «Partecipa»."""
 
     @classmethod
     def setUpTestData(cls):
@@ -50,7 +51,13 @@ class AttendTest(TestCase):
         banner = self.banner(html)
         self.assertIn(f'action="{reverse("event-join", args=[self.event.slug])}"', banner)
         self.assertIn(f'name="days" value="{self.event.dates.get().pk}"', banner)
-        self.assertEqual(attend_buttons(html), 1)  # not in the side column too
+        # The banner's on phones, the side column's from lg up: never both on one screen
+        self.assertEqual(attend_buttons(html), 2)
+        self.assertEqual(attend_buttons(banner), 1)
+        self.assertIn('class="lg:hidden"', banner)
+        side = self.side(html)
+        self.assertEqual(attend_buttons(side), 1)
+        self.assertIn('class="hidden lg:block"', side)
         self.assertNotIn('id="attend-days"', html)
 
     def test_one_day_in(self):
@@ -116,6 +123,39 @@ class AttendTest(TestCase):
         self.assertIn('id="joined-dialog"', html)
         self.assertIn(italian("You're attending"), self.banner(html))
         self.assertNotIn('id="joined-dialog"', self.client.get(self.festival.get_absolute_url()).content.decode())
+
+    def test_share_in_the_side_column_always(self):
+        share = 'onclick="bgShare(this)"'
+        for item, persona in ((self.event, None), (self.event, 'player'), (self.festival, 'newcomer'),
+                              (Event.objects.get(name='Serata Demo passata'), 'member')):
+            with self.subTest(item=item.name, persona=persona):
+                html = self.page(item, persona)
+                self.assertIn(share, self.side(html))
+                self.assertEqual(html.count(share), 1)  # not in the action bar too
+                self.assertNotIn('data-action-bar', html)
+        # Managers keep Edit and Manage there
+        html = self.page(self.event, 'manager')
+        self.assertIn('data-action-bar', html)
+        self.assertEqual(html.count('onclick="bgShare(this)"'), 1)
+
+    def test_contacts(self):
+        Event.objects.filter(pk=self.event.pk).update(phone='+390212345678', email='info@example.com')
+        side = self.side(self.page(self.event))
+        contacts = side[side.index(italian('Contacts')):]
+        self.assertIn('mailto:info@example.com', contacts)
+        self.assertIn('tel:+390212345678', contacts)
+
+    def test_festival_participation_off(self):
+        type(self.festival).objects.filter(pk=self.festival.pk).update(participation_enabled=False)
+        html = self.page(self.festival, 'newcomer')
+        self.assertEqual(attend_buttons(html), 0)
+        self.assertNotIn('id="attend-days"', html)
+        response = self.client.post(reverse('master-event-register', args=[self.festival.slug]),
+                                    {'days': [self.festival.dates.first().pk]})
+        self.assertEqual(response.status_code, 403)
+        self.client.force_login(self.data.profile('organizer').user)
+        page = self.client.get(reverse('master-event-manage-data', args=[self.festival.slug]))
+        self.assertContains(page, 'name="participation_enabled"')
 
     def test_participation_off(self):
         Event.objects.filter(pk=self.event.pk).update(participation_enabled=False)

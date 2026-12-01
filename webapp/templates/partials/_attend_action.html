@@ -13,19 +13,19 @@ day attends at once. Once in, «Stai partecipando» and, on phones where the sid
     {% blocktrans with name=attend.location.name %}Reserved for members of {{ name }}{% endblocktrans %}
   </span>
 {% elif attend.state == 'login' %}
-  <a href="{{ attend.login_url }}" class="inline-flex items-center justify-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-bold text-white text-decoration-none hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
+  <a href="{{ attend.login_url }}" class="lg:hidden inline-flex items-center justify-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-bold text-white text-decoration-none hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
     {% include "components/icon.html" with name="user-plus" class="w-4 h-4" only %}
     {% trans "Log in to attend" %}
   </a>
 {% elif attend.state == 'join' %}
   {% if attend.choose %}
     <button type="button" onclick="document.getElementById('{{ attend.dialog_id }}').showModal()"
-            class="inline-flex items-center justify-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-bold text-white hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
+            class="lg:hidden inline-flex items-center justify-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-bold text-white hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
       {% include "components/icon.html" with name="user-plus" class="w-4 h-4" only %}
       {% trans "Attend" %}
     </button>
   {% else %}
-    <form method="post" action="{{ attend.join_url }}">
+    <form method="post" action="{{ attend.join_url }}" class="lg:hidden">
       {% csrf_token %}
       {% if attend.one_day %}<input type="hidden" name="days" value="{{ attend.one_day }}">{% endif %}
       <button type="submit" class="inline-flex w-full items-center justify-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-bold text-white hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus sm:w-auto">
