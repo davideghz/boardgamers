@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-01 11:41+0100\n"
+"POT-Creation-Date: 2026-12-01 11:48+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2422,11 +2422,17 @@ msgid_plural "There are %(n)s problems to fix"
 msgstr[0] "C’è un problema da correggere"
 msgstr[1] "Ci sono %(n)s problemi da correggere"
 
-msgid "tables"
-msgstr "tavoli"
+#, python-format
+msgid "%(counter)s table"
+msgid_plural "%(counter)s tables"
+msgstr[0] "%(counter)s tavolo"
+msgstr[1] "%(counter)s tavoli"
 
-msgid "gamers"
-msgstr "gamers"
+#, python-format
+msgid "%(counter)s player"
+msgid_plural "%(counter)s players"
+msgstr[0] "%(counter)s giocatore"
+msgstr[1] "%(counter)s giocatori"
 
 msgid "On loan"
 msgstr "In prestito"
@@ -2436,12 +2442,6 @@ msgstr "Da portare"
 
 msgid "Where to find it:"
 msgstr "Dove trovarlo:"
-
-#, python-format
-msgid "%(counter)s table"
-msgid_plural "%(counter)s tables"
-msgstr[0] "%(counter)s tavolo"
-msgstr[1] "%(counter)s tavoli"
 
 msgid "You're in!"
 msgstr "Ci sei!"
@@ -3531,6 +3531,9 @@ msgstr "Vedi su BoardGameGeek"
 
 msgid "Played at"
 msgstr "Dove si gioca"
+
+msgid "tables"
+msgstr "tavoli"
 
 msgid ""
 "Complete list of board games played on Board-Gamers.com. Find your next "
@@ -5762,12 +5765,6 @@ msgid "Game not decided yet"
 msgstr "Gioco non ancora deciso"
 
 #, python-format
-msgid "%(counter)s player"
-msgid_plural "%(counter)s players"
-msgstr[0] "%(counter)s giocatore"
-msgstr[1] "%(counter)s giocatori"
-
-#, python-format
 msgid "%(min)s–%(max)s players"
 msgstr "%(min)s–%(max)s giocatori"
 
@@ -7176,6 +7173,9 @@ msgstr ""
 
 msgid "Connect account"
 msgstr "Collega account"
+
+#~ msgid "gamers"
+#~ msgstr "gamers"
 
 #, python-format
 #~ msgid "%(counter)s game found"

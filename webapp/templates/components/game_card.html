@@ -31,11 +31,11 @@ site («Giochi») instead of how many play it and for how long.
       <div class="flex items-center gap-3 text-xs text-content-muted">
         <span class="flex items-center gap-1">
           {% include "components/icon.html" with name="bolt" class="w-3.5 h-3.5" only %}
-          {{ game.table_count }} {% trans "tables" %}
+          {% blocktrans count counter=game.table_count %}{{ counter }} table{% plural %}{{ counter }} tables{% endblocktrans %}
         </span>
         <span class="flex items-center gap-1">
           {% include "components/icon.html" with name="users" class="w-3.5 h-3.5" only %}
-          {{ game.player_count }} {% trans "gamers" %}
+          {% blocktrans count counter=game.player_count %}{{ counter }} player{% plural %}{{ counter }} players{% endblocktrans %}
         </span>
       </div>
     {% elif game.min_players or game.min_playtime %}

@@ -80,3 +80,11 @@ class LibraryPagesTest(TestCase):
         response = self.client.get(url, {'q': 'nothing like this'})
         self.assertContains(response, italian('No games match your search.'))
         self.assertContains(response, f'href="{url}"')
+
+    def test_the_games_page_counts_in_words(self):
+        """«1 tavolo», «2 tavoli», «1 giocatore»: real plurals, in Italian."""
+        html = self.client.get(reverse('game-list')).content.decode()
+        self.assertNotRegex(html, r'\d\s+gamers')
+        self.assertRegex(html, r'\b1 tavolo\b|\b0 tavoli\b')
+        self.assertNotRegex(html, r'\b1 tavoli\b')
+        self.assertNotRegex(html, r'\b1 giocatori\b')
