@@ -122,6 +122,12 @@ class RowsAndTilesTest(TestCase):
         self.assertNotIn('bg-current', html)  # no tie without a role
         self.assertIn('href="/new/"', render(row, location=location, url='/new/'))
         self.assertNotIn('href=', render(row, location=location, plain=True))
+        self.assertIn('>3 tavoli</span>', render(
+            '{% include "components/location_row.html" with location=location aside="3 tavoli" only %}', location=location))
+        removable = render('{% include "components/location_row.html" with location=location remove_url="/rm/" only %}',
+                           location=location)
+        self.assertIn('class="js-remove', removable)
+        self.assertIn('data-remove-url="/rm/"', removable)
         owner = render(row, location=location, role='creator')
         self.assertIn('Titolare', owner)
         self.assertIn('href="/locations/circolo/manage/"', owner)

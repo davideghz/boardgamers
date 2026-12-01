@@ -3,20 +3,31 @@
 A location as a row, the same wherever one is listed or named: the cover, the name, the city.
 `role` (as in viewer.my_locations: creator, manager, member, pending, follower) adds the viewer's
 tie as a note and, for who manages it, a shortcut to manage it. It leads to the location's page,
-or to `url` (e.g. creating a table there); `plain` is not a link (a form's context).
+or to `url` (e.g. creating a table there); `plain` is not a link (a form's context). On the right,
+`aside` is a short text (a count), `remove_url` a × the page's script handles (`.js-remove`, with
+`data-remove-url` and `data-name`) to remove it from a list.
 {% endcomment %}
 {% url 'location-detail' location.slug as detail_url %}
 <div class="flex items-center gap-2 rounded-xl border border-divider bg-surface p-2{% if not plain %} hover:bg-surface-alt transition-colors{% endif %}">
   <{% if plain %}div{% else %}a href="{{ url|default:detail_url }}"{% endif %} class="flex items-center gap-3 min-w-0 flex-1 rounded-lg text-decoration-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
     <img loading="lazy" decoding="async" src="{{ location.cover_url }}" alt="" class="w-10 h-10 rounded-lg object-cover flex-shrink-0">
     <div class="min-w-0 flex-1">
-      <div class="flex items-center gap-2">
-        <p class="min-w-0 truncate text-sm font-semibold text-content">{{ location.name }}</p>
+      {# The note goes under the name when both do not fit, rather than cutting the name #}
+      <div class="flex flex-wrap items-center gap-x-2">
+        <p class="min-w-0 max-w-full truncate text-sm font-semibold text-content">{{ location.name }}</p>
         {% if role %}{% location_tie role %}{% endif %}
       </div>
       {% if location.city %}<p class="truncate text-xs text-content-muted">{{ location.city }}</p>{% endif %}
     </div>
   </{% if plain %}div{% else %}a{% endif %}>
+  {% if aside %}<span class="flex-shrink-0 pr-2 text-xs font-semibold text-content-muted">{{ aside }}</span>{% endif %}
+  {% if remove_url %}
+    <button type="button" data-remove-url="{{ remove_url }}" data-name="{{ location.name }}"
+            class="js-remove flex-shrink-0 p-2 rounded-lg text-content-muted hover:text-danger hover:bg-danger-soft transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
+      <span class="sr-only">{% trans "Remove" %} · {{ location.name }}</span>
+      {% include "components/icon.html" with name="x-mark" class="w-4 h-4" only %}
+    </button>
+  {% endif %}
   {% if role == 'creator' or role == 'manager' %}
     <a href="{% url 'location-manage' location.slug %}" title="{% trans "Manage" %}"
        class="flex-shrink-0 p-2 rounded-lg text-content-muted hover:text-content hover:bg-surface-input transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
