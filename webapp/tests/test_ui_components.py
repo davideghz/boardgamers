@@ -58,7 +58,7 @@ class BadgeTest(TestCase):
         self.assertIn('text-link', html)
         self.assertNotIn('rounded-full px-2', html)
         self.assertIn('Adesione in attesa', render('{% location_tie "pending" %}'))
-        self.assertIn('Seguita', render('{% location_tie None %}'))
+        self.assertIn('Seguita', render('{% location_tie "follower" %}'))
         self.assertIn('text-success', render('{% note "Sei iscritto" "success" %}'))
 
     def test_unknown_values_fall_back_to_a_neutral_label(self):
@@ -110,6 +110,21 @@ class RowsAndTilesTest(TestCase):
         self.assertIn('Tavolo · sab 28 nov', html)
         self.assertIn('Aperto', html)
         self.assertEqual(html.count('text-xs text-content-muted">'), 1)  # empty meta lines are dropped
+
+    def test_location_row_says_the_city_wherever_it_leads(self):
+        location = SimpleNamespace(slug='circolo', name='Circolo', city='Milano', address='Via Roma 1',
+                                   cover_url='/c.webp')
+        row = '{% include "components/location_row.html" with location=location role=role url=url plain=plain only %}'
+        html = render(row, location=location)
+        self.assertIn('href="/locations/circolo/"', html)
+        self.assertIn('>Milano</p>', html)
+        self.assertNotIn('Via Roma', html)
+        self.assertNotIn('bg-current', html)  # no tie without a role
+        self.assertIn('href="/new/"', render(row, location=location, url='/new/'))
+        self.assertNotIn('href=', render(row, location=location, plain=True))
+        owner = render(row, location=location, role='creator')
+        self.assertIn('Titolare', owner)
+        self.assertIn('href="/locations/circolo/manage/"', owner)
 
     def test_manage_tile_and_todo_card(self):
         tile = render('{% manage_tile "/m/" "Postazioni" description="4 configurate" icon="bolt" count=4 %}')

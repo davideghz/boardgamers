@@ -109,7 +109,7 @@ class Viewer:
     def my_locations(self):
         """"Your locations" of the home and of the locations index: (location, role) for every
         location the user has a tie with or waits to join, by role (created, managed, member,
-        pending membership, followed: role None), then by name."""
+        pending membership, followed), then by name."""
         ids = self.own_location_ids | self.pending_location_ids
         if not ids:
             return []
@@ -121,9 +121,9 @@ class Viewer:
                 return 'manager'
             if location.pk in self.member_location_ids:
                 return 'member'
-            return 'pending' if location.pk in self.pending_location_ids else None
+            return PENDING if location.pk in self.pending_location_ids else FOLLOWER
 
-        roles = ['creator', 'manager', 'member', 'pending', None]
+        roles = ['creator', MANAGER, MEMBER, PENDING, FOLLOWER]
         # sorted() keeps the query's order by name within each role
         return sorted(((location, role(location)) for location in Location.objects.filter(pk__in=ids).order_by('name')),
                       key=lambda item: roles.index(item[1]))

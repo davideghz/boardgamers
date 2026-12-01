@@ -28,14 +28,10 @@
     {% error_summary form link_formset %}
     {{ form.location }}
 
-    {# ── Location display ───────────────────────────────────────────── #}
-    <div class="flex items-center gap-3 p-3 rounded-xl border border-divider bg-surface-alt">
-      <img src="{{ location.cover_url }}" alt="{{ location.name }}"
-           class="w-12 h-12 rounded-lg object-cover flex-shrink-0">
-      <div class="min-w-0">
-        <p class="text-[10px] font-semibold uppercase tracking-wide text-content-muted">{% trans "Location" %}</p>
-        <p class="text-sm font-bold text-content truncate">{{ location.name }}</p>
-      </div>
+    {# ── Location display: the form's context, labelled as its sections ── #}
+    <div>
+      <p class="text-xs font-semibold text-content-muted uppercase tracking-wide mb-3">{% trans "Location" %}</p>
+      {% include "components/location_row.html" with location=location plain=True only %}
     </div>
 
     {# ── Date & Time ─────────────────────────────────────────────────── #}

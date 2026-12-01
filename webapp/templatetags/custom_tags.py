@@ -290,11 +290,11 @@ ROLE_BADGES = {
     "organizer": (pgettext_lazy("location role", "Organizer"), "outline"),
 }
 #: The viewer's tie to a location (viewer.my_locations), as the note of its row: the roles' words,
-#: a membership waiting for an answer, a follow (role None)
+#: a membership waiting for an answer, a follow
 LOCATION_TIES = {
     **ROLE_BADGES,
     "pending": (_("Membership pending"), "warning"),
-    None: (_("Followed"), "neutral"),
+    "follower": (_("Followed"), "neutral"),
 }
 
 

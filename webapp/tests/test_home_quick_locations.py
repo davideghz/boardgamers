@@ -32,7 +32,7 @@ class HomeQuickLocationsTest(TestCase):
         self.assertEqual(
             [(location.pk, role) for location, role in response.context['quick_locations']],
             [(self.created.pk, 'creator'), (self.managed.pk, 'manager'), (self.member_of.pk, 'member'),
-             (self.followed.pk, None)],
+             (self.followed.pk, 'follower')],
         )
 
     def test_gear_is_shown_for_created_and_managed_locations_only(self):

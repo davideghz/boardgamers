@@ -80,7 +80,7 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
 | A row in any list of tables, events, festivals | `appointment_row` (built on `result_row`) |
 | A card with a cover (home, location page) | `table_card`, `event_card`, `festival_card`: one layout, the table card's |
 | "Your locations" (home, locations index) | `viewer.my_locations` rendered by `components/my_locations.html`: one list, one meaning, with the role |
-| One of the viewer's locations as a row (that list, Account › Associazioni che gestisci) | `components/location_row.html`: cover, name with the tie as a note, city, the gear for who manages |
+| A location as a row (the viewer's locations, Account › Associazioni che gestisci, a table's page, choosing where to create a table, a form's context) | `components/location_row.html`: cover, name, the city as the second line, always; with `role` the tie as a note and the gear for who manages; `url` for another destination, `plain` when it is no link |
 | Nothing to show | `empty_state`, with `access` when the reason is a permission |
 | Detail page actions | `action_bar`: Edit straight to the data form, Manage, More (Duplicate, Share) |
 | Creating things | `create_menu` ("+ Crea"), only with the entries the viewer may use; not for visitors, who can create nothing without signing in |

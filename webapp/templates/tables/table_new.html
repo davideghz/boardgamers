@@ -29,8 +29,8 @@ search picker dialog). table_new_view skips this page when the location is alrea
             {% for location in your_locations %}
               <li>
                 {% url 'location-table-create' location.slug as create_url %}
-                {% if date %}{% with create_url|add:"?date="|add:date as dated_url %}{% result_row dated_url location.city|default:"" location.name image_url=location.cover_url %}{% endwith %}
-                {% else %}{% result_row create_url location.city|default:"" location.name image_url=location.cover_url %}{% endif %}
+                {% if date %}{% with create_url|add:"?date="|add:date as dated_url %}{% include "components/location_row.html" with location=location url=dated_url only %}{% endwith %}
+                {% else %}{% include "components/location_row.html" with location=location url=create_url only %}{% endif %}
               </li>
             {% endfor %}
           </ul>

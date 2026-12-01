@@ -72,7 +72,7 @@ class HomeModulesTest(TestCase):
     def test_my_locations_show_a_pending_membership(self):
         roles = dict((location.name, role) for location, role in self.get('player').context['quick_locations'])
         self.assertEqual(roles['Circolo Demo'], 'pending')
-        self.assertEqual(roles['Negozio Demo'], None)
+        self.assertEqual(roles['Negozio Demo'], 'follower')
 
     def test_my_locations_name_the_tie_with_the_glossary_words(self):
         """The tie is the note by the name, with the words of the roles, the same in the account."""
@@ -383,7 +383,7 @@ class MyLocationsEverywhereTest(TestCase):
         expected = {
             'manager': [('Associazione Demo', 'creator'), ('Circolo Demo', 'creator'), ('Negozio Demo', 'manager')],
             'member': [('Associazione Demo', 'member'), ('Circolo Demo', 'member')],
-            'player': [('Circolo Demo', 'pending'), ('Negozio Demo', None)],
+            'player': [('Circolo Demo', 'pending'), ('Negozio Demo', 'follower')],
             'newcomer': [],
         }
         for persona, locations in expected.items():

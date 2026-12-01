@@ -1,20 +1,22 @@
 {% load i18n custom_tags %}
 {% comment %}
-One of the viewer's locations as a row: the cover, the name with the viewer's tie as a note
-(`role` as in viewer.my_locations: creator, manager, member, pending, None for a follow), the city,
-and a shortcut to manage it for who does.
+A location as a row, the same wherever one is listed or named: the cover, the name, the city.
+`role` (as in viewer.my_locations: creator, manager, member, pending, follower) adds the viewer's
+tie as a note and, for who manages it, a shortcut to manage it. It leads to the location's page,
+or to `url` (e.g. creating a table there); `plain` is not a link (a form's context).
 {% endcomment %}
-<div class="flex items-center gap-2 rounded-xl border border-divider bg-surface p-2 hover:bg-surface-alt transition-colors">
-  <a href="{% url 'location-detail' location.slug %}" class="flex items-center gap-3 min-w-0 flex-1 rounded-lg text-decoration-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
+{% url 'location-detail' location.slug as detail_url %}
+<div class="flex items-center gap-2 rounded-xl border border-divider bg-surface p-2{% if not plain %} hover:bg-surface-alt transition-colors{% endif %}">
+  <{% if plain %}div{% else %}a href="{{ url|default:detail_url }}"{% endif %} class="flex items-center gap-3 min-w-0 flex-1 rounded-lg text-decoration-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
     <img loading="lazy" decoding="async" src="{{ location.cover_url }}" alt="" class="w-10 h-10 rounded-lg object-cover flex-shrink-0">
     <div class="min-w-0 flex-1">
       <div class="flex items-center gap-2">
         <p class="min-w-0 truncate text-sm font-semibold text-content">{{ location.name }}</p>
-        {% location_tie role %}
+        {% if role %}{% location_tie role %}{% endif %}
       </div>
       {% if location.city %}<p class="truncate text-xs text-content-muted">{{ location.city }}</p>{% endif %}
     </div>
-  </a>
+  </{% if plain %}div{% else %}a{% endif %}>
   {% if role == 'creator' or role == 'manager' %}
     <a href="{% url 'location-manage' location.slug %}" title="{% trans "Manage" %}"
        class="flex-shrink-0 p-2 rounded-lg text-content-muted hover:text-content hover:bg-surface-input transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
