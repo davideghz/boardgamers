@@ -1,7 +1,8 @@
-{% load i18n %}
+{% load i18n l10n %}
 {% comment %}
 «Dove» in an event's and a festival's side column (`place`): the venue (just «at the location» when
-it is the organizing one), its address to the maps and the map.
+it is the organizing one), its address to the maps and the map. The coordinates go to the script
+unlocalized: a festival's are decimals, «45,46» in Italian.
 {% endcomment %}
 {% if place.venue_label or place.venue_address_line %}
   <div>
@@ -32,11 +33,11 @@ it is the organizing one), its address to the maps and the map.
         async function initMap() {
           const {Map} = google.maps;
           const map = new Map(document.getElementById('gmp-map'), {
-            center: {lat: {{ place.venue.latitude }}, lng: {{ place.venue.longitude }}},
+            center: {lat: {{ place.venue.latitude|unlocalize }}, lng: {{ place.venue.longitude|unlocalize }}},
             zoom: 16, fullscreenControl: false, mapTypeControl: false,
             streetViewControl: false, zoomControl: false, mapId: 'DEMO_MAP_ID'
           });
-          const latLng = new google.maps.LatLng({{ place.venue.latitude }}, {{ place.venue.longitude }});
+          const latLng = new google.maps.LatLng({{ place.venue.latitude|unlocalize }}, {{ place.venue.longitude|unlocalize }});
           new google.maps.marker.AdvancedMarkerElement({map, position: latLng});
         }
       </script>

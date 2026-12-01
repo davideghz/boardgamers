@@ -145,6 +145,10 @@ class AttendTest(TestCase):
         self.assertIn('mailto:info@example.com', contacts)
         self.assertIn('tel:+390212345678', contacts)
 
+    def test_the_festival_map_gets_its_coordinates_with_a_dot(self):
+        html = self.side(self.page(self.festival))
+        self.assertRegex(html, r'center: \{lat: 45\.\d+, lng: 9\.\d+\}')  # Milan, not «45,46…»
+
     def test_festival_contacts(self):
         side = self.side(self.page(self.festival))
         contacts = side[side.index(italian('Contacts')):]
