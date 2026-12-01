@@ -485,8 +485,6 @@ def ui_gallery(request):
             ('managers only', LocationAccess(LocationAccess.MANAGERS_ONLY)),
         ],
         'statuses': list(STATUS_BADGES),
-        'sample_table_meta': ['Circolo Demo', 'Organized by demo_socio'],
-        'sample_event_meta': ['Fiera Demo'],
         # Rows and compact rows (appointment_row), from what appointment_summary gives
         'row_samples': [
             {'url': '#', 'title': 'Terraforming Mars', 'type_label': TYPE_BADGES['table'], 'detail': 'Serata Demo',

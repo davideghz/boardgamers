@@ -103,14 +103,6 @@ class EmptyStateTest(TestCase):
 
 
 class RowsAndTilesTest(TestCase):
-    def test_result_row_keeps_type_and_state_apart(self):
-        html = render('{% result_row "/t/" "Tavolo · sab 28 nov" "Catan" meta=meta status="open" %}',
-                      meta=['Circolo Demo', ''])
-        self.assertIn('href="/t/"', html)
-        self.assertIn('Tavolo · sab 28 nov', html)
-        self.assertIn('Aperto', html)
-        self.assertEqual(html.count('text-xs text-content-muted">'), 1)  # empty meta lines are dropped
-
     def test_location_row_says_the_city_wherever_it_leads(self):
         location = SimpleNamespace(slug='circolo', name='Circolo', city='Milano', address='Via Roma 1',
                                    cover_url='/c.webp')

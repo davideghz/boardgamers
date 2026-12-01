@@ -77,7 +77,7 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
 | Page title, count, main action, back link | `page_header`, `back_link` (its label names the destination) |
 | Buttons | `button` (primary, secondary, danger; two sizes) |
 | States, types, roles | One way each, words of the glossary. The viewer's own tie in a list (Titolare, Gestore, Socio, Adesione in attesa, Seguita, Organizzatore, Sei iscritto, Stai partecipando): a note by the title, `note` / `location_tie` (`components/note.html`), as in `appointment_body`. The state of a thing (Bozza, Attiva, In attesa, Scaduta, Rifiutata): `status_badge`. Another person's role (the team, a comment's author): `role_badge`. The type: `type_badge` (outlined). Other labels: `badge`. Never a pill written by hand |
-| A row in any list of tables, events, festivals | `appointment_row` (built on `result_row`) |
+| A row in any list of tables, events, festivals | `appointment_row` |
 | A card with a cover (home, location page) | `table_card`, `event_card`, `festival_card`: one layout, the table card's |
 | "Your locations" (home, locations index) | `viewer.my_locations` rendered by `components/my_locations.html`: one list, one meaning, with the role |
 | A location as a row (the viewer's locations, Account › Associazioni che gestisci, a table's page, choosing where to create a table, a form's context, an event's «Organizzato da» and sponsors, a game's «Dove si gioca») | `components/location_row.html`: cover, name, the city as the second line, always; with `role` the tie as a note and the gear for who manages; `url` for another destination, `plain` when it is no link; on the right `aside` (a count) or `remove_url` (a × for the page's `.js-remove` script). The cards of the locations list stay `location_card` |
@@ -295,8 +295,8 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
   program's agenda, a festival's program). There `within_event` leaves out the venue, and the
   event unless `show_event` (a festival's, whose table); `joined`, `overlaps` and `conflict` set the
   note («Sei iscritto», «Si sovrappone», «Conflitto»), `back` the way back from the table; the
-  program has day headers and no time-slot headers (the time is in the date block). `result_row` stays for other lists (e.g. the
-  locations to choose from).
+  program has day headers and no time-slot headers (the time is in the date block). A location
+  in a list is `components/location_row.html`.
   Sections side by side use the same form: never rows for one kind and cards for another.
   Cards in a section go in `partials/_card_strip.html` (the home's «Attività» and festivals, a
   location's «Attività»): a strip that scrolls sideways on phones, the next card peeking, and a

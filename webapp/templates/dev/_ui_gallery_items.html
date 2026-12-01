@@ -54,15 +54,6 @@
   </div>
 
   <div>
-    <h2 class="mb-3 text-xs font-bold uppercase tracking-wide text-content-muted">result_row</h2>
-    <div class="space-y-2">
-      {% result_row "#" "Table · Sat 28 Nov · 21:00" "Terraforming Mars" meta=sample_table_meta status="open" %}
-      {% result_row "#" "Event · 26–27 Dec" "Associazione Demo in fiera" meta=sample_event_meta status="draft" %}
-      {# Tables, events and festivals have their own row and card: appointment_row, table_card, event_card, festival_card #}
-    </div>
-  </div>
-
-  <div>
     <h2 class="mb-3 text-xs font-bold uppercase tracking-wide text-content-muted">appointment_row: with the cover, and compact (the user's own lists)</h2>
     <ul class="space-y-2">
       {% for s in row_samples %}<li>{% include "components/appointment_row.html" with s=s url=s.url only %}</li>{% endfor %}

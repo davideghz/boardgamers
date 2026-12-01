@@ -380,17 +380,6 @@ def empty_state(message, detail=None, action_label=None, action_url=None, action
             "action_icon": action_icon, "icon": icon, "access": access, "location": location}
 
 
-@register.inclusion_tag("components/result_row.html")
-def result_row(url, kicker, title, meta=(), status=None, image_url=None, participation=None, actions=()):
-    """`participation`: 'table' or 'event' adds the compact "You're in" / "You're attending";
-    `actions`: (label, url, icon) links under the row, outside its main link. Tables, events and
-    festivals have their own row, appointment_row."""
-    status_label, status_tone = STATUS_BADGES.get(status, (status, "neutral")) if status else (None, None)
-    return {"url": url, "kicker": kicker, "title": title, "meta": [line for line in meta if line],
-            "status_label": status_label, "status_tone": status_tone, "image_url": image_url,
-            "participation": participation, "actions": actions}
-
-
 @register.inclusion_tag("components/manage_tile.html")
 def manage_tile(url, title, description=None, icon=None, count=None):
     return {"url": url, "title": title, "description": description, "icon": icon, "count": count}
