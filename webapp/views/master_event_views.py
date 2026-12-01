@@ -18,7 +18,7 @@ from webapp.models import Event, MasterEvent, MasterEventDate, MasterEventDatePa
 from webapp.services.attend import festival_attend, with_gaps
 from webapp.services.event_attendance import manifestation_attendance
 from webapp.services.master_catalog import MasterCatalog, festival_nav
-from webapp.services.master_events import linkable_events, public_children, public_program, set_master
+from webapp.services.master_events import collaborators, linkable_events, public_children, public_program, set_master
 from webapp.services.my_activities import festival_activities
 from webapp.views.event_views import library_context, program_context, program_grid
 
@@ -72,9 +72,10 @@ def festival_context(request, master, tab):
 @require_safe
 def detail(request, slug):
     """A festival's overview: «Your festival» (the user's tables and events there), what one can do
-    (book a table, look at the library, the initiatives), «Informazioni» and «Sponsor»; the side
-    column has «Partecipa» with the days, where it is and its links. Its tables, program and library
-    have their own pages, in the festival's bar."""
+    (book a table, look at the library, the initiatives), «Informazioni», «Sponsor» and «In
+    collaborazione con», the locations running its initiatives; the side column has «Partecipa»
+    with the days, where it is, its contacts and links. Its tables, program and library have their
+    own pages, in the festival's bar."""
     master, can_manage, can_approve = visible_master(request, slug)
     context = festival_context(request, master, 'overview')
     today = timezone.localdate()
@@ -87,6 +88,7 @@ def detail(request, slug):
         if nav['has_program'] else 0,
         'library_total': MasterCatalog(master).games().count() if nav['has_library'] else 0,
         'sponsors': master.sponsors.all(),
+        'collaborators': collaborators(master),
         'meta': Meta(title=master.name, image=request.build_absolute_uri(master.cover_url)),
     })
 
@@ -127,24 +129,24 @@ def catalog(request, slug):
 @require_safe
 def program(request, slug):
     """The festival's program: the event program's page (events/_program.html) with all its
-    events' public tables; its events take the place of an event's areas, as filters and as the
-    grid's columns."""
+    events' public tables; its initiatives take the place of an event's areas, as filters and as
+    the grid's columns, by name, with the location running each under it in the grid."""
     master, *_permissions = visible_master(request, slug)
     events = [event for event in public_children(master) if event.table_booking_enabled]
-    areas = [SimpleNamespace(id=event.pk, name=event.organizer_location.name if event.organizer_location_id
-                             else event.name, event=event) for event in events]
+    areas = [SimpleNamespace(id=event.pk, name=event.name, event=event) for event in events]
     context = program_context(
         request, dates=master.dates.all(), tables=public_program(master), areas=areas,
         area_filter=lambda tables, area: tables.filter(event_id=area.id),
         build_grid=lambda tables, area: program_grid(
-            tables, [{'key': f'e{a.id}', 'label': a.name, 'sub': a.event.name}
+            tables, [{'key': f'e{a.id}', 'label': a.name,
+                      'sub': a.event.organizer_location.name if a.event.organizer_location_id else ''}
                      for a in areas if not area or a.id == area.id],
             lambda table: f'e{table.event_id}', _('Other')),
     )
     context.update({
         **festival_context(request, master, 'program'),
         'program_back_url': master.get_absolute_url(), 'program_back_label': _('Back to the festival'),
-        'all_areas_label': pgettext('events', 'All'), 'areas_label': _('Event'),
+        'all_areas_label': _('All'), 'areas_label': pgettext('festival', 'Initiative'),
         'program_back': 'festival-program', 'program_shows_event': len(areas) > 1,
         'meta': Meta(title=_('Program – %(name)s') % {'name': master.name}),
     })

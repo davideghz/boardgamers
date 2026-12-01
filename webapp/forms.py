@@ -1097,8 +1097,13 @@ class SponsorForm(ModelForm, TailwindForm):
 class MasterEventForm(CroppedCoverMixin, EventVenueForm, TailwindForm):
     class Meta:
         model = MasterEvent
-        fields = ('name', 'description', 'cover', 'website', 'facebook_url', 'instagram_url', 'participation_enabled',
-                  'show_participants', 'venue_location', 'venue_name', 'address', 'city', 'latitude', 'longitude')
+        fields = ('name', 'description', 'cover', 'website', 'facebook_url', 'instagram_url', 'phone', 'email',
+                  'participation_enabled', 'show_participants', 'venue_location', 'venue_name', 'address', 'city',
+                  'latitude', 'longitude')
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        _enhance_phone_widget(self.fields['phone'])
 
 
 class EventDateForm(TailwindForm):

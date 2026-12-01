@@ -193,15 +193,18 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
     (`festival_activities`, the rows of My activities), only when there are some; «Cosa puoi fare», `manage_tile` invites to
     the other pages with what they hold («Prenota un tavolo», N tables with free seats; «Scopri la
     ludoteca», N games; «Vedi le iniziative»); «Sponsor», logos with
-    `rel="sponsored"`. The side column is an event's: «Partecipa» and «Condividi», «Date» with
-    the user's days ticked and the people attending (the visitor logs in first, and comes back with
-    the panel open), «Dove», «Link» (`partials/_web_links.html`, shared with the location page). The managers' figures are on the management panel, not on the public page.
+    `rel="sponsored"`; «In collaborazione con», the locations running its published initiatives
+    (`services.master_events.collaborators`) as the cards of the locations list (`location_card`).
+    The side column is an event's: «Partecipa» and «Condividi», «Date» with the user's days ticked
+    and the people attending (the visitor logs in first, and comes back with the panel open),
+    «Dove», «Contatti» (its phone and email, `partials/_side_contacts.html`), «Link» (`partials/_web_links.html`, shared with the location page). The managers' figures are on the management panel, not on the public page.
   - **Iniziative** (`masters/initiatives.html`): the festival's events («iniziative» inside a
     festival, «eventi» elsewhere), one row each with what it brings («Tavoli prenotabili», «Ludoteca
     · N», else «Gioco libero»; on phones under its name).
   - **Programma** (`masters/program.html`): the event program's body (`events/_program.html`,
-    `program_context`) with all its events' public tables, the events in the place of the areas, as
-    filters and as the grid's columns.
+    `program_context`) with all its events' public tables, the initiatives in the place of the areas,
+    by name («Iniziativa», «Tutte»), as filters and as the grid's columns, the location running each
+    under its name.
   - **Ludoteca** (`masters/catalog.html`): the event library's page (`events/_library.html`,
     `library_context`, `MasterCatalog.entries` as `CatalogEntry`) with the games of all its events'
     public libraries (a location's library counts here: a club brings its games to the fair), each

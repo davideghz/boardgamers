@@ -2539,6 +2539,9 @@ class MasterEvent(VenueMixin, ScheduleMixin, DateTimeModel, SlugModel):
     facebook_url = models.URLField(_('Facebook profile'), blank=True, max_length=500, validators=[FACEBOOK_URL_VALIDATOR])
     instagram_url = models.URLField(
         _('Instagram profile'), blank=True, max_length=500, validators=[INSTAGRAM_URL_VALIDATOR])
+    # Who to ask about it: «Contatti» on its page, as an event's
+    phone = PhoneNumberField(null=True, blank=True, region='IT', verbose_name=_('Phone'))
+    email = models.EmailField(blank=True, verbose_name=_('Email'))
     # Off: no «Partecipa» on its page, which only informs; its events gather their own participants
     participation_enabled = models.BooleanField(
         default=True, db_default=True, verbose_name=_('Participation'),

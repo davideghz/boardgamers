@@ -145,6 +145,21 @@ class AttendTest(TestCase):
         self.assertIn('mailto:info@example.com', contacts)
         self.assertIn('tel:+390212345678', contacts)
 
+    def test_festival_contacts(self):
+        side = self.side(self.page(self.festival))
+        contacts = side[side.index(italian('Contacts')):]
+        self.assertIn(f'mailto:{self.festival.email}', contacts)
+        self.assertIn('tel:+390200000000', contacts)
+        type(self.festival).objects.filter(pk=self.festival.pk).update(phone=None, email='')
+        side = self.side(self.page(self.festival))
+        self.assertNotIn('mailto:', side)
+        self.assertNotIn('tel:', side)
+        self.client.force_login(self.data.profile('organizer').user)
+        page = self.client.get(reverse('master-event-manage-data', args=[self.festival.slug]))
+        self.assertContains(page, 'name="phone"')
+        self.assertContains(page, 'name="email"')
+        self.assertContains(page, 'js-intl-tel-input')
+
     def test_festival_participation_off(self):
         type(self.festival).objects.filter(pk=self.festival.pk).update(participation_enabled=False)
         html = self.page(self.festival, 'newcomer')

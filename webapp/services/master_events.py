@@ -4,7 +4,7 @@ from django.db.models import Q
 from django.utils.formats import date_format
 from django.utils.translation import gettext_lazy as _
 
-from webapp.models import Event, MasterEvent, Table
+from webapp.models import Event, Location, MasterEvent, Table
 
 
 def linkable_events(user, master):
@@ -44,6 +44,13 @@ def set_master(event, master, user, *, unlink=False):
 
 def public_children(master):
     return master.events.filter(status=Event.PUBLISHED).select_related('organizer_location').order_by('name', 'pk')
+
+
+def collaborators(master):
+    """The locations that run its public events («In collaborazione con» on its page), by name."""
+    return Location.objects.filter(
+        organized_events__master_event=master, organized_events__status=Event.PUBLISHED,
+    ).distinct().order_by('name', 'pk')
 
 
 def public_program(master):

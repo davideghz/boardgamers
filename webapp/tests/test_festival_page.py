@@ -166,10 +166,13 @@ class FestivalProgramTest(TestCase):
                          ['Torneo di Catan', 'Dixit del pomeriggio'])
         self.assertTemplateUsed(response, 'events/_program.html')
 
-    def test_the_grid_has_a_column_per_event(self):
+    def test_the_grid_has_a_column_per_initiative(self):
         first = self.master.dates.order_by('date').first().date
         response = self.client.get(self.program, {'view': 'grid', 'date': first.isoformat()})
-        self.assertEqual([column['label'] for column in response.context['grid']['columns']], ['Negozio Demo'])
+        columns = response.context['grid']['columns']
+        # The initiative, and the location running it under its name
+        self.assertEqual([column['label'] for column in columns], ['Negozio Demo in fiera'])
+        self.assertEqual([column['sub'] for column in columns], ['Negozio Demo'])
         self.assertContains(response, '?from=festival-program')
 
     def test_the_rows_of_the_activities(self):
@@ -280,3 +283,33 @@ class FestivalNavTest(TestCase):
     def test_not_on_an_event_on_its_own(self):
         html = self.client.get(self.data.event.get_absolute_url()).content.decode()
         self.assertNotIn(f'aria-label="{self.master.name}"', html)
+
+
+class FestivalPartnersAndProgramTest(TestCase):
+    """«In collaborazione con»: the locations running the festival's published initiatives, as the
+    cards of the locations list. The program filters by initiative, the location under its name."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.data = seed_ui_personas()
+        cls.master = cls.data.manifestation
+
+    def test_the_locations_of_its_initiatives(self):
+        html = self.client.get(self.master.get_absolute_url()).content.decode()
+        start = html.index('id="master-event-collaborators"')
+        section = html[start:html.index('</section>', start)]
+        self.assertIn(italian('In partnership with'), section)
+        for location in (self.data.negozio, self.data.associazione):
+            self.assertIn(reverse('location-detail', args=[location.slug]), section)
+        self.assertNotIn(reverse('location-detail', args=[self.data.circolo.slug]), section)
+        # A draft initiative does not bring its location
+        Event.objects.filter(master_event=self.master, organizer_location=self.data.associazione).update(
+            status=Event.DRAFT)
+        html = self.client.get(self.master.get_absolute_url()).content.decode()
+        self.assertNotIn(reverse('location-detail', args=[self.data.associazione.slug]),
+                         html[html.index('id="master-event-collaborators"'):])
+
+    def test_the_program_by_initiative(self):
+        response = self.client.get(reverse('master-event-program', args=[self.master.slug]))
+        self.assertEqual([area.name for area in response.context['play_areas']], ['Negozio Demo in fiera'])
+        self.assertContains(response, 'Negozio Demo in fiera')

@@ -37,4 +37,5 @@
   {{ form.media.js }}
   <script src="{% static 'js/event_venue.js' %}"></script>
   {% if maps_api_key %}{% include "partials/google-maps-form.html" %}{% endif %}
+  {% include "partials/intl_tel_input.html" %}
 {% endblock %}

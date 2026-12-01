@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-01 10:31+0100\n"
+"POT-Creation-Date: 2026-12-01 10:40+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4878,6 +4878,9 @@ msgid_plural "%(counter)s initiatives at the festival"
 msgstr[0] "%(counter)s iniziativa alla manifestazione"
 msgstr[1] "%(counter)s iniziative alla manifestazione"
 
+msgid "In partnership with"
+msgstr "In collaborazione con"
+
 msgid "Links"
 msgstr "Link"
 
@@ -6903,9 +6906,9 @@ msgstr "Iniziative – %(name)s"
 msgid "Back to the festival"
 msgstr "Torna alla manifestazione"
 
-msgctxt "events"
-msgid "All"
-msgstr "Tutti"
+msgctxt "festival"
+msgid "Initiative"
+msgstr "Iniziativa"
 
 #, python-format
 msgid "Program – %(name)s"
@@ -7194,6 +7197,10 @@ msgstr ""
 
 msgid "Connect account"
 msgstr "Collega account"
+
+#~ msgctxt "events"
+#~ msgid "All"
+#~ msgstr "Tutti"
 
 #~ msgid "Change dates"
 #~ msgstr "Cambia giornate"

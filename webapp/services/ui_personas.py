@@ -324,7 +324,8 @@ def seed_ui_personas(images=False):
         description=demo_description('Manifestazione dei dati dimostrativi.'),
         website='https://example.com/manifestazione-demo',
         facebook_url='https://www.facebook.com/manifestazionedemo',
-        instagram_url='https://www.instagram.com/manifestazionedemo', **venue)
+        instagram_url='https://www.instagram.com/manifestazionedemo',
+        phone='+390200000000', email='info@manifestazione-demo.example.com', **venue)
     sponsors = [Sponsor.objects.create(name=name, website=f'https://example.com/{slug}')
                 for name, slug in zip(SPONSOR_LOGO_COLORS, ('editore-demo', 'caffe-demo'))]
     manifestation.sponsors.add(*sponsors)
