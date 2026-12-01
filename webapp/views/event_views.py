@@ -637,7 +637,7 @@ def program_context(request, *, dates, tables, areas=(), area_filter=None, categ
     ]
     grid = build_grid(tables_list, selected_area) if view_mode == 'grid' else None
 
-    # ── Games present in the program (for the filter modal) ───────────
+    # ── Games present in the program (for the game filter) ────────────
     game_ids = tables.filter(game__isnull=False).values_list('game_id', flat=True).distinct()
     games_in_event = Game.objects.filter(id__in=game_ids).order_by('name')
 
@@ -653,12 +653,10 @@ def program_context(request, *, dates, tables, areas=(), area_filter=None, categ
         'all_days': all_days,
         'has_many_dates': has_many_dates,
         'selected_area': selected_area,
-        'selected_game_id': selected_game_id,
         'selected_game': selected_game,
         'categories': categories,
-        'selected_category_id': selected_category.id if selected_category else None,
         'selected_category': selected_category,
-        # Shown on the mobile "Filters" button; the day is navigation, not a filter
+        # «Azzera» when one is on; the day is navigation, not a filter
         'active_filter_count': active_filter_count,
         'view_mode': view_mode,
         'view_qs': '&view=grid' if view_mode == 'grid' else '',
@@ -672,7 +670,10 @@ def program_context(request, *, dates, tables, areas=(), area_filter=None, categ
             else any(d.date in table_dates for d in visible_dates)),
         'first_table_date': first_table_date if first_table_date != selected_date else None,
         'has_conflicts': bool(conflict_ids),
-        'games_in_event': games_in_event,
+        # The filters as chips with a menu (filter_menu_chip): (value, label)
+        'area_options': [(area.id, area.name) for area in areas],
+        'category_options': [(category.id, category.name) for category in categories],
+        'game_options': list(games_in_event.values_list('id', 'name')),
         'today': today,
     }
 

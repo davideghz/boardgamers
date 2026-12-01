@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-01 11:00+0100\n"
+"POT-Creation-Date: 2026-12-01 11:12+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2765,14 +2765,11 @@ msgstr "Nascondi giorni passati"
 msgid "Show past days"
 msgstr "Mostra giorni passati"
 
-msgid "Remove filter"
-msgstr "Rimuovi filtro"
-
-msgid "Filter by game"
-msgstr "Filtra per gioco"
-
 msgid "All categories"
 msgstr "Tutte le categorie"
+
+msgid "All games"
+msgstr "Tutti i giochi"
 
 msgid "Agenda"
 msgstr "Agenda"
@@ -2835,9 +2832,6 @@ msgstr "Crea un tavolo in questo giorno"
 
 msgid "There are no bookable tables in the coming days."
 msgstr "Non ci sono tavoli prenotabili nei prossimi giorni."
-
-msgid "All games"
-msgstr "Tutti i giochi"
 
 msgid "Proposal waiting"
 msgstr "Proposta in attesa"
@@ -5215,6 +5209,9 @@ msgstr "Ancora nessun tavolo giocato."
 msgid "At: %(name)s"
 msgstr "Associazione: %(name)s"
 
+msgid "Remove filter"
+msgstr "Rimuovi filtro"
+
 msgid "Your drafts"
 msgstr "Le tue bozze"
 
@@ -6252,6 +6249,10 @@ msgstr "Associazione"
 msgid "A club, a game library or a shop"
 msgstr "Un circolo, una ludoteca o un negozio"
 
+msgctxt "festival"
+msgid "Initiative"
+msgstr "Iniziativa"
+
 msgid "My Account"
 msgstr "Il mio account"
 
@@ -6894,10 +6895,6 @@ msgstr "Calendario – %(name)s"
 msgid "Initiatives – %(name)s"
 msgstr "Iniziative – %(name)s"
 
-msgctxt "festival"
-msgid "Initiative"
-msgstr "Iniziativa"
-
 msgid "Back to the festival"
 msgstr "Torna alla manifestazione"
 
@@ -7188,6 +7185,9 @@ msgstr ""
 
 msgid "Connect account"
 msgstr "Collega account"
+
+#~ msgid "Filter by game"
+#~ msgstr "Filtra per gioco"
 
 #~ msgid "Filter by location"
 #~ msgstr "Filtra per associazione"

@@ -8,8 +8,8 @@ from webapp.models import Event, EventDate, EventTableCategory, PlayArea
 
 
 class EventProgramFiltersTest(TestCase):
-    """Below lg the program filters live in a bottom panel; the active ones are
-    shown as chips whose X drops just that filter."""
+    """The program's filters are chips with a menu at every width (filter_menu_chip, as the
+    libraries): each reads its value when on; «Azzera» drops them and keeps the day."""
 
     def setUp(self):
         self.event = Event.objects.create(
@@ -22,11 +22,17 @@ class EventProgramFiltersTest(TestCase):
     def test_no_active_filters(self):
         response = self.client.get(self.url)
         self.assertEqual(response.context['active_filter_count'], 0)
-        self.assertContains(response, 'id="program-filters"')
+        self.assertContains(response, 'popovertarget="filter-area-menu"')
+        self.assertContains(response, 'popovertarget="filter-category-menu"')
+        self.assertNotContains(response, 'id="program-filters"')  # no more bottom panel
+        self.assertNotContains(response, 'id="game-filter-modal"')
 
-    def test_active_filters_become_removable_chips(self):
-        response = self.client.get(self.url, {'area': self.area.id, 'category': self.category.id})
+    def test_active_filters_read_their_value(self):
+        response = self.client.get(self.url, {'area': self.area.id, 'category': self.category.id, 'date': '2030-09-13'})
         self.assertEqual(response.context['active_filter_count'], 2)
-        self.assertContains(response, f'href="?category={self.category.id}"')
-        self.assertContains(response, f'href="?area={self.area.id}"')
-        self.assertContains(response, 'href="?"')  # clear all
+        html = response.content.decode()
+        self.assertIn('</span>Cortile</span>', html)
+        self.assertIn('</span>Wargames</span>', html)
+        # Each menu's «all» drops just that filter; «Azzera» drops them all, the day stays
+        self.assertIn(f'href="?category={self.category.id}&amp;date=2030-09-13"', html)
+        self.assertIn('href="?date=2030-09-13"', html)

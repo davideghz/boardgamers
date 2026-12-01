@@ -206,7 +206,8 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
   - **Programma** (`masters/program.html`): the event program's body (`events/_program.html`,
     `program_context`) with all its events' public tables, the initiatives in the place of the areas,
     by name («Iniziativa», «Tutte»), as filters and as the grid's columns, the location running each
-    under its name.
+    under its name. The program's filters (an event's too: areas or initiatives, categories, games)
+    are `filter_menu_chip` at every width with «Azzera»; the days stay a row of pills.
   - **Ludoteca** (`masters/catalog.html`): the event library's page (`events/_library.html`,
     `library_context`, `MasterCatalog.entries` as `CatalogEntry`) with the games of all its events'
     public libraries (a location's library counts here: a club brings its games to the fair), each
