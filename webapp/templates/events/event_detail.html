@@ -9,7 +9,7 @@
 
 
   {# ── HERO: an event of a festival has the festival's banner and name on top ── #}
-  {% include "partials/_hero.html" with hero_title=event.name hero_meta="events/_hero_meta.html" hero_action="events/_hero_action.html" %}
+  {% include "partials/_hero.html" with hero_title=event.name hero_meta="events/_hero_meta.html" hero_action="partials/_attend_action.html" %}
   {# An event of a festival belongs to it: the festival's bar, on «Events» #}
   {% if festival %}{% include "masters/_festival_nav.html" with master=festival nav=festival_nav current='initiatives' only %}{% endif %}
 
@@ -143,54 +143,8 @@
       <div class="sticky top-6 border border-divider rounded-xl bg-surface">
         <div class="p-5 space-y-5">
 
-          {# Participate CTA #}
-          {% if event.is_published %}
-            <div>
-              {% if is_concluded %}
-                <div class="flex items-center justify-center gap-2 w-full rounded-full bg-surface-alt border border-divider px-3 py-2.5 text-sm font-semibold text-content-muted">
-                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
-                  </svg>
-                  {% trans "Event concluded" %}
-                </div>
-              {% elif event_join.needs_membership and not is_participant %}
-                {% include "partials/_members_only_notice.html" with location=event.organizer_location access=event_join bar=False %}
-              {% elif user.is_authenticated %}
-                {% if event.organizer_location_id %}
-                  {% include "events/_event_attendance_form.html" %}
-                {% elif is_participant %}
-                  <div class="flex justify-center">{% participation_status "event" leave_dialog="leave-event-dialog" %}</div>
-                {% elif event_join.allowed %}
-                  <form method="post" action="{% url 'event-join' event.slug %}">
-                    {% csrf_token %}
-                    <button type="submit"
-                            class="w-full flex items-center justify-center gap-1.5 rounded-full bg-primary px-3 py-2.5 text-sm font-bold text-white hover:bg-primary/90 transition-colors">
-                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M18 7.5v3m0 0v3m0-3h3m-3 0h-3m-2.25-4.125a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0ZM3 19.235v-.11a6.375 6.375 0 0 1 12.75 0v.109A12.318 12.318 0 0 1 9.374 21c-2.331 0-4.512-.645-6.374-1.766Z" />
-                      </svg>
-                      {% trans "Attend this event" %}
-                    </button>
-                  </form>
-                {% endif %}
-              {% else %}
-                <a href="{% url 'login' %}?next={% url 'event_detail' event.slug %}"
-                   class="w-full flex items-center justify-center gap-1.5 rounded-full bg-primary px-3 py-2.5 text-sm font-bold text-white hover:bg-primary/90 transition-colors text-decoration-none">
-                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M18 7.5v3m0 0v3m0-3h3m-3 0h-3m-2.25-4.125a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0ZM3 19.235v-.11a6.375 6.375 0 0 1 12.75 0v.109A12.318 12.318 0 0 1 9.374 21c-2.331 0-4.512-.645-6.374-1.766Z" />
-                  </svg>
-                  {% trans "Log in to attend" %}
-                </a>
-              {% endif %}
-              {% if participant_count and event.show_participants %}
-                <p class="mt-2 text-center text-xs">
-                  <a href="#event-participants" class="text-content-muted hover:text-link hover:underline">
-                    {% blocktrans count n=participant_count %}{{ n }} person attending{% plural %}{{ n }} people attending{% endblocktrans %}
-                  </a>
-                </p>
-              {% endif %}
-            </div>
-            <hr class="border-divider-soft">
-          {% endif %}
+          {# «Partecipa»: concluded, members only, or, once in, the days or the cancellation #}
+          {% include "partials/_attend_side.html" %}
 
           {# Managers: Manage is in the action bar (plan F3); the program stays here #}
           {% if is_manager %}
@@ -203,126 +157,26 @@
             {% endif %}
           {% endif %}
 
-          {# Dates #}
+          {# Dates, yours ticked, and how many attend #}
           {% if event_dates %}
-            {% with first=event_dates|first last=event_dates|last %}
-            {% with first_month=first.date|date:"Ym" last_month=last.date|date:"Ym" %}
-            <div>
-              <h3 class="text-sm font-bold text-content mb-2 flex items-center gap-1.5">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4 text-content-muted">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 9v7.5" />
-                </svg>
-                {% trans "Dates" %}
-                {# Month and year once in the heading; the rows then only need weekday and day #}
-                {% if first_month == last_month %}
-                  <span class="font-normal text-content-muted">· {{ first.date|date:"F Y"|lower }}</span>
-                {% elif first.date.year == last.date.year %}
-                  <span class="font-normal text-content-muted">· {{ first.date|date:"Y" }}</span>
-                {% endif %}
-              </h3>
-              <div class="space-y-1">
-                {% for event_date in event_dates %}
-                  <div class="flex items-baseline justify-between gap-3 text-sm
- {% if event_date.after_gap %}!mt-2 pt-2 border-t border-dashed border-divider-soft{% endif %}
-                              {% if event_date.date < today %}opacity-50{% endif %}">
-                    <span class="text-content-soft flex items-center gap-1.5">
-                      <span class="{% if event_date.date == today %}font-bold text-content{% else %}font-medium{% endif %}">
-                        {{ event_date.date|date:"D j" }}{% if first_month != last_month %} {{ event_date.date|date:"M" }}{% endif %}{% if first.date.year != last.date.year %} {{ event_date.date|date:"Y" }}{% endif %}
-                      </span>
-                      {% if event_date.date == today %}
-                        <span class="text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded bg-green-100 text-green-700">{% trans "today" %}</span>
-                      {% endif %}
-                    </span>
-                    {% if event_date.opening_time or event_date.closing_time %}
-                      {# A 00:00 closing means midnight: show it as 24:00 so it doesn't read as a start time #}
-                      <span class="text-xs text-content-muted tabular-nums whitespace-nowrap">
-                        {% if event_date.opening_time %}{{ event_date.opening_time|time:"H:i" }}{% else %}…{% endif %} – {% if event_date.closing_time %}{% if event_date.closing_time|time:"H:i" == "00:00" %}24:00{% else %}{{ event_date.closing_time|time:"H:i" }}{% endif %}{% else %}…{% endif %}
-                      </span>
-                    {% endif %}
-                  </div>
-                {% endfor %}
-              </div>
-            </div>
-            {% endwith %}
-            {% endwith %}
+            {% if event.show_participants %}{% with count=participant_count count_url="#event-participants" %}
+              {% include "partials/_side_dates.html" with dates=event_dates today=today count=count count_url=count_url only %}
+            {% endwith %}{% else %}
+              {% include "partials/_side_dates.html" with dates=event_dates today=today only %}
+            {% endif %}
             <hr class="border-divider-soft">
           {% endif %}
 
-          {% comment %}
-          Where: the venue (just «at the location» when it is the organizing one), its address to the
-          maps, the map, and the contacts of an unregistered venue
-          {% endcomment %}
-          {% if event.venue_label or event.venue_address_line or event.phone or event.email %}
-            <div>
-              <h3 class="text-sm font-bold text-content mb-2 flex items-center gap-1.5">
-                {% include "components/icon.html" with name="map-pin" class="w-4 h-4 text-content-muted" only %}
-                {% trans "Where" context "event venue" %}
-              </h3>
-              <div class="space-y-1.5">
-                {% if event.is_at_organizer_location %}
-                  <p class="text-sm font-semibold text-content">{% trans "At the organizing location" context "event venue" %}</p>
-                {% elif event.venue_location_id %}
-                  <a href="{% url 'location-detail' event.venue_location.slug %}" class="block text-sm font-semibold text-link hover:underline">{{ event.venue_label }}</a>
-                {% elif event.venue_label %}
-                  <p class="text-sm font-semibold text-content">{{ event.venue_label }}</p>
-                {% endif %}
-                {% if event.venue_address_line %}
-                  <a href="https://www.google.com/maps/search/?api=1&query={{ event.venue_address_line|urlencode }}"
-                     target="_blank" rel="noopener noreferrer"
-                     class="block text-sm text-content-muted text-decoration-none hover:text-primary transition-colors">
-                    {{ event.venue_address_line }}
-                  </a>
-                {% endif %}
-                {% if event.phone %}
-                  <a href="tel:{{ event.phone }}" class="flex items-center gap-2 text-sm text-content-soft hover:text-content transition-colors text-decoration-none">
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4 text-content-muted flex-shrink-0">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 0 0 2.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 0 1-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 0 0-1.091-.852H4.5A2.25 2.25 0 0 0 2.25 4.5v2.25Z" />
-                    </svg>
-                    {{ event.phone.as_international }}
-                  </a>
-                {% endif %}
-                {% if event.email %}
-                  <a href="mailto:{{ event.email }}" class="flex items-center gap-2 min-w-0 text-sm text-content-soft hover:text-content transition-colors text-decoration-none">
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4 text-content-muted flex-shrink-0">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75" />
-                    </svg>
-                    <span class="min-w-0 [overflow-wrap:anywhere]">{{ event.email }}</span>
-                  </a>
-                {% endif %}
-              </div>
-              {% if event.venue_address_line %}
-              {% if event.venue.latitude and event.venue.longitude %}
-                <div class="mt-3 rounded-lg overflow-hidden" id="gmp-map" style="height:140px"></div>
-                <script>
-                  async function initMap() {
-                    const {Map} = google.maps;
-                    const map = new Map(document.getElementById('gmp-map'), {
-                      center: {lat: {{ event.venue.latitude }}, lng: {{ event.venue.longitude }}},
-                      zoom: 16, fullscreenControl: false, mapTypeControl: false,
-                      streetViewControl: false, zoomControl: false, mapId: 'DEMO_MAP_ID'
-                    });
-                    const latLng = new google.maps.LatLng({{ event.venue.latitude }}, {{ event.venue.longitude }});
-                    new google.maps.marker.AdvancedMarkerElement({map, position: latLng});
-                  }
-                </script>
-                <script src="https://maps.googleapis.com/maps/api/js?key={{ maps_api_key }}&libraries=places,marker&callback=initMap&loading=async"
-                        async defer></script>
-              {% else %}
-                <div class="mt-3 rounded-lg bg-surface-input flex items-center justify-center gap-1 text-xs text-content-muted"
-                     style="height:90px">
-                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4"><path stroke-linecap="round" stroke-linejoin="round" d="M9 6.75V15m6-6v8.25m.503 3.498 4.875-2.437c.381-.19.622-.58.622-1.006V4.82c0-.836-.88-1.38-1.628-1.006l-3.869 1.934c-.317.159-.69.159-1.006 0L9.503 3.252a1.125 1.125 0 0 0-1.006 0L3.622 5.689C3.24 5.88 3 6.27 3 6.695V19.18c0 .836.88 1.38 1.628 1.006l3.869-1.934c.317-.159.69-.159 1.006 0l4.994 2.497c.317.158.69.158 1.006 0Z" /></svg>
-                  {% trans "Map not available" %}
-                </div>
-              {% endif %}
-              {% endif %}
-            </div>
-          {% endif %}
+          {% include "partials/_side_where.html" with place=event %}
 
           {# Organized by: the organizing location, as a small card #}
           {% if event.organizer_location_id %}
             <hr class="border-divider-soft">
             <div>
-              <h3 class="text-sm font-bold text-content mb-2">{% trans "Organized by" %}</h3>
+              <h3 class="mb-2 flex items-center gap-1.5 text-sm font-bold text-content">
+                {% include "components/icon.html" with name="building" class="w-4 h-4 text-content-muted" only %}
+                {% trans "Organized by" %}
+              </h3>
               {% with organizer=event.organizer_location %}
                 <a href="{% url 'location-detail' organizer.slug %}"
                    class="flex items-center gap-3 rounded-xl border border-divider p-2 text-decoration-none hover:bg-surface-alt transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
@@ -343,24 +197,9 @@
 
   </div>{# /grid #}
 
-  {# ── THE DAYS TO CHOOSE ───────────────────────────────────────────── #}
-  {% if user.is_authenticated and event.is_published and not is_concluded and event_join.allowed and registration_dates|length > 1 %}
-    {% url 'event-join' event.slug as attend_url %}
-    {% if is_participant %}{% trans "Update dates" as attend_label %}{% else %}{% trans "Attend this event" as attend_label %}{% endif %}
-    {% include "components/attend_days_dialog.html" with dialog_id="attend-days" action=attend_url days=registration_dates submit_label=attend_label csrf_token=csrf_token only %}
-  {% endif %}
-
-  {# ── JOINED CONFIRMATION ──────────────────────────────────────────── #}
-  {% if just_joined %}
-    {% trans "Games are better with friends: invite them to join you at the event!" as joined_message %}
-    {% joined_dialog event.name joined_message share_label=_("Share event") %}
-  {% endif %}
-  {% if is_participant and not event.organizer_location_id and not is_concluded %}
-    {% url 'event-leave' event.slug as leave_url %}
-    {% trans "Leave the event?" as leave_title %}
-    {% trans "Leave the event" as leave_label %}
-    {% confirm_dialog "leave-event-dialog" leave_title leave_url leave_label %}
-  {% endif %}
+  {# ── «PARTECIPA»: THE DAYS, CANCELLING, «CI SEI!» ─────────────────── #}
+  {% trans "Games are better with friends: invite them to join you at the event!" as joined_message %}
+  {% include "partials/_attend_dialogs.html" with share_title=event.name share_label=_("Share event") %}
 
 {% endblock %}
 

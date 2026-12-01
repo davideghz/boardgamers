@@ -1,0 +1,43 @@
+{% load i18n custom_tags %}
+{% comment %}
+«Partecipa» in the banner of an event's and a festival's page (partials/_hero.html), at every width:
+the page's one call to attend (services/attend.py). Several days open the panel to choose them, one
+day attends at once. Once in, «Stai partecipando» and, on phones where the side column is far down,
+«Cambia giornate» or «Annulla partecipazione» next to it.
+{% endcomment %}
+{% if attend.state == 'members' %}
+  {# The way to become a member is in the side column #}
+  <span class="inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-bold cursor-default
+ {% if hero_image %}border border-divider text-content lg:border-white/30 lg:bg-slate-900/70 lg:text-white lg:backdrop-blur-sm{% else %}border border-white/30 bg-slate-900/70 text-white backdrop-blur-sm{% endif %}">
+    {% include "components/icon.html" with name="lock" class="w-4 h-4" only %}
+    {% blocktrans with name=attend.location.name %}Reserved for members of {{ name }}{% endblocktrans %}
+  </span>
+{% elif attend.state == 'login' %}
+  <a href="{{ attend.login_url }}" class="inline-flex items-center justify-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-bold text-white text-decoration-none hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
+    {% include "components/icon.html" with name="user-plus" class="w-4 h-4" only %}
+    {% trans "Log in to attend" %}
+  </a>
+{% elif attend.state == 'join' %}
+  {% if attend.choose %}
+    <button type="button" onclick="document.getElementById('{{ attend.dialog_id }}').showModal()"
+            class="inline-flex items-center justify-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-bold text-white hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
+      {% include "components/icon.html" with name="user-plus" class="w-4 h-4" only %}
+      {% trans "Attend" %}
+    </button>
+  {% else %}
+    <form method="post" action="{{ attend.join_url }}">
+      {% csrf_token %}
+      {% if attend.one_day %}<input type="hidden" name="days" value="{{ attend.one_day }}">{% endif %}
+      <button type="submit" class="inline-flex w-full items-center justify-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-bold text-white hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus sm:w-auto">
+        {% include "components/icon.html" with name="user-plus" class="w-4 h-4" only %}
+        {% trans "Attend" %}
+      </button>
+    </form>
+  {% endif %}
+{% elif attend.state == 'joined' %}
+  {% if attend.choose %}
+    {% participation_status "event" change_dialog=attend.dialog_id actions_class="lg:hidden" %}
+  {% else %}
+    {% participation_status "event" leave_dialog=attend.leave_dialog_id actions_class="lg:hidden" %}
+  {% endif %}
+{% endif %}

@@ -15,6 +15,7 @@ from meta.views import Meta
 
 from webapp.forms import AddEventManagerForm, EventDateForm, MasterEventForm, SponsorForm
 from webapp.models import Event, MasterEvent, MasterEventDate, MasterEventDateParticipant, Table
+from webapp.services.attend import festival_attend, with_gaps
 from webapp.services.event_attendance import manifestation_attendance
 from webapp.services.master_catalog import MasterCatalog, festival_nav
 from webapp.services.master_events import linkable_events, public_children, public_program, set_master
@@ -42,30 +43,28 @@ def visible_master(request, slug):
 
 def festival_context(request, master, tab):
     """What every page of the festival needs (masters/base_festival.html): the banner, whole on the
-    overview and reduced on the others, the bar with `tab` current, and «Partecipa»: its days with
-    the people expected, the ones the user chose, the panel to choose them."""
-    days = list(master.dates.all())
+    overview and reduced on the others, the bar with `tab` current, and «Partecipa» (`attend`): its
+    days, the ones the user chose, the panel to choose them, with the people expected."""
+    days = with_gaps(master.dates.all())
     attendance = manifestation_attendance(master, days)
     today = timezone.localdate()
-    registration_open = master.is_published and any(day.date >= today for day in days)
-    can_register = registration_open and request.user.is_authenticated
     selected = set()
-    if can_register:
+    if request.user.is_authenticated:
         selected = set(request.user.user_profile.master_event_registrations.filter(
             master_event_date__master_event=master, master_event_date__date__gte=today,
         ).values_list('master_event_date_id', flat=True))
     shown = master.show_participants  # else the people expected are for the management panel
     for day in days:
         day.expected = len(attendance[day.date]) if shown else None
-        day.selectable = can_register and day.date >= today
         day.selected = day.pk in selected
+    is_concluded = master.is_concluded()
+    attend = festival_attend(request, master, days=[day for day in days if day.date >= today],
+                             has_registration=bool(selected), is_concluded=is_concluded)
     return {
         'master': master, 'festival_nav': festival_nav(master), 'festival_tab': tab,
-        'hero_compact': tab != 'overview', 'is_concluded': master.is_concluded(),
-        'days': days, 'attend_days': [day for day in days if day.selectable],
-        'my_days': [day for day in days if day.selected],
-        'registration_open': registration_open, 'can_register': can_register,
-        'has_registration': bool(selected),
+        'hero_compact': tab != 'overview', 'is_concluded': is_concluded,
+        'days': days, 'today': today, 'attend': attend,
+        'just_joined': attend.state == 'joined' and request.session.pop('festival_just_joined', None) == master.pk,
         'unique_people': len(set().union(*attendance.values())) if shown else None,
     }
 
@@ -241,7 +240,7 @@ def manage_people(request, slug):
 @transaction.atomic
 def register(request, slug):
     master = get_object_or_404(MasterEvent.objects.select_for_update(), slug=slug, status=Event.PUBLISHED)
-    destination = master.get_absolute_url() + '#master-event-attendance'
+    destination = master.get_absolute_url()
     eligible = set(master.dates.filter(date__gte=timezone.localdate()).values_list('pk', flat=True))
     if not eligible:
         messages.error(request, _('Registration is closed.'))
@@ -255,11 +254,21 @@ def register(request, slug):
         return redirect(destination)
 
     profile = request.user.user_profile
-    profile.master_event_registrations.filter(master_event_date_id__in=eligible - selected).delete()
+    registrations = profile.master_event_registrations.filter(master_event_date_id__in=eligible)
+    had_registration = registrations.exists()
+    registrations.exclude(master_event_date_id__in=selected).delete()
     MasterEventDateParticipant.objects.bulk_create([
         MasterEventDateParticipant(user_profile=profile, master_event_date_id=pk) for pk in selected
     ], ignore_conflicts=True)
-    messages.success(request, _('Festival registration updated.'))
+    if not selected:
+        # No day left: the participation is cancelled
+        if had_registration:
+            messages.success(request, _('Your participation was cancelled.'))
+    elif had_registration:
+        messages.success(request, _('Your dates were saved.'))
+    else:
+        # Shown once by the page as a confirmation modal with the share CTA (joined_dialog)
+        request.session['festival_just_joined'] = master.pk
     return redirect(destination)
 
 

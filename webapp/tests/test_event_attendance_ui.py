@@ -10,7 +10,8 @@ from webapp.tests.test_location_table_access import italian
 
 class EventAttendanceTest(TestCase):
     """Attending an event from its page. With one day there is nothing to choose: «Attend», then
-    only the cancellation. With more days, the days to choose and «Update dates». The page lists who
+    only the cancellation. With more days, the days to choose and «Update dates», nothing ticked
+    to cancel. The page lists who
     comes, the same people as the count. The days are chosen in a panel, the festival's too
     (components/attend_days_dialog.html)."""
 
@@ -27,9 +28,8 @@ class EventAttendanceTest(TestCase):
     def test_one_day_attend_then_only_cancel(self):
         open_day = self.data.open_day
         before = self.page(open_day, 'newcomer')
-        self.assertContains(before, italian('Attend this event'))
+        self.assertContains(before, italian('Attend'))
         self.assertNotContains(before, 'type="checkbox" name="days"')
-        self.assertNotContains(before, italian('Your event dates'))
 
         self.client.post(reverse('event-join', args=[open_day.slug]), {'days': open_day.dates.get().pk})
         participant = EventParticipant.objects.get(event=open_day, user_profile=self.data.newcomer)
@@ -37,24 +37,24 @@ class EventAttendanceTest(TestCase):
                          [open_day.dates.get().date])
 
         after = self.page(open_day, 'newcomer')
-        self.assertContains(after, italian('Cancel event registration'))
+        self.assertContains(after, italian('Cancel participation'))
         self.assertNotContains(after, italian('Update dates'))
-        self.assertNotContains(after, italian('Your event dates'))
+        self.assertNotContains(after, italian('Change dates'))
         self.assertNotContains(after, f'action="{reverse("event-join", args=[open_day.slug])}"')
 
     def test_more_days_still_choose_them(self):
         night = self.data.night  # three evenings, the member attends two
         response = self.page(night, 'member')
-        self.assertContains(response, italian('Your event dates'))
         self.assertContains(response, 'type="checkbox" name="days"')
         self.assertContains(response, italian('Update dates'))
-        self.assertContains(response, italian('Cancel event registration'))
+        self.assertContains(response, italian('Change dates'))
         html = response.content.decode()
         panel = html[html.index('<dialog id="attend-days"'):]
         panel = panel[:panel.index('</dialog>')]
         self.assertEqual(panel.count(' checked>'), 2)  # the two evenings the member chose
         self.assertIn('name="csrfmiddlewaretoken"', panel)
-        self.assertContains(response, italian('Change dates'))
+        # Nothing ticked cancels: the button says so
+        self.assertIn(f'data-cancel="{italian("Cancel participation")}"', panel)
 
     def test_the_page_lists_who_comes(self):
         event = self.data.event  # the player attends it

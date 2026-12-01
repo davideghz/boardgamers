@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-01 06:46+0100\n"
+"POT-Creation-Date: 2026-12-01 09:37+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1211,13 +1211,23 @@ msgstr "Ludoteca pubblica"
 msgid "Table booking"
 msgstr "Prenotazione dei tavoli"
 
+msgid "Participation"
+msgstr "Partecipazioni"
+
+msgid ""
+"On: people say they attend with «Attend» on the event page. Off: the page "
+"only informs; the tables open to the public can still be booked."
+msgstr "Attiva: le persone dicono che partecipano con «Partecipa» nella pagina dell’evento. Disattiva: la pagina informa soltanto; i tavoli aperti al pubblico restano prenotabili."
+
 msgid "Show participants"
 msgstr "Mostra i partecipanti"
 
 msgid ""
 "On: everyone sees how many people attend and, on the event page, who they "
 "are. Off: only the managers see them, in the management panel."
-msgstr "Acceso: tutti vedono quante persone partecipano e, nella pagina dell’evento, chi sono. Spento: li vedono solo i gestori, nel pannello di gestione."
+msgstr ""
+"Acceso: tutti vedono quante persone partecipano e, nella pagina dell’evento, "
+"chi sono. Spento: li vedono solo i gestori, nel pannello di gestione."
 
 msgid "Button title"
 msgstr "Titolo del pulsante"
@@ -1287,7 +1297,9 @@ msgstr "Sponsor"
 msgid ""
 "On: everyone sees how many people are expected each day. Off: only the "
 "managers see them, in the management panel."
-msgstr "Acceso: tutti vedono quante persone sono attese ogni giorno. Spento: le vedono solo i gestori, nel pannello di gestione."
+msgstr ""
+"Acceso: tutti vedono quante persone sono attese ogni giorno. Spento: le "
+"vedono solo i gestori, nel pannello di gestione."
 
 msgid "Manifestations"
 msgstr "Manifestazioni"
@@ -2424,17 +2436,20 @@ msgstr "Seguita"
 msgid "Manage"
 msgstr "Gestione"
 
-msgid "You're attending"
-msgstr "Stai partecipando"
-
 msgid "You're in"
 msgstr "Sei iscritto"
 
-msgid "Leave the event"
-msgstr "Non partecipare più"
+msgid "You're attending"
+msgstr "Stai partecipando"
+
+msgid "Change dates"
+msgstr "Cambia giornate"
 
 msgid "Leave the table"
 msgstr "Lascia il tavolo"
+
+msgid "Cancel participation"
+msgstr "Annulla partecipazione"
 
 msgid "You can manage your email notification preferences in your profile"
 msgstr "Puoi gestire le tue preferenze di notifica email nel tuo profilo"
@@ -2617,24 +2632,6 @@ msgstr ""
 "Clicca sul pulsante qui sotto per confermare il tuo indirizzo email e "
 "completare la configurazione del tuo account."
 
-msgid "Your event dates"
-msgstr "Le tue giornate"
-
-msgid "Change dates"
-msgstr "Cambia giornate"
-
-msgid "Choose your dates"
-msgstr "Scegli le giornate"
-
-msgid "Attend this event"
-msgstr "Partecipa all’evento"
-
-msgid "Leave the event?"
-msgstr "Vuoi lasciare l'evento?"
-
-msgid "Cancel event registration"
-msgstr "Annulla iscrizione all’evento"
-
 msgid "Library"
 msgstr "Ludoteca"
 
@@ -2718,13 +2715,6 @@ msgstr[1] "Vedi tutto il programma, altri %(n)s tavoli"
 
 msgid "No tables yet for this day."
 msgstr "Ancora nessun tavolo per questo giorno."
-
-#, python-format
-msgid "Reserved for members of %(name)s"
-msgstr "Riservato ai soci di %(name)s"
-
-msgid "Log in to attend"
-msgstr "Accedi per partecipare"
 
 msgid "Search by game name…"
 msgstr "Cerca per nome…"
@@ -2903,12 +2893,6 @@ msgstr "Scegli l'associazione organizzatrice"
 msgid "You have no locations where you can create an event."
 msgstr "Non ci sono associazioni in cui puoi creare un evento."
 
-msgid "Read more"
-msgstr "Espandi"
-
-msgid "Show less"
-msgstr "Nascondi"
-
 msgid "Sponsored by"
 msgstr "Sostenuto da"
 
@@ -2927,40 +2911,11 @@ msgstr "Numero di telefono"
 msgid "Save number"
 msgstr "Salva numero"
 
-msgid "Event concluded"
-msgstr "Evento concluso"
-
-#, python-format
-msgid "%(n)s person attending"
-msgid_plural "%(n)s people attending"
-msgstr[0] "%(n)s persona partecipa"
-msgstr[1] "%(n)s persone partecipano"
-
 msgid "Internal program (managers only)"
 msgstr "Programma interno (solo gestori)"
 
-msgid "Dates"
-msgstr "Date"
-
-msgid "today"
-msgstr "oggi"
-
-msgctxt "event venue"
-msgid "Where"
-msgstr "Dove"
-
-msgctxt "event venue"
-msgid "At the organizing location"
-msgstr "Nella sede dell’associazione"
-
-msgid "Map not available"
-msgstr "Mappa non disponibile"
-
 msgid "Organized by"
 msgstr "Organizzato da"
-
-msgid "Update dates"
-msgstr "Aggiorna giornate"
 
 msgid "Games are better with friends: invite them to join you at the event!"
 msgstr ""
@@ -3055,6 +3010,9 @@ msgstr ""
 "Compare per primo tra i pulsanti della pagina dell'evento, ad esempio per "
 "linkare il vostro programma o la biglietteria. Senza titolo e link il "
 "pulsante viene nascosto."
+
+msgid "Dates"
+msgstr "Date"
 
 msgid "Event dates"
 msgstr "Date evento"
@@ -3464,6 +3422,12 @@ msgstr ""
 
 msgid "Publishing..."
 msgstr "Pubblicazione in corso..."
+
+msgid "Read more"
+msgstr "Espandi"
+
+msgid "Show less"
+msgstr "Nascondi"
 
 msgid "Useful links"
 msgstr "Link utili"
@@ -3887,6 +3851,9 @@ msgstr "Domenica"
 
 msgid "How to get there"
 msgstr "Come arrivare"
+
+msgid "Map not available"
+msgstr "Mappa non disponibile"
 
 msgid "Affiliations declared by this location."
 msgstr "Affiliazioni dichiarate da questa associazione."
@@ -4846,20 +4813,11 @@ msgstr "Rifiuta richiesta"
 msgid "No venue layout requests."
 msgstr "Nessuna richiesta di uso degli spazi."
 
-msgid "Your festival dates"
-msgstr "Le tue giornate alla manifestazione"
-
-msgid "No dates yet."
-msgstr "Ancora nessuna giornata."
-
 msgid "Overview"
 msgstr "Panoramica"
 
 msgid "Initiatives"
 msgstr "Iniziative"
-
-msgid "Join"
-msgstr "Partecipa"
 
 msgid "Festivals"
 msgstr "Manifestazioni"
@@ -4868,14 +4826,12 @@ msgctxt "appointment type"
 msgid "Festival"
 msgstr "Manifestazione"
 
-msgid "To cancel, remove all the days and save."
-msgstr "Per annullare, togli tutte le giornate e salva."
+msgid ""
+"Games are better with friends: invite them to come with you to the festival!"
+msgstr "Si gioca meglio in compagnia: invita i tuoi amici a venire con te alla manifestazione!"
 
 msgid "Your festival"
 msgstr "La tua manifestazione"
-
-msgid "You're coming on"
-msgstr "Ci sarai:"
 
 msgid "What you can do"
 msgstr "Cosa puoi fare"
@@ -4931,6 +4887,9 @@ msgstr "Non ci sono ancora eventi pubblicati."
 
 msgid "Edit hours"
 msgstr "Modifica orari"
+
+msgid "No dates yet."
+msgstr "Ancora nessuna giornata."
 
 msgid "Save date"
 msgstr "Salva giornata"
@@ -5048,6 +5007,28 @@ msgstr "Widget per il tuo sito"
 
 msgid "Free and open source"
 msgstr "Gratuito e Open source"
+
+#, python-format
+msgid "Reserved for members of %(name)s"
+msgstr "Riservato ai soci di %(name)s"
+
+msgid "Log in to attend"
+msgstr "Accedi per partecipare"
+
+msgid "Attend"
+msgstr "Partecipa"
+
+msgid "Update dates"
+msgstr "Aggiorna giornate"
+
+msgid "Cancel your participation?"
+msgstr "Vuoi annullare la partecipazione?"
+
+msgid "Event concluded"
+msgstr "Evento concluso"
+
+msgid "Festival concluded"
+msgstr "Manifestazione conclusa"
 
 #, python-format
 msgid "Back to %(label)s"
@@ -5170,6 +5151,23 @@ msgstr "Risultati di ricerca disponibili"
 #, python-format
 msgid "Remove filter: %(name)s"
 msgstr "Rimuovi il filtro: %(name)s"
+
+msgid "today"
+msgstr "oggi"
+
+#, python-format
+msgid "%(n)s person attending"
+msgid_plural "%(n)s people attending"
+msgstr[0] "%(n)s persona partecipa"
+msgstr[1] "%(n)s persone partecipano"
+
+msgctxt "event venue"
+msgid "Where"
+msgstr "Dove"
+
+msgctxt "event venue"
+msgid "At the organizing location"
+msgstr "Nella sede dell’associazione"
 
 msgid "Game TBD"
 msgstr "Gioco da decidere"
@@ -6410,7 +6408,7 @@ msgstr "Area"
 msgid "This event has already ended, registration is closed."
 msgstr "Questo evento è già terminato, le iscrizioni sono chiuse."
 
-msgid "Your event dates were saved."
+msgid "Your dates were saved."
 msgstr "Le tue giornate sono state salvate."
 
 msgid "You are already registered for this event."
@@ -6420,11 +6418,8 @@ msgid "This event has already ended, you can't leave it."
 msgstr ""
 "Questo evento è già terminato, non puoi più annullare la partecipazione."
 
-msgid "Your event registration was cancelled."
-msgstr "La tua iscrizione all’evento è stata annullata."
-
-msgid "You are no longer attending this event."
-msgstr "Non partecipi più a questo evento."
+msgid "Your participation was cancelled."
+msgstr "La tua partecipazione è stata annullata."
 
 msgid "Phone number saved."
 msgstr "Numero di telefono salvato."
@@ -6916,9 +6911,6 @@ msgstr "Gestione – %(name)s"
 msgid "Registration is closed."
 msgstr "Le iscrizioni sono chiuse."
 
-msgid "Festival registration updated."
-msgstr "Adesione alla manifestazione aggiornata."
-
 msgid "Date saved."
 msgstr "Giornata salvata."
 
@@ -7169,6 +7161,9 @@ msgstr "1 iscritto altrove"
 msgid "Open on Board-Gamers"
 msgstr "Apri su Board-Gamers"
 
+msgid "Join"
+msgstr "Partecipa"
+
 msgid "One moment…"
 msgstr "Un attimo…"
 
@@ -7184,6 +7179,39 @@ msgstr ""
 
 msgid "Connect account"
 msgstr "Collega account"
+
+#~ msgid "Leave the event"
+#~ msgstr "Non partecipare più"
+
+#~ msgid "Your event dates"
+#~ msgstr "Le tue giornate"
+
+#~ msgid "Choose your dates"
+#~ msgstr "Scegli le giornate"
+
+#~ msgid "Attend this event"
+#~ msgstr "Partecipa all’evento"
+
+#~ msgid "Leave the event?"
+#~ msgstr "Vuoi lasciare l'evento?"
+
+#~ msgid "Cancel event registration"
+#~ msgstr "Annulla iscrizione all’evento"
+
+#~ msgid "Your festival dates"
+#~ msgstr "Le tue giornate alla manifestazione"
+
+#~ msgid "To cancel, remove all the days and save."
+#~ msgstr "Per annullare, togli tutte le giornate e salva."
+
+#~ msgid "You're coming on"
+#~ msgstr "Ci sarai:"
+
+#~ msgid "You are no longer attending this event."
+#~ msgstr "Non partecipi più a questo evento."
+
+#~ msgid "Festival registration updated."
+#~ msgstr "Adesione alla manifestazione aggiornata."
 
 #~ msgid "Program as a grid, by event"
 #~ msgstr "Programma a griglia, per evento"

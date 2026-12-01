@@ -5,7 +5,7 @@
 A festival's overview (masters/base_festival.html with the whole banner): «Informazioni» first, in
 a few lines to unfold (partials/_about.html, as a location's and an event's); «Your festival», the
 user's tables and events there; what one can do (book a table, the library, the initiatives) and
-«Sponsor»; the side column has «Partecipa» with the days, «Dove» and its links.
+«Sponsor»; the side column, as an event's: the days (yours ticked), «Dove» and its links.
 {% endcomment %}
 
 {% block festival_content %}
@@ -38,18 +38,9 @@ user's tables and events there; what one can do (book a table, the library, the 
         </section>
       {% endif %}
 
-      {% if my_activities or has_registration %}
+      {% if my_activities %}
         <section id="festival-mine" aria-labelledby="festival-mine-title">
           <h2 id="festival-mine-title" class="mb-3 text-lg font-bold text-content">{% trans "Your festival" %}</h2>
-          {% if has_registration %}
-            <div class="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-divider bg-surface px-4 py-3">
-              <p class="flex items-center gap-1.5 text-sm text-content">
-                {% include "components/icon.html" with name="check" class="w-4 h-4 text-success" only %}
-                <span>{% trans "You're coming on" %} <strong>{% for day in my_days %}{{ day.date|date:"D j M" }}{% if not forloop.last %}, {% endif %}{% endfor %}</strong></span>
-              </p>
-              {% if attend_days %}<button type="button" onclick="document.getElementById('attend-days').showModal()" class="rounded text-sm font-semibold text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">{% trans "Change dates" %}</button>{% endif %}
-            </div>
-          {% endif %}
           <ul class="space-y-2">
             {% for kind, activity in my_activities %}
               <li>{% appointment_row kind activity mine=True compact=True edit=False %}</li>
@@ -103,24 +94,24 @@ user's tables and events there; what one can do (book a table, the library, the 
       {% endif %}
     </div>
 
-    {# ── Side column: take part, where, links ─────────────── #}
+    {# ── Side column: as an event's, with the same sections ─────────────── #}
     <div class="lg:col-span-1">
       <div class="sticky top-6 space-y-5 rounded-xl border border-divider bg-surface p-5">
-        {% include "masters/_attendance.html" %}
+        {% include "partials/_attend_side.html" %}
+        {% if days %}
+          {% include "partials/_side_dates.html" with dates=days today=today count=unique_people only %}
+        {% endif %}
         {% if master.venue_label %}
-          <div class="border-t border-divider pt-4">
-            <p class="mb-1 text-sm font-bold text-content">{% trans "Where" context "event venue" %}</p>
-            <p class="text-sm text-content">{% if master.venue_location %}<a href="{% url 'location-detail' master.venue_location.slug %}" class="font-semibold text-link hover:underline">{{ master.venue_label }}</a>{% else %}{{ master.venue_label }}{% endif %}</p>
-            {% with address=master.venue.address|default:"" city=master.venue.city|default:"" %}
-              {% if address or city %}
-                <a href="https://www.google.com/maps/search/?api=1&amp;query={{ address|add:' '|add:city|urlencode }}" target="_blank" rel="noopener noreferrer" class="text-sm text-link hover:underline">{{ address }}{% if city and city not in address %}{% if address %}, {% endif %}{{ city }}{% endif %}</a>
-              {% endif %}
-            {% endwith %}
-          </div>
+          {% if days %}<hr class="border-divider-soft">{% endif %}
+          {% include "partials/_side_where.html" with place=master %}
         {% endif %}
         {% if master.website or master.facebook_url or master.instagram_url %}
-          <div class="border-t border-divider pt-4">
-            <p class="mb-2 text-sm font-bold text-content">{% trans "Links" %}</p>
+          <hr class="border-divider-soft">
+          <div>
+            <h3 class="mb-2 flex items-center gap-1.5 text-sm font-bold text-content">
+              {% include "components/icon.html" with name="link" class="w-4 h-4 text-content-muted" only %}
+              {% trans "Links" %}
+            </h3>
             {% include "partials/_web_links.html" with owner=master class="" only %}
           </div>
         {% endif %}

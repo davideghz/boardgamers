@@ -1,0 +1,49 @@
+{% load i18n %}
+{% comment %}
+«Date» in an event's and a festival's side column: the month once in the heading, each day with its
+hours, the days the viewer chose ticked, today marked, the past faded, a gap before a day that does
+not follow the previous one (services/attend.with_gaps). Then «N persone partecipano» when `count`
+is given, a link to `count_url` if any. `dates`: objects with date, opening_time, closing_time,
+selected, after_gap.
+{% endcomment %}
+{% with first=dates|first last=dates|last %}
+{% with first_month=first.date|date:"Ym" last_month=last.date|date:"Ym" %}
+<div>
+  <h3 class="mb-2 flex items-center gap-1.5 text-sm font-bold text-content">
+    {% include "components/icon.html" with name="calendar" class="w-4 h-4 text-content-muted" only %}
+    {% trans "Dates" %}
+    {# Month and year once in the heading; the rows then only need weekday and day #}
+    {% if first_month == last_month %}
+      <span class="font-normal text-content-muted">· {{ first.date|date:"F Y"|lower }}</span>
+    {% elif first.date.year == last.date.year %}
+      <span class="font-normal text-content-muted">· {{ first.date|date:"Y" }}</span>
+    {% endif %}
+  </h3>
+  <ul class="space-y-1">
+    {% for day in dates %}
+      <li class="flex items-baseline justify-between gap-3 text-sm{% if day.after_gap %} !mt-2 border-t border-dashed border-divider-soft pt-2{% endif %}{% if day.date < today %} opacity-50{% endif %}">
+        <span class="flex items-center gap-1.5 text-content-soft">
+          {% if day.selected %}{% include "components/icon.html" with name="check" class="w-4 h-4 shrink-0 text-success" only %}<span class="sr-only">{% trans "You're attending" %}:</span>{% endif %}
+          <span class="{% if day.date == today or day.selected %}font-bold text-content{% else %}font-medium{% endif %}">
+            {{ day.date|date:"D j" }}{% if first_month != last_month %} {{ day.date|date:"M" }}{% endif %}{% if first.date.year != last.date.year %} {{ day.date|date:"Y" }}{% endif %}
+          </span>
+          {% if day.date == today %}
+            <span class="rounded bg-success-soft px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-success">{% trans "today" %}</span>
+          {% endif %}
+        </span>
+        {% if day.opening_time or day.closing_time %}
+          <span class="whitespace-nowrap text-xs tabular-nums text-content-muted">{% include "masters/_date_hours.html" with day=day only %}</span>
+        {% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+  {% if count %}
+    <p class="mt-3 text-center text-xs">
+      {% if count_url %}<a href="{{ count_url }}" class="text-content-muted hover:text-link hover:underline">{% else %}<span class="text-content-muted">{% endif %}
+        {% blocktrans count n=count %}{{ n }} person attending{% plural %}{{ n }} people attending{% endblocktrans %}
+      {% if count_url %}</a>{% else %}</span>{% endif %}
+    </p>
+  {% endif %}
+</div>
+{% endwith %}
+{% endwith %}

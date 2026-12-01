@@ -1,0 +1,102 @@
+"""«Partecipa» on an event's and a festival's page, one state for its banner, its side column and
+its dialogs (partials/_attend_action.html, partials/_attend_side.html, partials/_attend_dialogs.html).
+
+The states, in this order: nothing to do (None: a draft, participation off, no day left),
+'concluded', 'members' (members only and the viewer is not one), 'login', 'joined', 'join'.
+"""
+from dataclasses import dataclass, field
+from urllib.parse import urlencode
+
+from django.urls import reverse
+
+from webapp.models import LocationAccess
+
+DIALOG_ID = 'attend-days'
+LEAVE_DIALOG_ID = 'attend-leave'
+
+
+@dataclass
+class Attend:
+    kind: str  # 'event' or 'festival'
+    state: str | None
+    #: The days one may choose, each with `selected`; none for an event without an organizer
+    days: list = field(default_factory=list)
+    join_url: str = ''
+    #: POST cancels the participation: an event's leave view, a festival's registration with no days
+    leave_url: str = ''
+    login_url: str = ''
+    access: LocationAccess | None = None
+    location: object = None  # who to become a member of, for 'members'
+
+    @property
+    def choose(self):
+        """More days: they are chosen in the panel, also to change them."""
+        return len(self.days) > 1
+
+    @property
+    def one_day(self):
+        return self.days[0].pk if len(self.days) == 1 else None
+
+    @property
+    def dialog_id(self):
+        return DIALOG_ID
+
+    @property
+    def leave_dialog_id(self):
+        return LEAVE_DIALOG_ID
+
+
+def with_gaps(days):
+    """Sorted days, flagging the ones that don't follow the previous one (`after_gap`)."""
+    days = sorted(days, key=lambda day: day.date)
+    for previous, current in zip(days, days[1:]):
+        current.after_gap = (current.date - previous.date).days > 1
+    return days
+
+
+def _login_url(page, choose):
+    return f"{reverse('login')}?{urlencode({'next': page + ('#' + DIALOG_ID if choose else '')})}"
+
+
+def event_attend(request, event, *, days, is_participant, is_concluded, access):
+    """`days`: the dates one may still choose, with `selected`; `access`: event_join_access."""
+    attend = Attend('event', None, days=days if event.organizer_location_id else [],
+                    join_url=reverse('event-join', args=[event.slug]),
+                    leave_url=reverse('event-leave', args=[event.slug]),
+                    access=access, location=event.organizer_location)
+    attend.login_url = _login_url(event.get_absolute_url(), attend.choose)
+    if not event.is_published:
+        return attend
+    if is_concluded:
+        attend.state = 'concluded'
+    elif not event.participation_enabled or event.organizer_location_id and not days:
+        pass
+    elif access.needs_membership and not is_participant:
+        attend.state = 'members'
+    elif not request.user.is_authenticated:
+        attend.state = 'login'
+    elif is_participant:
+        attend.state = 'joined'
+    elif access.allowed:
+        attend.state = 'join'
+    return attend
+
+
+def festival_attend(request, master, *, days, has_registration, is_concluded):
+    """`days`: the festival's days one may still choose, with `selected`."""
+    url = reverse('master-event-register', args=[master.slug])
+    attend = Attend('festival', None, days=days, join_url=url, leave_url=url)
+    attend.login_url = _login_url(master.get_absolute_url(), attend.choose)
+    if not master.is_published:
+        return attend
+    if is_concluded:
+        attend.state = 'concluded'
+    elif not days:
+        pass
+    elif not request.user.is_authenticated:
+        attend.state = 'login'
+    elif has_registration:
+        attend.state = 'joined'
+    else:
+        attend.state = 'join'
+    return attend

@@ -124,8 +124,9 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
     nome»). "Azzera" leaves it alone. The browser's position goes to the session through a POST,
     rounded to about a kilometre, never into the URL.
 - **Detail pages** have one `action_bar` with only the allowed actions. The page's main action
-  (join, create a table here, attend) sits in the side column on desktop and in the one fixed bar on
-  phones: never twice on the same screen.
+  (join, create a table here) sits in the side column on desktop and in the one fixed bar on
+  phones: never twice on the same screen. On an event's and a festival's page «Partecipa» is in the
+  banner at every width, and the side column only follows it up (`services/attend.py`).
 - **Navigation** (`partials/_navigation.html`, the same in the sidebar and the drawer): the main
   button is «Trova dove giocare» (the search, every type) for visitors and for who has no tie to a
   location, with "+ Crea" under it only when signed in; "+ Crea" itself for the others. Then Home,

@@ -498,7 +498,7 @@ def ui_gallery(request):
              'image_url': settings.STATIC_URL + settings.DEFAULT_FESTIVAL_COVER_URL},
         ],
         'icon_names': ['chevron-right', 'chevron-down', 'plus', 'check', 'x-mark', 'bolt', 'clock', 'exclamation',
-                       'map-pin', 'calendar', 'lock', 'user-plus', 'users', 'cog'],
+                       'map-pin', 'calendar', 'lock', 'user-plus', 'users', 'cog', 'building'],
         # A yes/no setting (components/switch_field.html), one per theme so their ids differ
         'switch_sample': _SwitchSample(),
         # The days to choose (components/attend_days_dialog.html)

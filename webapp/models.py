@@ -2045,7 +2045,23 @@ class ScheduleMixin:
         return bool(dates) and all(d.date < today for d in dates)
 
 
-class Event(ScheduleMixin, DateTimeModel, ModelMeta, SlugModel):
+class VenueMixin:
+    """Where an event or a festival takes place: a registered location, or its own fields."""
+
+    @property
+    def venue(self):
+        return self.venue_location or self
+
+    @property
+    def venue_address_line(self):
+        """The venue's address with its city, the city once: what the page shows under «Dove»."""
+        address, city = (self.venue.address or '').strip(), (self.venue.city or '').strip()
+        if city and city.lower() not in address.lower():
+            return f'{address}, {city}' if address else city
+        return address
+
+
+class Event(VenueMixin, ScheduleMixin, DateTimeModel, ModelMeta, SlugModel):
     objects = EventQuerySet.as_manager()
     # Managers publish their own events. Only an admin can block one, and a
     # blocked event can't be published again from the management pages.
@@ -2140,6 +2156,11 @@ class Event(ScheduleMixin, DateTimeModel, ModelMeta, SlugModel):
     # no link to it.
     table_booking_enabled = models.BooleanField(
         default=True, db_default=True, verbose_name=_('Table booking'))
+    # Off: no «Partecipa» on its page, which only informs; the tables open to the public stay bookable
+    participation_enabled = models.BooleanField(
+        default=True, db_default=True, verbose_name=_('Participation'),
+        help_text=_('On: people say they attend with «Attend» on the event page. '
+                    'Off: the page only informs; the tables open to the public can still be booked.'))
     # Off: the people attending (the list, the counts on its page, cards and rows) are for its
     # managers only, in the management panel
     show_participants = models.BooleanField(
@@ -2179,22 +2200,10 @@ class Event(ScheduleMixin, DateTimeModel, ModelMeta, SlugModel):
         return settings.STATIC_URL + settings.DEFAULT_LOCATION_COVER_URL
 
     @property
-    def venue(self):
-        return self.venue_location or self
-
-    @property
     def venue_label(self):
         if self.venue_location_id:
             return self.venue_location.name
         return self.venue_name or self.city or self.address or ''
-
-    @property
-    def venue_address_line(self):
-        """The venue's address with its city, the city once: what the event page shows under «Dove»."""
-        address, city = (self.venue.address or '').strip(), (self.venue.city or '').strip()
-        if city and city.lower() not in address.lower():
-            return f'{address}, {city}' if address else city
-        return address
 
     @property
     def place_label(self):
@@ -2504,7 +2513,7 @@ class Sponsor(DateTimeModel):
         return self.name
 
 
-class MasterEvent(ScheduleMixin, DateTimeModel, SlugModel):
+class MasterEvent(VenueMixin, ScheduleMixin, DateTimeModel, SlugModel):
     slug_field_name = 'name'
     regenerate_slug_on_rename = False
     reserved_slugs = ('new',)
@@ -2570,10 +2579,6 @@ class MasterEvent(ScheduleMixin, DateTimeModel, SlugModel):
     @property
     def venue_label(self):
         return self.venue_location.name if self.venue_location_id else self.venue_name
-
-    @property
-    def venue(self):
-        return self.venue_location or self
 
     def validate_unused_dates(self, dates):
         if MasterEventDateParticipant.objects.filter(

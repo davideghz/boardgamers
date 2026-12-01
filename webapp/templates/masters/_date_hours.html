@@ -1,12 +1,15 @@
 {% load i18n %}
+{# A day's hours, an event's or a festival's; a 00:00 closing means midnight, shown as 24:00 so it doesn't read as a start #}
 {% if day.opening_time or day.closing_time %}
+  {% with opening=day.opening_time|time:"H:i" closing=day.closing_time|time:"H:i" %}
   <span class="text-content-muted">
     {% if day.opening_time and day.closing_time %}
-      {{ day.opening_time|time:"H:i" }}–{{ day.closing_time|time:"H:i" }}
+      {{ opening }}–{% if closing == "00:00" %}24:00{% else %}{{ closing }}{% endif %}
     {% elif day.opening_time %}
-      {% translate "Opening time" %} {{ day.opening_time|time:"H:i" }}
+      {% translate "Opening time" %} {{ opening }}
     {% else %}
-      {% translate "Closing time" %} {{ day.closing_time|time:"H:i" }}
+      {% translate "Closing time" %} {% if closing == "00:00" %}24:00{% else %}{{ closing }}{% endif %}
     {% endif %}
   </span>
+  {% endwith %}
 {% endif %}

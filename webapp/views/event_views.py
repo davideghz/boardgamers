@@ -34,6 +34,7 @@ from phonenumber_field.phonenumber import to_python
 
 from webapp.models import Event, Table, Player, Game, PlayArea, EventDate, Location, PhysicalTable, EventParticipant, EventParticipantDate, EventTableCategory, EventGame, EventGameTag, LocationAccess, UserProfile, GuestProfile
 from webapp.services.appointments import with_matching_day, with_row_counts
+from webapp.services.attend import event_attend, with_gaps
 from webapp.services.event_attendance import attendance_by_day, select_event_days
 from webapp.services.event_games import catalog_entries, effective_catalog, library_preview, library_queryset
 from webapp.services.master_catalog import festival_nav
@@ -183,14 +184,6 @@ class EventStationManagerMixin(EventManagerMixin, EventOwnLayoutMixin):
     venue_management_view = 'location-manage-stations'
 
 
-def _dates_with_gaps(event):
-    """Sorted event dates, flagging the days that don't follow the previous one."""
-    event_dates = event.sorted_dates
-    for previous, current in zip(event_dates, event_dates[1:]):
-        current.after_gap = (current.date - previous.date).days > 1
-    return event_dates
-
-
 class EventSectionUnavailable(Http404):
     def __init__(self, event, title):
         super().__init__()
@@ -317,7 +310,7 @@ class EventDetailView(EventPublicAccessMixin, DetailView):
                 library_hint = 'private'
             elif event.catalog_mode == Event.CATALOG_SELECTED:
                 library_hint = 'empty'
-        event_dates = _dates_with_gaps(event)
+        event_dates = with_gaps(event.sorted_dates)
         context.update({
             'previewed_by_proposer': self.previewed_by_proposer,
             'is_manager': is_manager,
@@ -368,6 +361,12 @@ class EventDetailView(EventPublicAccessMixin, DetailView):
                          for profile_id in event.participants.values_list('user_profile_id', flat=True)}
         context['participants'] = _participant_list(attendees)
         context['participant_count'] = len(context['participants'])
+        # «Partecipa»: in the banner; the side column ticks the days chosen
+        for day in event_dates:
+            day.selected = day.pk in context.get('selected_days', ())
+        context['attend'] = event_attend(
+            self.request, event, days=context.get('registration_dates', []), is_participant=is_participant,
+            is_concluded=is_concluded, access=context['event_join'])
         context['multiple_days'] = len(event_dates) > 1
         if context['program_url']:
             context.update(tables_section(self.request, Table.objects.filter(event=event),
@@ -732,6 +731,12 @@ class EventJoinView(LoginRequiredMixin, View):
             return redirect('event_detail', slug=slug)
         if event.organizer_location_id and not event.organizer_location.can_join_events(user_profile):
             raise PermissionDenied
+        if not event.participation_enabled:
+            raise PermissionDenied
+        if event.organizer_location_id and not request.POST.getlist('days') and event.participants.filter(
+                user_profile=user_profile).exists():
+            # No day left in the panel: the participation is cancelled
+            return _leave_event(request, event, user_profile)
         if event.organizer_location_id:
             try:
                 created = select_event_days(event, user_profile, request.POST.getlist('days'))
@@ -744,7 +749,7 @@ class EventJoinView(LoginRequiredMixin, View):
             # Shown once by the detail page as a confirmation modal with the share CTA
             request.session['event_just_joined'] = event.pk
         elif event.organizer_location_id:
-            messages.success(request, _('Your event dates were saved.'))
+            messages.success(request, _('Your dates were saved.'))
         else:
             messages.info(request, _("You are already registered for this event."))
         return redirect('event_detail', slug=slug)
@@ -762,14 +767,13 @@ class EventLeaveView(LoginRequiredMixin, View):
         if event.is_concluded():
             messages.info(request, _("This event has already ended, you can't leave it."))
             return redirect('event_detail', slug=slug)
-        deleted, _rows = EventParticipant.objects.filter(
-            event=event, user_profile=profile).delete()
-        if deleted:
-            if event.organizer_location_id:
-                messages.success(request, _('Your event registration was cancelled.'))
-            else:
-                messages.success(request, _("You are no longer attending this event."))
-        return redirect('event_detail', slug=slug)
+        return _leave_event(request, event, profile)
+
+
+def _leave_event(request, event, profile):
+    if EventParticipant.objects.filter(event=event, user_profile=profile).delete()[0]:
+        messages.success(request, _('Your participation was cancelled.'))
+    return redirect('event_detail', slug=event.slug)
 
 
 class EventSavePhoneView(LoginRequiredMixin, View):

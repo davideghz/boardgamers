@@ -8,9 +8,9 @@ from webapp.tests.test_location_table_access import italian
 
 
 class FestivalPageTest(TestCase):
-    """A festival's overview: «Your festival» (the days chosen, the user's tables and events there),
+    """A festival's overview: «Your festival» (the user's tables and events there),
     «What you can do» (book a table, the library, the initiatives), «Sponsor»; the side column has
-    «Partecipa», «Dove» and its links. «Iniziative» says what each event brings (tables open to the
+    the days, «Dove» and its links. «Iniziative» says what each event brings (tables open to the
     public, a library, or free play). The days are chosen in one panel, an event's too."""
 
     @classmethod
@@ -64,11 +64,12 @@ class FestivalPageTest(TestCase):
         self.assertNotContains(response, 'id="event-library"')
 
     def test_your_festival(self):
-        """The days chosen and the tables played there; nothing for who has neither."""
+        """The tables played there and the events chosen; nothing for who has neither. The days
+        chosen are ticked in the side column, not said again here."""
         self.assertNotContains(self.get('newcomer'), 'id="festival-mine"')
-        player = self.section(self.get('player').content.decode(), 'festival-mine')
-        self.assertIn(italian("You're coming on"), player)
-        self.assertNotIn('Tavolo in fiera', player)
+        player = self.get('player')
+        self.assertNotContains(player, 'id="festival-mine"')  # a day chosen, nothing played there
+        self.assertNotContains(player, italian("You're coming on"))
         manager = self.get('manager')
         self.assertIn('Tavolo in fiera', self.section(manager.content.decode(), 'festival-mine'))
         # Their tables, not the initiative too: they did not choose its days
@@ -100,15 +101,15 @@ class FestivalPageTest(TestCase):
         self.assertContains(visitor, '%23attend-days')  # back from the login, the panel opens
         self.assertNotContains(visitor, '<dialog id="attend-days"')
         newcomer = self.get('newcomer').content.decode()
-        self.assertIn(italian('Choose your dates'), self.section(newcomer, 'master-event-attendance'))
+        self.assertIn("getElementById('attend-days')", newcomer)  # «Partecipa», in the banner
         panel = self.dialog(newcomer)
         self.assertEqual(panel.count('name="days"'), 2)
         self.assertNotIn(' checked>', panel)
         self.assertIn('name="csrfmiddlewaretoken"', panel)
-        self.assertIn(italian('Join'), panel)
+        self.assertIn(italian('Attend'), panel)
         # The player picked the first day: it is ticked, and they update it
         player = self.get('player').content.decode()
-        self.assertIn(italian('Change dates'), self.section(player, 'master-event-attendance'))
+        self.assertIn(italian('Change dates'), player)
         panel = self.dialog(player)
         self.assertEqual(panel.count(' checked>'), 1)
         self.assertIn(italian('Update dates'), panel)

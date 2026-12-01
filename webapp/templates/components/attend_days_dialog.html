@@ -5,11 +5,15 @@ bottom on phones, in the middle from sm up) with one tile per day, a checkbox th
 the date block, the hours and the people expected. One button saves the choice, with POST `days` to
 `action` (pass `csrf_token`, the include is `only`). Open it with document.getElementById(dialog_id).showModal(), or with #dialog_id in the URL
 (the way back from the login). `days`: objects with pk, date, selected, opening_time/closing_time and
-optionally expected; `note`: a line under the days.
+optionally expected. With nothing ticked the button is off, or, with `cancel_label` (the user is in),
+it reads that and cancels: the view takes no days as leaving.
 {% endcomment %}
 <dialog id="{{ dialog_id }}" aria-labelledby="{{ dialog_id }}-title"
         class="mb-0 mt-auto w-full max-w-none rounded-t-2xl border border-divider bg-surface p-0 text-content shadow-xl backdrop:bg-black/50 sm:m-auto sm:w-[calc(100%-2rem)] sm:max-w-md sm:rounded-2xl">
-  <form method="post" action="{{ action }}" class="p-5">
+  <form method="post" action="{{ action }}" class="p-5"
+        oninput="var none = !this.querySelector('input[name=days]:checked'), button = this.querySelector('[data-label]');
+                 var cancel = none && button.dataset.cancel; button.disabled = none && !cancel;
+                 button.toggleAttribute('data-cancel-now', !!cancel); button.textContent = cancel || button.dataset.label;">
     {% csrf_token %}
     <div class="mb-1 flex items-start justify-between gap-3">
       <h2 id="{{ dialog_id }}-title" class="text-lg font-bold">{% trans "When are you coming?" %}</h2>
@@ -41,12 +45,12 @@ optionally expected; `note`: a line under the days.
     </fieldset>
     {% if days|length > 1 %}
       <div class="mt-2 text-right">
-        <button type="button" onclick="this.form.querySelectorAll('input[name=days]').forEach((box) => { box.checked = true; })"
+        <button type="button" onclick="this.form.querySelectorAll('input[name=days]').forEach((box) => { box.checked = true; }); this.form.dispatchEvent(new Event('input'))"
                 class="rounded text-sm font-semibold text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">{% trans "Every day" %}</button>
       </div>
     {% endif %}
-    {% if note %}<p class="mt-3 text-xs text-content-muted">{{ note }}</p>{% endif %}
-    <button type="submit" class="mt-4 w-full rounded-full bg-primary px-4 py-2.5 text-sm font-bold text-white hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">{{ submit_label }}</button>
+    <button type="submit" data-label="{{ submit_label }}" data-cancel="{{ cancel_label|default:'' }}"{% if not cancel_label %} disabled{% endif %}
+            class="mt-4 w-full rounded-full bg-primary px-4 py-2.5 text-sm font-bold text-white hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-50 data-[cancel-now]:bg-danger-fill data-[cancel-now]:hover:bg-danger-fill/90">{{ submit_label }}</button>
   </form>
 </dialog>
 <script>

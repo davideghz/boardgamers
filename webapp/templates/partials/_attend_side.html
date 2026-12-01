@@ -1,0 +1,27 @@
+{% load i18n %}
+{% comment %}
+The top of an event's and a festival's side column (services/attend.py): «concluso», how to become
+a member, or, once in, «Cambia giornate» (several days) or «Annulla partecipazione» (one day); the
+call to attend is in the banner only. Phones have those next to the banner's «Stai partecipando».
+{% endcomment %}
+{% if attend.state == 'concluded' %}
+  <p class="flex w-full items-center justify-center gap-2 rounded-full border border-divider bg-surface-alt px-3 py-2.5 text-sm font-semibold text-content-muted">
+    {% include "components/icon.html" with name="clock" class="w-4 h-4" only %}
+    {% if attend.kind == 'event' %}{% trans "Event concluded" %}{% else %}{% trans "Festival concluded" %}{% endif %}
+  </p>
+  <hr class="border-divider-soft">
+{% elif attend.state == 'members' %}
+  {% include "partials/_members_only_notice.html" with location=attend.location access=attend.access bar=False %}
+  <hr class="border-divider-soft">
+{% elif attend.state == 'joined' %}
+  <div class="hidden lg:block">
+    {% if attend.choose %}
+      <button type="button" onclick="document.getElementById('{{ attend.dialog_id }}').showModal()"
+              class="w-full rounded-full border border-divider px-3 py-2.5 text-sm font-bold text-content hover:bg-surface-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">{% trans "Change dates" %}</button>
+    {% else %}
+      <button type="button" onclick="document.getElementById('{{ attend.leave_dialog_id }}').showModal()"
+              class="w-full rounded-full border border-divider px-3 py-2.5 text-sm font-semibold text-content hover:bg-surface-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">{% trans "Cancel participation" %}</button>
+    {% endif %}
+  </div>
+  <hr class="hidden border-divider-soft lg:block">
+{% endif %}

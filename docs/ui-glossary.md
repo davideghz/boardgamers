@@ -18,7 +18,8 @@ they are ambiguous in English too; the URLs (`/locations/`, `/events/`, …) don
 | `Location.managers`, `Event.managers` | **Gestore**, plural **Gestori** | Manager, managers, admin | «Solo i gestori» covers the titolare too. |
 | `Member` | **Socio** | Associato/a, membro | |
 | `Membership` | **Adesione** | Membership, iscrizione | «Diventa socio», «Richiedi l’adesione», «Le mie adesioni», «Libro soci». |
-| Joining a table or registering for an event | **Iscriversi**, **iscrizione** | | Only for tables and events, never for membership. |
+| Joining a table | **Iscriversi**, **iscrizione** | | Only for tables, never for membership. |
+| Attending an event or a festival | **Partecipare**, **partecipazione** | Iscriversi, registrarsi | «Partecipa», «Stai partecipando», «Annulla partecipazione»; its days are **giornate** («Cambia giornate»). |
 | `LocationGame` (the games of a location) | **Ludoteca** | Libreria | «Ludoteca dell'associazione organizzatrice». As a kind of venue, write «ludoteca» only in prose. |
 | `Event` | **Evento** | | An event of a location, also over several days. |
 | `MasterEvent` | **Manifestazione** | | Groups events of different organizers. |

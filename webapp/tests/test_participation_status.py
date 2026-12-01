@@ -48,14 +48,14 @@ class ParticipationStatusTest(TestCase):
 
         response = self.client.get(reverse('event_detail', args=[event.slug]))
         self.assertContains(response, ATTENDING)
-        self.assertContains(response, 'id="leave-event-dialog"', count=1)
-        self.assertContains(response, "getElementById('leave-event-dialog').showModal()")
+        self.assertContains(response, 'id="attend-leave"', count=1)
+        self.assertContains(response, "getElementById('attend-leave').showModal()")
 
-    def test_organized_events_show_the_status_and_confirm_leaving(self):
+    def test_organized_events_show_the_status_and_the_days(self):
         self.login('member')
         response = self.client.get(reverse('event_detail', args=[self.data.night.slug]))
         self.assertContains(response, ATTENDING)
-        self.assertContains(response, f'data-confirm="{italian("Leave the event?")}"')
+        self.assertContains(response, "getElementById('attend-days').showModal()")
 
     def test_my_activities_rows_leave_being_in_unsaid(self):
         """My activities is the user's own list: «You're in» goes without saying there (the
