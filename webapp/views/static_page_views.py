@@ -501,6 +501,14 @@ def ui_gallery(request):
                        'map-pin', 'calendar', 'lock', 'user-plus', 'users', 'cog', 'building'],
         # A yes/no setting (components/switch_field.html), one per theme so their ids differ
         'switch_sample': _SwitchSample(),
+        # A filter with more values (filter_menu_chip) and the games' tiles (components/game_card.html)
+        'filter_options': [(1, 'Negozio Demo in fiera'), (2, 'Associazione Demo in fiera')],
+        'game_samples': [
+            SimpleNamespace(slug='catan', name='Catan', cover_url=settings.STATIC_URL + settings.DEFAULT_GAME_COVER_URL,
+                            min_players=3, max_players=4, min_playtime=60, max_playtime=90, is_expansion=False),
+            SimpleNamespace(slug='catan-seafarers', name='Catan: Seafarers', is_expansion=True,
+                            cover_url=settings.STATIC_URL + settings.DEFAULT_GAME_COVER_URL,
+                            min_players=3, max_players=4, min_playtime=60, max_playtime=None)],
         # The days to choose (components/attend_days_dialog.html)
         'attend_days': [
             SimpleNamespace(pk=n, date=timezone.localdate() + timedelta(days=n), selected=n == 1,

@@ -136,6 +136,7 @@ def activities(request):
         'q': query, 'selected_location': venue,
         'selected_location_name': next((location.name for location in locations if location.slug == venue), venue),
         'locations': locations,
+        'location_options': [(location.slug, location.name) for location in locations],
         'reset_url': f'?{params.urlencode()}' if params else '?',
         'has_filters': bool(query or venue or organizer),
         'meta': Meta(title=_('My activities')),

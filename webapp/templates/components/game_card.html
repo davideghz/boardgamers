@@ -1,6 +1,13 @@
 {% load i18n %}
-{# A game of an event's or a festival's library: square cover tile with tags, details below. Requires `entry` (a CatalogEntry, see services/event_games.py), `game_query` (appended to the game's link), `games_program_url` (its tables), `is_concluded` and `can_view_program`; `event` for a location's title. #}
-{% with game=entry.game %}
+{% comment %}
+A game as a square cover tile with its details below, in every list of games: «Giochi»
+(games/game_list.html) and the libraries of an event and a festival (events/_library.html).
+`game` and, in a library, its `entry` (a CatalogEntry, services/event_games.py): its tags on the cover,
+whether it is on site or to be brought, who brings it, its tables still to be played (with
+`games_program_url`, `is_concluded`, `can_view_program`; `event` for a location's title).
+`game_query` is appended to the game's link; `activity` shows its tables and players on the
+site («Giochi») instead of how many play it and for how long.
+{% endcomment %}
 {% url 'game-detail' game.slug as game_url %}
 <div class="group flex flex-col min-w-0">
   <div class="relative aspect-square rounded-xl overflow-hidden bg-surface-input border border-divider">
@@ -8,8 +15,9 @@
       <img src="{{ game.cover_url }}" alt="" loading="lazy" decoding="async"
            class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
     </a>
-    {% if entry.tags %}
+    {% if entry.tags or game.is_expansion %}
       <div class="absolute top-2 left-2 right-2 flex flex-wrap gap-1 pointer-events-none">
+        {% if game.is_expansion %}<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-900/75 backdrop-blur-sm text-white">{% trans "Expansion" %}</span>{% endif %}
         {% for tag in entry.tags %}
           <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-900/75 backdrop-blur-sm text-white">{{ tag.name }}</span>
         {% endfor %}
@@ -19,7 +27,18 @@
   <div class="pt-2 px-0.5 flex flex-col gap-1 min-w-0">
     <a href="{{ game_url }}{{ game_query }}"
        class="text-sm font-bold text-content leading-snug line-clamp-2 hover:text-link text-decoration-none">{{ game.name }}</a>
-    {% if game.min_players or game.min_playtime %}
+    {% if activity %}
+      <div class="flex items-center gap-3 text-xs text-content-muted">
+        <span class="flex items-center gap-1">
+          {% include "components/icon.html" with name="bolt" class="w-3.5 h-3.5" only %}
+          {{ game.table_count }} {% trans "tables" %}
+        </span>
+        <span class="flex items-center gap-1">
+          {% include "components/icon.html" with name="users" class="w-3.5 h-3.5" only %}
+          {{ game.player_count }} {% trans "gamers" %}
+        </span>
+      </div>
+    {% elif game.min_players or game.min_playtime %}
       <div class="flex items-center gap-3 text-xs text-content-muted">
         {% if game.min_players %}
           <span class="flex items-center gap-1">
@@ -63,4 +82,3 @@
     {% endif %}
   </div>
 </div>
-{% endwith %}

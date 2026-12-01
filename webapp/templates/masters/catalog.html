@@ -3,16 +3,11 @@
 
 {% comment %}
 A festival's library (master_event_views.catalog): the event library's page with the games of all
-its events, each with who brings it, filtered by location (events/_library.html).
+its events, each with who brings it, filtered by initiative (events/_library.html).
 {% endcomment %}
 
 {% block festival_content %}
-  <div class="mb-6">
-    <h1 class="text-2xl font-extrabold text-content">{% trans "Library" %}</h1>
-    <p class="mt-1 text-sm text-content-muted">
-      {% blocktrans count counter=total_count %}{{ counter }} game in the library{% plural %}{{ counter }} games in the library{% endblocktrans %}
-    </p>
-  </div>
+  {% page_header _("Library") count=paginator.count %}
 
   {% include "events/_library.html" %}
 {% endblock %}

@@ -1,0 +1,30 @@
+{% load i18n %}
+{% comment %}
+A list's filter with more values (filter_menu_chip): a chip that reads the filter's name when off
+and its value when on, and opens a menu (popover, data-popover-menu) with «all» and each value,
+the current one ticked. Each entry is a link that keeps the other GET parameters, so it works
+without JavaScript and the URL keeps the state.
+{% endcomment %}
+{% with item="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-semibold text-content hover:bg-surface-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus" %}
+<button type="button" popovertarget="{{ menu_id }}"
+        class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus {% if selected_label %}border-primary bg-primary/10 text-link hover:bg-primary/20{% else %}border-divider bg-surface text-content-soft hover:bg-surface-alt hover:text-content{% endif %}">
+  {% if icon %}{% include "components/icon.html" with name=icon class="w-3.5 h-3.5" only %}{% endif %}
+  <span class="max-w-[12rem] truncate">{% if selected_label %}<span class="sr-only">{{ label }}: </span>{{ selected_label }}{% else %}{{ label }}{% endif %}</span>
+  {% include "components/icon.html" with name="chevron-down" class="w-3.5 h-3.5" only %}
+</button>
+<div id="{{ menu_id }}" popover data-popover-menu aria-label="{{ label }}"
+     class="max-h-72 w-64 overflow-y-auto rounded-xl border border-divider bg-surface p-1.5 text-content shadow-xl"
+     style="position: fixed; inset: auto; margin: 0;">
+  {% if heading %}<p class="px-3 pb-1.5 pt-1 text-xs font-semibold text-content-muted">{{ heading }}</p>{% endif %}
+  <a href="{{ all_url }}" class="{{ item }}"{% if not selected_label %} aria-current="true"{% endif %}>
+    <span class="w-4">{% if not selected_label %}{% include "components/icon.html" with name="check" class="w-4 h-4 text-link" only %}{% endif %}</span>
+    {{ all_label }}
+  </a>
+  {% for option in options %}
+    <a href="{{ option.url }}" class="{{ item }}"{% if option.selected %} aria-current="true"{% endif %}>
+      <span class="w-4">{% if option.selected %}{% include "components/icon.html" with name="check" class="w-4 h-4 text-link" only %}{% endif %}</span>
+      <span class="truncate">{{ option.label }}</span>
+    </a>
+  {% endfor %}
+</div>
+{% endwith %}

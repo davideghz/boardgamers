@@ -59,29 +59,10 @@
     Filter chips: each applies at once and shows its own state (no separate list of active filters).
     A chip with a menu reads the filter's name when off, its value when on.
     {% endcomment %}
-    {% with chip="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus" off="border-divider bg-surface text-content-soft hover:bg-surface-alt hover:text-content" on="border-primary bg-primary/10 text-link hover:bg-primary/20" item="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-semibold text-content hover:bg-surface-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus" %}
+    {% with chip="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus" off="border-divider bg-surface text-content-soft hover:bg-surface-alt hover:text-content" on="border-primary bg-primary/10 text-link hover:bg-primary/20" %}
     <div role="group" aria-label="{% trans 'Filters' %}" class="mb-3 flex flex-wrap items-center gap-2">
       {% if locations or selected_location %}
-        <button type="button" popovertarget="activity-location-menu" class="{{ chip }} {% if selected_location %}{{ on }}{% else %}{{ off }}{% endif %}">
-          {% include "components/icon.html" with name="map-pin" class="w-3.5 h-3.5" only %}
-          <span class="max-w-[12rem] truncate">{% if selected_location %}<span class="sr-only">{% trans "Location" %}: </span>{{ selected_location_name }}{% else %}{% trans "Location" %}{% endif %}</span>
-          {% include "components/icon.html" with name="chevron-down" class="w-3.5 h-3.5" only %}
-        </button>
-        <div id="activity-location-menu" popover data-popover-menu aria-label="{% trans 'Filter by location' %}"
-             class="max-h-72 w-64 overflow-y-auto rounded-xl border border-divider bg-surface p-1.5 text-content shadow-xl"
-             style="position: fixed; inset: auto; margin: 0;">
-          <p class="px-3 pb-1.5 pt-1 text-xs font-semibold text-content-muted">{% trans "Locations of your activities" %}</p>
-          <a href="{% querystring location=None page=None %}" class="{{ item }}"{% if not selected_location %} aria-current="true"{% endif %}>
-            <span class="w-4">{% if not selected_location %}{% include "components/icon.html" with name="check" class="w-4 h-4 text-link" only %}{% endif %}</span>
-            {% trans "All locations" %}
-          </a>
-          {% for location in locations %}
-            <a href="{% querystring location=location.slug page=None %}" class="{{ item }}"{% if location.slug == selected_location %} aria-current="true"{% endif %}>
-              <span class="w-4">{% if location.slug == selected_location %}{% include "components/icon.html" with name="check" class="w-4 h-4 text-link" only %}{% endif %}</span>
-              <span class="truncate">{{ location.name }}</span>
-            </a>
-          {% endfor %}
-        </div>
+        {% filter_menu_chip 'location' _("Location") location_options _("All locations") icon="map-pin" heading=_("Locations of your activities") selected_label=selected_location_name %}
       {% endif %}
       <a href="{% if organizer %}{% querystring role=None page=None %}{% else %}{% querystring role='organizer' page=None %}{% endif %}"
          {% if organizer %}aria-current="true"{% endif %} class="{{ chip }} {% if organizer %}{{ on }}{% else %}{{ off }}{% endif %}">

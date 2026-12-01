@@ -143,3 +143,5 @@ class UiGalleryTest(TestCase):
         self.assertIn(b'Terraforming Mars', response.content)  # the rows, with the cover and compact (appointment_row)
         self.assertIn(b'name="light"', response.content)  # switch_field
         self.assertIn(b'<dialog id="demo-attend-dark"', response.content)  # attend_days_dialog
+        self.assertIn(b'popovertarget="filter-demo-dark-menu"', response.content)  # filter_menu_chip
+        self.assertIn(b'Catan: Seafarers', response.content)  # game_card

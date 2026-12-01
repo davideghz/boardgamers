@@ -103,7 +103,7 @@ class OwnActivitiesTest(TestCase):
                 self.login(persona)
                 response = self.client.get(reverse('account-activities'))
                 self.assertEqual([location.name for location in response.context['locations']], names)
-                menu = 'popovertarget="activity-location-menu"'
+                menu = 'popovertarget="filter-location-menu"'
                 self.assertContains(response, menu) if names else self.assertNotContains(response, menu)
                 if names:  # the chip names the filter, the menu says where its locations come from
                     self.assertContains(response, f'<span class="max-w-[12rem] truncate">{italian("Location")}</span>')

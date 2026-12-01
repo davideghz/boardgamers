@@ -34,7 +34,7 @@ class LocationFilterPickerTest(TestCase):
         self.client.force_login(self.profile.user)
         response = self.client.get(reverse('account-tables'), follow=True)
         self.assertEqual(response.context['locations'], [self.location])
-        self.assertContains(response, 'popovertarget="activity-location-menu"')
+        self.assertContains(response, 'popovertarget="filter-location-menu"')
         self.assertContains(response, f'?type=tables&amp;role=organizer&amp;location={self.location.slug}')
         self.assertNotContains(response, self.other.name)
 

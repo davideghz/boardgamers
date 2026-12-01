@@ -93,6 +93,8 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
 | Icons | `icon` / `components/icon.html` (inline SVG, Heroicons style); add new ones there |
 | Any image a page edits (covers, logos) | `partials/_cover_field.html` with the form's `image_input` (or `NetworkLogoField`): preview, «Rimuovi immagine» when one is saved, picker, `crop_ratio` for covers, `logo` for logos; never a file input of its own |
 | Menus that pop over | `popover` + `data-popover-menu` (positioned by the script in `base_webapp.html`) |
+| A list's filter with more values | `filter_menu_chip` (a chip that opens its values; GET links, the page dropped) |
+| A game in any list of games | `components/game_card.html` (the cover tile; a library passes its `entry`) |
 
 **Who may do what** comes from code, not from template conditions:
 
@@ -208,7 +210,9 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
   - **Ludoteca** (`masters/catalog.html`): the event library's page (`events/_library.html`,
     `library_context`, `MasterCatalog.entries` as `CatalogEntry`) with the games of all its events'
     public libraries (a location's library counts here: a club brings its games to the fair), each
-    with who brings it, filtered by location.
+    with who brings it, filtered by initiative as the program. The library pages (an event's, a
+    festival's, a location's) follow the list pattern: `page_header` with the count, the search
+    field alone, the filters as `filter_menu_chip` with «Azzera», `empty_state`.
   A table opened from the festival's program (`?from=festival-program`, `TABLE_BACK_PAGES`) leads
   back there, also after joining it; opened from its event, to the event.
 - **Creating** goes through "+ Crea"; ask for the context (which location) only when it is not

@@ -112,15 +112,16 @@ def initiatives(request, slug):
 @require_safe
 def catalog(request, slug):
     """The festival's library: the event library's page (events/_library.html) with the games of
-    all its events' public libraries, each with who brings it, filtered by location."""
+    all its events' public libraries, each with who brings it, filtered by initiative as the program."""
     master, *_permissions = visible_master(request, slug)
     catalog = MasterCatalog(master)
     context = library_context(request, games=catalog.games(), entries=catalog.entries,
-                              sponsors=catalog.locations(), filter_sponsor=catalog.games_of, per_page=24)
+                              places=catalog.initiatives(), filter_place=catalog.games_of_initiative,
+                              place_param='initiative', per_page=24)
     context.update({
         **festival_context(request, master, 'library'), 'can_view_program': True,
         'games_program_url': reverse('master-event-program', args=[master.slug]), 'game_query': '',
-        'sponsors_label': _('Location'),
+        'places_label': pgettext('festival', 'Initiative'), 'places_all_label': _('All'),
         'meta': Meta(title=_('Library – %(name)s') % {'name': master.name}),
     })
     return render(request, 'masters/catalog.html', context)

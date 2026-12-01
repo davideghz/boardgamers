@@ -3,7 +3,7 @@ from collections import defaultdict
 from django.db.models import Q
 from django.utils import timezone
 
-from webapp.models import Event, Location, Table
+from webapp.models import Event, Table
 from webapp.services.event_games import CatalogEntry, catalog_game_sources, games_from_catalog_sources
 from webapp.services.master_events import public_children, public_program
 
@@ -30,14 +30,16 @@ class MasterCatalog:
                 counts[event_id].add(game_id)
         return {event_id: len(games) for event_id, games in counts.items()}
 
-    def locations(self):
-        """The locations whose events bring games: the library page's filter."""
-        return list(Location.objects.filter(organized_events__in=self.events).distinct().order_by('name'))
+    def initiatives(self):
+        """Its events with a public library: the library page's filter, as the program's."""
+        return list(self.events.order_by('name', 'pk'))
 
-    def games_of(self, games, location):
-        """`games` brought by the events of `location`."""
-        return games.filter(Q(pk__in=self.selections.filter(event__organizer_location=location).values('game_id'))
-                            | Q(pk__in=self.inventory.filter(location=location).values('game_id')))
+    def games_of_initiative(self, games, event):
+        """`games` brought by `event`: the ones it picked or, using its location's, that library's."""
+        brought = Q(pk__in=self.selections.filter(event=event).values('game_id'))
+        if self.events.filter(Event.location_catalog_condition(), pk=event.pk).exists():
+            brought |= Q(pk__in=self.inventory.filter(location_id=event.organizer_location_id).values('game_id'))
+        return games.filter(brought)
 
     def entries(self, games):
         """A page of games as an event's library shows them (CatalogEntry): who brings each one

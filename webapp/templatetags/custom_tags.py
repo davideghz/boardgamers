@@ -314,6 +314,30 @@ def page_header(title, count=None, subtitle=None, action_label=None, action_url=
             "action_url": action_url, "action_icon": action_icon, "back_url": back_url, "back_label": back_label}
 
 
+@register.inclusion_tag("components/filter_menu_chip.html", takes_context=True)
+def filter_menu_chip(context, param, label, options, all_label, icon=None, heading=None, selected_label=None):
+    """A list's filter with more values (components/filter_menu_chip.html): the GET parameter
+    `param`, `options` as (value, label). Each entry keeps the other parameters and drops the page.
+    `selected_label` names a current value that is not among the options."""
+    request = context['request']
+    current = request.GET.get(param, '')
+
+    def url(value):
+        query = request.GET.copy()
+        query.pop('page', None)
+        if value:
+            query[param] = value
+        else:
+            query.pop(param, None)
+        return f'?{query.urlencode()}' if query else request.path
+
+    items = [{'label': name, 'url': url(str(value)), 'selected': str(value) == current} for value, name in options]
+    selected = next((item['label'] for item in items if item['selected']), None)
+    return {'menu_id': f'filter-{param}-menu', 'label': label, 'icon': icon, 'heading': heading,
+            'all_label': all_label, 'all_url': url(''), 'options': items,
+            'selected_label': selected or (selected_label if current else None)}
+
+
 @register.inclusion_tag("components/empty_state.html")
 def empty_state(message, detail=None, action_label=None, action_url=None, action_icon="plus", icon=None,
                 access=None, location=None):

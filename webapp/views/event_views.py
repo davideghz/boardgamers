@@ -403,9 +403,9 @@ class EventGamesView(EventPublicAccessMixin, DetailView):
             self.request, games=effective_catalog(event),
             entries=lambda games: catalog_entries(event, games),
             tags=list(event.game_tags.all()),
-            sponsors=list(event.sponsor_locations.only('id', 'name').order_by('name')),
+            places=list(event.sponsor_locations.only('id', 'name').order_by('name')),
             filter_tag=lambda games, tag: games.filter(pk__in=selections.filter(tags=tag).values('game_id')),
-            filter_sponsor=lambda games, sponsor: games.filter(
+            filter_place=lambda games, sponsor: games.filter(
                 pk__in=selections.filter(sponsor_locations=sponsor).values('game_id')),
             per_page=self.paginate_by,
         ))
@@ -414,7 +414,7 @@ class EventGamesView(EventPublicAccessMixin, DetailView):
             'is_concluded': event.is_concluded(),
             'games_program_url': reverse('event-program', args=[event.slug]),
             'game_query': f'?from_event={event.slug}',
-            'sponsors_label': _('Sponsor location'),
+            'places_label': _('Sponsor location'), 'places_all_label': _('All locations'),
             'meta': Meta(
                 title=_("Library – %(name)s") % {'name': event.name},
                 description=_("Board games available at %(name)s.") % {'name': event.name},
@@ -423,34 +423,37 @@ class EventGamesView(EventPublicAccessMixin, DetailView):
         return context
 
 
-def library_context(request, *, games, entries, tags=(), sponsors=(), filter_tag=None, filter_sponsor=None,
-                    per_page=16):
+def library_context(request, *, games, entries, tags=(), places=(), filter_tag=None, filter_place=None,
+                    place_param='sponsor', per_page=16):
     """What a library page shows (events/_library.html), for an event or a festival: the `games`
-    (a queryset), searched by name and filtered by tag and by location (`sponsors`), a page of
-    them as `entries(games)` (CatalogEntry)."""
+    (a queryset), searched by name and filtered by tag and by `places` (an event's sponsor
+    locations, a festival's initiatives) with the GET parameter `place_param`, a page of them as
+    `entries(games)` (CatalogEntry). The filters are chips with a menu (filter_menu_chip)."""
     def selected(options, raw_id):
         return next((option for option in options if raw_id and str(option.pk) == raw_id), None)
 
     selected_tag = selected(tags, request.GET.get('tag'))
-    selected_sponsor = selected(sponsors, request.GET.get('sponsor'))
+    selected_place = selected(places, request.GET.get(place_param))
     q = request.GET.get('q', '').strip()
     total_count = games.count()
     if q:
         games = games.filter(name__icontains=q)
     if selected_tag:
         games = filter_tag(games, selected_tag)
-    if selected_sponsor:
-        games = filter_sponsor(games, selected_sponsor)
+    if selected_place:
+        games = filter_place(games, selected_place)
     paginator = Paginator(games, per_page)
     page_obj = paginator.get_page(request.GET.get('page'))
     return {
         'entries': entries(page_obj.object_list),
         'total_count': total_count,
-        'tags': tags,
-        'sponsors': sponsors,
+        'tag_options': [(tag.pk, tag.name) for tag in tags],
+        'place_options': [(place.pk, place.name) for place in places],
+        'place_param': place_param,
         'selected_tag': selected_tag,
-        'selected_sponsor': selected_sponsor,
-        'has_filters': bool(q or selected_tag or selected_sponsor),
+        'selected_place': selected_place,
+        'has_filters': bool(q or selected_tag or selected_place),
+        'reset_url': request.path,
         'q': q,
         'paginator': paginator,
         'page_obj': page_obj,

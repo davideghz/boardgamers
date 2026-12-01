@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-01 10:40+0100\n"
+"POT-Creation-Date: 2026-12-01 11:00+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1685,14 +1685,11 @@ msgstr "Cerca per nome o gioco…"
 msgid "Filters"
 msgstr "Filtri"
 
-msgid "Filter by location"
-msgstr "Filtra per associazione"
+msgid "All locations"
+msgstr "Tutte le associazioni"
 
 msgid "Locations of your activities"
 msgstr "Associazioni delle tue attività"
-
-msgid "All locations"
-msgstr "Tutte le associazioni"
 
 msgid "Organized by me"
 msgstr "Organizzati da me"
@@ -2425,6 +2422,27 @@ msgid_plural "There are %(n)s problems to fix"
 msgstr[0] "C’è un problema da correggere"
 msgstr[1] "Ci sono %(n)s problemi da correggere"
 
+msgid "tables"
+msgstr "tavoli"
+
+msgid "gamers"
+msgstr "gamers"
+
+msgid "On loan"
+msgstr "In prestito"
+
+msgid "To be brought"
+msgstr "Da portare"
+
+msgid "Where to find it:"
+msgstr "Dove trovarlo:"
+
+#, python-format
+msgid "%(counter)s table"
+msgid_plural "%(counter)s tables"
+msgstr[0] "%(counter)s tavolo"
+msgstr[1] "%(counter)s tavoli"
+
 msgid "You're in!"
 msgstr "Ci sei!"
 
@@ -2651,12 +2669,6 @@ msgstr "Ludoteca"
 msgid "See all"
 msgstr "Vedi tutti"
 
-#, python-format
-msgid "%(counter)s table"
-msgid_plural "%(counter)s tables"
-msgstr[0] "%(counter)s tavolo"
-msgstr[1] "%(counter)s tavoli"
-
 msgid "The event's library is not visible to the public."
 msgstr "La ludoteca dell'evento non è visibile al pubblico."
 
@@ -2732,23 +2744,11 @@ msgstr "Ancora nessun tavolo per questo giorno."
 msgid "Search by game name…"
 msgstr "Cerca per nome…"
 
-msgid "Search"
-msgstr "Cerca"
-
 msgid "Tag"
 msgstr "Tag"
 
 msgid "All tags"
 msgstr "Tutti i tag"
-
-#, python-format
-msgid "%(counter)s game found"
-msgid_plural "%(counter)s games found"
-msgstr[0] "%(counter)s gioco trovato"
-msgstr[1] "%(counter)s giochi trovati"
-
-msgid "Clear filters"
-msgstr "Rimuovi filtri"
 
 msgid "No games found."
 msgstr "Nessun gioco trovato."
@@ -2936,12 +2936,6 @@ msgstr ""
 
 msgid "Share event"
 msgstr "Condividi evento"
-
-#, python-format
-msgid "%(counter)s game in the library"
-msgid_plural "%(counter)s games in the library"
-msgstr[0] "%(counter)s gioco in ludoteca"
-msgstr[1] "%(counter)s giochi in ludoteca"
 
 msgid "Play areas"
 msgstr "Aree di gioco"
@@ -3544,9 +3538,6 @@ msgstr "Vedi su BoardGameGeek"
 msgid "Played at"
 msgstr "Dove si gioca"
 
-msgid "tables"
-msgstr "tavoli"
-
 msgid "Board Games"
 msgstr "Giochi da tavolo"
 
@@ -3560,8 +3551,17 @@ msgstr ""
 msgid "Search in title and description…"
 msgstr "Cerca nel titolo e nella descrizione…"
 
-msgid "gamers"
-msgstr "gamers"
+msgid "Search"
+msgstr "Cerca"
+
+#, python-format
+msgid "%(counter)s game found"
+msgid_plural "%(counter)s games found"
+msgstr[0] "%(counter)s gioco trovato"
+msgstr[1] "%(counter)s giochi trovati"
+
+msgid "Clear filters"
+msgstr "Rimuovi filtri"
 
 msgid "No games match your search."
 msgstr "Nessun gioco corrisponde alla ricerca."
@@ -3934,9 +3934,6 @@ msgstr ""
 
 msgid "Confirm withdrawal"
 msgstr "Conferma uscita"
-
-msgid "On loan"
-msgstr "In prestito"
 
 msgid "At home"
 msgstr "A casa"
@@ -5094,12 +5091,6 @@ msgstr ""
 
 msgid "Could not apply the crop. Try again or use the original image."
 msgstr "Impossibile applicare il ritaglio. Riprova o usa l'immagine originale."
-
-msgid "To be brought"
-msgstr "Da portare"
-
-msgid "Where to find it:"
-msgstr "Dove trovarlo:"
 
 msgid "Choose a suggestion to fill in the city and the coordinates."
 msgstr "Scegli un suggerimento per compilare città e coordinate."
@@ -6903,12 +6894,12 @@ msgstr "Calendario – %(name)s"
 msgid "Initiatives – %(name)s"
 msgstr "Iniziative – %(name)s"
 
-msgid "Back to the festival"
-msgstr "Torna alla manifestazione"
-
 msgctxt "festival"
 msgid "Initiative"
 msgstr "Iniziativa"
+
+msgid "Back to the festival"
+msgstr "Torna alla manifestazione"
 
 #, python-format
 msgid "Program – %(name)s"
@@ -7197,6 +7188,15 @@ msgstr ""
 
 msgid "Connect account"
 msgstr "Collega account"
+
+#~ msgid "Filter by location"
+#~ msgstr "Filtra per associazione"
+
+#, python-format
+#~ msgid "%(counter)s game in the library"
+#~ msgid_plural "%(counter)s games in the library"
+#~ msgstr[0] "%(counter)s gioco in ludoteca"
+#~ msgstr[1] "%(counter)s giochi in ludoteca"
 
 #~ msgctxt "events"
 #~ msgid "All"
