@@ -52,17 +52,20 @@ def location_card(context, location):
 # ── Cards and rows of tables, events and festivals: the same contents, two layouts ──
 
 def appointment_summary(kind, item, *, day=None, time=None, concluded=False, status=None, count=None,
-                        participation=None, organizer=False):
+                        participation=None, organizer=False, alert=None, within_event=False, show_event=True):
     """What a card and a row say about a table, an event or a festival (kind 'table', 'event',
     'manifestation'), in the same words and the same slots, so they can't drift apart
     (components/appointment_body.html): the date block (`day`, `time`; a table's own) and, next to
     it, always three lines: the title with a `note` worth knowing; the type and one `detail` (a
-    table's game, unless it is its title, and its event; an event's festival; a festival's city);
-    the place line (place, play area and station, and the players or the people expected, `count`).
+    table's game, unless it is its title, its category and its event; an event's festival; a
+    festival's city); the place line (place, play area and station, and the players or the people
+    expected, `count`). `within_event`: listed on its event's or festival's own pages, where the
+    venue goes without saying, and the event too unless `show_event` (a festival's, whose table).
 
-    The note, a dot and a word: the viewer's participation where the list is not theirs already
-    (`participation`); else the state, unless it is the usual one (QUIET_STATES); else «You
-    organize» in the viewer's own lists when they neither play nor attend (`organizer`).
+    The note, a dot and a word: an `alert` (label, tone) first (a clash in time, a station taken
+    twice); else the viewer's participation where the list is not theirs already (`participation`);
+    else the state, unless it is the usual one (QUIET_STATES); else «You organize» in the viewer's
+    own lists when they neither play nor attend (`organizer`).
 
     The callers give what they know better: the event's day, whether it is over (`concluded`), the
     people expected that day (`count`)."""
@@ -75,11 +78,12 @@ def appointment_summary(kind, item, *, day=None, time=None, concluded=False, sta
         if item.location_id:
             place = [item.location.name]
         else:
-            place = [item.event.venue_label] if item.event_id else []
+            place = [item.event.venue_label] if item.event_id and not within_event else []
         place += [area.name for area in (item.play_area, item.physical_table) if area]
         # A table named after its game says it once
         game = str(item.game) if item.game_id else ''
-        detail = [game if game != title else '', item.event.name if item.event_id else '']
+        detail = [game if game != title else '', item.category.name if item.category_id else '',
+                  item.event.name if item.event_id and (show_event or not within_event) else '']
         count = f"{item.total_players}/{'∞' if item.unlimited_seats else item.max_players}"
         count_label = _('players')
     else:
@@ -100,7 +104,9 @@ def appointment_summary(kind, item, *, day=None, time=None, concluded=False, sta
         if count is not None:
             count_label = ngettext('person expected', 'people expected', count)
     status_label, status_tone = STATUS_BADGES.get(status, (status, 'neutral')) if status else (None, None)
-    if participation:
+    if alert:
+        note = alert
+    elif participation:
         note = (_("You're attending") if participation == 'event' else _("You're in"), 'success')
     elif status_label and status not in QUIET_STATES:
         note = (status_label, status_tone)
@@ -171,14 +177,6 @@ def festival_card(festival, today=None):
 @register.inclusion_tag("tags/event_table_card.html")
 def event_table_card(table):
     return {'table': table}
-
-
-@register.inclusion_tag("tags/event_agenda_card.html")
-def event_agenda_card(table, joined=False, overlaps=False, back='', show_event=False):
-    # The event page marks the tables the viewer joined, and those that clash in time; `back`
-    # ('festival', 'festival-program') makes the table's page lead back there; a festival's lists
-    # say whose table it is (`show_event`)
-    return {'table': table, 'joined': joined, 'overlaps': overlaps, 'back': back, 'show_event': show_event}
 
 
 @register.inclusion_tag("tags/event_grid_cell.html")
@@ -381,7 +379,8 @@ def in_list(value, names):
 
 
 @register.inclusion_tag("components/appointment_row.html", takes_context=True)
-def appointment_row(context, kind, item, past=False, status=None, mine=False, url=None, compact=False, edit=True):
+def appointment_row(context, kind, item, past=False, status=None, mine=False, url=None, compact=False, edit=True,
+                    joined=False, overlaps=False, conflict=False, back='', within_event=False, show_event=False):
     """A table, event or manifestation (kind 'table', 'event', 'manifestation') in a list: the
     body of its card (appointment_summary), with the cover on the left edge.
 
@@ -394,7 +393,12 @@ def appointment_row(context, kind, item, past=False, status=None, mine=False, ur
     `compact`: no cover, the date block on the row's left edge. `edit=False` leaves out edit and
     duplicate (the home's next activities).
     `url` replaces the item's page (e.g. its management page). Lists of many rows count for all of
-    them first (services.appointments.with_row_counts)."""
+    them first (services.appointments.with_row_counts).
+
+    An event's tables (its «Tavoli», its program, a festival's): `within_event` leaves out the
+    venue, and the event unless `show_event` (a festival's lists say whose table it is); `joined` says «You're in», `overlaps` that
+    it clashes with another of the viewer's, `conflict` that its station is taken twice; `back`
+    ('festival-program') makes the table's page lead back there."""
     organizer, actions = False, []
     if mine:
         organizer = not getattr(item, 'playing' if kind == 'table' else 'attending', False)
@@ -411,9 +415,13 @@ def appointment_row(context, kind, item, past=False, status=None, mine=False, ur
         if count is None:
             from webapp.services.event_attendance import day_attendance
             count = day_attendance([item]).get((item.pk, day), 0)
+    alert = ((_('Conflict'), 'danger') if conflict else (_('Overlaps'), 'warning') if overlaps else None)
     summary = appointment_summary(kind, item, day=day, time=getattr(item, 'matching_time', None), concluded=past,
-                                  status=status, count=count, organizer=organizer)
-    return {'s': summary, 'url': url or summary['url'], 'actions': actions, 'compact': compact}
+                                  status=status, count=count, organizer=organizer, alert=alert,
+                                  participation='table' if joined else None, within_event=within_event,
+                                  show_event=show_event)
+    url = url or summary['url'] + (f'?from={back}' if back else '')
+    return {'s': summary, 'url': url, 'actions': actions, 'compact': compact}
 
 
 @register.inclusion_tag("components/create_menu.html", takes_context=True)

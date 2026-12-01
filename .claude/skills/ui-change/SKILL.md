@@ -146,8 +146,9 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
   has more than one), as a table lists its players.
   With the tables open to the public, the main column lists them («Tavoli»,
   `events/_event_tables.html`, `EventDetailView._tables_section`): one day at a time (a segmented
-  control when there are more), at most `EVENT_PAGE_TABLES` rows of `event_agenda_card`, the
-  viewer's marked «Sei iscritto» and, when two clash, «Si sovrappone»; the toggle chip «Solo i miei
+  control when there are more), at most `EVENT_PAGE_TABLES` compact rows (`appointment_row …
+  compact=True within_event=True`), the viewer's marked «Sei iscritto» and, when two clash, «Si
+  sovrappone»; the toggle chip «Solo i miei
   tavoli» lists all of the viewer's (there is no separate «I tuoi tavoli»), «+ Crea un tavolo qui»
   for who may, then the program for the grid and the areas. The header has no program button.
   `Event.table_booking_enabled` is «Tavoli aperti al pubblico» (`events/_table_booking_toggle.html`):
@@ -259,7 +260,11 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
   row: the public lists (Search, management). A compact row (`appointment_row … compact=True`)
   has no cover and the date block as its left edge: the user's own lists («Le tue prossime
   attività» on the home, My activities, both `mine=True`), with «Modifica» and «Duplica» under
-  it in My activities (`edit=False` on the home). `result_row` stays for other lists (e.g. the
+  it in My activities (`edit=False` on the home), and an event's tables (its «Tavoli», its
+  program's agenda, a festival's program). There `within_event` leaves out the venue, and the
+  event unless `show_event` (a festival's, whose table); `joined`, `overlaps` and `conflict` set the
+  note («Sei iscritto», «Si sovrappone», «Conflitto»), `back` the way back from the table; the
+  program has day headers and no time-slot headers (the time is in the date block). `result_row` stays for other lists (e.g. the
   locations to choose from).
   Sections side by side use the same form: never rows for one kind and cards for another.
   Cards in a section go in `partials/_card_strip.html` (the home's «Attività» and festivals, a

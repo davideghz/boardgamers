@@ -52,7 +52,7 @@ def _search_tables(query, venue, organizer, at, date_filters):
         tables = tables.filter(Q(event__isnull=True, location__slug=at) | Q(event__venue_location__slug=at)
                                | Q(event__organizer_location__slug=at))
     return tables.select_related(
-        'location', 'game', 'play_area', 'physical_table', 'event__venue_location', 'event__organizer_location',
+        'location', 'game', 'play_area', 'physical_table', 'category', 'event__venue_location', 'event__organizer_location',
         'event__master_event',
     )
 

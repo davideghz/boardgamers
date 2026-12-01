@@ -156,6 +156,14 @@ class FestivalProgramTest(TestCase):
         self.assertEqual([column['label'] for column in response.context['grid']['columns']], ['Negozio Demo'])
         self.assertContains(response, '?from=festival-program')
 
+    def test_the_rows_of_the_activities(self):
+        """Its agenda: the compact rows of My activities, each leading back to the program; the
+        time is in each row's date block, so no slot headers."""
+        response = self.client.get(self.program)
+        html = response.content.decode()
+        self.assertEqual(html.count('?from=festival-program"'), 4)
+        self.assertNotIn('sm:border-l-2', html)  # the old slot column
+
     def test_the_festival_page_leads_to_it(self):
         html = self.client.get(self.master.get_absolute_url()).content.decode()
         self.assertIn(f'href="{self.program}"', html)

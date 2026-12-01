@@ -282,25 +282,14 @@ categories, games: `play_areas` are an event's areas or a festival's events, nam
           {{ day.date|date:"l j F" }}
         </h2>
       {% endif %}
-      <div class="space-y-6">
+      {# The time is in each row's date block: no slot headers #}
+      <ul class="space-y-2">
       {% for slot in day.slots %}
-        <div class="flex flex-col sm:flex-row sm:gap-4">
-          {# Time: above the cards on mobile, left column on desktop #}
-          <div class="flex-shrink-0 sm:w-16 sm:text-right sm:pt-1 mb-1.5 sm:mb-0">
-            <span class="inline-flex items-center gap-1 text-sm font-extrabold text-content">
-              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-3.5 h-3.5 text-content-muted sm:hidden">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
-              </svg>
-              {{ slot.time|time:"H:i" }}
-            </span>
-          </div>
-          {# Cards column #}
-          <div class="flex-1 min-w-0 space-y-2 sm:border-l-2 sm:border-divider-soft sm:pl-4">
-            {% for table in slot.tables %}{% event_agenda_card table back=program_back show_event=program_shows_event %}{% endfor %}
-          </div>
-        </div>
+        {% for table in slot.tables %}
+          <li>{% appointment_row 'table' table compact=True within_event=True show_event=program_shows_event conflict=table.has_conflict back=program_back %}</li>
+        {% endfor %}
       {% endfor %}
-      </div>
+      </ul>
       </div>
       {% endfor %}
     </div>

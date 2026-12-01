@@ -56,7 +56,7 @@ everything else (the grid, the areas, the filters): «See the whole program» af
         {% if only_my_tables %}
           {% ifchanged table.date %}<li class="pt-1 text-xs font-bold uppercase tracking-wide text-content-muted">{{ table.date|date:"l j F" }}</li>{% endifchanged %}
         {% endif %}
-        <li>{% event_agenda_card table joined=table.pk|in_set:joined_table_ids overlaps=table.pk|in_set:overlapping_table_ids back=tables_back show_event=tables_show_event %}</li>
+        <li>{% appointment_row 'table' table compact=True within_event=True show_event=tables_show_event joined=table.pk|in_set:joined_table_ids overlaps=table.pk|in_set:overlapping_table_ids conflict=table.has_conflict back=tables_back %}</li>
       {% endfor %}
     </ul>
     {% if tables_more %}

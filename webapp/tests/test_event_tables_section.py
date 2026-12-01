@@ -10,8 +10,9 @@ from webapp.views.event_views import EVENT_PAGE_TABLES
 
 
 class EventTablesSectionTest(TestCase):
-    """With tables open to the public, the event page lists them: the tables of a day, the
-    viewer's marked «You're in», and «Only my tables» instead of the old «Your tables»."""
+    """With tables open to the public, the event page lists them: the tables of a day as the
+    compact rows of My activities (appointment_row), the viewer's marked «You're in», and «Only my
+    tables» instead of the old «Your tables»."""
 
     @classmethod
     def setUpTestData(cls):
@@ -44,6 +45,18 @@ class EventTablesSectionTest(TestCase):
         self.assertNotIn(italian('Bookable tables'), response.content.decode())
         self.assertNotIn(italian('Your tables'), response.content.decode())
 
+    def test_rows_as_the_activities(self):
+        """The rows of My activities, without the event and its venue, which go without saying;
+        the table's category in the second line."""
+        table = self.table('Categorized table', at=time(18, 0))
+        table.category = self.event.table_categories.create(name='Torneo')
+        table.save(update_fields=['category'])
+        section = self.section(self.page())
+        self.assertIn(italian('Table'), section)  # the type, as in every row
+        self.assertNotIn(self.event.name, section)
+        self.assertNotIn(self.event.venue_label, section)
+        self.assertIn('Torneo', section)
+
     def test_the_viewers_tables_say_so(self):
         section = self.section(self.page('player'))
         self.assertIn(italian("You're in"), section)
@@ -64,7 +77,7 @@ class EventTablesSectionTest(TestCase):
         Player.objects.create(table=clash, user_profile=self.data.player)
         section = self.section(self.page('player'))
         self.assertIn(italian('Some of your tables overlap in time.'), section)
-        self.assertEqual(section.count(f'>{italian("Overlaps")}<'), 2)
+        self.assertEqual(section.count(f'</span>{italian("Overlaps")}'), 2)  # the rows' note
 
     def test_the_first_tables_then_the_program(self):
         for n in range(EVENT_PAGE_TABLES + 1):
