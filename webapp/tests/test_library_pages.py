@@ -22,7 +22,7 @@ class LibraryPagesTest(TestCase):
     """The libraries of an event, a festival and a location on the list pattern: page_header with
     the count, the search field alone, the filters as chips with a menu (filter_menu_chip) and
     «Azzera», empty_state; the games as components/game_card.html, «Giochi» too. A festival's
-    library filters by initiative, as its program."""
+    library filters by initiative, as its program. «Giochi» has the same header and search."""
 
     @classmethod
     def setUpTestData(cls):
@@ -69,3 +69,14 @@ class LibraryPagesTest(TestCase):
         self.assertIn('rounded-full bg-surface-input px-2.5', html)
         self.assertNotIn('type="submit"', search_form(html))
         self.assertIn(reverse('location-detail', args=[location.slug]), html)
+
+    def test_the_games_page(self):
+        """«Giochi» as the other lists: page_header with the count, the search field alone,
+        empty_state with «Azzera» when the search finds nothing."""
+        url = reverse('game-list')
+        html = self.client.get(url).content.decode()
+        self.assertIn('rounded-full bg-surface-input px-2.5', html)
+        self.assertNotIn('type="submit"', search_form(html))
+        response = self.client.get(url, {'q': 'nothing like this'})
+        self.assertContains(response, italian('No games match your search.'))
+        self.assertContains(response, f'href="{url}"')

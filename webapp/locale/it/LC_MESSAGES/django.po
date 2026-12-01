@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-01 11:12+0100\n"
+"POT-Creation-Date: 2026-12-01 11:41+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3532,9 +3532,6 @@ msgstr "Vedi su BoardGameGeek"
 msgid "Played at"
 msgstr "Dove si gioca"
 
-msgid "Board Games"
-msgstr "Giochi da tavolo"
-
 msgid ""
 "Complete list of board games played on Board-Gamers.com. Find your next "
 "favorite game and start playing today!"
@@ -3542,20 +3539,11 @@ msgstr ""
 "Elenco completo dei giochi da tavolo giocati su Board-Gamers.com. Trova il "
 "tuo prossimo gioco preferito e inizia a giocare oggi stesso!"
 
+msgid "Board Games"
+msgstr "Giochi da tavolo"
+
 msgid "Search in title and description…"
 msgstr "Cerca nel titolo e nella descrizione…"
-
-msgid "Search"
-msgstr "Cerca"
-
-#, python-format
-msgid "%(counter)s game found"
-msgid_plural "%(counter)s games found"
-msgstr[0] "%(counter)s gioco trovato"
-msgstr[1] "%(counter)s giochi trovati"
-
-msgid "Clear filters"
-msgstr "Rimuovi filtri"
 
 msgid "No games match your search."
 msgstr "Nessun gioco corrisponde alla ricerca."
@@ -4784,6 +4772,9 @@ msgstr "Attributi supportati: data-location, data-lang (default: it)."
 msgid "You can place the snippet anywhere inside the body of your page."
 msgstr ""
 "Puoi inserire lo snippet ovunque all'interno del tag body della tua pagina."
+
+msgid "Search"
+msgstr "Cerca"
 
 msgid "Request Membership"
 msgstr "Richiedi l’adesione"
@@ -7185,6 +7176,15 @@ msgstr ""
 
 msgid "Connect account"
 msgstr "Collega account"
+
+#, python-format
+#~ msgid "%(counter)s game found"
+#~ msgid_plural "%(counter)s games found"
+#~ msgstr[0] "%(counter)s gioco trovato"
+#~ msgstr[1] "%(counter)s giochi trovati"
+
+#~ msgid "Clear filters"
+#~ msgstr "Rimuovi filtri"
 
 #~ msgid "Filter by game"
 #~ msgstr "Filtra per gioco"
