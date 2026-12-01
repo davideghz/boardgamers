@@ -20,7 +20,7 @@ class AccountActivitiesTest(TestCase):
                                           venue_location=self.venue, status=Event.PUBLISHED)
         self.url = reverse('account-activities')
 
-    def test_activities_follow_selected_or_booked_dates(self):
+    def test_activities_follow_the_selected_dates(self):
         self.assertEqual(self.client.get(self.url).status_code, 302)
         first = self.today - timedelta(days=1)
         later = self.today + timedelta(days=2)
@@ -37,14 +37,13 @@ class AccountActivitiesTest(TestCase):
         upcoming = self.client.get(self.url).context['items']
         self.assertEqual(upcoming, [('table', created), ('event', self.event)])
         self.assertEqual(upcoming[1][1].matching_date, later)
-        self.assertEqual(self.client.get(self.url, {'tab': 'past'}).context['items'],
-                         [('table', past), ('event', self.event)])
+        # The table played on a past day of the event: the table, not the event too
+        self.assertEqual(self.client.get(self.url, {'tab': 'past'}).context['items'], [('table', past)])
         self.assertEqual(self.client.get(self.url, {'location': self.club.slug}).context['items'], [('table', created)])
         self.assertEqual(self.client.get(self.url, {'location': self.venue.slug}).context['items'], upcoming[1:])
         participant.delete()
         self.assertEqual(self.client.get(self.url).context['items'], [('table', created)])
-        self.assertEqual(self.client.get(self.url, {'tab': 'past', 'type': 'events'}).context['items'],
-                         [('event', self.event)])
+        self.assertEqual(self.client.get(self.url, {'tab': 'past', 'type': 'events'}).context['items'], [])
 
     def test_only_visible_registrations_and_bookings_are_listed(self):
         draft = Event.objects.create(name='Riservato', organizer_location=self.venue)
@@ -86,7 +85,9 @@ class AccountActivitiesTest(TestCase):
         self.assertEqual(self.client.get(self.url).context['items'], [('event', self.event)])
         self.assertEqual(self.client.get(self.url, {'tab': 'past'}).context['items'], [])
 
-    def test_booking_does_not_duplicate_event_or_replace_explicit_attendance(self):
+    def test_a_booking_lists_the_table_not_the_event(self):
+        """A table at an event lists the table, whose row says the event and the day: the event
+        only on the days the user chose, not on the one inferred from the booking."""
         booked = EventDate.objects.create(event=self.event, date=self.today, opening_time=time(14))
         selected = EventDate.objects.create(event=self.event, date=self.today + timedelta(days=2))
         participant = EventParticipant.objects.create(event=self.event, user_profile=self.profile)
@@ -97,8 +98,8 @@ class AccountActivitiesTest(TestCase):
         self.client.force_login(self.profile.user)
 
         results = self.client.get(self.url).context['items']
-        self.assertEqual(results, [('event', self.event), ('table', tables[0]), ('table', tables[1])])
-        self.assertEqual(results[0][1].matching_date, booked.date)
+        self.assertEqual(results, [('table', tables[0]), ('table', tables[1]), ('event', self.event)])
+        self.assertEqual(results[2][1].matching_date, selected.date)
         for player in players:
             player.delete()
         results = self.client.get(self.url).context['items']

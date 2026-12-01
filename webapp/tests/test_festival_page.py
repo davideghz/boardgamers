@@ -57,7 +57,10 @@ class FestivalPageTest(TestCase):
         player = self.section(self.get('player').content.decode(), 'festival-mine')
         self.assertIn(italian("You're coming on"), player)
         self.assertNotIn('Tavolo in fiera', player)
-        self.assertIn('Tavolo in fiera', self.section(self.get('manager').content.decode(), 'festival-mine'))
+        manager = self.get('manager')
+        self.assertIn('Tavolo in fiera', self.section(manager.content.decode(), 'festival-mine'))
+        # Their tables, not the initiative too: they did not choose its days
+        self.assertEqual({kind for kind, _item in manager.context['my_activities']}, {'table'})
 
     def test_a_locations_library_counts_at_a_festival(self):
         """A club that brings its own library to the fair: its games count for its event."""

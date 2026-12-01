@@ -24,8 +24,10 @@ def my_activities(user, *, past=False, organizer=False, activity_type='all', ven
     # The tables the user plays at or created (My tables lives here now, plan E5)
     playing = Exists(Player.objects.filter(table_id=OuterRef('pk'), user_profile=profile))
     my_tables = Table.objects.visible_to(user).filter(playing | Q(author=profile))
+    # An event is the user's when they registered for it; a table there lists the table, not the
+    # event too: its row already says the event and the day
     registrations = EventParticipant.objects.filter(event_id=OuterRef('pk'), user_profile=profile)
-    attending = Exists(registrations) | Exists(my_tables.filter(event_id=OuterRef('pk')))
+    attending = Exists(registrations)
     my_events = Event.objects.filter(attending)
     if not user.is_superuser:
         my_events = my_events.filter(Q(status=Event.PUBLISHED) | Q(pk__in=Event.objects.managed_by(profile)))
@@ -54,10 +56,11 @@ def my_activities(user, *, past=False, organizer=False, activity_type='all', ven
     event_days = Exists(undated.filter(event_id=OuterRef('event_id')))
     if past:
         event_days &= ~Exists(EventDate.objects.filter(event_id=OuterRef('event_id'), date__gte=today))
+    # The days the user chose, not the ones inferred from a booking
     dates = EventDate.objects.filter(event_id=OuterRef('pk'), **period).filter(
         Exists(EventParticipantDate.objects.filter(
             event_date_id=OuterRef('pk'), participant__user_profile=profile, inferred_from_booking=False,
-        )) | Exists(my_tables.filter(event_id=OuterRef('event_id'), date=OuterRef('date'))) | event_days,
+        )) | event_days,
     )
     # Events without any day stay in the upcoming tab, after dated activities.
     events = with_matching_day(
