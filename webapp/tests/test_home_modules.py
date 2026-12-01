@@ -74,6 +74,21 @@ class HomeModulesTest(TestCase):
         self.assertEqual(roles['Circolo Demo'], 'pending')
         self.assertEqual(roles['Negozio Demo'], None)
 
+    def test_my_locations_name_the_tie_with_the_glossary_words(self):
+        """The tie is the note by the name, with the words of the roles, the same in the account."""
+        with override('it'):
+            owner, manager = pgettext('location role', 'Owner'), pgettext('location role', 'Manager')
+        self.assertContains(self.get('player'), italian('Membership pending'))
+        self.assertContains(self.get('player'), italian('Followed'))
+        home = self.get('manager')
+        self.assertContains(home, owner)
+        self.assertContains(home, manager)
+        self.assertNotContains(home, 'Creata da te')
+        account = self.client.get(reverse('account-locations'))
+        self.assertContains(account, owner)
+        self.assertContains(account, manager)
+        self.assertContains(account, reverse('location-manage', args=[self.data.negozio.slug]))
+
     def test_getting_started_follows_the_data_and_goes_away(self):
         steps = {key: done for key, done, _url in self.get('newcomer').context['getting_started']}
         self.assertEqual(steps, {'city': True, 'follow': False, 'join': False})

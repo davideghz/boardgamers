@@ -76,10 +76,11 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
 |---|---|
 | Page title, count, main action, back link | `page_header`, `back_link` (its label names the destination) |
 | Buttons | `button` (primary, secondary, danger; two sizes) |
-| States, types, roles | `status_badge` (words of the glossary), `type_badge`, `role_badge`, `badge` |
+| States, types, roles | One way each, words of the glossary. The viewer's own tie in a list (Titolare, Gestore, Socio, Adesione in attesa, Seguita, Organizzatore, Sei iscritto, Stai partecipando): a note by the title, `note` / `location_tie` (`components/note.html`), as in `appointment_body`. The state of a thing (Bozza, Attiva, In attesa, Scaduta, Rifiutata): `status_badge`. Another person's role (the team, a comment's author): `role_badge`. The type: `type_badge` (outlined). Other labels: `badge`. Never a pill written by hand |
 | A row in any list of tables, events, festivals | `appointment_row` (built on `result_row`) |
 | A card with a cover (home, location page) | `table_card`, `event_card`, `festival_card`: one layout, the table card's |
 | "Your locations" (home, locations index) | `viewer.my_locations` rendered by `components/my_locations.html`: one list, one meaning, with the role |
+| One of the viewer's locations as a row (that list, Account › Associazioni che gestisci) | `components/location_row.html`: cover, name with the tie as a note, city, the gear for who manages |
 | Nothing to show | `empty_state`, with `access` when the reason is a permission |
 | Detail page actions | `action_bar`: Edit straight to the data form, Manage, More (Duplicate, Share) |
 | Creating things | `create_menu` ("+ Crea"), only with the entries the viewer may use; not for visitors, who can create nothing without signing in |

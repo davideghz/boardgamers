@@ -46,20 +46,14 @@
               <div class="flex items-start justify-between gap-3">
                 <div class="flex-1 min-w-0">
                   {# Status badge #}
-                  {% if ms.status == 'active' %}
-                    <span class="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-green-100 text-green-700 mb-2">{% trans "Active" %}</span>
-                  {% elif ms.status == 'pending' %}
-                    <span class="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 mb-2">{% trans "Pending" %}</span>
-                  {% elif ms.status == 'expired' %}
-                    <span class="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-surface-input text-content-muted mb-2">{% trans "Expired" %}</span>
-                  {% elif ms.status == 'rejected' %}
-                    <span class="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-600 mb-2">{% trans "Rejected" %}</span>
-                  {% endif %}
-                  {% if ms.signed_document %}
-                    <span class="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-surface-input text-content-muted mb-2">{% trans "Signed" %}</span>
-                  {% elif ms.status == 'pending' or ms.status == 'active' %}
-                    <span class="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full border border-divider text-content-muted mb-2">{% trans "Signed form missing" %}</span>
-                  {% endif %}
+                  <div class="mb-2 flex flex-wrap gap-1.5">
+                    {% status_badge ms.status %}
+                    {% if ms.signed_document %}
+                      {% trans "Signed" as signed_label %}{% badge signed_label "success" %}
+                    {% elif ms.status == 'pending' or ms.status == 'active' %}
+                      {% trans "Signed form missing" as signed_label %}{% badge signed_label "warning" %}
+                    {% endif %}
+                  </div>
 
                   {# Date range #}
                   <p class="text-xs text-content-muted">

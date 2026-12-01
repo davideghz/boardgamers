@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-01 11:48+0100\n"
+"POT-Creation-Date: 2026-12-01 12:05+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1812,8 +1812,8 @@ msgstr "Organizzati da te"
 msgid "Events you're attending"
 msgstr "Eventi a cui partecipi"
 
-msgid "Attending"
-msgstr "Partecipi"
+msgid "You're attending"
+msgstr "Stai partecipando"
 
 msgid "No events yet"
 msgstr "Ancora nessun evento."
@@ -2446,32 +2446,11 @@ msgstr "Dove trovarlo:"
 msgid "You're in!"
 msgstr "Ci sei!"
 
-msgctxt "location"
-msgid "Created by you"
-msgstr "Creata da te"
-
-msgctxt "location"
-msgid "Managed by you"
-msgstr "Gestita da te"
-
-msgctxt "location role"
-msgid "Member"
-msgstr "Socio"
-
-msgid "Membership pending"
-msgstr "Adesione in attesa"
-
-msgid "Followed"
-msgstr "Seguita"
-
 msgid "Manage"
 msgstr "Gestione"
 
 msgid "You're in"
 msgstr "Sei iscritto"
-
-msgid "You're attending"
-msgstr "Stai partecipando"
 
 msgid "Edit participation"
 msgstr "Modifica partecipazione"
@@ -3590,6 +3569,9 @@ msgstr "Gestisci associazione"
 msgid "My membership"
 msgstr "La mia adesione"
 
+msgid "Membership pending"
+msgstr "Adesione in attesa"
+
 msgid "Request membership"
 msgstr "Diventa socio"
 
@@ -3624,6 +3606,10 @@ msgstr "Richiesta di adesione in attesa"
 
 msgid "Membership request not accepted"
 msgstr "Richiesta di adesione non accolta"
+
+msgctxt "location role"
+msgid "Member"
+msgstr "Socio"
 
 #, python-format
 msgid "Active until %(date)s"
@@ -5824,13 +5810,6 @@ msgstr "%(name)s (ospite) si è unito al tavolo"
 msgid "%(name)s (guest) left the table"
 msgstr "%(name)s (ospite) ha lasciato il tavolo"
 
-msgid "Organizer"
-msgstr "Organizzatore"
-
-msgctxt "comment badge"
-msgid "Manager"
-msgstr "Gestore"
-
 msgid "There are no comments yet."
 msgstr "Non ci sono ancora commenti."
 
@@ -6177,6 +6156,10 @@ msgid "Rejected"
 msgstr "Rifiutata"
 
 msgctxt "status"
+msgid "Expired"
+msgstr "Scaduta"
+
+msgctxt "status"
 msgid "Blocked"
 msgstr "Bloccato"
 
@@ -6199,6 +6182,9 @@ msgstr "Gestore"
 msgctxt "location role"
 msgid "Organizer"
 msgstr "Organizzatore"
+
+msgid "Followed"
+msgstr "Seguita"
 
 msgid "Overlaps"
 msgstr "Si sovrappone"
@@ -7173,6 +7159,24 @@ msgstr ""
 
 msgid "Connect account"
 msgstr "Collega account"
+
+#~ msgid "Attending"
+#~ msgstr "Partecipi"
+
+#~ msgctxt "location"
+#~ msgid "Created by you"
+#~ msgstr "Creata da te"
+
+#~ msgctxt "location"
+#~ msgid "Managed by you"
+#~ msgstr "Gestita da te"
+
+#~ msgid "Organizer"
+#~ msgstr "Organizzatore"
+
+#~ msgctxt "comment badge"
+#~ msgid "Manager"
+#~ msgstr "Gestore"
 
 #~ msgid "gamers"
 #~ msgstr "gamers"

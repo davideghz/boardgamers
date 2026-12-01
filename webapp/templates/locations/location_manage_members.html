@@ -18,11 +18,7 @@
       <div>
         <p class="text-sm font-semibold text-content">
           {% trans "Membership requests" %}
-          {% if location.enable_membership %}
-            <span class="ml-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-green-100 text-green-700">{% trans "Active" %}</span>
-          {% else %}
-            <span class="ml-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-surface-input text-content-muted">{% trans "Not active" %}</span>
-          {% endif %}
+          {% if location.enable_membership %}{% trans "Active" as requests_label %}{% badge requests_label "success" %}{% else %}{% trans "Not active" as requests_label %}{% badge requests_label %}{% endif %}
         </p>
         <p class="text-xs text-content-muted mt-0.5">
           {% if location.enable_membership %}
@@ -113,24 +109,16 @@
               <div class="flex items-center gap-2">
                 <p class="text-sm font-bold text-content truncate">{{ member.full_name }}</p>
                 {% with membership=member.active_membership %}
-                  {% if membership %}
-                    <span class="flex-shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-green-100 text-green-700">{% trans "Active" %}</span>
+                  {% if membership %}{% status_badge "active" %}
                   {% else %}
                     {% with pending=member.memberships.first %}
-                      {% if pending and pending.status == 'pending' %}
-                        <span class="flex-shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">{% trans "Pending" %}</span>
-                      {% elif pending and pending.status == 'expired' %}
-                        <span class="flex-shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-surface-input text-content-muted">{% trans "Expired" %}</span>
-                      {% elif pending and pending.status == 'rejected' %}
-                        <span class="flex-shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-600">{% trans "Rejected" %}</span>
-                      {% else %}
-                        <span class="flex-shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-surface-input text-content-muted">{% trans "No membership" %}</span>
-                      {% endif %}
+                      {% if pending.status == 'pending' or pending.status == 'expired' or pending.status == 'rejected' %}{% status_badge pending.status %}
+                      {% else %}{% trans "No membership" as none_label %}{% badge none_label %}{% endif %}
                     {% endwith %}
                   {% endif %}
                 {% endwith %}
                 {% if has_documents and member.needs_signed_document %}
-                  <span class="flex-shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full border border-divider text-content-muted">{% trans "Signed form missing" %}</span>
+                  {% trans "Signed form missing" as signed_label %}{% badge signed_label "warning" %}
                 {% endif %}
               </div>
               {% if member.user_profile %}

@@ -52,6 +52,15 @@ class BadgeTest(TestCase):
         self.assertIn('Titolare', render('{% role_badge "creator" %}'))
         self.assertIn('Socio', render('{% role_badge "member" %}'))
 
+    def test_the_viewers_tie_is_a_note_not_a_pill(self):
+        html = render('{% location_tie "creator" %}')
+        self.assertIn('Titolare', html)
+        self.assertIn('text-link', html)
+        self.assertNotIn('rounded-full px-2', html)
+        self.assertIn('Adesione in attesa', render('{% location_tie "pending" %}'))
+        self.assertIn('Seguita', render('{% location_tie None %}'))
+        self.assertIn('text-success', render('{% note "Sei iscritto" "success" %}'))
+
     def test_unknown_values_fall_back_to_a_neutral_label(self):
         self.assertIn('boh', render('{% status_badge "boh" %}'))
 
@@ -145,3 +154,4 @@ class UiGalleryTest(TestCase):
         self.assertIn(b'<dialog id="demo-attend-dark"', response.content)  # attend_days_dialog
         self.assertIn(b'popovertarget="filter-demo-dark-menu"', response.content)  # filter_menu_chip
         self.assertIn(b'Catan: Seafarers', response.content)  # game_card
+        self.assertIn(b'href="/locations/demo/manage/"', response.content)  # location_row

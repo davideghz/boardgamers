@@ -474,7 +474,8 @@ def ui_gallery(request):
     """Every UI component, in the light and the dark theme side by side. DEBUG only."""
     if not settings.DEBUG:
         raise Http404
-    sample_location = SimpleNamespace(slug='demo', enable_membership=True)
+    sample_location = SimpleNamespace(slug='demo', enable_membership=True, name='Circolo Demo', city='Milano',
+                                      cover_url=settings.STATIC_URL + settings.DEFAULT_LOCATION_COVER_URL)
     return render(request, 'dev/ui_gallery.html', {
         'sample_location': sample_location,
         'access_samples': [

@@ -22,22 +22,18 @@
           <div class="flex-1 min-w-0">
             <div class="flex items-center gap-2 flex-wrap">
               <p class="text-sm font-bold text-content truncate">{{ membership.member.location.name }}</p>
-              {% if membership.status == 'pending' %}
-                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">{% trans "Pending" %}</span>
-              {% else %}
-                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-green-100 text-green-700">{% trans "Active" %}</span>
-              {% endif %}
+              {% if membership.status == 'pending' %}{% status_badge "pending" %}{% else %}{% status_badge "active" %}{% endif %}
               {% if membership.member.fiscal_code %}
                 <span class="text-[10px] text-content-muted"># {{ membership.member.fiscal_code }}</span>
               {% endif %}
               {% if not membership.member.has_complete_personal_data %}
-                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-orange-100 text-orange-700">{% trans "Details to complete" %}</span>
+                {% trans "Details to complete" as details_label %}{% badge details_label "warning" %}
               {% endif %}
               {% if membership.member.location.has_active_membership_documents %}
                 {% if membership.signed_document %}
-                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-green-100 text-green-700">{% trans "Form handed in" %}</span>
+                  {% trans "Form handed in" as form_label %}{% badge form_label "success" %}
                 {% else %}
-                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border border-divider text-content-muted">{% trans "Form to hand in" %}</span>
+                  {% trans "Form to hand in" as form_label %}{% badge form_label %}
                 {% endif %}
               {% endif %}
             </div>
@@ -114,11 +110,7 @@
           <div class="flex-1 min-w-0">
             <div class="flex items-center gap-2 flex-wrap">
               <p class="text-sm font-bold text-content truncate">{{ membership.member.location.name }}</p>
-              {% if membership.status == 'expired' %}
-                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-surface-input text-content-muted">{% trans "Expired" %}</span>
-              {% else %}
-                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-600">{% trans "Rejected" %}</span>
-              {% endif %}
+              {% if membership.status == 'expired' %}{% status_badge "expired" %}{% else %}{% status_badge "rejected" %}{% endif %}
               {% if membership.member.fiscal_code %}
                 <span class="text-[10px] text-content-muted"># {{ membership.member.fiscal_code }}</span>
               {% endif %}

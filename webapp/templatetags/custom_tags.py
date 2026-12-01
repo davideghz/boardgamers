@@ -273,6 +273,7 @@ STATUS_BADGES = {
     "pending": (pgettext_lazy("status", "Pending"), "warning"),
     "active": (pgettext_lazy("status", "Active"), "success"),
     "rejected": (pgettext_lazy("status", "Rejected"), "danger"),
+    "expired": (pgettext_lazy("status", "Expired"), "neutral"),
     "blocked": (pgettext_lazy("status", "Blocked"), "danger"),
 }
 #: The states cards and rows leave unsaid, being the usual ones of what is still to come
@@ -287,6 +288,13 @@ ROLE_BADGES = {
     "manager": (pgettext_lazy("location role", "Manager"), "info"),
     "member": (pgettext_lazy("location role", "Member"), "success"),
     "organizer": (pgettext_lazy("location role", "Organizer"), "outline"),
+}
+#: The viewer's tie to a location (viewer.my_locations), as the note of its row: the roles' words,
+#: a membership waiting for an answer, a follow (role None)
+LOCATION_TIES = {
+    **ROLE_BADGES,
+    "pending": (_("Membership pending"), "warning"),
+    None: (_("Followed"), "neutral"),
 }
 
 
@@ -304,6 +312,17 @@ def type_badge(kind):
 @register.inclusion_tag("components/role_badge.html")
 def role_badge(role):
     label, tone = ROLE_BADGES.get(role, (role, "neutral"))
+    return {"label": label, "tone": tone}
+
+
+@register.inclusion_tag("components/note.html")
+def note(label, tone="neutral"):
+    return {"label": label, "tone": tone}
+
+
+@register.inclusion_tag("components/note.html")
+def location_tie(role):
+    label, tone = LOCATION_TIES.get(role, (role, "neutral"))
     return {"label": label, "tone": tone}
 
 
