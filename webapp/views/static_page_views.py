@@ -428,6 +428,94 @@ def home_options(request):
     })
 
 
+def telegram_app_mockup(request):
+    """TEMP, DEBUG only: the Telegram Mini App on demo data, in a plain browser, to try layouts on.
+    dev/telegram_app.html is a copy of telegram/miniapp.html whose requests are answered in the
+    page from the data below, so it changes nothing of the real app. ?linked=0 shows a Telegram
+    user who has not connected an account. Delete with the template once the layout is chosen."""
+    from django.utils import formats
+
+    from webapp.views.telegram_app_views import ui_strings
+
+    if not settings.DEBUG:
+        raise Http404
+    today = timezone.localdate()
+    game_cover = settings.STATIC_URL + settings.DEFAULT_GAME_COVER_URL
+    me = 'Fede'
+    my_guests = [{'id': 901, 'name': 'Chiara (ospite)'}, {'id': 902, 'name': 'Paolo (ospite)'}]
+
+    def day(offset):
+        date = today + timedelta(days=offset)
+        return {'date': date.isoformat(), 'day_label': formats.date_format(date, 'l j E')}
+
+    def table(slug, offset, start, end, game, players, max_players, title='', joined=False,
+              unlimited=False, external=0, description='', links=()):
+        names = ([me] if joined else []) + players
+        return {
+            'slug': slug, 'title': title or game, 'game': game, 'cover_url': game_cover, **day(offset),
+            'time_label': start, 'end_time_label': end, 'max_players': max_players,
+            'unlimited_seats': unlimited, 'external_players': external, 'is_joined': joined,
+            'description_html': description,
+            'players': [{'id': 100 + i, 'name': name, 'is_guest': False, 'can_remove': False}
+                        for i, name in enumerate(names)],
+            'links': [{'label': label, 'url': url} for label, url in links],
+            'web_url': '#',
+        }
+
+    tables = [
+        table('brass-birmingham', 2, '21:00', '00:30', 'Brass: Birmingham', ['Giulia', 'Marco', 'Ale'], 4,
+              description='<p>Partita completa, regole già note. Si inizia puntuali!</p>'),
+        table('serata-party-game', 2, '21:15', '23:30', 'Codenames', ['Sara', 'Luca', 'Bea', 'Tommy'], 8,
+              title='Serata party game', joined=True,
+              description='<p>Party game a rotazione: <strong>Codenames</strong>, Just One, Wavelength.</p>'),
+        table('ark-nova', 5, '20:45', '00:15', 'Ark Nova', ['Nico', 'Elena', 'Gabriele', 'Marta'], 4),
+        table('terraforming-mars-intro', 9, '21:00', '00:00', 'Terraforming Mars', ['Ste'], 5,
+              title='Terraforming Mars — partita introduttiva', external=1,
+              description='<p>Si spiega da zero, nessuna esperienza richiesta.</p><ul><li>Base + Prelude</li>'
+                          '<li>Durata ~3 ore</li></ul>',
+              links=[('Regolamento (PDF)', 'https://example.com/regole.pdf')]),
+        table('pomeriggio-in-famiglia', 12, '15:30', '18:30', 'Carcassonne', ['Irene', 'Matteo'], 0,
+              title='Pomeriggio in famiglia', unlimited=True,
+              description='<p>Giochi per bambini dai 6 anni in su, con un animatore.</p>'),
+    ]
+    # Not drawn by the app yet: the association's events, to try showing them next to the tables
+    events = [
+        {'slug': 'game-night-dicembre', 'name': 'Game Night di dicembre', **day(7), 'time_label': '20:30',
+         'end_time_label': '01:00', 'organizer': 'Circolo Ludico Demo', 'tables_count': 6, 'seats_available': 11,
+         'participants_count': 23, 'is_attending': False, 'cover_url': game_cover,
+         'description_html': '<p>La serata mensile del circolo: tavoli aperti a tutti, giochi della ludoteca.</p>'},
+        {'slug': 'torneo-natale-ticket-to-ride', 'name': 'Torneo di Natale — Ticket to Ride', **day(16),
+         'time_label': '15:00', 'end_time_label': '20:00', 'organizer': 'Circolo Ludico Demo', 'tables_count': 4,
+         'seats_available': 3, 'participants_count': 13, 'is_attending': True, 'cover_url': game_cover,
+         'description_html': '<p>Torneo a eliminazione, iscrizione obbligatoria.</p>'},
+    ]
+    demo = {
+        'linked': request.GET.get('linked') != '0',
+        'me': me,
+        'my_guests': my_guests,
+        'location': {
+            'name': 'Circolo Ludico Demo', 'slug': 'circolo-ludico-demo', 'city': 'Bologna',
+            'cover_url': settings.STATIC_URL + settings.DEFAULT_LOCATION_COVER_URL, 'web_url': '#',
+        },
+        'tables': tables,
+        'events': events,
+    }
+    return render(request, 'dev/telegram_app.html', {
+        'strings': ui_strings(),
+        'demo': demo,
+        # The routes the page's own stand-in for fetch() answers
+        'bootstrap_url': 'bootstrap',
+        'detail_url': 'detail/__slug__',
+        'join_url': 'join/__slug__',
+        'leave_url': 'leave/__slug__',
+        'guest_add_url': 'guest-add/__slug__',
+        'guest_remove_url': 'guest-remove/__slug__/__id__/',
+        'slug_placeholder': '__slug__',
+        'id_placeholder': '__id__',
+        'connect_url': '#',
+    })
+
+
 def initiative_mockup(request):
     """TEMP, DEBUG only: an initiative's page (EventDetailView) with the festival's band on top and
     the initiative's cover in the main column (dev/initiative.html), on «evento-prova-review» or,
