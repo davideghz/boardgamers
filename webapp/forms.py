@@ -6,8 +6,9 @@ from django.core.exceptions import NON_FIELD_ERRORS, ValidationError
 from django.core.files.uploadedfile import UploadedFile
 from django.db import transaction
 from django.db.models import Q
+from django.utils.html import strip_tags
 from django.forms import ModelForm, CharField, TextInput, PasswordInput, Textarea, \
-    Select, Form, EmailInput, NumberInput, DateInput, TimeInput, HiddenInput, CheckboxInput, \
+    Select, Form, EmailInput, NumberInput, DateInput, TimeInput, FileInput, HiddenInput, CheckboxInput, \
     ModelMultipleChoiceField, EmailField, ModelChoiceField, BooleanField, URLInput, ChoiceField, \
     inlineformset_factory, DateField, TimeField, Widget, Field, MultipleHiddenInput, CheckboxSelectMultiple, \
     ClearableFileInput, FileField, DecimalField, RadioSelect
@@ -15,6 +16,7 @@ from django_recaptcha.fields import ReCaptchaField
 from django_recaptcha.widgets import ReCaptchaV2Checkbox, ReCaptchaV2Invisible
 
 from webapp.models import Table, TableLink, UserProfile, Comment, Player, Location, GuestProfile, Member, Membership, MembershipDocument, Game, LocationGame, PlayArea, MasterEvent, Sponsor, Event, EventDate, PhysicalTable, EventTableCategory, EventGame, EventGameTag, LocationGameTag, LocationNetwork, Network, Banner
+from webapp.services.game_library_csv import read_game_library_csv
 from webapp.services.game_loans import active_members, default_loan_due_date
 from webapp.services.images import COVER_MAX_SIDE, COVER_UPLOAD_MAX_BYTES, COVER_UPLOAD_MAX_JPEG_PIXELS, COVER_UPLOAD_MAX_PIXELS, \
     validate_network_logo
@@ -1263,7 +1265,7 @@ class AddTablePlayerForm(TailwindForm):
 
 #: Personal-data fields shared by the manager-facing and member-facing forms.
 MEMBER_PERSONAL_DATA_FIELDS = [
-    'fiscal_code', 'birth_date', 'birth_place', 'nationality',
+    'fiscal_code', 'id_document_number', 'birth_date', 'birth_place', 'nationality',
     'address', 'zip_code', 'city', 'province',
 ]
 
@@ -1342,6 +1344,8 @@ class MembershipDocumentForm(ModelForm, TailwindForm):
         )
         self.fields['file'].widget.attrs['accept'] = ','.join(
             f'.{extension}' for extension in MEMBERSHIP_DOCUMENT_EXTENSIONS)
+        # Optional on the model, which online documents share.
+        self.fields['file'].required = True
 
     def clean_file(self):
         uploaded = self.cleaned_data.get('file')
@@ -1355,6 +1359,134 @@ class MembershipDocumentForm(ModelForm, TailwindForm):
         if uploaded.size > MEMBERSHIP_DOCUMENT_MAX_SIZE:
             raise ValidationError(_("The file is too large (max 5 MB)."))
         return uploaded
+
+
+class OnlineMembershipDocumentForm(ModelForm, TailwindForm):
+    """
+    Write a document members sign online. The visual editor fills the hidden
+    `body` with HTML and `{{key}}` placeholders; only its formatting survives.
+    """
+
+    class Meta:
+        model = MembershipDocument
+        fields = ['name', 'body', 'is_active']
+        widgets = {'body': HiddenInput()}
+
+    def clean_body(self):
+        from webapp.services import member_documents
+        body = member_documents.sanitize_body(self.cleaned_data.get('body'))
+        if not strip_tags(body).strip():
+            raise ValidationError(_("Write the text of the document."))
+        if len(body) > member_documents.BODY_MAX_LENGTH:
+            raise ValidationError(_("The text is too long."))
+        return body
+
+    def save(self, commit=True):
+        self.instance.kind = MembershipDocument.ONLINE
+        return super().save(commit)
+
+
+class SignMembershipDocumentForm(ModelForm, TailwindForm):
+    """
+    The member's data an online document asks for, the drawn signature and the
+    acceptance of the text. Saving it updates the member record, like the
+    membership request form does.
+    """
+    signature = CharField(widget=HiddenInput(), required=False)
+    accept = BooleanField(label=_('I have read the document and I accept it'))
+
+    class Meta:
+        model = Member
+        fields = ['first_name', 'last_name', 'email', 'phone_number'] + MEMBER_PERSONAL_DATA_FIELDS
+
+    #: Optional even when the document uses them: not everybody has one.
+    OPTIONAL_FIELDS = ('fiscal_code', 'id_document_number')
+
+    def __init__(self, *args, document, **kwargs):
+        super().__init__(*args, **kwargs)
+        from webapp.services import member_documents
+        used = member_documents.member_fields_for(document)
+        for name in list(self._meta.fields):
+            if name not in used:
+                del self.fields[name]
+        # What the association asks for is required, except the identifiers a
+        # member may not have (no Italian fiscal code, no ID card at hand).
+        for name in used:
+            self.fields[name].required = name not in self.OPTIONAL_FIELDS
+        fields = {name: self.fields[name] for name in used}
+
+        # A guardian signing for a minor gives the minor's data too.
+        self.asks_minor = member_documents.MINOR in member_documents.used_placeholders(document.body)
+        if self.asks_minor:
+            fields['for_minor'] = BooleanField(
+                required=False, label=_("I'm signing for a minor, as parent or guardian"))
+            for name in member_documents.MINOR_FIELDS:
+                model_field = Member._meta.get_field(name)
+                form_field = model_field.formfield(required=False)
+                form_field.label = model_field.verbose_name
+                fields[f'minor_{name}'] = form_field
+
+        # One yes/no question per field, worded by the paragraph around it.
+        self.consent_labels = member_documents.consent_labels(document.body)
+        for index, label in enumerate(self.consent_labels):
+            fields[f'consent_{index}'] = ChoiceField(
+                label=label, choices=[('yes', _('Yes')), ('no', _('No'))], widget=RadioSelect,
+                error_messages={'required': _("Choose yes or no.")})
+
+        fields['signature'] = self.fields['signature']
+        fields['accept'] = self.fields['accept']
+        self.fields = fields
+        # Restyle the fields added after TailwindForm.__init__ ran.
+        for name, field in self.fields.items():
+            if name.startswith('minor_'):
+                widget_class = DateInput if isinstance(field, DateField) else TextInput
+                attrs = {'class': _TW_INPUT}
+                if widget_class is DateInput:
+                    field.widget = DateInput(format='%Y-%m-%d', attrs={**attrs, 'type': 'date'})
+                else:
+                    field.widget = TextInput(attrs=attrs)
+            elif name == 'for_minor':
+                field.widget.attrs['class'] = 'w-4 h-4 rounded border-divider text-blue-600 focus:ring-blue-500'
+        if 'phone_number' in self.fields:
+            _enhance_phone_widget(self.fields['phone_number'])
+
+    @property
+    def data_fields(self):
+        return [self[name] for name in self.fields
+                if name not in ('signature', 'accept', 'for_minor')
+                and not name.startswith(('minor_', 'consent_'))]
+
+    @property
+    def minor_fields(self):
+        return [self[name] for name in self.fields if name.startswith('minor_')]
+
+    @property
+    def consent_fields(self):
+        return [self[name] for name in self.fields if name.startswith('consent_')]
+
+    def clean(self):
+        cleaned = super().clean()
+        if self.asks_minor and cleaned.get('for_minor'):
+            for name in self.fields:
+                if name.startswith('minor_') and name != 'minor_fiscal_code' and not cleaned.get(name):
+                    self.add_error(name, _("This field is required."))
+        return cleaned
+
+    def consents(self):
+        return [self.cleaned_data[f'consent_{index}'] == 'yes' for index in range(len(self.consent_labels))]
+
+    def minor(self):
+        if not (self.asks_minor and self.cleaned_data.get('for_minor')):
+            return None
+        from webapp.services import member_documents
+        return {name: self.cleaned_data.get(f'minor_{name}') for name in member_documents.MINOR_FIELDS}
+
+    def clean_signature(self):
+        from webapp.services import member_documents
+        try:
+            return member_documents.decode_signature(self.cleaned_data.get('signature'))
+        except ValueError:
+            raise ValidationError(_("Sign in the box before confirming."))
 
 
 class MembershipRequestForm(MemberPersonalDataForm):
@@ -1544,8 +1676,26 @@ class LocationGameLoanSettingsForm(ModelForm, TailwindForm):
         }
 
 
+class LocationGamesCSVImportForm(TailwindForm):
+    csv_file = FileField(label=_('CSV file'), widget=FileInput(attrs={
+        'accept': '.csv,text/csv',
+        'class': 'block w-full text-sm text-content-soft file:mr-3 file:rounded-lg file:border-0 '
+                 'file:bg-surface-input file:px-3 file:py-2 file:font-semibold file:text-content',
+    }))
+
+    def clean_csv_file(self):
+        upload = self.cleaned_data['csv_file']
+        if upload.size > 5 * 1024 * 1024:
+            raise ValidationError(_("The CSV file must be 5 MB or smaller."))
+        try:
+            text = upload.read().decode('utf-8-sig')
+        except UnicodeDecodeError as error:
+            raise ValidationError(_("Save the CSV file with UTF-8 encoding and try again.")) from error
+        return read_game_library_csv(text)
+
+
 class BGGCollectionImportForm(TailwindForm):
-    """Options applied to every game imported from a BGG collection."""
+    """Options applied to every game added by a library import."""
     tag_name = CharField(
         max_length=64, required=False, label=_('Tag for the imported games'),
         widget=TextInput(attrs={'list': 'location-game-tags', 'autocomplete': 'off'}))
