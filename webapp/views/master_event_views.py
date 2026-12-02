@@ -1,4 +1,3 @@
-from datetime import date
 from types import SimpleNamespace
 
 from django.contrib import messages
@@ -201,22 +200,22 @@ def _manage_page(request, master, template, title, **context):
                                       'meta': Meta(title=f'{title} – {master.name}'), **context})
 
 
+def _dates_page(request, master, form):
+    """The festival's dates (components/dates_manager.html, as an event's): the hours are changed
+    and a date removed through the calendar view, as a date is added."""
+    calendar = reverse('master-event-calendar', args=[master.slug])
+    dates = list(master.dates.all())
+    for day in dates:
+        day.update_url = day.remove_url = calendar
+        day.remove_name = 'remove'
+    return _manage_page(request, master, 'masters/manage_dates.html', _('Dates'), dates=dates, form=form,
+                        add_url=calendar)
+
+
 @login_required
 @require_safe
 def manage_dates(request, slug):
-    master = managed_master(request, slug)
-    calendar_initial = {}
-    if selected := request.GET.get('day'):
-        try:
-            day = master.dates.filter(date=date.fromisoformat(selected)).first()
-        except ValueError:
-            day = None
-        if day:
-            calendar_initial = {'date': day.date, 'opening_time': day.opening_time, 'closing_time': day.closing_time}
-    date_form = EventDateForm(initial=calendar_initial)
-    if calendar_initial:
-        date_form.fields['date'].widget.attrs['readonly'] = True
-    return _manage_page(request, master, 'masters/manage_dates.html', _('Dates'), date_form=date_form)
+    return _dates_page(request, managed_master(request, slug), EventDateForm())
 
 
 @login_required
@@ -297,13 +296,12 @@ def calendar(request, slug):
             messages.success(request, _('Date removed.'))
     else:
         form = EventDateForm(request.POST)
-        if form.is_valid():
-            MasterEventDate.objects.update_or_create(
-                master_event=master, date=form.cleaned_data['date'], defaults={
-                    'opening_time': form.cleaned_data['opening_time'], 'closing_time': form.cleaned_data['closing_time']})
-            messages.success(request, _('Date saved.'))
-        else:
-            messages.error(request, _('Invalid date or times.'))
+        if not form.is_valid():
+            return _dates_page(request, master, form)  # the errors by each field, what was typed kept
+        MasterEventDate.objects.update_or_create(
+            master_event=master, date=form.cleaned_data['date'], defaults={
+                'opening_time': form.cleaned_data['opening_time'], 'closing_time': form.cleaned_data['closing_time']})
+        messages.success(request, _('Date saved.'))
     return redirect('master-event-manage-dates', slug=slug)
 
 

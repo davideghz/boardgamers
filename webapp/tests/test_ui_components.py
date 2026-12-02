@@ -167,6 +167,7 @@ class UiGalleryTest(TestCase):
         self.assertIn(b'<dialog id="demo-attend-dark"', response.content)  # attend_days_dialog
         self.assertIn(b'popovertarget="filter-demo-dark-menu"', response.content)  # filter_menu_chip
         self.assertIn(b'data-menu-lookup', response.content)  # a long one looks its values up
+        self.assertIn(b'id="dates-add-title"', response.content)  # dates_manager
         self.assertIn(b'Catan: Seafarers', response.content)  # game_card
         self.assertIn(b'href="/locations/demo/manage/"', response.content)  # location_row
 

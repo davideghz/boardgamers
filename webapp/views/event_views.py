@@ -1078,18 +1078,25 @@ class EventManageDataView(EventManagerMixin, UpdateView):
 
 
 class EventManageDatesView(EventManagerMixin, View):
+    """The event's dates (components/dates_manager.html): each with its hours, to change or remove;
+    a published event of a location needs both times."""
     template_name = 'events/event_manage_dates.html'
 
     def _event(self):
         return self._get_event()
 
-    def get(self, request, slug):
-        event = self._event()
+    def _page(self, request, event, form):
+        dates = list(event.dates.all())
+        for day in dates:
+            day.update_url = reverse('event-manage-date-update', args=[event.slug, day.pk])
+            day.remove_url = reverse('event-manage-date-delete', args=[event.slug, day.pk])
         return render(request, self.template_name, {
-            'event': event,
-            'dates': event.dates.all(),
-            'form': EventDateForm(),
+            'event': event, 'dates': dates, 'form': form,
+            'meta': Meta(title=f"{_('Dates')} – {event.name}"),
         })
+
+    def get(self, request, slug):
+        return self._page(request, self._event(), EventDateForm())
 
     def post(self, request, slug):
         event = self._event()
@@ -1108,13 +1115,9 @@ class EventManageDatesView(EventManagerMixin, View):
             except ValidationError as error:
                 form.add_error('date', error)
             else:
-                messages.success(request, _("Date added."))
+                messages.success(request, _('Date saved.'))
                 return redirect('event-manage-dates', slug=slug)
-        return render(request, self.template_name, {
-            'event': event,
-            'dates': event.dates.all(),
-            'form': form,
-        })
+        return self._page(request, event, form)
 
 
 class EventManageDateUpdateView(EventManagerMixin, View):

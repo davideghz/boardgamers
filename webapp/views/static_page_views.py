@@ -23,7 +23,7 @@ import mistune
 import nh3
 
 from webapp import emails
-from webapp.forms import CustomLoginForm, ContactForm, LocationPickerWidget
+from webapp.forms import CustomLoginForm, ContactForm, EventDateForm, LocationPickerWidget
 from webapp.messages import MSG_INSERT_ADDRESS_TO_FIND_NEAR_LOCATIONS, MSG_CONTACT_MESSAGE_SENT_SUCCESSFULLY, \
     MSG_CONTACT_MESSAGE_ERROR
 from webapp.models import Comment, UserProfile, Game, Table, Location, FAQ, Player, Event, MasterEvent, MasterEventDate, \
@@ -511,10 +511,13 @@ def ui_gallery(request):
             SimpleNamespace(slug='catan-seafarers', name='Catan: Seafarers', is_expansion=True,
                             cover_url=settings.STATIC_URL + settings.DEFAULT_GAME_COVER_URL,
                             min_players=3, max_players=4, min_playtime=60, max_playtime=None)],
+        # An event's or a festival's dates in its panel (components/dates_manager.html), with attend_days
+        'date_sample': EventDateForm(),
         # The days to choose (components/attend_days_dialog.html)
         'attend_days': [
             SimpleNamespace(pk=n, date=timezone.localdate() + timedelta(days=n), selected=n == 1,
-                            opening_time=datetime_time(10, 0), closing_time=datetime_time(19, 0), expected=n * 4)
+                            opening_time=datetime_time(10, 0), closing_time=datetime_time(19, 0), expected=n * 4,
+                            update_url='#', remove_url='#')
             for n in (1, 2)],
         # A search picker as a filter chip (Search's venue filter), off; on, it reads the location
         'filter_chip': LocationPickerWidget(button_label=_('Find a venue'), value_key='slug', scope='venue',

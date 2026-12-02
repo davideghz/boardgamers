@@ -109,3 +109,35 @@ class EventCalendarTest(TestCase):
         self.assertTrue(formset.is_valid(), formset.non_form_errors())
         formset.save()
         self.assertEqual(list(self.event.dates.values_list('date', flat=True)), [replacement])
+
+
+class DatesPagesTest(TestCase):
+    """An event's and a festival's dates on one page (components/dates_manager.html): hours changed in
+    place, removing asks first, errors by the field with what was typed kept."""
+
+    @classmethod
+    def setUpTestData(cls):
+        from webapp.services.ui_personas import seed_ui_personas
+        cls.data = seed_ui_personas()
+
+    def test_the_same_page_for_both(self):
+        festival = self.data.manifestation
+        pages = (
+            ('organizer', reverse('master-event-manage-dates', args=[festival.slug]),
+             reverse('master-event-calendar', args=[festival.slug])),
+            ('manager', reverse('event-manage-dates', args=[self.data.night.slug]),
+             reverse('event-manage-dates', args=[self.data.night.slug])),
+        )
+        for persona, url, add_url in pages:
+            with self.subTest(persona):
+                self.client.force_login(self.data.profile(persona).user)
+                html = self.client.get(url).content.decode()
+                self.assertIn('id="dates-list-title"', html)
+                self.assertIn(f'action="{add_url}"', html)
+                self.assertIn('data-confirm=', html)  # removing asks first
+                self.assertIn('name="opening_time"', html)
+                # A bad date: the page again, the error by the field, the times kept
+                response = self.client.post(add_url, {'date': 'not a date', 'opening_time': '11:15'})
+                self.assertEqual(response.status_code, 200)
+                self.assertContains(response, 'value="11:15"')
+                self.assertContains(response, 'aria-invalid="true"')
