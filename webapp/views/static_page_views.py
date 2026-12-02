@@ -428,6 +428,21 @@ def home_options(request):
     })
 
 
+def initiative_mockup(request):
+    """TEMP, DEBUG only: an initiative's page (EventDetailView) with the festival's band on top and
+    the initiative's cover in the main column (dev/initiative.html), on «evento-prova-review» or,
+    without it, the first published event of a festival. Delete with the template once chosen."""
+    from webapp.views.event_views import EventDetailView
+
+    if not settings.DEBUG:
+        raise Http404
+    event = (Event.objects.filter(slug='evento-prova-review').first()
+             or Event.objects.filter(master_event__isnull=False, status=Event.PUBLISHED).first())
+    if not event:
+        raise Http404
+    return EventDetailView.as_view(template_name='dev/initiative.html')(request, slug=event.slug)
+
+
 def ui_personas_view(request):
     """Sign in as a demo persona with one click, or sign out to look as a visitor. DEBUG only:
     it signs in without a password, and only the users of `seed_ui_personas`."""

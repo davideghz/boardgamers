@@ -313,6 +313,7 @@ urlpatterns = [
     path('dev/ui/', static_page_views.ui_gallery, name='dev-ui'),
     path('dev/personas/', static_page_views.ui_personas_view, name='dev-personas'),
     path('dev/home-options/', static_page_views.home_options, name='dev-home-options'),  # TEMP: next activities with images
+    path('dev/iniziativa/', static_page_views.initiative_mockup, name='dev-initiative'),  # TEMP: initiative page mockup
     path('test/widget', static_page_views.test_widget, name='test_widget'),
     path('test/telegram-login', static_page_views.test_telegram_login, name='test_telegram_login'),
     path('telegram/app/', telegram_app_views.miniapp, name='telegram-miniapp'),

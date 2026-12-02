@@ -9,9 +9,11 @@
 
 
   {# ── HERO: an event of a festival has the festival's banner and name on top ── #}
+  {% block event_hero %}
   {% include "partials/_hero.html" with hero_title=event.name hero_meta="events/_hero_meta.html" hero_action="partials/_attend_action.html" %}
   {# An event of a festival belongs to it: the festival's bar, on «Events» #}
   {% if festival %}{% include "masters/_festival_nav.html" with master=festival nav=festival_nav current='initiatives' only %}{% endif %}
+  {% endblock %}
 
   {# ── Actions (plan F3): Edit and Manage; Share is in the side column ─── #}
   {% if is_manager %}
@@ -26,6 +28,8 @@
 
     {# ── MAIN COLUMN (2/3) ──────────────────────────────── #}
     <div class="lg:col-span-2 space-y-8">
+
+      {% block main_top %}{% endblock %}
 
       {# ── Description ─────────────────────────────────── #}
       {% if event.description %}
