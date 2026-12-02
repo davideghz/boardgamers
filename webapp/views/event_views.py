@@ -542,6 +542,19 @@ def _build_program_grid(event, tables, selected_area, *, user):
     return program_grid(tables, columns, col_key, _('No station') if columns else _('General'))
 
 
+def event_program_filters(event, user):
+    """An event's areas, categories and grid by station, for program_context: its program's, and its
+    festival's when it is the event chosen there."""
+    return {
+        # Effective area: from the assigned station, or the table's own area
+        'areas': list(event.effective_play_areas()),
+        'area_filter': lambda qs, area: qs.filter(
+            Q(physical_table__play_area=area) | Q(physical_table__isnull=True, play_area=area)),
+        'categories': list(event.table_categories.all()),
+        'build_grid': lambda tables, area: _build_program_grid(event, tables, area, user=user),
+    }
+
+
 def program_context(request, *, dates, tables, areas=(), area_filter=None, categories=(), build_grid,
                     can_view_private_conflicts=False):
     """What a program page shows (events/_program.html), for an event or a festival: its days
@@ -631,8 +644,10 @@ def program_context(request, *, dates, tables, areas=(), area_filter=None, categ
         t.has_conflict = t.id in conflict_ids
 
     # ── View mode: vertical agenda (default) or the grid ──────────────
-    # The grid is per day, so "all days" is always an agenda.
+    # The grid is per day, so "all days" is always an agenda; its «Grid» opens the first day
+    # with tables.
     view_mode = 'grid' if request.GET.get('view') == 'grid' and not all_days else 'list'
+    grid_date = selected_date or first_table_date or next((d.date for d in visible_dates), None)
     agenda_days = [
         {
             'date': day,
@@ -668,6 +683,7 @@ def program_context(request, *, dates, tables, areas=(), area_filter=None, categ
         'active_filter_count': active_filter_count,
         'view_mode': view_mode,
         'view_qs': '&view=grid' if view_mode == 'grid' else '',
+        'grid_date': grid_date,
         'agenda_days': agenda_days,
         'grid': grid,
         'has_tables': bool(tables_list),
@@ -680,6 +696,8 @@ def program_context(request, *, dates, tables, areas=(), area_filter=None, categ
         'has_conflicts': bool(conflict_ids),
         # The filters as chips with a menu (filter_menu_chip): (value, label)
         'area_options': [(area.id, area.name) for area in areas],
+        'areas_label': _('Area'),
+        'all_areas_label': _('All areas'),
         'category_options': [(category.id, category.name) for category in categories],
         'game_options': list(games_in_event.values_list('id', 'name')),
         'today': today,
@@ -706,14 +724,13 @@ class EventProgramView(EventPublicAccessMixin, DetailView):
         is_manager = bool(user_profile and event.is_manager(user_profile))
         context.update(program_context(
             self.request, dates=event.dates.all(), tables=Table.objects.filter(event=event),
-            # Effective area: from the assigned station, or the table's own area
-            areas=list(event.effective_play_areas()),
-            area_filter=lambda qs, area: qs.filter(
-                Q(physical_table__play_area=area) | Q(physical_table__isnull=True, play_area=area)),
-            categories=list(event.table_categories.all()),
-            build_grid=lambda tables, area: _build_program_grid(event, tables, area, user=self.request.user),
+            **event_program_filters(event, self.request.user),
             can_view_private_conflicts=is_manager or self.request.user.is_superuser,
         ))
+        # An event of a public festival keeps the festival's band and bar, as its page
+        hero = _event_hero(event)
+        if hero['festival']:
+            context.update(festival=hero['festival'], festival_nav=hero['festival_nav'])
         context.update({
             'event': event,
             'is_manager': is_manager,
@@ -721,8 +738,6 @@ class EventProgramView(EventPublicAccessMixin, DetailView):
             'is_concluded': event.is_concluded(context['today']),
             'program_back_url': event.get_absolute_url(),
             'program_back_label': _('Back to the event'),
-            'all_areas_label': _('All areas'),
-            'areas_label': _('Area'),
         })
         context['meta'] = event.as_meta(self.request)
         return context

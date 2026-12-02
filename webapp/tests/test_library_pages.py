@@ -38,7 +38,7 @@ class LibraryPagesTest(TestCase):
         self.assertNotIn('<select', html)
         self.assertNotIn('type="submit"', search_form(html))  # no «Cerca» button: Enter sends it
         # One initiative with a library: no filter to choose it
-        self.assertNotIn('popovertarget="filter-initiative-menu"', html)
+        self.assertNotIn('popovertarget="filter-event-menu"', html)
 
     def test_the_festival_library_by_initiative(self):
         other = Event.objects.get(name='Associazione Demo in fiera')
@@ -46,8 +46,8 @@ class LibraryPagesTest(TestCase):
         Event.objects.filter(pk=other.pk).update(enable_public_games=True, catalog_mode=Event.CATALOG_SELECTED)
         everything = self.client.get(self.url)
         self.assertEqual({entry.game.name for entry in everything.context['entries']}, {'Catan', 'Dixit', 'Azul'})
-        self.assertContains(everything, 'popovertarget="filter-initiative-menu"')  # two now
-        response = self.client.get(self.url, {'initiative': self.fair.pk})
+        self.assertContains(everything, 'popovertarget="filter-event-menu"')  # two now
+        response = self.client.get(self.url, {'event': self.fair.pk})
         self.assertEqual({entry.game.name for entry in response.context['entries']}, {'Catan', 'Dixit'})
         menu = response.content.decode()
         self.assertIn(f'<span class="sr-only">{initiative()}: </span>{self.fair.name}', menu)

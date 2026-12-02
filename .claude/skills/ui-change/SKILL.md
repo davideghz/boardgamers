@@ -27,10 +27,12 @@ touches and what each should see and be able to do afterwards.
 
 Everyone lives in Milano, as do the three locations; the Negozio belongs to the national network
 «Federazione Demo», Circolo and Associazione to «Rete Ludica Demo». The events cover both pages
-of an event: at the Negozio, «Evento Demo» with bookable tables and «Pomeriggio Demo», one
+of an event: at the Negozio, «Evento Demo» with bookable tables (in the shop's two rooms and three
+stations, with two categories: its program has filters and a grid) and «Pomeriggio Demo», one
 afternoon open to everyone without them (with the defaults of a new event: the shop's tables and
 games); at the Associazione, the members-only «Serata Demo» evenings, without tables; at the fair,
-the two events of the «Manifestazione Demo». The command also draws images (`seed_ui_personas(images=True)`):
+the two events of the «Manifestazione Demo» (the shop's stand with spaces of its own, two pavilions and
+three stations, three categories and a table with neither, on both days). The command also draws images (`seed_ui_personas(images=True)`):
 a logo for each network and a cover for the Negozio and the Circolo, none for the Associazione, so
 the event cards and pages show both an organizer with an image and one without. Tests seed without
 images, or with a temporary `MEDIA_ROOT` (`test_ui_personas_images.py`).

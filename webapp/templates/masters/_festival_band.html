@@ -1,0 +1,9 @@
+{% load i18n %}
+{% comment %}
+An event's page inside its festival (its program; the initiative's page mockup): the festival's
+band (partials/_hero.html, hero_compact) and its bar, «Iniziative» current. Needs `festival` and
+`festival_nav` (views.event_views._event_hero).
+{% endcomment %}
+{% trans "Festival" context "appointment type" as festival_label %}
+{% include "partials/_hero.html" with hero_compact=True hero_image=festival.cover_url hero_kicker=festival_label hero_title=festival.name hero_meta="masters/_hero_meta.html" master=festival %}
+{% include "masters/_festival_nav.html" with master=festival nav=festival_nav current='initiatives' only %}

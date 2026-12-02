@@ -20,9 +20,9 @@ from django.db.models import Q
 from django.utils import timezone
 
 from webapp.models import (
-    Event, EventDate, EventGame, EventGameTag, EventParticipant, Game, Location, LocationFollower, LocationGame,
-    LocationNetwork, MasterEvent, MasterEventDate, MasterEventDateParticipant, Member, Membership, Network, Player,
-    Sponsor, Table, UserProfile,
+    Event, EventDate, EventGame, EventGameTag, EventParticipant, EventTableCategory, Game, Location, LocationFollower,
+    LocationGame, LocationNetwork, MasterEvent, MasterEventDate, MasterEventDateParticipant, Member, Membership,
+    Network, PhysicalTable, PlayArea, Player, Sponsor, Table, UserProfile,
 )
 
 # Shared by every demo user: the data only exists on DEBUG databases.
@@ -39,6 +39,14 @@ MILAN = (45.4642, 9.19)
 # The shop's game library, and the games an event picks for itself (a custom library)
 SHOP_GAMES = ('Carcassonne', 'Azul', 'Ticket to Ride')
 EVENT_GAMES = ('Catan', 'Dixit', '7 Wonders')
+#: The shop's rooms and their tables (stations), which its events use: (area, stations)
+SHOP_LAYOUT = (('Sala grande', ('Tavolo 1', 'Tavolo 2')), ('Saletta', ('Tavolo 3',)))
+#: Evento Demo's categories, and its tables besides «Tavolo dell'evento», so its program has areas
+#: and categories to filter by and stations as the grid's columns: (title, time, station, category, game)
+EVENT_CATEGORIES = ('Per iniziare', 'Torneo')
+EVENT_TABLES = (('Primi passi con Azul', time(15, 0), 'Tavolo 2', 'Per iniziare', 'Azul'),
+                ('Torneo di Carcassonne', time(17, 30), 'Tavolo 1', 'Torneo', 'Carcassonne'),
+                ('Ticket to Ride in saletta', time(17, 30), 'Tavolo 3', None, 'Ticket to Ride'))
 
 #: The images the seed draws (seed_ui_personas(images=True), the command does it): a logo for each
 #: network and a cover for the shop and the Circolo. The Associazione keeps none, so its events show
@@ -195,17 +203,65 @@ def _game_libraries(shop, event):
             event_game.tags.add(featured)
 
 
-#: More tables of the shop at the festival, on both days: (title, day index, time, game index)
-FAIR_TABLES = (('Partita a Dixit', 0, time(15, 0), 1), ('Torneo di Catan', 1, time(10, 30), 0),
-               ('Dixit del pomeriggio', 1, time(16, 0), 1))
+def _layout(layout, **owner):
+    """Play areas and stations, `layout` ((area, stations)), of a location or an event (`owner`), by
+    the station's name."""
+    stations = {}
+    for order, (area_name, names) in enumerate(layout):
+        area = PlayArea.objects.create(name=area_name, order=order, **owner)
+        for name in names:
+            stations[name] = PhysicalTable.objects.create(play_area=area, name=name, order=len(stations), **owner)
+    return stations
 
 
-def _fair_tables(event, author, days):
-    """The shop's tables at the festival besides «Tavolo in fiera», so its program has more days."""
-    games = [entry.game for entry in event.games.order_by('pk')]
-    for title, day, at, game in FAIR_TABLES:
+def _categories(event, names):
+    return {name: EventTableCategory.objects.create(event=event, name=name, order=order)
+            for order, name in enumerate(names)}
+
+
+def _event_tables(event, author, stations):
+    """Evento Demo's categories and its tables (EVENT_TABLES), each at one of the shop's stations."""
+    categories = _categories(event, EVENT_CATEGORIES)
+    games = {game.name: game for game in _games(SHOP_GAMES)}
+    for title, at, station, category, game in EVENT_TABLES:
         table = Table.objects.create(title=title, author=author, event=event, game=games[game],
-                                     date=days[day], time=at)
+                                     date=event.dates.get().date, time=at, physical_table=stations[station],
+                                     category=categories.get(category))
+        Player.objects.create(table=table, user_profile=author)
+
+
+#: The shop's stand at the festival, its own spaces at the fair: (area, stations)
+FAIR_LAYOUT = (('Padiglione A', ('Stand A1', 'Stand A2')), ('Padiglione B', ('Stand B1',)))
+FAIR_CATEGORIES = ('Per famiglie', 'Torneo', 'Dimostrazione')
+#: Where «Tavolo in fiera» goes: (station, category)
+FAIR_FIRST_TABLE = ('Stand A1', 'Per famiglie')
+#: More tables of the shop at the festival, on both days, in both pavilions and each category, one
+#: with neither station nor category («Nessuna postazione» in the grid):
+#: (title, day index, time, game index, station, category)
+FAIR_TABLES = (
+    ('Catan per principianti', 0, time(11, 0), 0, 'Stand A2', 'Per famiglie'),
+    ('Partita a Dixit', 0, time(15, 0), 1, 'Stand A2', 'Per famiglie'),
+    ('Torneo di Dixit', 0, time(15, 0), 1, 'Stand B1', 'Torneo'),
+    ('Torneo di Catan', 1, time(10, 30), 0, 'Stand B1', 'Torneo'),
+    ('Catan a squadre', 1, time(10, 30), 0, 'Stand A1', None),
+    ('Dixit in prova', 1, time(13, 0), 1, None, 'Dimostrazione'),
+    ('Dixit del pomeriggio', 1, time(16, 0), 1, 'Stand A1', None),
+)
+
+
+def _fair_tables(event, author, days, first):
+    """The shop's spaces and categories at the festival, with its tables besides `first`, «Tavolo in
+    fiera», so its program, and the festival's, have more days, areas and categories."""
+    stations = _layout(FAIR_LAYOUT, event=event)
+    categories = _categories(event, FAIR_CATEGORIES)
+    station, category = FAIR_FIRST_TABLE
+    first.physical_table, first.category = stations[station], categories[category]
+    first.save(update_fields=['physical_table', 'category'])
+    games = [entry.game for entry in event.games.order_by('pk')]
+    for title, day, at, game, station, category in FAIR_TABLES:
+        table = Table.objects.create(title=title, author=author, event=event, game=games[game],
+                                     date=days[day], time=at, physical_table=stations.get(station),
+                                     category=categories.get(category))
         Player.objects.create(table=table, user_profile=author)
 
 
@@ -280,6 +336,7 @@ def seed_ui_personas(images=False):
     negozio_name, circolo_name, associazione_name = LOCATION_NAMES
     negozio = _location(negozio_name, creator=None)
     negozio.managers.add(manager)
+    stations = _layout(SHOP_LAYOUT, location=negozio)
     circolo = _location(
         circolo_name, creator=manager, enable_membership=True,
         table_creation_permission=Location.PERM_MEMBERS_ONLY,
@@ -359,7 +416,7 @@ def seed_ui_personas(images=False):
             date=today + timedelta(days=5), time=time(21, 0)),
         'event': Table.objects.create(
             title="Tavolo dell'evento", author=manager,
-            event=event, date=event.dates.get().date, time=time(15, 0)),
+            event=event, date=event.dates.get().date, time=time(15, 0), physical_table=stations['Tavolo 1']),
         # At the festival, with one of the games the shop brings
         'fair': Table.objects.create(
             title='Tavolo in fiera', author=manager, event=shop_at_fair,
@@ -373,7 +430,8 @@ def seed_ui_personas(images=False):
     }
     for key in ('library', 'fair'):
         Player.objects.create(table=tables[key], user_profile=manager)
-    _fair_tables(shop_at_fair, manager, manifestation_days)
+    _fair_tables(shop_at_fair, manager, manifestation_days, tables['fair'])
+    _event_tables(event, manager, stations)
     for key, author in (('upcoming', manager), ('past', manager), ('members', member), ('event', manager)):
         Player.objects.create(table=tables[key], user_profile=author)
     for key in ('upcoming', 'past', 'event'):

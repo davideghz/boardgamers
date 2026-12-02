@@ -1,4 +1,3 @@
-from types import SimpleNamespace
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -20,7 +19,7 @@ from webapp.services.presence import festival_locks
 from webapp.services.master_catalog import MasterCatalog, festival_nav
 from webapp.services.master_events import collaborators, linkable_events, public_children, public_program, set_master
 from webapp.services.my_activities import festival_activities
-from webapp.views.event_views import library_context, program_context, program_grid
+from webapp.views.event_views import event_program_filters, library_context, program_context, program_grid
 
 
 def managed_master(request, slug, *, lock=False):
@@ -137,7 +136,7 @@ def catalog(request, slug):
     catalog = MasterCatalog(master)
     context = library_context(request, games=catalog.games(), entries=catalog.entries,
                               places=catalog.initiatives(), filter_place=catalog.games_of_initiative,
-                              place_param='initiative', per_page=24)
+                              place_param='event', per_page=24)
     context.update({
         **festival_context(request, master, 'library'), 'can_view_program': True,
         'games_program_url': reverse('master-event-program', args=[master.slug]), 'game_query': '',
@@ -150,25 +149,28 @@ def catalog(request, slug):
 @require_safe
 def program(request, slug):
     """The festival's program: the event program's page (events/_program.html) with all its
-    events' public tables; its initiatives take the place of an event's areas, as filters and as
-    the grid's columns, by name, with the location running each under it in the grid."""
+    events' public tables and, as a filter (`event`), its events: all of them have a column each
+    in the grid, with the location running each under its name; the one chosen shows as its own
+    program, with its areas, its categories and its stations as the grid's columns."""
     master, *_permissions = visible_master(request, slug)
     events = [event for event in public_children(master) if event.table_booking_enabled]
-    areas = [SimpleNamespace(id=event.pk, name=event.name, event=event) for event in events]
-    context = program_context(
-        request, dates=master.dates.all(), tables=public_program(master), areas=areas,
-        area_filter=lambda tables, area: tables.filter(event_id=area.id),
-        build_grid=lambda tables, area: program_grid(
-            tables, [{'key': f'e{a.id}', 'label': a.name,
-                      'sub': a.event.organizer_location.name if a.event.organizer_location_id else ''}
-                     for a in areas if not area or a.id == area.id],
-            lambda table: f'e{table.event_id}', _('Other')),
-    )
+    chosen = next((event for event in events if str(event.pk) == request.GET.get('event')), None)
+    tables = public_program(master)
+    if chosen:
+        tables, filters = tables.filter(event=chosen), event_program_filters(chosen, request.user)
+    else:
+        columns = [{'key': f'e{event.pk}', 'label': event.name,
+                    'sub': event.organizer_location.name if event.organizer_location_id else ''} for event in events]
+        filters = {'build_grid': lambda tables, area: program_grid(
+            tables, columns, lambda table: f'e{table.event_id}', _('Other'))}
+    context = program_context(request, dates=master.dates.all(), tables=tables, **filters)
+    context['active_filter_count'] += bool(chosen)
     context.update({
         **festival_context(request, master, 'program'),
         'program_back_url': master.get_absolute_url(), 'program_back_label': _('Back to the festival'),
-        'all_areas_label': _('All'), 'areas_label': pgettext('festival', 'Initiative'),
-        'program_back': 'festival-program', 'program_shows_event': len(areas) > 1,
+        'event_options': [(event.pk, event.name) for event in events],
+        'events_label': pgettext('festival', 'Initiative'), 'all_events_label': _('All'),
+        'program_back': 'festival-program', 'program_shows_event': len(events) > 1 and not chosen,
         'meta': Meta(title=_('Program – %(name)s') % {'name': master.name}),
     })
     return render(request, 'masters/program.html', context)

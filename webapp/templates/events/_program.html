@@ -3,9 +3,9 @@
 {% comment %}
 The body of a program page, an event's (events/event_program.html) or a festival's
 (masters/program.html), from views.event_views.program_context: the days, the filters as chips
-with a menu (filter_menu_chip: areas, categories, games; the areas are an event's areas or a
-festival's initiatives, named by `areas_label` and `all_areas_label`), «Agenda» or «Griglia», the
-empty states. The page gives
+with a menu (filter_menu_chip: a festival's events, `event_options`, then areas, categories,
+games; choosing an event drops the areas and categories of the one before), «Agenda» or
+«Griglia», the empty states. The page gives
 `program_back_url` and `program_back_label` (the way back when there is nothing), `program_back`
 (where its tables lead back) and `program_shows_event` (each table says its event).
 {% endcomment %}
@@ -41,22 +41,24 @@ empty states. The page gives
     </div>
   {% endif %}
 
-  {# Areas (or a festival's initiatives), categories and games: chips with a menu at every width #}
+  {# A festival's events, areas, categories and games: chips with a menu at every width #}
   {# (filter_menu_chip, as the libraries and My activities), «Azzera» when one is on #}
   {# A filter with one value shows nothing (filter_menu_chip): no row then #}
-  {% if area_options|length > 1 or category_options|length > 1 or game_options|length > 1 or active_filter_count %}
+  {% if event_options|length > 1 or area_options|length > 1 or category_options|length > 1 or game_options|length > 1 or active_filter_count %}
     <div role="group" aria-label="{% trans 'Filters' %}" class="mb-4 flex flex-wrap items-center gap-2">
+      {% if event_options %}{% filter_menu_chip 'event' events_label event_options all_events_label icon="calendar" drop="area,category" %}{% endif %}
       {% filter_menu_chip 'area' areas_label area_options all_areas_label icon="map-pin" %}
       {% filter_menu_chip 'category' _("Category") category_options _("All categories") icon="squares" %}
       {% filter_menu_chip 'game' _("Game") game_options _("All games") %}
       {% if active_filter_count %}
-        <a href="?{% query_transform area='' category='' game='' %}" class="ml-auto rounded text-xs font-semibold text-content-soft hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">{% trans "Clear all" %}</a>
+        <a href="?{% query_transform event='' area='' category='' game='' %}" class="ml-auto rounded text-xs font-semibold text-content-soft hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">{% trans "Clear all" %}</a>
       {% endif %}
     </div>
   {% endif %}
 
-  {# ── View toggle (agenda / grid): the grid is per day ─────────────── #}
-  {% if not all_days %}
+  {# ── View toggle (agenda / grid): the grid is per day, so on «All days» #}
+  {# «Grid» opens the first day with tables (grid_date) #}
+  {% if not all_days or grid_date %}
   <div class="mb-4">
     <div class="inline-flex rounded-full bg-surface-input p-0.5">
       <a href="?{% query_transform view='' %}"
@@ -67,7 +69,7 @@ empty states. The page gives
         </svg>
         {% trans "Agenda" %}
       </a>
-      <a href="?{% query_transform view='grid' %}"
+      <a href="?{% if all_days %}{% query_transform date=grid_date|date:'Y-m-d' view='grid' %}{% else %}{% query_transform view='grid' %}{% endif %}"
          class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-colors text-decoration-none
                 {% if view_mode == 'grid' %}bg-surface text-content shadow-sm{% else %}text-content-soft hover:text-content{% endif %}">
         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-3.5 h-3.5">
@@ -122,7 +124,7 @@ empty states. The page gives
       {% elif filters_hide_tables %}
         <p class="text-sm font-semibold text-content">{% trans "No tables match the selected filters." %}</p>
         <div class="flex flex-wrap justify-center gap-2 mt-5">
-          <a href="?{% query_transform area='' category='' game='' %}" class="{{ primary }}">{% trans "Remove filters" %}</a>
+          <a href="?{% query_transform event='' area='' category='' game='' %}" class="{{ primary }}">{% trans "Remove filters" %}</a>
         </div>
 
       {% elif selected_date %}

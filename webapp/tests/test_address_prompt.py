@@ -15,8 +15,10 @@ class AddressPromptTest(TestCase):
 
     def _get(self, url_name, **profile_fields):
         profile = UserProfileFactory(preferred_language='en', **profile_fields)
-        self.client.force_login(profile.user)
+        # The login activates the user's language (signals.on_user_logged_in): inside the override,
+        # so it does not stay on for the tests after this one.
         with translation.override('en'):
+            self.client.force_login(profile.user)
             return self.client.get(reverse(url_name))
 
     def test_located_profile_without_city_is_not_asked_for_an_address(self):

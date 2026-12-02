@@ -6,6 +6,9 @@
 
   {% include "events/_status_banner.html" %}
 
+  {# An event of a public festival: the festival's band and bar, as on the event's page #}
+  {% if festival %}{% include "masters/_festival_band.html" %}{% endif %}
+
   {# ── Header ───────────────────────────────────────────────────────── #}
   <div class="mb-6">
     {% back_link 'event_detail' event.slug label=event.name %}

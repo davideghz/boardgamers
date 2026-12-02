@@ -49,7 +49,7 @@ class EventTablesSectionTest(TestCase):
         """The rows of My activities, without the event and its venue, which go without saying;
         the table's category in the second line."""
         table = self.table('Categorized table', at=time(18, 0))
-        table.category = self.event.table_categories.create(name='Torneo')
+        table.category = self.event.table_categories.get_or_create(name='Torneo')[0]
         table.save(update_fields=['category'])
         section = self.section(self.page())
         self.assertIn(italian('Table'), section)  # the type, as in every row
@@ -84,7 +84,8 @@ class EventTablesSectionTest(TestCase):
             self.table(f'Extra {n}', at=time(16, 0))
         response = self.page()
         self.assertEqual(len(response.context['tables_shown']), EVENT_PAGE_TABLES)
-        self.assertEqual(response.context['tables_more'], 2)
+        self.assertEqual(response.context['tables_more'],
+                         Table.objects.filter(event=self.event).count() - EVENT_PAGE_TABLES)
         self.assertIn(f'href="{reverse("event-program", args=[self.event.slug])}?date={self.day:%Y-%m-%d}"',
                       self.section(response))
 
