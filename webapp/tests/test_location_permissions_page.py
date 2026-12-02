@@ -40,6 +40,16 @@ class LocationPermissionsPageTest(TestCase):
         self.assertNotIn('amber', main)  # semantic colours: the warning is bg-warning-soft
         self.assertContains(response, 'has-[:checked]:border-primary')  # the card follows the radio
 
+    def test_the_same_order_everywhere(self):
+        form = self.page(self.data.circolo).context['form']
+        order = [Location.PERM_ANYONE, Location.PERM_MEMBERS_ONLY, Location.PERM_MANAGERS_ONLY]
+        for name in FIELDS:
+            with self.subTest(name):
+                values = [option['value'] for option in form.options(name)]
+                self.assertEqual(values, [value for value in order if value in values])
+        self.assertEqual([option['value'] for option in form.options('event_creation_permission')],
+                         [Location.PERM_MEMBERS_ONLY, Location.PERM_MANAGERS_ONLY])
+
     def test_members_need_membership_requests(self):
         shop = self.data.negozio  # takes no membership requests, everything open
         self.assertFalse(shop.enable_membership)

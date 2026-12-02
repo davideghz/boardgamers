@@ -1723,10 +1723,13 @@ class LocationPermissionsForm(ModelForm):
         if name == 'event_creation_permission':
             explanations[Location.PERM_MEMBERS_ONLY] = _(
                 'Members propose an event: it stays a draft until a manager publishes it.')
+        # The same order in every group, from the widest: anyone, members and managers, managers only
+        order = [Location.PERM_ANYONE, Location.PERM_MEMBERS_ONLY, Location.PERM_MANAGERS_ONLY]
+        values = sorted((value for value, _label in self.fields[name].choices if value), key=order.index)
         return [{'value': value, 'label': self.labels[value], 'help': explanations[value],
                  'checked': value == current,
                  'disabled': value == Location.PERM_MEMBERS_ONLY and closed and current != value}
-                for value, _label in self.fields[name].choices if value]
+                for value in values]
 
     # The template reads them as attributes
     table_creation_options = property(lambda self: self.options('table_creation_permission'))

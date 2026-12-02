@@ -4544,7 +4544,7 @@ msgid "Membership not enabled"
 msgstr "Richieste di adesione non attive"
 
 msgid "Members-only options are disabled while membership requests are closed."
-msgstr "Le opzioni per i soci sono disattivate finché le richieste di adesione sono chiuse."
+msgstr "Le opzioni per i soci sono disattivate finché le richieste di adesione non sono attive."
 
 msgid "Who can create tables?"
 msgstr "Chi può creare i tavoli?"
