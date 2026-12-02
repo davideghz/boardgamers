@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 09:37+0100\n"
+"POT-Creation-Date: 2026-12-02 14:16+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -5560,6 +5560,12 @@ msgstr "Evento concluso"
 msgid "Festival concluded"
 msgstr "Manifestazione conclusa"
 
+msgid "You attend with your table: leave it to cancel."
+msgstr "Partecipi con il tuo tavolo: lascialo per annullare."
+
+msgid "You attend with your tables or initiatives: leave them or cancel there."
+msgstr "Partecipi con i tuoi tavoli o le tue iniziative: lasciali o annulla la partecipazione lì."
+
 #, python-format
 msgid "Back to %(label)s"
 msgstr "Torna a %(label)s"
@@ -6905,6 +6911,10 @@ msgstr "Eventi organizzati – %(name)s"
 msgid "Event unavailable"
 msgstr "Evento non disponibile"
 
+#, python-format
+msgid "Your table: %(tables)s"
+msgstr "Il tuo tavolo: %(tables)s"
+
 msgid "Program as a grid, by area"
 msgstr "Programma a griglia, per area"
 
@@ -6945,6 +6955,10 @@ msgstr ""
 
 msgid "Your participation was cancelled."
 msgstr "La tua partecipazione è stata annullata."
+
+msgid ""
+"You are still attending on the days of your tables: leave them to cancel."
+msgstr "Resti iscritto nelle giornate dei tuoi tavoli: lasciali per annullare."
 
 msgid "Phone number saved."
 msgstr "Numero di telefono salvato."
@@ -7409,6 +7423,10 @@ msgid "Calendar – %(name)s"
 msgstr "Calendario – %(name)s"
 
 #, python-format
+msgid "You attend %(events)s"
+msgstr "Partecipi a %(events)s"
+
+#, python-format
 msgid "Initiatives – %(name)s"
 msgstr "Iniziative – %(name)s"
 
@@ -7433,6 +7451,11 @@ msgstr "Gestione – %(name)s"
 
 msgid "Registration is closed."
 msgstr "Le iscrizioni sono chiuse."
+
+msgid ""
+"You are still attending on the days of your tables or initiatives: leave "
+"them or cancel there."
+msgstr "Resti iscritto nelle giornate dei tuoi tavoli o delle tue iniziative: lasciali o annulla la partecipazione lì."
 
 msgid "Keep at least one manager."
 msgstr "Mantieni almeno un gestore."
@@ -7958,9 +7981,6 @@ msgstr "Collega account"
 
 #~ msgid "Reserve your seat at the game you like best"
 #~ msgstr "Riserva il tuo posto per il gioco che preferisci"
-
-#~ msgid "Your tables"
-#~ msgstr "I tuoi tavoli"
 
 #~ msgid ""
 #~ "Two of the tables you joined overlap in time. Check your schedule below."

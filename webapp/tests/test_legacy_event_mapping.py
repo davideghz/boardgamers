@@ -95,7 +95,7 @@ class LegacyEventMappingTest(TestCase):
         self.assertEqual(Sponsor.objects.filter(location=self.sponsor_location).count(), 1)
         self.assertTrue(self.event.participants.filter(pk=self.undated.pk).exists())
         self.assertFalse(self.undated.selected_dates.exists())
-        self.assertTrue(self.participant.selected_dates.get(event_date=self.date).inferred_from_booking)
+        self.assertFalse(self.participant.selected_dates.get(event_date=self.date).chosen)
         self.assertContains(self.client.get(url), self.master.get_absolute_url())
         self.assertContains(self.client.get(table_url), 'Original session')
         self.client.force_login(self.owner.user)
@@ -105,8 +105,10 @@ class LegacyEventMappingTest(TestCase):
         self.assertEqual(attendance_by_day([self.event])[self.day], {('profile', self.owner.pk)})
         self.booking.delete()
         self.assertFalse(attendance_by_day([self.event]))
-        # Still registered: without the booking they only lose their day.
-        self.assertEqual(self.client.get(url).context['participant_count'], 2)
+        # Their day was held by the booking (services/presence.py): it goes with it, and so does a
+        # registration with nothing else; the undated one stays.
+        self.assertFalse(self.event.participants.filter(pk=self.participant.pk).exists())
+        self.assertEqual(self.client.get(url).context['participant_count'], 1)
 
     def test_output_lists_who_loses_access_to_the_event(self):
         self.master.approve(self.admin)
@@ -176,7 +178,7 @@ class LegacyEventMappingTest(TestCase):
         existing_sponsor = Sponsor.objects.create(location=self.sponsor_location, name='Existing sponsor')
         self.run_mapping('--apply', rows=[self.row(), self.row(other)])
         selection.refresh_from_db()
-        self.assertFalse(selection.inferred_from_booking)
+        self.assertTrue(selection.chosen)
         self.assertEqual(self.master.sponsors.get(), existing_sponsor)
         self.assertEqual(Sponsor.objects.filter(location=self.sponsor_location).count(), 1)
 
@@ -186,14 +188,14 @@ class LegacyEventMappingTest(TestCase):
         first = future.dates.create(date=today + timedelta(days=1))
         second = future.dates.create(date=today + timedelta(days=2))
         participant = EventParticipant.objects.create(event=future, user_profile=self.owner)
-        old = EventParticipantDate.objects.create(participant=participant, event_date=first, inferred_from_booking=True)
+        old = EventParticipantDate.objects.create(participant=participant, event_date=first, chosen=False)
         self.client.force_login(self.owner.user)
         self.assertNotIn(first.pk, self.client.get(future.get_absolute_url()).context['selected_days'])
         select_event_days(future, self.owner, [second.pk])
-        self.assertTrue(participant.selected_dates.filter(pk=old.pk, inferred_from_booking=True).exists())
+        self.assertTrue(participant.selected_dates.filter(pk=old.pk, chosen=False).exists())
         select_event_days(future, self.owner, [first.pk])
         old.refresh_from_db()
-        self.assertFalse(old.inferred_from_booking)
+        self.assertTrue(old.chosen)
         self.assertFalse(participant.selected_dates.filter(event_date=second).exists())
 
     def test_merging_profiles_keeps_inferred_evidence_and_prefers_an_explicit_choice(self):
@@ -202,9 +204,9 @@ class LegacyEventMappingTest(TestCase):
         duplicate = UserProfileFactory()
         incoming = EventParticipant.objects.create(event=self.event, user_profile=duplicate)
         second = self.event.dates.create(date=self.day + timedelta(days=2))
-        EventParticipantDate.objects.create(participant=self.participant, event_date=self.date, inferred_from_booking=True)
+        EventParticipantDate.objects.create(participant=self.participant, event_date=self.date, chosen=False)
         EventParticipantDate.objects.create(participant=incoming, event_date=self.date)
-        EventParticipantDate.objects.create(participant=incoming, event_date=second, inferred_from_booking=True)
+        EventParticipantDate.objects.create(participant=incoming, event_date=second, chosen=False)
         merge_accounts(self.owner.pk, duplicate.pk)
-        self.assertFalse(self.participant.selected_dates.get(event_date=self.date).inferred_from_booking)
-        self.assertTrue(self.participant.selected_dates.get(event_date=second).inferred_from_booking)
+        self.assertTrue(self.participant.selected_dates.get(event_date=self.date).chosen)
+        self.assertFalse(self.participant.selected_dates.get(event_date=second).chosen)

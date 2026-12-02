@@ -96,7 +96,7 @@ def reconstruct_dates(event):
     day_ids = dict(event.dates.values_list('date', 'pk'))
     bookings = Player.objects.filter(table__event=event, table__date__in=day_ids, user_profile_id__in=participants)
     EventParticipantDate.objects.bulk_create([
-        EventParticipantDate(participant_id=participants[person], event_date_id=day_ids[day], inferred_from_booking=True)
+        EventParticipantDate(participant_id=participants[person], event_date_id=day_ids[day], chosen=False)
         for person, day in bookings.order_by().values_list('user_profile_id', 'table__date').distinct()
     ], ignore_conflicts=True)
 

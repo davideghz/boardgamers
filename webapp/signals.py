@@ -2,7 +2,7 @@ from time import sleep
 
 from django.contrib.auth.signals import user_logged_in, user_logged_out
 from django.contrib.gis.geos import Point
-from django.db.models.signals import m2m_changed, post_save, pre_delete
+from django.db.models.signals import m2m_changed, post_delete, post_save, pre_delete, pre_save
 from django.dispatch import receiver
 from django.contrib import messages
 from django.conf import settings
@@ -12,7 +12,8 @@ from django.utils.translation import gettext as _, activate
 from webapp.emails import send_user_email_verification_code, send_notification_new_table, \
     send_email_notification_deleted_table, send_email_notification_new_player
 from webapp.models import UserProfile, Player, Table, Notification, NotificationType, Comment, CommentType, \
-    EventParticipant, Event, EventDate, EventGame, MasterEvent, MasterEventDate
+    EventParticipant, EventParticipantDate, Event, EventDate, EventGame, MasterEvent, MasterEventDate
+from webapp.services import presence
 
 
 @receiver(pre_delete, sender=EventDate)
@@ -234,3 +235,63 @@ def table_status_change_notifications(sender, instance, created, **kwargs):
                     subject=subject,
                     message=message,
                 )
+
+
+# ── Presences held by a seat (services/presence.py): a table's seat holds its event's day, and the
+# event's day its festival's. Kept here so that every way a seat comes or goes keeps them right.
+
+@receiver(post_save, sender=Player)
+def hold_the_day_on_join(sender, instance, created, **kwargs):
+    if created and instance.user_profile_id and instance.table.event_id:
+        presence.sync_seat(instance.user_profile_id, instance.table.event_id, instance.table.date)
+
+
+@receiver(post_delete, sender=Player)
+def free_the_day_on_leave(sender, instance, **kwargs):
+    table = Table.objects.filter(pk=instance.table_id).values('event_id', 'date').first()
+    if instance.user_profile_id and table and table['event_id']:
+        presence.sync_seat(instance.user_profile_id, table['event_id'], table['date'])
+
+
+@receiver(pre_save, sender=Table)
+def remember_where_the_table_was(sender, instance, **kwargs):
+    instance._presence_before = (Table.objects.filter(pk=instance.pk).values_list('event_id', 'date').first()
+                                 if instance.pk else None)
+
+
+@receiver(post_save, sender=Table)
+def move_the_days_with_the_table(sender, instance, created, **kwargs):
+    before = getattr(instance, '_presence_before', None)
+    if not before or before == (instance.event_id, instance.date):
+        return
+    for profile_id in instance.player_set.exclude(user_profile=None).values_list('user_profile_id', flat=True):
+        if before[0]:
+            presence.sync_seat(profile_id, *before)
+        if instance.event_id:
+            presence.sync_seat(profile_id, instance.event_id, instance.date)
+
+
+@receiver(pre_save, sender=Event)
+def remember_what_holds_the_days(sender, instance, **kwargs):
+    instance._presence_before = (Event.objects.filter(pk=instance.pk).values_list(
+        'status', 'table_booking_enabled', 'master_event_id').first() if instance.pk else None)
+
+
+@receiver(post_save, sender=Event)
+def resync_the_days_of_the_event(sender, instance, created, **kwargs):
+    before = getattr(instance, '_presence_before', None)
+    if not before or before == (instance.status, instance.table_booking_enabled, instance.master_event_id):
+        return
+    presence.sync_event(instance, master_ids={master for master in (before[2], instance.master_event_id) if master})
+
+
+@receiver(post_save, sender=EventParticipantDate)
+@receiver(post_delete, sender=EventParticipantDate)
+def hold_the_festival_day(sender, instance, **kwargs):
+    """A presence at an initiative holds its festival's day, however it was written (the panel, the
+    admin, a seat); bulk writes call presence.sync_event_festival_days themselves."""
+    who = EventParticipant.objects.filter(pk=instance.participant_id).values(
+        'user_profile_id', 'event__master_event_id').first()
+    date = EventDate.objects.filter(pk=instance.event_date_id).values_list('date', flat=True).first()
+    if who and date and who['event__master_event_id']:
+        presence.sync_festival_day(who['user_profile_id'], who['event__master_event_id'], date)

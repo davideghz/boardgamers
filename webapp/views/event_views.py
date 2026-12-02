@@ -35,7 +35,8 @@ from phonenumber_field.phonenumber import to_python
 from webapp.models import Event, Table, Player, Game, PlayArea, EventDate, Location, PhysicalTable, EventParticipant, EventParticipantDate, EventTableCategory, EventGame, EventGameTag, LocationAccess, UserProfile, GuestProfile
 from webapp.services.appointments import with_matching_day, with_row_counts
 from webapp.services.attend import event_attend, with_gaps
-from webapp.services.event_attendance import attendance_by_day, select_event_days
+from webapp.services.event_attendance import attendance_by_day, leave_event, select_event_days
+from webapp.services.presence import event_locks
 from webapp.services.event_games import catalog_entries, effective_catalog, library_preview, library_queryset
 from webapp.services.master_catalog import festival_nav
 from webapp.services.master_events import set_master
@@ -340,21 +341,25 @@ class EventDetailView(EventPublicAccessMixin, DetailView):
         })
         if event.organizer_location_id:
             context['registration_dates'] = [day for day in event_dates if day.date >= today]
+            # The user's days: chosen, or held by their seats (services/presence.py)
+            locks = event_locks(user_profile, event)
             context['selected_days'] = set(
-                participant.selected_dates.filter(inferred_from_booking=False).values_list(
-                    'event_date_id', flat=True) if participant else ())
+                participant.selected_dates.filter(chosen=True).values_list('event_date_id', flat=True)
+                if participant else ()) | {day.pk for day in event_dates if day.date in locks}
             days = attendance_by_day([event], public=not (context['is_manager'] or self.request.user.is_superuser))
-            # The tiles of «Partecipa» (components/attend_days_dialog.html)
+            # The tiles of «Partecipa» (components/attend_days_dialog.html): a day a seat holds is locked
             for day in context['registration_dates']:
                 day.selected = day.pk in context['selected_days']
+                tables = ', '.join(f'«{table}» {table.time:%H:%M}' for table in locks.get(day.date, ()))
+                day.locked_by = _('Your table: %(tables)s') % {'tables': tables} if tables else ''
                 day.expected = len(days.get(day.date, ())) if event.show_participants else None
             attendees = defaultdict(set)  # who -> the days they come
             for day, people in days.items():
                 for who in people:
                     attendees[who].add(day)
-            # Keep registrations without an explicit day in the total, even when a booking suggested one.
-            for profile_id in event.participants.exclude(
-                    selected_dates__inferred_from_booking=False).values_list('user_profile_id', flat=True):
+            # Keep the registrations without any day in the total
+            for profile_id in event.participants.filter(selected_dates__isnull=True).values_list(
+                    'user_profile_id', flat=True):
                 attendees.setdefault(('profile', profile_id), set())
         else:
             attendees = {('profile', profile_id): set()
@@ -366,7 +371,10 @@ class EventDetailView(EventPublicAccessMixin, DetailView):
             day.selected = day.pk in context.get('selected_days', ())
         context['attend'] = event_attend(
             self.request, event, days=context.get('registration_dates', []), is_participant=is_participant,
-            is_concluded=is_concluded, access=context['event_join'])
+            is_concluded=is_concluded, access=context['event_join'],
+            held_only=bool(participant and event.organizer_location_id
+                           and not participant.selected_dates.filter(chosen=True).exists()
+                           and participant.selected_dates.exists()))
         context['multiple_days'] = len(event_dates) > 1
         if context['program_url']:
             context.update(tables_section(self.request, Table.objects.filter(event=event),
@@ -775,8 +783,11 @@ class EventLeaveView(LoginRequiredMixin, View):
 
 
 def _leave_event(request, event, profile):
-    if EventParticipant.objects.filter(event=event, user_profile=profile).delete()[0]:
+    left = leave_event(event, profile)
+    if left:
         messages.success(request, _('Your participation was cancelled.'))
+    elif left is False:
+        messages.info(request, _('You are still attending on the days of your tables: leave them to cancel.'))
     return redirect('event_detail', slug=event.slug)
 
 

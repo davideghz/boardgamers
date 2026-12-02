@@ -36,6 +36,10 @@ always. `share_title` names the page.
   {% elif attend.state == 'joined' %}
     {% if attend.choose %}
       <button type="button" onclick="document.getElementById('{{ attend.dialog_id }}').showModal()" class="hidden lg:flex {{ primary }}">{% trans "Edit participation" %}</button>
+    {% elif attend.held_only %}
+      <p class="text-center text-xs text-content-muted">
+        {% if attend.kind == 'event' %}{% trans "You attend with your table: leave it to cancel." %}{% else %}{% trans "You attend with your tables or initiatives: leave them or cancel there." %}{% endif %}
+      </p>
     {% else %}
       <button type="button" onclick="document.getElementById('{{ attend.leave_dialog_id }}').showModal()" class="hidden lg:block {{ secondary }}">{% trans "Cancel participation" %}</button>
     {% endif %}

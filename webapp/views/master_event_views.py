@@ -13,9 +13,10 @@ from django.views.decorators.http import require_http_methods, require_POST, req
 from meta.views import Meta
 
 from webapp.forms import AddEventManagerForm, EventDateForm, MasterEventForm, SponsorForm
-from webapp.models import Event, MasterEvent, MasterEventDate, MasterEventDateParticipant, Table
+from webapp.models import Event, MasterEvent, MasterEventDate, Table
 from webapp.services.attend import festival_attend, with_gaps
-from webapp.services.event_attendance import manifestation_attendance
+from webapp.services.event_attendance import manifestation_attendance, select_festival_days
+from webapp.services.presence import festival_locks
 from webapp.services.master_catalog import MasterCatalog, festival_nav
 from webapp.services.master_events import collaborators, linkable_events, public_children, public_program, set_master
 from webapp.services.my_activities import festival_activities
@@ -40,6 +41,21 @@ def visible_master(request, slug):
     return master, can_manage, can_approve
 
 
+def _lock_reason(lock):
+    """Why a festival's day is held, by the lowest reason (services/presence.festival_locks): the
+    tables first, then the initiatives the user chose; '' when it is not held."""
+    if not lock:
+        return ''
+    reasons = []
+    if lock['tables']:
+        tables = ', '.join(f'«{table}» {table.time:%H:%M}' for table in lock['tables'])
+        reasons.append(_('Your table: %(tables)s') % {'tables': tables})
+    if lock['events']:
+        events = ', '.join(f'«{event.name}»' for event in lock['events'])
+        reasons.append(_('You attend %(events)s') % {'events': events})
+    return ' · '.join(reasons)
+
+
 def festival_context(request, master, tab):
     """What every page of the festival needs (masters/base_festival.html): the banner, whole on the
     overview and reduced on the others, the bar with `tab` current, and «Partecipa» (`attend`): its
@@ -47,18 +63,23 @@ def festival_context(request, master, tab):
     days = with_gaps(master.dates.all())
     attendance = manifestation_attendance(master, days)
     today = timezone.localdate()
-    selected = set()
+    selected, locks = set(), {}
     if request.user.is_authenticated:
-        selected = set(request.user.user_profile.master_event_registrations.filter(
+        # The user's days, chosen or held by their initiatives (services/presence.py)
+        profile = request.user.user_profile
+        selected = set(profile.master_event_registrations.filter(
             master_event_date__master_event=master, master_event_date__date__gte=today,
         ).values_list('master_event_date_id', flat=True))
+        locks = festival_locks(profile, master)
     shown = master.show_participants  # else the people expected are for the management panel
     for day in days:
         day.expected = len(attendance[day.date]) if shown else None
         day.selected = day.pk in selected
+        day.locked_by = _lock_reason(locks.get(day.date))
     is_concluded = master.is_concluded()
+    held_only = bool(selected) and not any(day.selected and not day.locked_by for day in days)
     attend = festival_attend(request, master, days=[day for day in days if day.date >= today],
-                             has_registration=bool(selected), is_concluded=is_concluded)
+                             has_registration=bool(selected), is_concluded=is_concluded, held_only=held_only)
     return {
         'master': master, 'festival_nav': festival_nav(master), 'festival_tab': tab,
         'hero_compact': tab != 'overview', 'is_concluded': is_concluded,
@@ -257,22 +278,17 @@ def register(request, slug):
         messages.error(request, _('Choose a date in the festival calendar.'))
         return redirect(destination)
 
-    profile = request.user.user_profile
-    registrations = profile.master_event_registrations.filter(master_event_date_id__in=eligible)
-    had_registration = registrations.exists()
-    registrations.exclude(master_event_date_id__in=selected).delete()
-    MasterEventDateParticipant.objects.bulk_create([
-        MasterEventDateParticipant(user_profile=profile, master_event_date_id=pk) for pk in selected
-    ], ignore_conflicts=True)
-    if not selected:
-        # No day left: the participation is cancelled
-        if had_registration:
-            messages.success(request, _('Your participation was cancelled.'))
-    elif had_registration:
-        messages.success(request, _('Your dates were saved.'))
-    else:
-        # Shown once by the page as a confirmation modal with the share CTA (joined_dialog)
-        request.session['festival_just_joined'] = master.pk
+    first_choice, chosen, held = select_festival_days(master, request.user.user_profile, eligible, selected)
+    if chosen:
+        if first_choice:
+            # Shown once by the page as a confirmation modal with the share CTA (joined_dialog)
+            request.session['festival_just_joined'] = master.pk
+        else:
+            messages.success(request, _('Your dates were saved.'))
+    elif held:
+        messages.info(request, _('You are still attending on the days of your tables or initiatives: leave them or cancel there.'))
+    elif not first_choice:
+        messages.success(request, _('Your participation was cancelled.'))
     return redirect(destination)
 
 

@@ -34,7 +34,8 @@ def my_activities(user, *, past=False, organizer=False, activity_type='all', ven
 
     # Festivals: the published ones the user signed up for, on their days, and the ones they run
     # (drafts too), on every day. Few people run one, unlike events: they are listed without the filter.
-    festival_days = MasterEventDateParticipant.objects.filter(user_profile=profile)
+    # The days they chose: the ones their initiatives hold list those initiatives' tables instead
+    festival_days = MasterEventDateParticipant.objects.filter(user_profile=profile, chosen=True)
     attending_festival = Exists(festival_days.filter(master_event_date__master_event_id=OuterRef('pk')))
     managed_festivals = MasterEvent.objects.filter(managers=profile)
     runs_festival = Q(pk__in=managed_festivals.values('pk'))
@@ -50,7 +51,7 @@ def my_activities(user, *, past=False, organizer=False, activity_type='all', ven
     tables = my_tables.filter(**period)
     # Registrations without a day nor a table: a day inferred from a cancelled booking is not a choice.
     undated = EventParticipant.objects.filter(user_profile=profile).exclude(
-        selected_dates__inferred_from_booking=False,
+        selected_dates__chosen=True,
     ).exclude(Exists(my_tables.filter(event_id=OuterRef('event_id'))))
     # They follow the event's own days: its next one, or its last one once the event is over.
     event_days = Exists(undated.filter(event_id=OuterRef('event_id')))
@@ -59,7 +60,7 @@ def my_activities(user, *, past=False, organizer=False, activity_type='all', ven
     # The days the user chose, not the ones inferred from a booking
     dates = EventDate.objects.filter(event_id=OuterRef('pk'), **period).filter(
         Exists(EventParticipantDate.objects.filter(
-            event_date_id=OuterRef('pk'), participant__user_profile=profile, inferred_from_booking=False,
+            event_date_id=OuterRef('pk'), participant__user_profile=profile, chosen=True,
         )) | event_days,
     )
     # Events without any day stay in the upcoming tab, after dated activities.
@@ -69,7 +70,8 @@ def my_activities(user, *, past=False, organizer=False, activity_type='all', ven
     )
     festivals = with_matching_day(my_festivals, MasterEventDate.objects.filter(
         master_event_id=OuterRef('pk'), **period,
-    ).filter(Q(participants__user_profile=profile) | Q(master_event__managers=profile)), newest_first=past)
+    ).filter(Q(participants__user_profile=profile, participants__chosen=True) | Q(master_event__managers=profile)),
+        newest_first=past)
     if organizer:
         # Organized by me: the tables I created, the events I run or proposed (a member's proposal
         # waits as a draft for the location's managers), the festivals I run

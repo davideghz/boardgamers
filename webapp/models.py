@@ -2738,8 +2738,12 @@ class MasterEventDate(models.Model):
 
 
 class MasterEventDateParticipant(DateTimeModel):
+    """Someone at a festival on a day: chosen in its panel, or brought by one of its initiatives
+    (services/presence.py), then the day is locked there."""
     master_event_date = models.ForeignKey(MasterEventDate, on_delete=models.CASCADE, related_name='participants')
     user_profile = models.ForeignKey(UserProfile, on_delete=models.CASCADE, related_name='master_event_registrations')
+    #: Ticked by the user; else there because an initiative holds the day, and gone with it
+    chosen = models.BooleanField(default=True, db_default=True)
 
     class Meta:
         constraints = [
@@ -2986,9 +2990,12 @@ class EventParticipant(DateTimeModel):
 
 
 class EventParticipantDate(models.Model):
+    """Someone at an event on a day: chosen in its panel, or brought by a seat at one of its tables
+    open to the public (services/presence.py), then the day is locked there."""
     participant = models.ForeignKey(EventParticipant, on_delete=models.CASCADE, related_name='selected_dates')
     event_date = models.ForeignKey(EventDate, on_delete=models.CASCADE, related_name='attendances')
-    inferred_from_booking = models.BooleanField(default=False, db_default=False)
+    #: Ticked by the user; else there because a table holds the day, and gone with it
+    chosen = models.BooleanField(default=True, db_default=True)
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=('participant', 'event_date'), name='event_participant_day_once')]

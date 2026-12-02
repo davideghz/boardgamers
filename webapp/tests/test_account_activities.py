@@ -80,7 +80,7 @@ class AccountActivitiesTest(TestCase):
     def test_registration_survives_the_cancellation_of_the_booking_it_was_dated_from(self):
         booked = EventDate.objects.create(event=self.event, date=self.today + timedelta(days=1))
         participant = EventParticipant.objects.create(event=self.event, user_profile=self.profile)
-        EventParticipantDate.objects.create(participant=participant, event_date=booked, inferred_from_booking=True)
+        EventParticipantDate.objects.create(participant=participant, event_date=booked, chosen=False)
         self.client.force_login(self.profile.user)
         self.assertEqual(self.client.get(self.url).context['items'], [('event', self.event)])
         self.assertEqual(self.client.get(self.url, {'tab': 'past'}).context['items'], [])
@@ -91,7 +91,7 @@ class AccountActivitiesTest(TestCase):
         booked = EventDate.objects.create(event=self.event, date=self.today, opening_time=time(14))
         selected = EventDate.objects.create(event=self.event, date=self.today + timedelta(days=2))
         participant = EventParticipant.objects.create(event=self.event, user_profile=self.profile)
-        EventParticipantDate.objects.create(participant=participant, event_date=booked, inferred_from_booking=True)
+        EventParticipantDate.objects.create(participant=participant, event_date=booked, chosen=False)
         EventParticipantDate.objects.create(participant=participant, event_date=selected)
         tables = [Table.objects.create(event=self.event, date=booked.date, time=time(hour)) for hour in (15, 18)]
         players = [Player.objects.create(table=table, user_profile=self.profile) for table in tables]

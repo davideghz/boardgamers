@@ -76,13 +76,11 @@ def _merge_event_participations(keeper, duplicate):
     for participant in incoming.select_for_update().filter(event_id__in=kept).prefetch_related('selected_dates'):
         target = kept[participant.event_id]
         selections = list(participant.selected_dates.all())
-        explicit_ids = [selection.event_date_id for selection in selections if not selection.inferred_from_booking]
-        target.selected_dates.filter(event_date_id__in=explicit_ids, inferred_from_booking=True).update(
-            inferred_from_booking=False,
-        )
+        chosen_ids = [selection.event_date_id for selection in selections if selection.chosen]
+        target.selected_dates.filter(event_date_id__in=chosen_ids, chosen=False).update(chosen=True)
         EventParticipantDate.objects.bulk_create([
             EventParticipantDate(participant=target, event_date_id=selection.event_date_id,
-                                 inferred_from_booking=selection.inferred_from_booking)
+                                 chosen=selection.chosen)
             for selection in selections
         ], ignore_conflicts=True)
         participant.delete()

@@ -37,6 +37,8 @@ day attends at once. Once in, «Stai partecipando» and, on phones where the sid
 {% elif attend.state == 'joined' %}
   {% if attend.choose %}
     {% participation_status "event" change_dialog=attend.dialog_id actions_class="lg:hidden" %}
+  {% elif attend.held_only %}
+    {% participation_status "event" %}{# in through a table or an initiative: nothing to cancel here #}
   {% else %}
     {% participation_status "event" leave_dialog=attend.leave_dialog_id actions_class="lg:hidden" %}
   {% endif %}

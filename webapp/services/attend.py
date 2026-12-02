@@ -27,11 +27,23 @@ class Attend:
     login_url: str = ''
     access: LocationAccess | None = None
     location: object = None  # who to become a member of, for 'members'
+    #: In only through days a lower level holds (a table, an initiative): nothing to cancel here
+    held_only: bool = False
 
     @property
     def choose(self):
         """More days: they are chosen in the panel, also to change them."""
         return len(self.days) > 1
+
+    @property
+    def free_days(self):
+        """The days the user may still tick or untick: not held by a table or an initiative."""
+        return [day for day in self.days if not getattr(day, 'locked_by', '')]
+
+    @property
+    def chosen_free(self):
+        """The user chose at least one of the free days: there is something to cancel in the panel."""
+        return any(getattr(day, 'selected', False) for day in self.free_days)
 
     @property
     def one_day(self):
@@ -58,12 +70,13 @@ def _login_url(page, choose):
     return f"{reverse('login')}?{urlencode({'next': page + ('#' + DIALOG_ID if choose else '')})}"
 
 
-def event_attend(request, event, *, days, is_participant, is_concluded, access):
-    """`days`: the dates one may still choose, with `selected`; `access`: event_join_access."""
+def event_attend(request, event, *, days, is_participant, is_concluded, access, held_only=False):
+    """`days`: the dates one may still choose, with `selected`; `access`: event_join_access;
+    `held_only`: the user is in only through their seats."""
     attend = Attend('event', None, days=days if event.organizer_location_id else [],
                     join_url=reverse('event-join', args=[event.slug]),
                     leave_url=reverse('event-leave', args=[event.slug]),
-                    access=access, location=event.organizer_location)
+                    access=access, location=event.organizer_location, held_only=held_only)
     attend.login_url = _login_url(event.get_absolute_url(), attend.choose)
     if not event.is_published:
         return attend
@@ -82,10 +95,11 @@ def event_attend(request, event, *, days, is_participant, is_concluded, access):
     return attend
 
 
-def festival_attend(request, master, *, days, has_registration, is_concluded):
-    """`days`: the festival's days one may still choose, with `selected`."""
+def festival_attend(request, master, *, days, has_registration, is_concluded, held_only=False):
+    """`days`: the festival's days one may still choose, with `selected`; `held_only`: the user is
+    in only through their initiatives."""
     url = reverse('master-event-register', args=[master.slug])
-    attend = Attend('festival', None, days=days, join_url=url, leave_url=url)
+    attend = Attend('festival', None, days=days, join_url=url, leave_url=url, held_only=held_only)
     attend.login_url = _login_url(master.get_absolute_url(), attend.choose)
     if not master.is_published:
         return attend

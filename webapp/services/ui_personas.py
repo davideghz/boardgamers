@@ -210,9 +210,10 @@ def _fair_tables(event, author, days):
 
 
 def _join_event(event, profile, dates):
-    participant = EventParticipant.objects.create(event=event, user_profile=profile)
+    """`profile` chooses `dates` at `event` (a seat there may already hold one, services/presence.py)."""
+    participant, _created = EventParticipant.objects.get_or_create(event=event, user_profile=profile)
     for event_date in event.dates.filter(date__in=dates):
-        participant.selected_dates.create(event_date=event_date)
+        participant.selected_dates.update_or_create(event_date=event_date, defaults={'chosen': True})
 
 
 def _initials(name):
