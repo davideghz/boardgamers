@@ -4,7 +4,7 @@ from django.urls import path, include
 from .forms import CustomLoginForm
 from .sitemaps import LocationSitemap, GameSitemap, TableSitemap, StaticViewSitemap
 from .views import table_views, auth_views, location_views, game_views, static_page_views, profile_views, account_views, event_views, pwa_views, telegram_app_views, member_document_views
-from .views import game_loan_views, master_event_views, appointment_search
+from .views import cancellation_views, game_loan_views, master_event_views, appointment_search
 from .views.table_views import AddGuestToTableView, RemoveGuestFromTableView
 from .views.location_views import FollowLocationView
 
@@ -247,6 +247,9 @@ urlpatterns = [
     path("master-events/<slug:slug>/sponsors/<int:pk>/", master_event_views.sponsors, name="master-sponsor-edit"),
     path("master-events/<slug:slug>/publish/", master_event_views.publish, name="master-event-publish"),
     path("master-events/<slug:slug>/unpublish/", master_event_views.unpublish, name="master-event-unpublish"),
+    path("master-events/<slug:slug>/manage/cancel/", cancellation_views.festival_cancel, name="master-event-cancel"),
+    path("master-events/<slug:slug>/manage/restore/", cancellation_views.festival_restore,
+         name="master-event-restore"),
     path("events/new/", event_views.EventCreateView.as_view(), name="event-create"),
     path("events/<slug:slug>/", event_views.EventDetailView.as_view(), name="event_detail"),
     path("events/<slug:slug>/program/", event_views.EventProgramView.as_view(), name="event-program"),
@@ -257,6 +260,8 @@ urlpatterns = [
     path("events/<slug:slug>/manage/", event_views.EventManageIndexView.as_view(), name="event-manage"),
     path("events/<slug:slug>/manage/publish/", event_views.EventPublishView.as_view(), name="event-manage-publish"),
     path("events/<slug:slug>/manage/unpublish/", event_views.EventUnpublishView.as_view(), name="event-manage-unpublish"),
+    path("events/<slug:slug>/manage/cancel/", cancellation_views.event_cancel, name="event-manage-cancel"),
+    path("events/<slug:slug>/manage/restore/", cancellation_views.event_restore, name="event-manage-restore"),
     path("events/<slug:slug>/manage/participants/", event_views.EventManageParticipantsView.as_view(), name="event-manage-participants"),
     path("events/<slug:slug>/manage/data/", event_views.EventManageDataView.as_view(), name="event-manage-data"),
     path("events/<slug:slug>/manage/venue-layout/", event_views.EventVenueLayoutRequestView.as_view(),

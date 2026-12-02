@@ -44,6 +44,8 @@ from webapp.services.master_events import (
 )
 from webapp.services.station_conflicts import station_conflict_ids
 from webapp.services.tables import can_manage_roster
+from webapp.services.cancellation import event_cancel_blocker
+from webapp.views.cancellation_views import Cancelled, cancelled_response
 from webapp.views.table_views import TABLE_BACK_PAGES, BaseTableDetailView, remove_layout_resource, warn_station_conflict
 
 logger = logging.getLogger(__name__)
@@ -205,6 +207,8 @@ class EventPublicAccessMixin:
     def get(self, request, *args, **kwargs):
         try:
             return super().get(request, *args, **kwargs)
+        except Cancelled as cancelled:
+            return cancelled_response(request, cancelled.item)
         except Http404 as error:
             title = _('Event unavailable')
             public_event = None
@@ -223,6 +227,9 @@ class EventPublicAccessMixin:
         event = super().get_object(queryset)
         user_profile = self.request.user.user_profile if self.request.user.is_authenticated else None
         if not event.is_published:
+            if not (user_profile and (self.request.user.is_superuser or event.is_manager(user_profile))):
+                if event.cancelled_publicly:
+                    raise Cancelled(event)
             if not user_profile:
                 raise Http404
             if not (self.request.user.is_superuser or event.is_manager(user_profile)):
@@ -849,6 +856,8 @@ class EventTableDetailView(BaseTableDetailView):
         if not event.is_published:
             user_profile = request.user.user_profile if request.user.is_authenticated else None
             if not (request.user.is_superuser or (user_profile and event.is_manager(user_profile))):
+                if event.cancelled_publicly:
+                    return cancelled_response(request, event)
                 raise Http404
         return super().dispatch(request, *args, **kwargs)
 
@@ -1021,7 +1030,11 @@ class EventManageIndexView(LoginRequiredMixin, DetailView):
                 confirm.append(ngettext('%(n)s table is scheduled.', '%(n)s tables are scheduled.',
                                         table_count) % {'n': table_count})
             context['unpublish_confirm'] = ' '.join(confirm)
-        if event.organizer_location_id and not event.master_event_id and event.status != Event.BLOCKED:
+        if event.status in (Event.DRAFT, Event.PUBLISHED):
+            context['cancel_blocker'] = event_cancel_blocker(event)
+            if not context['cancel_blocker']:
+                context['cancel_url'] = reverse('event-manage-cancel', args=[event.slug])
+        if event.organizer_location_id and not event.master_event_id and event.status in (Event.DRAFT, Event.PUBLISHED):
             link_requests = list(
                 event.master_link_requests.awaiting_answer()
                 .select_related('master_event__venue_location', 'created_by').prefetch_related('master_event__dates')
@@ -1064,6 +1077,9 @@ class EventPublishView(EventManagerMixin, View):
         event = self._get_event()
         if event.status == Event.BLOCKED:
             messages.error(request, _("This event was blocked by an admin and can't be published."),
+                           extra_tags="danger")
+        elif event.is_cancelled:
+            messages.error(request, _("This event was cancelled: restore it before publishing it."),
                            extra_tags="danger")
         elif event.is_published:
             messages.info(request, _("This event is already published."))

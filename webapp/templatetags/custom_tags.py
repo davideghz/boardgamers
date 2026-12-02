@@ -106,6 +106,8 @@ def appointment_summary(kind, item, *, day=None, time=None, concluded=False, sta
         if count is not None:
             count_label = ngettext('person expected', 'people expected', count)
     status_label, status_tone = STATUS_BADGES.get(status, (status, 'neutral')) if status else (None, None)
+    if kind == 'festival' and status == 'cancelled':
+        status_label = pgettext_lazy('festival', 'Cancelled')  # its gender in Italian
     if alert:
         note = alert
     elif participation:
@@ -275,6 +277,7 @@ STATUS_BADGES = {
     "pending": (pgettext_lazy("status", "Pending"), "warning"),
     "active": (pgettext_lazy("status", "Active"), "success"),
     "rejected": (pgettext_lazy("status", "Rejected"), "danger"),
+    "cancelled": (pgettext_lazy("status", "Cancelled"), "danger"),
     "expired": (pgettext_lazy("status", "Expired"), "neutral"),
     "blocked": (pgettext_lazy("status", "Blocked"), "danger"),
 }

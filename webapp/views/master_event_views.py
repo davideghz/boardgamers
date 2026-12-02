@@ -27,7 +27,9 @@ from webapp.services.master_events import (
     set_master,
 )
 from webapp.services.my_activities import festival_activities
+from webapp.services.cancellation import festival_cancel_blocker
 from webapp.services.viewer import get_viewer
+from webapp.views.cancellation_views import Cancelled, shows_cancelled
 from webapp.views.event_views import answer_link_request, event_program_filters, link_outcome_message, library_context, program_context, program_grid
 
 
@@ -48,6 +50,8 @@ def visible_master(request, slug):
     can_manage = master.can_manage(request.user)
     can_approve = MasterEvent.can_approve(request.user)
     if not (master.is_published or can_manage or can_approve):
+        if master.cancelled_publicly:
+            raise Cancelled(master)
         raise Http404
     return master, can_manage, can_approve
 
@@ -100,6 +104,7 @@ def festival_context(request, master, tab):
     }
 
 
+@shows_cancelled
 @require_safe
 def detail(request, slug):
     """A festival's overview: «Your festival» (the user's tables and events there), what one can do
@@ -138,6 +143,7 @@ def _can_propose_initiative(request, master, *, can_manage):
     return request.user.is_superuser or bool(get_viewer(request).managed_location_ids)
 
 
+@shows_cancelled
 @require_safe
 def initiatives(request, slug):
     """The festival's initiatives: its public events, one row each with what it brings (tables
@@ -156,6 +162,7 @@ def initiatives(request, slug):
     })
 
 
+@shows_cancelled
 @require_safe
 def catalog(request, slug):
     """The festival's library: the event library's page (events/_library.html) with the games of
@@ -174,6 +181,7 @@ def catalog(request, slug):
     return render(request, 'masters/catalog.html', context)
 
 
+@shows_cancelled
 @require_safe
 def program(request, slug):
     """The festival's program: the event program's page (events/_program.html) with all its
@@ -239,8 +247,14 @@ def manage_index(request, slug):
     link_requests = master.link_requests.awaiting_answer()
     incoming_request_count = link_requests.filter(initiated_by=MasterEventLinkRequest.EVENT).count()
     outgoing_invitation_count = link_requests.filter(initiated_by=MasterEventLinkRequest.MASTER).count()
+    is_owner = master.is_owner(request.user)
+    cancel = {}
+    if master.status in (Event.DRAFT, Event.PUBLISHED):
+        blocker = festival_cancel_blocker(master) if is_owner else _('Only its owner can cancel the festival.')
+        cancel = {'cancel_blocker': blocker} if blocker else {
+            'cancel_url': reverse('master-event-cancel', args=[master.slug])}
     return render(request, 'masters/manage_index.html', {
-        'master': master,
+        'master': master, 'is_owner': is_owner, **cancel,
         'missing_publish_requirements': master.missing_publish_requirements() if master.status == Event.DRAFT else [],
         'date_count': date_count, 'event_count': master.events.count(),
         'incoming_request_count': incoming_request_count,

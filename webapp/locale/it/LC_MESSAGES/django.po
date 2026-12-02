@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 18:25+0100\n"
+"POT-Creation-Date: 2026-12-02 19:22+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -89,6 +89,23 @@ msgstr "Anteprima della copertina"
 
 msgid "A published event needs at least one date."
 msgstr "Un evento pubblicato deve avere almeno una giornata."
+
+msgid "Not allowed."
+msgstr "Non consentito."
+
+msgid "Cancel"
+msgstr "Annulla"
+
+#, python-format
+msgid "%(name)s was cancelled."
+msgstr "%(name)s è stato annullato."
+
+msgid "Restore as draft"
+msgstr "Ripristina come bozza"
+
+#, python-format
+msgid "%(name)s is a draft again."
+msgstr "%(name)s è di nuovo una bozza."
 
 msgid "Participants"
 msgstr "Partecipanti"
@@ -968,6 +985,12 @@ msgstr "Tavolo eliminato"
 msgid "New comment"
 msgstr "Nuovo commento"
 
+msgid "Event cancelled"
+msgstr "Evento annullato"
+
+msgid "Festival cancelled"
+msgstr "Manifestazione annullata"
+
 msgid "Notification"
 msgstr "Notifica"
 
@@ -1324,6 +1347,12 @@ msgstr "Risposta"
 msgid "FAQ"
 msgstr "FAQ"
 
+msgid "Cancelled at"
+msgstr "Annullato il"
+
+msgid "Cancelled by"
+msgstr "Annullato da"
+
 msgid "Draft"
 msgstr "Bozza"
 
@@ -1332,6 +1361,9 @@ msgstr "Pubblicato"
 
 msgid "Blocked"
 msgstr "Bloccato"
+
+msgid "Cancelled"
+msgstr "Annullato"
 
 msgid "Automatic for the venue"
 msgstr "Automatica in base al luogo"
@@ -1514,6 +1546,10 @@ msgstr "Un evento collegato usa questa giornata."
 msgid "Publication requires a description and a complete venue."
 msgstr "Per pubblicare servono una descrizione e un luogo completo."
 
+msgid "This festival was cancelled: restore it before publishing it."
+msgstr ""
+"Questa manifestazione è stata annullata: ripristinala prima di pubblicarla."
+
 msgid "This festival was hidden by an admin and can't be published."
 msgstr ""
 "Questa manifestazione è stata nascosta da un admin e non può essere "
@@ -1608,6 +1644,86 @@ msgstr "Questo account %(provider)s è già collegato a un altro utente."
 
 msgid "The Google email address is already associated with another account."
 msgstr "L'indirizzo email Google è già associato a un altro account."
+
+msgid "An admin blocked this event."
+msgstr "Un amministratore ha bloccato questo evento."
+
+msgid "This event is already cancelled."
+msgstr "Questo evento è già annullato."
+
+msgid "This event has already taken place."
+msgstr "Questo evento si è già svolto."
+
+msgid "An admin hid this festival."
+msgstr "Un amministratore ha nascosto questa manifestazione."
+
+msgid "This festival is already cancelled."
+msgstr "Questa manifestazione è già annullata."
+
+msgid "This festival has already taken place."
+msgstr "Questa manifestazione si è già svolta."
+
+msgid "This event is not cancelled."
+msgstr "Questo evento non è annullato."
+
+msgid "This festival is not cancelled."
+msgstr "Questa manifestazione non è annullata."
+
+#, python-format
+msgid ""
+"%(n)s person attending or playing at a table still to come will be notified."
+msgid_plural ""
+"%(n)s people attending or playing at a table still to come will be notified."
+msgstr[0] ""
+"%(n)s persona che partecipa o gioca a un tavolo in programma riceverà una "
+"notifica."
+msgstr[1] ""
+"%(n)s persone che partecipano o giocano a un tavolo in programma riceveranno "
+"una notifica."
+
+msgid "Whoever opens its link will see that it was cancelled."
+msgstr "Chi apre il link vedrà che è stato annullato."
+
+msgid ""
+"It disappears from the lists and the search, and its tables can no longer be "
+"booked."
+msgstr ""
+"Sparisce dagli elenchi e dalla ricerca, e i suoi tavoli non sono più "
+"prenotabili."
+
+msgid "You can restore it as a draft and publish it again."
+msgstr "Puoi ripristinarlo come bozza e pubblicarlo di nuovo."
+
+#, python-format
+msgid "%(n)s person attending a day still to come will be notified."
+msgid_plural "%(n)s people attending a day still to come will be notified."
+msgstr[0] ""
+"%(n)s persona che partecipa a una giornata in programma riceverà una "
+"notifica."
+msgstr[1] ""
+"%(n)s persone che partecipano a una giornata in programma riceveranno una "
+"notifica."
+
+#, python-format
+msgid ""
+"%(n)s initiative will be unlinked: it stays an event of its location, whose "
+"managers will be notified."
+msgid_plural ""
+"%(n)s initiatives will be unlinked: they stay events of their locations, "
+"whose managers will be notified."
+msgstr[0] ""
+"%(n)s iniziativa verrà scollegata: resta un evento della sua associazione, i "
+"cui gestori riceveranno una notifica."
+msgstr[1] ""
+"%(n)s iniziative verranno scollegate: restano eventi delle loro "
+"associazioni, i cui gestori riceveranno una notifica."
+
+msgid ""
+"You can restore it as a draft and publish it again; the initiatives will "
+"have to ask to join again."
+msgstr ""
+"Puoi ripristinarla come bozza e pubblicarla di nuovo; le iniziative dovranno "
+"chiedere di nuovo di farne parte."
 
 msgid "This email is already in use."
 msgstr "Questa email è già in uso."
@@ -2034,9 +2150,6 @@ msgstr "Collega Telegram"
 msgid "Telegram login is not configured."
 msgstr "Il login con Telegram non è configurato."
 
-msgid "Cancel"
-msgstr "Annulla"
-
 msgid "Linking account..."
 msgstr "Collegamento in corso..."
 
@@ -2308,6 +2421,10 @@ msgstr "Fino a"
 
 msgid "Preferences"
 msgstr "Preferenze"
+
+#, python-format
+msgid "Your initiative %(name)s is no longer part of it."
+msgstr "La tua iniziativa %(name)s non ne fa più parte."
 
 msgid "No notifications"
 msgstr "Nessuna notifica"
@@ -3294,6 +3411,24 @@ msgstr ""
 "Un admin ha bloccato questo evento: non è visibile al pubblico. Contattaci "
 "se pensi sia un errore."
 
+msgctxt "status"
+msgid "Cancelled"
+msgstr "Annullato"
+
+msgid ""
+"Only its managers see this page: whoever else opens the link sees that the "
+"event was cancelled."
+msgstr ""
+"Solo i gestori vedono questa pagina: chiunque altro apra il link vede che "
+"l’evento è stato annullato."
+
+msgid ""
+"Only its managers see this event. Restore it from its panel to publish it "
+"again."
+msgstr ""
+"Solo i gestori vedono questo evento. Ripristinalo dalla gestione per "
+"pubblicarlo di nuovo."
+
 msgid "Tables open to the public"
 msgstr "Tavoli aperti al pubblico"
 
@@ -3328,6 +3463,25 @@ msgstr ""
 
 msgid "Request venue layout"
 msgstr "Richiedi uso degli spazi"
+
+msgid "Go back"
+msgstr "Torna indietro"
+
+msgid "The organizers cancelled this festival."
+msgstr "Gli organizzatori hanno annullato questa manifestazione."
+
+msgid "The organizers cancelled this event."
+msgstr "Gli organizzatori hanno annullato questo evento."
+
+#, python-format
+msgid "Go to %(name)s"
+msgstr "Vai a %(name)s"
+
+msgid "View festivals"
+msgstr "Vedi le manifestazioni"
+
+msgid "View events"
+msgstr "Vedi gli eventi"
 
 msgid "Choose an organizing location"
 msgstr "Scegli l'associazione organizzatrice"
@@ -3566,6 +3720,18 @@ msgstr ""
 msgid "The event is visible to everyone."
 msgstr "L'evento è visibile a tutti."
 
+#, python-format
+msgid ""
+"Cancelled on %(date)s. It no longer appears in the lists; whoever opens its "
+"link sees that it was cancelled."
+msgstr ""
+"Annullato il %(date)s. Non compare più negli elenchi; chi apre il link vede "
+"che è stato annullato."
+
+#, python-format
+msgid "Cancelled on %(date)s. Only its managers see it."
+msgstr "Annullato il %(date)s. Solo i gestori lo vedono."
+
 msgid "Details and publication"
 msgstr "Dati e pubblicazione"
 
@@ -3654,6 +3820,16 @@ msgid_plural "%(n)s games in the library"
 msgstr[0] "%(n)s gioco in ludoteca"
 msgstr[1] "%(n)s giochi in ludoteca"
 
+msgid "Cancel the event"
+msgstr "Annulla l’evento"
+
+msgid ""
+"It leaves the lists and the bookings, and the people attending are notified. "
+"You can restore it."
+msgstr ""
+"Esce dagli elenchi e dalle prenotazioni, e chi partecipa riceve una "
+"notifica. Puoi ripristinarlo."
+
 msgid "Locations"
 msgstr "Associazioni"
 
@@ -3720,9 +3896,6 @@ msgstr ""
 msgid "Back to the event"
 msgstr "Torna all'evento"
 
-msgid "View events"
-msgstr "Vedi gli eventi"
-
 msgid "Log in"
 msgstr "Accedi"
 
@@ -3786,9 +3959,6 @@ msgstr "Aggiungi link"
 
 msgid "Publish"
 msgstr "Pubblica"
-
-msgid "Danger Zone"
-msgstr "Zona Pericolosa"
 
 msgid "Delete table"
 msgstr "Elimina tavolo"
@@ -5619,6 +5789,23 @@ msgstr ""
 "Un admin ha nascosto questa manifestazione: non è visibile al pubblico. "
 "Contattaci se pensi sia un errore."
 
+msgctxt "festival"
+msgid "Cancelled"
+msgstr "Annullata"
+
+msgid ""
+"Only its managers see this page: whoever else opens the link sees that the "
+"festival was cancelled."
+msgstr ""
+"Solo i gestori vedono questa pagina: chiunque altro apra il link vede che la "
+"manifestazione è stata annullata."
+
+msgid ""
+"Only its managers see this festival. Its owner can restore it from its panel."
+msgstr ""
+"Solo i gestori vedono questa manifestazione. Il titolare può ripristinarla "
+"dalla gestione."
+
 msgid "Your festival"
 msgstr "La tua manifestazione"
 
@@ -5760,6 +5947,18 @@ msgstr ""
 "Tornare in bozza? La manifestazione sparirà dall’elenco delle manifestazioni "
 "e la sua pagina non sarà più raggiungibile."
 
+#, python-format
+msgctxt "festival"
+msgid ""
+"Cancelled on %(date)s. It no longer appears in the lists; whoever opens its "
+"link sees that it was cancelled."
+msgstr "Annullata il %(date)s. Non compare più negli elenchi; chi apre il link vede che è stata annullata."
+
+#, python-format
+msgctxt "festival"
+msgid "Cancelled on %(date)s. Only its managers see it."
+msgstr "Annullata il %(date)s. Solo i gestori la vedono."
+
 msgid "Unique people expected"
 msgstr "Persone uniche previste"
 
@@ -5789,6 +5988,16 @@ msgid "%(n)s sponsor"
 msgid_plural "%(n)s sponsors"
 msgstr[0] "%(n)s sponsor"
 msgstr[1] "%(n)s sponsor"
+
+msgid "Cancel the festival"
+msgstr "Annulla la manifestazione"
+
+msgid ""
+"It leaves the lists, its initiatives are unlinked and the people attending "
+"are notified. Its owner can restore it."
+msgstr ""
+"Esce dagli elenchi, le sue iniziative vengono scollegate e chi partecipa "
+"riceve una notifica. Il titolare può ripristinarla."
 
 msgid ""
 "Every manager edits and publishes the festival, links its events and answers "
@@ -5926,6 +6135,12 @@ msgstr ""
 
 msgid "Could not apply the crop. Try again or use the original image."
 msgstr "Impossibile applicare il ritaglio. Riprova o usa l'immagine originale."
+
+msgid "Danger Zone"
+msgstr "Zona Pericolosa"
+
+msgid "Contact us"
+msgstr "Contattaci"
 
 msgid "Go to publishing"
 msgstr "Vai alla pubblicazione"
@@ -6877,9 +7092,6 @@ msgid "Want to report a mistake or a better suggested mode for this game?"
 msgstr ""
 "Vuoi segnalarci un errore o una modalità suggerita migliore per questo gioco?"
 
-msgid "Contact us"
-msgstr "Contattaci"
-
 msgid "Remove link"
 msgstr "Rimuovi link"
 
@@ -6961,9 +7173,6 @@ msgstr ""
 
 msgid "Create tables"
 msgstr "Crea tavoli"
-
-msgid "if you still want to delete it."
-msgstr "se vuoi comunque eliminarlo."
 
 msgid "Are you sure you want to delete"
 msgstr "Sei sicuro di voler eliminare"
@@ -7273,6 +7482,24 @@ msgid "Access your account to manage your game tables and profile."
 msgstr ""
 "Accedi al tuo account per gestire i tuoi tavoli di gioco e il tuo profilo."
 
+msgid "The event was cancelled."
+msgstr "L’evento è stato annullato."
+
+msgid "Cancel the event?"
+msgstr "Annullare l’evento?"
+
+msgid "The event is a draft again: publish it when it is ready."
+msgstr "L’evento è di nuovo una bozza: pubblicalo quando è pronto."
+
+msgid "The festival was cancelled."
+msgstr "La manifestazione è stata annullata."
+
+msgid "Cancel the festival?"
+msgstr "Annullare la manifestazione?"
+
+msgid "The festival is a draft again: publish it when it is ready."
+msgstr "La manifestazione è di nuovo una bozza: pubblicala quando è pronta."
+
 msgid "Can't edit closed tables."
 msgstr "Non è possibile modificare tavoli chiusi."
 
@@ -7391,6 +7618,9 @@ msgstr "Richiesta ritirata."
 msgid "This event was blocked by an admin and can't be published."
 msgstr ""
 "Questo evento è stato bloccato da un admin e non può essere pubblicato."
+
+msgid "This event was cancelled: restore it before publishing it."
+msgstr "Questo evento è stato annullato: ripristinalo prima di pubblicarlo."
 
 msgid "This event is already published."
 msgstr "Questo evento è già pubblicato."
@@ -7855,6 +8085,9 @@ msgstr "Torna alla manifestazione"
 msgid "Program – %(name)s"
 msgstr "Programma – %(name)s"
 
+msgid "Only its owner can cancel the festival."
+msgstr "Solo il titolare può annullare la manifestazione."
+
 #, python-format
 msgid "Manage – %(name)s"
 msgstr "Gestione – %(name)s"
@@ -8116,6 +8349,9 @@ msgid_plural "%(count)d tables were created"
 msgstr[0] "%(count)d tavolo creato"
 msgstr[1] "%(count)d tavoli creati"
 
+msgid "Table was deleted successfully"
+msgstr "Tavolo eliminato"
+
 msgid "Loading tables…"
 msgstr "Carico i tavoli…"
 
@@ -8179,8 +8415,8 @@ msgstr ""
 msgid "Connect account"
 msgstr "Collega account"
 
-#~ msgid "The managers of the event."
-#~ msgstr "I gestori dell’evento."
+#~ msgid "if you still want to delete it."
+#~ msgstr "se vuoi comunque eliminarlo."
 
 #~ msgid "Table creator"
 #~ msgstr "Admin tavoli"
@@ -8408,20 +8644,11 @@ msgstr "Collega account"
 #~ msgid "Change dates"
 #~ msgstr "Cambia giornate"
 
-#~ msgid "Leave the event"
-#~ msgstr "Non partecipare più"
-
 #~ msgid "Your event dates"
 #~ msgstr "Le tue giornate"
 
 #~ msgid "Choose your dates"
 #~ msgstr "Scegli le giornate"
-
-#~ msgid "Attend this event"
-#~ msgstr "Partecipa all’evento"
-
-#~ msgid "Leave the event?"
-#~ msgstr "Vuoi lasciare l'evento?"
 
 #~ msgid "Cancel event registration"
 #~ msgstr "Annulla iscrizione all’evento"
@@ -8861,10 +9088,6 @@ msgstr "Collega account"
 #~ msgstr ""
 #~ "Scegli un titolo dalla libreria della sede organizzatrice oppure cerca "
 #~ "tra tutti i giochi."
-
-#~ msgid ""
-#~ "The event starts as a draft: you can publish it yourself once it's ready."
-#~ msgstr "L'evento nasce come bozza: potrai pubblicarlo tu quando è pronto."
 
 #~ msgid "Event created as a draft. Publish it from this page when it's ready."
 #~ msgstr ""

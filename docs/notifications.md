@@ -37,8 +37,10 @@ The two layers share the same database records. The `sent` field on `Notificatio
 | `leaderboard_closed` | Leaderboard locks | All players at the table |
 | `table_closed` | Table transitions to CLOSED | All players at the table |
 | `table_deleted` | Table is deleted | All players at the table |
+| `event_cancelled` | An event's managers cancel it (`services/cancellation.py`) | Who attends a day still to come or plays at one of its tables still to come; links to the event |
+| `festival_cancelled` | A festival's owner cancels it | Who attends one of its days still to come (links to the festival); the managers of each initiative it unlinks (with `event` set) |
 
-All types are created by Django signals in `webapp/signals.py`.
+Most types are created by Django signals in `webapp/signals.py`; `tables_added` by `services/tables.py`, the two cancellations by `services/cancellation.py`, both in-app only (no email, no push). `event` and `master_event` link a notification to an event or a festival.
 
 ### User preferences
 

@@ -1371,12 +1371,16 @@ class NotificationType(models.TextChoices):
     TABLE_DELETED = 'table_deleted', _('Table deleted')
     NEW_COMMENT = 'new_comment', _('New comment')
     TABLES_ADDED = 'tables_added', _('Added to new sessions')
+    EVENT_CANCELLED = 'event_cancelled', _('Event cancelled')
+    FESTIVAL_CANCELLED = 'festival_cancelled', _('Festival cancelled')
 
 
 class Notification(DateTimeModel):
     recipient = models.ForeignKey(UserProfile, on_delete=models.CASCADE, related_name='notifications')
     table = models.ForeignKey(Table, null=True, blank=True, on_delete=models.CASCADE)
     location = models.ForeignKey(Location, null=True, blank=True, on_delete=models.CASCADE)
+    event = models.ForeignKey('Event', null=True, blank=True, on_delete=models.CASCADE, related_name='+')
+    master_event = models.ForeignKey('MasterEvent', null=True, blank=True, on_delete=models.CASCADE, related_name='+')
 
     subject = models.CharField(max_length=255, blank=True, null=True)
     message = models.TextField(blank=True, null=True)
@@ -2148,17 +2152,46 @@ class VenueMixin:
         return address
 
 
-class Event(VenueMixin, ScheduleMixin, DateTimeModel, ModelMeta, SlugModel):
+class CancellableModel(models.Model):
+    """An event or a festival its organizers cancel (services/cancellation.py): `status` becomes
+    `cancelled`, so it leaves the lists, the search and the bookings like a draft. One cancelled
+    once published keeps a page that says so; restored, it is a draft again."""
+    CANCELLED = 'cancelled'
+
+    cancelled_at = models.DateTimeField(null=True, blank=True, editable=False, verbose_name=_('Cancelled at'))
+    cancelled_by = models.ForeignKey(
+        'UserProfile', on_delete=models.SET_NULL, null=True, blank=True, editable=False, related_name='+',
+        verbose_name=_('Cancelled by'))
+    #: What it was when cancelled: a published one's page tells its visitors, a draft's stays hidden
+    status_before_cancellation = models.CharField(max_length=20, blank=True, default='', db_default='',
+                                                  editable=False)
+
+    class Meta:
+        abstract = True
+
+    @property
+    def is_cancelled(self):
+        return self.status == self.CANCELLED
+
+    @property
+    def cancelled_publicly(self):
+        """Cancelled after it was published: its page stays, saying so."""
+        return self.is_cancelled and self.status_before_cancellation == 'published'
+
+
+class Event(VenueMixin, ScheduleMixin, CancellableModel, DateTimeModel, ModelMeta, SlugModel):
     objects = EventQuerySet.as_manager()
-    # Managers publish their own events. Only an admin can block one, and a
-    # blocked event can't be published again from the management pages.
+    # Managers publish their own events and cancel them (CancellableModel). Only an admin can
+    # block one, and a blocked event can't be published again from the management pages.
     DRAFT = 'draft'
     PUBLISHED = 'published'
     BLOCKED = 'blocked'
+    CANCELLED = CancellableModel.CANCELLED
     STATUS_CHOICES = [
         (DRAFT, _('Draft')),
         (PUBLISHED, _('Published')),
         (BLOCKED, _('Blocked')),
+        (CANCELLED, _('Cancelled')),
     ]
 
     slug_field_name = 'name'
@@ -2633,7 +2666,7 @@ class Sponsor(DateTimeModel):
         return self.name
 
 
-class MasterEvent(VenueMixin, ScheduleMixin, DateTimeModel, SlugModel):
+class MasterEvent(VenueMixin, ScheduleMixin, CancellableModel, DateTimeModel, SlugModel):
     slug_field_name = 'name'
     regenerate_slug_on_rename = False
     reserved_slugs = ('new',)
@@ -2772,6 +2805,8 @@ class MasterEvent(VenueMixin, ScheduleMixin, DateTimeModel, SlugModel):
         master = MasterEvent.objects.select_for_update().get(pk=self.pk)
         if master.is_published:
             return False
+        if master.is_cancelled:
+            raise ValidationError(_('This festival was cancelled: restore it before publishing it.'))
         if master.status != Event.DRAFT:
             raise ValidationError(_("This festival was hidden by an admin and can't be published."))
         if missing := master.missing_publish_requirements():

@@ -2,8 +2,10 @@
 {% comment %}
 On the public page of an event or a festival that is not published, for who can see it anyway: a
 draft says so, with «Go to publishing» to its panel (`manage_url`) or, for a reviewer who cannot open
-the panel, the publish button itself (`publish_url`); a blocked one says an admin hid it.
-Parameters: status, draft_text, blocked_text, manage_url, publish_url.
+the panel, the publish button itself (`publish_url`); a cancelled one says so, with its panel to restore it; a
+blocked one says an admin hid it.
+Parameters: status, draft_text, cancelled_title (its gender in Italian), cancelled_text, blocked_text,
+manage_url, publish_url.
 {% endcomment %}
 {% if status == 'draft' %}
   <div class="mb-5 flex flex-col gap-3 rounded-xl border border-warning/30 bg-warning-soft px-4 py-3 sm:flex-row sm:items-center">
@@ -23,6 +25,20 @@ Parameters: status, draft_text, blocked_text, manage_url, publish_url.
         {% trans "Publish" as publish_label %}
         {% button publish_label size="sm" %}
       </form>
+    {% endif %}
+  </div>
+{% elif status == 'cancelled' %}
+  <div class="mb-5 flex flex-col gap-3 rounded-xl border border-danger/40 bg-danger-soft px-4 py-3 sm:flex-row sm:items-center">
+    <div class="flex min-w-0 flex-1 items-start gap-3">
+      {% include "components/icon.html" with name="x-circle" class="mt-0.5 w-5 h-5 flex-shrink-0 text-danger" only %}
+      <div>
+        <p class="text-sm font-semibold text-danger">{{ cancelled_title }}</p>
+        <p class="mt-0.5 text-xs text-content-soft">{{ cancelled_text }}</p>
+      </div>
+    </div>
+    {% if manage_url %}
+      {% trans "Manage" as manage_label %}
+      {% button manage_label url=manage_url variant="secondary" size="sm" %}
     {% endif %}
   </div>
 {% elif status == 'blocked' %}

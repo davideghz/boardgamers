@@ -76,7 +76,7 @@ def my_activities(user, *, past=False, organizer=False, activity_type='all', ven
         # Organized by me: the tables I created, the events I run or proposed (a member's proposal
         # waits as a draft for the location's managers), the festivals I run
         tables = tables.filter(author=profile)
-        proposed = Q(creator=profile) & ~Q(status=Event.BLOCKED)
+        proposed = Q(creator=profile) & ~Q(status__in=[Event.BLOCKED, Event.CANCELLED])
         events = with_matching_day(
             Event.objects.filter(Q(pk__in=Event.objects.managed_by(profile).values('pk')) | proposed),
             EventDate.objects.filter(event_id=OuterRef('pk'), **period), newest_first=past,

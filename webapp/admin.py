@@ -21,7 +21,7 @@ from webapp.models import UserProfile, Table, TableLink, Comment, Player, Locati
     TelegramSetupToken, Event, MasterEvent, Sponsor, PlayArea, EventDate, PushSubscription, \
     PhysicalTable, EventParticipant, EventGame, EventGameTag, LocationGameTag, LocationNetwork, Network, Banner
 from webapp.services import games as game_services
-from webapp.services import profile_merge
+from webapp.services import cancellation, profile_merge
 from webapp.services.tables import sync_legacy_result
 
 
@@ -587,6 +587,18 @@ class EventAdminForm(ModelForm):
             )
 
 
+def _apply(model_admin, request, queryset, action, done):
+    """Cancel or restore each one through services/cancellation.py, as its panel does."""
+    for item in queryset:
+        try:
+            action(item, request.user)
+        except (PermissionDenied, ValidationError) as error:
+            reason = ' '.join(error.messages) if isinstance(error, ValidationError) else _('Not allowed.')
+            model_admin.message_user(request, f'{item}: {reason}', messages.ERROR)
+        else:
+            model_admin.message_user(request, done % {'name': item.name}, messages.SUCCESS)
+
+
 @admin.register(Event)
 class EventAdmin(admin.ModelAdmin):
     form = EventAdminForm
@@ -599,6 +611,19 @@ class EventAdmin(admin.ModelAdmin):
     filter_horizontal = ('sponsor_locations',)
     readonly_fields = ('created_at', 'updated_at', 'venue_layout_requested_from', 'venue_layout_approved', 'master_event')
     inlines = [PlayAreaInline, EventDateInline, PhysicalTableInline]
+    actions = ('cancel', 'restore')
+
+    def has_delete_permission(self, request, obj=None):
+        # Deleting takes its tables and the players' history with it: cancel it instead
+        return request.user.is_superuser
+
+    @admin.action(description=_('Cancel'), permissions=['change'])
+    def cancel(self, request, queryset):
+        _apply(self, request, queryset, cancellation.cancel_event, _('%(name)s was cancelled.'))
+
+    @admin.action(description=_('Restore as draft'), permissions=['change'])
+    def restore(self, request, queryset):
+        _apply(self, request, queryset, cancellation.restore_event, _('%(name)s is a draft again.'))
 
     @admin.display(description=_('Participants'), ordering='_participant_count')
     def participant_count(self, obj):
@@ -637,7 +662,18 @@ class MasterEventAdmin(admin.ModelAdmin):
     readonly_fields = ('slug', 'status', 'approved_by', 'approved_at')
     raw_id_fields = ('creator',)
     filter_horizontal = ('managers', 'sponsors')
-    actions = ('approve_publication', 'back_to_draft', 'block')
+    actions = ('approve_publication', 'back_to_draft', 'block', 'cancel', 'restore')
+
+    def has_delete_permission(self, request, obj=None):
+        return request.user.is_superuser
+
+    @admin.action(description=_('Cancel'), permissions=['change'])
+    def cancel(self, request, queryset):
+        _apply(self, request, queryset, cancellation.cancel_festival, _('%(name)s was cancelled.'))
+
+    @admin.action(description=_('Restore as draft'), permissions=['change'])
+    def restore(self, request, queryset):
+        _apply(self, request, queryset, cancellation.restore_festival, _('%(name)s is a draft again.'))
 
     def get_readonly_fields(self, request, obj=None):
         if obj is None or obj.can_manage(request.user):

@@ -31,7 +31,16 @@ missing, then its pages, as the location's and the event's panels (G1, G2).
       {% trans "Hidden by an admin" as blocked_title %}
       {% trans "It is not visible to the public. Contact us if you think it's a mistake." as blocked_text %}
       {% trans "Back to draft? The festival will disappear from the festival list and its page will no longer be reachable." as unpublish_confirm %}
-      {% include "partials/_publication_box.html" with status=master.status missing=missing_publish_requirements %}
+      {% trans "Cancelled" context "festival" as cancelled_title %}
+      {% if is_owner %}{% url 'master-event-restore' master.slug as restore_url %}{% endif %}
+      {% with date=master.cancelled_at|date:"DATE_FORMAT" %}
+        {% if master.cancelled_publicly %}
+          {% blocktrans context "festival" asvar cancelled_text %}Cancelled on {{ date }}. It no longer appears in the lists; whoever opens its link sees that it was cancelled.{% endblocktrans %}
+        {% else %}
+          {% blocktrans context "festival" asvar cancelled_text %}Cancelled on {{ date }}. Only its managers see it.{% endblocktrans %}
+        {% endif %}
+        {% include "partials/_publication_box.html" with status=master.status missing=missing_publish_requirements %}
+      {% endwith %}
     </div>
 
     {# ── Attendance: the figures for its managers ─────────────────────── #}
@@ -69,5 +78,11 @@ missing, then its pages, as the location's and the event's panels (G1, G2).
       {% blocktrans count n=manager_count asvar description %}{{ n }} manager{% plural %}{{ n }} managers{% endblocktrans %}
       {% manage_tile url title description icon="users" %}
     </div>
+
+    {% if cancel_url or cancel_blocker %}
+      {% trans "Cancel the festival" as cancel_label %}
+      {% trans "It leaves the lists, its initiatives are unlinked and the people attending are notified. Its owner can restore it." as cancel_text %}
+      {% include "partials/_danger_zone.html" with label=cancel_label url=cancel_url text=cancel_text blocked=cancel_blocker icon="x-circle" only %}
+    {% endif %}
   </div>
 {% endblock %}

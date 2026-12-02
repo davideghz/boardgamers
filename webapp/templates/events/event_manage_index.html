@@ -21,7 +21,15 @@
     {% trans "Published" as published_title %}{% trans "The event is visible to everyone." as published_text %}
     {% trans "Blocked" as blocked_title %}
     {% trans "An admin blocked this event: it is not visible to the public. Contact us if you think it's a mistake." as blocked_text %}
-    {% include "partials/_publication_box.html" with status=event.status missing=missing_publish_requirements %}
+    {% trans "Cancelled" context "status" as cancelled_title %}{% url 'event-manage-restore' event.slug as restore_url %}
+    {% with date=event.cancelled_at|date:"DATE_FORMAT" %}
+      {% if event.cancelled_publicly %}
+        {% blocktrans asvar cancelled_text %}Cancelled on {{ date }}. It no longer appears in the lists; whoever opens its link sees that it was cancelled.{% endblocktrans %}
+      {% else %}
+        {% blocktrans asvar cancelled_text %}Cancelled on {{ date }}. Only its managers see it.{% endblocktrans %}
+      {% endif %}
+      {% include "partials/_publication_box.html" with status=event.status missing=missing_publish_requirements %}
+    {% endwith %}
   </div>
 
   {% comment %}
@@ -42,7 +50,7 @@
         {% endif %}
         {% if event.master_event %}
           {% include "events/_event_master_link.html" %}
-        {% elif event.organizer_location_id and event.status != 'blocked' %}
+        {% elif event.organizer_location_id and event.status == 'draft' or event.organizer_location_id and event.status == 'published' %}
           {% include "events/_event_master_panel.html" %}
         {% endif %}
       </div>
@@ -131,6 +139,12 @@
     </section>
 
   </div>
+
+  {% if cancel_url or cancel_blocker %}
+    {% trans "Cancel the event" as cancel_label %}
+    {% trans "It leaves the lists and the bookings, and the people attending are notified. You can restore it." as cancel_text %}
+    {% include "partials/_danger_zone.html" with label=cancel_label url=cancel_url text=cancel_text blocked=cancel_blocker icon="x-circle" only %}
+  {% endif %}
 
 {% endblock content %}
 

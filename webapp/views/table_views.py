@@ -679,7 +679,7 @@ class TableDeleteView(
             return can_manage_roster(self.request.user.user_profile, table)
         return super().test_func()
 
-    success_message = "Table was deleted successfully"
+    success_message = _("Table was deleted successfully")
 
     def get_success_url(self):
         if self.object.event_id:

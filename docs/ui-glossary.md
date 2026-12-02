@@ -35,6 +35,7 @@ they are ambiguous in English too; the URLs (`/locations/`, `/events/`, …) don
 |---|---|
 | Draft | **Bozza** |
 | Published | **Pubblicato** (feminine for a manifestation: «Pubblicata») |
+| Cancelled (an event or a festival its organizers called off) | **Annullato** (feminine for a manifestation: «Annullata»); the action is «Annulla l’evento», «Annulla la manifestazione», never «Elimina» |
 | Past tables and events | **Passati** («Passate» for activities) |
 | Upcoming | **In programma** |
 | Open (a table with free seats) | **Aperto** |

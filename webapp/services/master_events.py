@@ -29,7 +29,8 @@ def linkable_events(user, master):
 def linkable_masters(user, event):
     """The manifestations an event's managers may ask to join (or join at once, managing both): still
     to come, with every day of the event in their calendar."""
-    if not event.organizer_location_id or event.master_event_id is not None or event.status == Event.BLOCKED:
+    if not event.organizer_location_id or event.master_event_id is not None or event.status not in (
+            Event.DRAFT, Event.PUBLISHED):
         return MasterEvent.objects.none()
     if user.is_superuser:
         masters = MasterEvent.objects.filter(status__in=[Event.DRAFT, Event.PUBLISHED])
@@ -124,7 +125,7 @@ def request_or_link(event, master, user, *, initiated_by):
     if event.master_event_id is not None:
         raise ValidationError(_('This event is already linked to a festival.'))
     if from_event:
-        if event.status == Event.BLOCKED:
+        if event.status not in (Event.DRAFT, Event.PUBLISHED):
             raise ValidationError(_('The event is no longer available to link.'))
         if not master.is_published and not manages_master:
             raise ValidationError(_('This festival is not open for requests.'))

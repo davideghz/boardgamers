@@ -16,5 +16,7 @@
   {% url 'event-manage' event.slug as manage_url %}
   {% trans "This event is not visible to the public yet. Publish it when it's ready." as draft_text %}
   {% trans "An admin blocked this event: it is not visible to the public. Contact us if you think it's a mistake." as blocked_text %}
-  {% include "partials/_draft_note.html" with status=event.status draft_text=draft_text blocked_text=blocked_text manage_url=manage_url only %}
+  {% trans "Cancelled" context "status" as cancelled_title %}
+  {% if event.cancelled_publicly %}{% trans "Only its managers see this page: whoever else opens the link sees that the event was cancelled." as cancelled_text %}{% else %}{% trans "Only its managers see this event. Restore it from its panel to publish it again." as cancelled_text %}{% endif %}
+  {% include "partials/_draft_note.html" with status=event.status draft_text=draft_text blocked_text=blocked_text cancelled_title=cancelled_title cancelled_text=cancelled_text manage_url=manage_url only %}
 {% endif %}
