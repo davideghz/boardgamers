@@ -1,7 +1,7 @@
 /* Search picker: drives the .js-search-picker blocks rendered by forms.SearchPickerWidget
    (users, locations, members). One search modal is shared by every picker on the page;
    texts and the search URL come from the data-* attributes of the picker that opened it.
-   Results are {id, title, subtitle, image_url, badge} (webapp/api/search_views.py).
+   Results are {id, title, subtitle, image_url, badge, is_favorite} (webapp/api/search_views.py).
    While the search is empty it lists the quick picks of data-defaults-url, if any.
    data-local-items filters a json_script list instead of searching; data-submit-on-select
    submits the picker's form as soon as an item is picked. */
@@ -139,13 +139,17 @@
   }
 
   function rows(data) {
+    var favorite = picker.querySelector('template[data-picker-favorite-icon]');
     return '<div class="space-y-2">' + data.map(function (item, i) {
       return '<button type="button" data-index="' + i + '" class="w-full flex items-center gap-3 p-2.5 rounded-xl border border-divider bg-surface hover:bg-surface-alt text-left transition-colors cursor-pointer">'
         + (item.image_url
           ? '<img src="' + esc(item.image_url) + '" alt="" class="w-10 h-10 ' + esc(picker.dataset.imageClass) + ' object-cover flex-shrink-0">'
           : '<div class="w-10 h-10 ' + esc(picker.dataset.imageClass) + ' bg-surface-input flex items-center justify-center flex-shrink-0 text-xs font-bold text-content-muted">'
             + esc(item.title.slice(0, 2).toUpperCase()) + '</div>')
-        + '<div class="min-w-0 flex-1"><p class="text-sm font-semibold text-content truncate">' + esc(item.title) + '</p>'
+        + '<div class="min-w-0 flex-1"><div class="flex items-center gap-1.5">'
+        + '<p class="text-sm font-semibold text-content truncate">' + esc(item.title) + '</p>'
+        + (item.is_favorite && favorite ? favorite.innerHTML : '')
+        + '</div>'
         + (item.subtitle ? '<p class="text-xs text-content-muted truncate">' + esc(item.subtitle) + '</p>' : '')
         + '</div>'
         + (item.badge && picker.dataset.badgeText ? '<span class="flex-shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-700">' + esc(picker.dataset.badgeText) + '</span>' : '')
@@ -205,6 +209,8 @@
     var subtitle = target.querySelector('[data-picker-subtitle]');
     subtitle.textContent = item.subtitle;
     subtitle.style.display = item.subtitle ? '' : 'none';
+    var favorite = target.querySelector('[data-picker-favorite]');
+    if (favorite) favorite.style.display = item.is_favorite ? '' : 'none';
   }
 
   function select(item) {

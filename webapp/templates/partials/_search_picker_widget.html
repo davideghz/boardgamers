@@ -16,6 +16,10 @@
      {% if widget.exclude %}data-exclude="{{ widget.exclude }}"{% endif %}
      {% if widget.attrs.disabled %}data-disabled="1"{% endif %}>
   <input type="hidden" name="{{ widget.name }}" value="{{ widget.item.id|default:'' }}"{% include "django/forms/widgets/attrs.html" %}>
+  {% if widget.show_favorite %}
+    {# Copied by search_picker.js next to the favorites in the results #}
+    <template data-picker-favorite-icon><span class="flex-shrink-0 text-amber-700">{% include "partials/_favorite_star.html" with filled=True label=_("In your favorites") only %}</span></template>
+  {% endif %}
 
   {# Empty state #}
   <button type="button" data-picker-open{% if widget.item %} style="display:none"{% endif %}{% if widget.attrs.disabled %} disabled{% endif %}
@@ -30,7 +34,12 @@
   <div data-picker-selected class="flex items-center gap-3 p-2.5 rounded-xl border border-divider bg-surface-alt"{% if not widget.item %} style="display:none"{% endif %}>
     <img data-picker-image src="{{ widget.item.image_url|default:'' }}" alt="" class="w-9 h-9 {{ widget.image_class }} object-cover flex-shrink-0">
     <div class="flex-1 min-w-0">
-      <p data-picker-title class="text-sm font-semibold text-content truncate">{{ widget.item.title|default:'' }}</p>
+      <div class="flex items-center gap-1.5">
+        <p data-picker-title class="text-sm font-semibold text-content truncate">{{ widget.item.title|default:'' }}</p>
+        {% if widget.show_favorite %}
+          <span data-picker-favorite style="display:none" class="flex-shrink-0 text-amber-700">{% include "partials/_favorite_star.html" with filled=True label=_("In your favorites") only %}</span>
+        {% endif %}
+      </div>
       <p data-picker-subtitle class="text-xs text-content-muted truncate"{% if not widget.item.subtitle %} style="display:none"{% endif %}>{{ widget.item.subtitle|default:'' }}</p>
     </div>
     {% if not widget.attrs.disabled %}

@@ -123,6 +123,8 @@ class SearchPickerWidget(Widget):
     badge_text = ''
     #: Title of the quick picks listed while the search is empty (see get_defaults_url).
     defaults_title = ''
+    #: Show the favorite star next to the results flagged `is_favorite` (users only).
+    show_favorite = False
 
     class Media:
         js = ('js/search_picker.js',)
@@ -159,6 +161,7 @@ class SearchPickerWidget(Widget):
             'badge_text': self.badge_text,
             'defaults_url': self.get_defaults_url(),
             'defaults_title': self.defaults_title,
+            'show_favorite': self.show_favorite,
             'exclude': ','.join(str(pk) for pk in self.exclude_ids),
         })
         return context
@@ -174,6 +177,7 @@ class UserPickerWidget(SearchPickerWidget):
     no_results_text = _('No users found.')
     badge_text = _('Email match')
     defaults_title = _('Your favorites')
+    show_favorite = True
 
     @property
     def min_length(self):
