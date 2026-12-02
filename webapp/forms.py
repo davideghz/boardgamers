@@ -1307,9 +1307,44 @@ class AddEventManagerForm(TailwindForm):
 class AddTableCreatorForm(TailwindForm):
     table_creator = ModelChoiceField(
         queryset=UserProfile.objects.all(),
-        label=_('Table creator'),
-        widget=UserPickerWidget(button_label=_('Select a table creator'))
+        label=_('Table staff'),
+        widget=UserPickerWidget(button_label=_('Select a person'))
     )
+
+
+class EventTableCreationForm(ModelForm):
+    """Who may create tables in an event of a location (`Event.table_creation_access`), as the choices
+    of the location's permissions (locations/_permission_choices.html). «Soci» not while the location
+    takes no membership requests."""
+
+    class Meta:
+        model = Event
+        fields = ['table_creation_permission']
+
+    @property
+    def options(self):
+        location = self.instance.organizer_location
+        current = self['table_creation_permission'].value()
+        explanations = {
+            Location.PERM_MANAGERS_ONLY: _('The managers of %(name)s.') % {'name': location.name},
+            Event.TABLE_CREATION_STAFF: _(
+                'Also the people in the table staff: volunteers, demonstrators, guest game masters. '
+                'Each one runs their own tables.'),
+            Location.PERM_MEMBERS_ONLY: _(
+                'Also the members of %(name)s with an active membership. Each one runs their own tables.'
+            ) % {'name': location.name},
+        }
+        return [{'value': value, 'label': label, 'help': explanations[value], 'checked': value == current,
+                 'disabled': value == Location.PERM_MEMBERS_ONLY and not location.enable_membership
+                 and current != value}
+                for value, label in Event.TABLE_CREATION_CHOICES]
+
+    def clean_table_creation_permission(self):
+        value = self.cleaned_data['table_creation_permission']
+        if (value == Location.PERM_MEMBERS_ONLY and not self.instance.organizer_location.enable_membership
+                and self.initial.get('table_creation_permission') != value):
+            raise ValidationError(_('Turn on membership requests first: without them nobody can become a member.'))
+        return value
 
 
 class AddSponsorLocationForm(TailwindForm):

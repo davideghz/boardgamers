@@ -100,12 +100,19 @@
         {% url 'event-manage-participants' event.slug as url %}{% trans "Participants" as title %}
         {% blocktrans count n=event.participants.count asvar description %}{{ n }} person registered{% plural %}{{ n }} people registered{% endblocktrans %}
         {% manage_tile url title description icon="users" %}
+        {% url 'event-manage-table-creators' event.slug as url %}{% trans "Who creates tables" as title %}
+        {% if not event.organizer_location_id %}
+          {% blocktrans count n=event.allowed_table_creators.count asvar staff %}{{ n }} in the table staff{% plural %}{{ n }} in the table staff{% endblocktrans %}
+          {% manage_tile url title staff icon="user-plus" %}
+        {% elif event.table_creation_permission == 'managers_only' %}
+          {% manage_tile url title event.get_table_creation_permission_display icon="user-plus" %}
+        {% else %}
+          {% blocktrans count n=event.allowed_table_creators.count asvar staff %}{{ n }} in the table staff{% plural %}{{ n }} in the table staff{% endblocktrans %}
+          {% manage_tile url title event.get_table_creation_permission_display|add:" · "|add:staff icon="user-plus" %}
+        {% endif %}
         {% if not event.organizer_location_id %}
           {% url 'event-manage-managers' event.slug as url %}{% trans "Managers" as title %}
           {% blocktrans count n=event.managers.count asvar description %}{{ n }} manager{% plural %}{{ n }} managers{% endblocktrans %}
-          {% manage_tile url title description icon="user-plus" %}
-          {% url 'event-manage-table-creators' event.slug as url %}{% trans "Table creators" as title %}
-          {% blocktrans count n=event.allowed_table_creators.count asvar description %}{{ n }} user can create tables{% plural %}{{ n }} users can create tables{% endblocktrans %}
           {% manage_tile url title description icon="user-plus" %}
           {% url 'event-manage-locations' event.slug as url %}{% trans "Sponsor locations" as title %}
           {% blocktrans count n=event.sponsor_locations.count asvar description %}{{ n }} location{% plural %}{{ n }} locations{% endblocktrans %}

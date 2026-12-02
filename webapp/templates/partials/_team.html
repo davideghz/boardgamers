@@ -3,10 +3,11 @@
 The managers of a location, an event or a festival, the same on the three pages: «Team» with the
 owner (`owner`, its `owner_role` badge) and the `managers`, each removed after a confirmation
 (`remove_url_name` with `slug` and the manager's id) when `can_remove`; then «Add manager» with
-`form.manager` (the user search picker), posted to `add_url`.
+the form's user search picker, posted to `add_url`. With `staff`, an event's table staff instead
+(`managers` are its people): the same list, with its own words.
 {% endcomment %}
 <section class="overflow-hidden rounded-xl border border-divider bg-surface" aria-labelledby="team-title">
-  <h2 id="team-title" class="border-b border-divider-soft px-4 py-3 text-xs font-bold uppercase tracking-widest text-content-muted">{% trans "Team" %}</h2>
+  <h2 id="team-title" class="border-b border-divider-soft px-4 py-3 text-xs font-bold uppercase tracking-widest text-content-muted">{% if staff %}{% trans "Table staff" %}{% else %}{% trans "Team" %}{% endif %}</h2>
   <ul class="divide-y divide-divider-soft">
     {% if owner %}
       <li class="flex items-center gap-3 px-4 py-3">
@@ -20,7 +21,8 @@ owner (`owner`, its `owner_role` badge) and the `managers`, each removed after a
         <img src="{{ manager.avatar_url }}" alt="" class="h-9 w-9 flex-shrink-0 rounded-full object-cover">
         <span class="min-w-0 flex-1 truncate text-sm font-semibold text-content">{{ manager.nickname }}</span>
         {% if can_remove %}
-          {% blocktrans with name=manager.nickname asvar confirm_remove %}Remove {{ name }} from the managers?{% endblocktrans %}
+          {% if staff %}{% blocktrans with name=manager.nickname asvar confirm_remove %}Remove {{ name }} from the table staff?{% endblocktrans %}
+          {% else %}{% blocktrans with name=manager.nickname asvar confirm_remove %}Remove {{ name }} from the managers?{% endblocktrans %}{% endif %}
           <form method="post" action="{% url remove_url_name slug manager.pk %}" data-confirm="{{ confirm_remove }}" data-confirm-label="{% trans "Remove" %}">
             {% csrf_token %}
             <button type="submit" class="flex-shrink-0 rounded-lg p-1.5 text-content-muted transition-colors hover:bg-danger-soft hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
@@ -33,17 +35,17 @@ owner (`owner`, its `owner_role` badge) and the `managers`, each removed after a
         {% endif %}
       </li>
     {% empty %}
-      {% if not owner %}<li class="px-4 py-5 text-center text-sm text-content-muted">{% trans "No managers assigned yet." %}</li>{% endif %}
+      {% if not owner %}<li class="px-4 py-5 text-center text-sm text-content-muted">{% if staff %}{% trans "Nobody in the table staff yet." %}{% else %}{% trans "No managers assigned yet." %}{% endif %}</li>{% endif %}
     {% endfor %}
   </ul>
 </section>
 
 <section class="rounded-xl border border-divider bg-surface p-4" aria-labelledby="add-manager-title">
-  <h2 id="add-manager-title" class="mb-3 text-xs font-bold uppercase tracking-widest text-content-muted">{% trans "Add manager" %}</h2>
+  <h2 id="add-manager-title" class="mb-3 text-xs font-bold uppercase tracking-widest text-content-muted">{% if staff %}{% trans "Add to the table staff" %}{% else %}{% trans "Add manager" %}{% endif %}</h2>
   <form method="post" action="{{ add_url }}" class="flex flex-col gap-2">
     {% csrf_token %}
     {% error_summary form %}
-    {{ form.manager }}
+    {% for field in form %}{{ field }}{% endfor %}
     {% trans "Add" as add_label %}
     {% button add_label icon="plus" full=True %}
   </form>

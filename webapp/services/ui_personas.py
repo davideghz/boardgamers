@@ -354,9 +354,12 @@ def seed_ui_personas(images=False):
     )
 
     standard = {'layout_mode': Event.LayoutMode.VENUE}  # the location's own play areas and stations
-    # At the shop with bookable tables, and the shop's game library, public on the event page
+    # At the shop with bookable tables, and the shop's game library, public on the event page. Its
+    # table staff (the member, as a volunteer) creates tables too, and runs their own
     event = _event('Evento Demo', negozio, manager, [today + timedelta(days=14)], venue_location=negozio,
-                   hours=AFTERNOON_HOURS, catalog_mode=Event.CATALOG_LOCATION, enable_public_games=True, **standard)
+                   hours=AFTERNOON_HOURS, catalog_mode=Event.CATALOG_LOCATION, enable_public_games=True,
+                   table_creation_permission=Event.TABLE_CREATION_STAFF, **standard)
+    event.allowed_table_creators.add(member)
     # At the shop with bookable tables, and a library of its own: the games picked for the day
     library_event = _event('Giornata Demo con ludoteca', negozio, manager, [today + timedelta(days=20)],
                            venue_location=negozio, hours=AFTERNOON_HOURS, catalog_mode=Event.CATALOG_SELECTED,

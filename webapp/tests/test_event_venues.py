@@ -77,6 +77,7 @@ class EventVenueTest(TestCase):
     def admin_event_data(self, response, name):
         data = {
             'name': name, 'layout_mode': Event.LayoutMode.EVENT, 'status': Event.DRAFT,
+            'table_creation_permission': 'managers_only',
             'point': 'SRID=4326;POINT (0 0)',
         }
         for inline in response.context['inline_admin_formsets']:

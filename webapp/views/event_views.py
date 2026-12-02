@@ -25,7 +25,7 @@ from django.views.generic import DetailView, UpdateView
 from webapp import emails
 from webapp.forms import (
     EventTableForm, EventManageDataForm, OrganizedEventCreateForm, OrganizedEventForm, EventDateForm, EventDateTimesForm, PlayAreaForm, PhysicalTableForm,
-    AddEventManagerForm, AddSponsorLocationForm, AddTableCreatorForm, RequestMasterLinkForm, TableLinkFormSet,
+    AddEventManagerForm, AddSponsorLocationForm, AddTableCreatorForm, EventTableCreationForm, RequestMasterLinkForm, TableLinkFormSet,
     EventTableCategoryForm, EventGameForm, EventGameTagForm,
 )
 from webapp.views.table_views import _links_formset_open
@@ -43,6 +43,7 @@ from webapp.services.master_events import (
     decide_link_request, linkable_masters, request_or_link, requestable_masters, set_master,
 )
 from webapp.services.station_conflicts import station_conflict_ids
+from webapp.services.tables import can_manage_roster
 from webapp.views.table_views import TABLE_BACK_PAGES, BaseTableDetailView, remove_layout_resource, warn_station_conflict
 
 logger = logging.getLogger(__name__)
@@ -861,13 +862,14 @@ class EventTableDetailView(BaseTableDetailView):
         event = get_object_or_404(Event, slug=self.kwargs['event_slug'])
         user_profile = self.request.user.user_profile if self.request.user.is_authenticated else None
         table = self.get_object()
-        # Phone buttons on participants are visible only to the table author,
-        # event managers, event table creators ("table admin") and superusers.
+        # Phone buttons on participants: for who runs the table (its author, the event managers);
+        # in a legacy event, for its table staff too, on every table
+        manages_table = bool(user_profile and can_manage_roster(user_profile, table))
         can_view_player_phones = bool(
             self.request.user.is_superuser
             or (user_profile and (
-                (not event.organizer_location_id and table.author_id == user_profile.id)
-                or event.can_create_table(user_profile)
+                manages_table
+                or (not event.organizer_location_id and event.can_create_table(user_profile))
             ))
         )
         # Who may join is the organizing location's rule for its events
@@ -886,6 +888,7 @@ class EventTableDetailView(BaseTableDetailView):
             'table_join': organizer.event_join_access(user_profile) if organizer else LocationAccess(),
             'join_location': organizer,
             'is_event_manager': self.is_table_host,  # an event table: its host is the event
+            'can_manage_roster': manages_table,
             'can_view_player_phones': can_view_player_phones,
         })
         return context
@@ -951,8 +954,7 @@ def event_table_update_view(request, event_slug, table_slug):
     table = get_object_or_404(Table, slug=table_slug, event=event)
     user_profile = request.user.user_profile
 
-    if not (request.user.is_superuser or event.is_manager(user_profile)
-            or (not event.organizer_location_id and table.author_id == user_profile.pk)):
+    if not can_manage_roster(user_profile, table):
         messages.error(request, _("You don't have permission to edit this table."), extra_tags="danger")
         return redirect('event_table_detail', event_slug=event_slug, table_slug=table_slug)
 
@@ -1618,39 +1620,46 @@ class EventManageManagerRemoveView(LegacyEventStaffMixin, View):
         return redirect('event-manage-managers', slug=slug)
 
 
-class EventManageTableCreatorsView(LegacyEventStaffMixin, View):
+class EventManageTableCreatorsView(EventManagerMixin, View):
+    """«Who creates tables»: the event's choice (`EventTableCreationForm`, for an event of a location)
+    and its table staff."""
     template_name = 'events/event_manage_table_creators.html'
 
     def get(self, request, slug):
         event = self._get_event()
-        return render(request, self.template_name, {
-            'event': event,
-            'table_creators': event.allowed_table_creators.all(),
-            'form': AddTableCreatorForm(),
-        })
+        return self._render(request, event, EventTableCreationForm(instance=event), AddTableCreatorForm())
 
     def post(self, request, slug):
         event = self._get_event()
+        if event.organizer_location_id and 'table_creation_permission' in request.POST:
+            permission_form = EventTableCreationForm(request.POST, instance=event)
+            if permission_form.is_valid():
+                permission_form.save()
+                messages.success(request, _("Permissions updated successfully"))
+                return redirect('event-manage-table-creators', slug=slug)
+            return self._render(request, event, permission_form, AddTableCreatorForm())
         form = AddTableCreatorForm(request.POST)
         if form.is_valid():
-            table_creator = form.cleaned_data['table_creator']
-            event.allowed_table_creators.add(table_creator)
-            messages.success(request, _("Table creator added."))
+            event.allowed_table_creators.add(form.cleaned_data['table_creator'])
+            messages.success(request, _("Added to the table staff."))
             return redirect('event-manage-table-creators', slug=slug)
+        return self._render(request, event, EventTableCreationForm(instance=event), form)
+
+    def _render(self, request, event, permission_form, form):
         return render(request, self.template_name, {
             'event': event,
+            'permission_form': permission_form,
             'table_creators': event.allowed_table_creators.all(),
             'form': form,
+            'meta': Meta(title=_('Who creates tables')),
         })
 
 
-class EventManageTableCreatorRemoveView(LegacyEventStaffMixin, View):
+class EventManageTableCreatorRemoveView(EventManagerMixin, View):
     def post(self, request, slug, pk):
         event = self._get_event()
-        from webapp.models import UserProfile as UP
-        table_creator = get_object_or_404(UP, pk=pk)
-        event.allowed_table_creators.remove(table_creator)
-        messages.success(request, _("Table creator removed."))
+        event.allowed_table_creators.remove(get_object_or_404(UserProfile, pk=pk))
+        messages.success(request, _("Removed from the table staff."))
         return redirect('event-manage-table-creators', slug=slug)
 
 

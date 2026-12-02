@@ -35,8 +35,8 @@
          class="text-primary font-bold text-base hover:underline text-decoration-none">{{ table.game }}</a>
     {% endif %}
     <div class="mt-4">
-      {% if request.user.is_superuser or is_event_manager or table.status != table.CLOSED and user.user_profile == table.author %}
-        {% url 'event-table-update' event_slug=event.slug table_slug=table.slug as edit_url %}
+      {% if can_manage_roster %}
+        {% if table.status != table.CLOSED or is_event_manager or request.user.is_superuser %}{% url 'event-table-update' event_slug=event.slug table_slug=table.slug as edit_url %}{% endif %}
         {% url 'table-players' table.slug as manage_url %}
       {% endif %}
       {% action_bar table.title edit_url=edit_url manage_url=manage_url %}

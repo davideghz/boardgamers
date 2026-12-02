@@ -2229,9 +2229,20 @@ class Event(VenueMixin, ScheduleMixin, DateTimeModel, ModelMeta, SlugModel):
         'UserProfile', related_name='managed_events', blank=True, verbose_name=_('Managers'))
     sponsor_locations = models.ManyToManyField(
         Location, related_name='sponsored_events', blank=True, verbose_name=_('Sponsor locations'))
+    # The table staff: volunteers, demonstrators, guest game masters. They create tables in the
+    # event, and run their own, without managing the location (see `table_creation_access`)
     allowed_table_creators = models.ManyToManyField(
         'UserProfile', related_name='event_table_creation_allowed', blank=True,
-        verbose_name=_('Additional table creators'))
+        verbose_name=_('Table staff'))
+    TABLE_CREATION_STAFF = 'staff'
+    TABLE_CREATION_CHOICES = [
+        (Location.PERM_MANAGERS_ONLY, _('Managers only')),
+        (TABLE_CREATION_STAFF, _('Managers and table staff')),
+        (Location.PERM_MEMBERS_ONLY, _('Members, table staff and managers')),
+    ]
+    table_creation_permission = models.CharField(
+        max_length=20, choices=TABLE_CREATION_CHOICES, default=Location.PERM_MANAGERS_ONLY,
+        db_default=Location.PERM_MANAGERS_ONLY, verbose_name=_('Who can create tables'))
     leaderboard_enabled = models.BooleanField(
         default=True, verbose_name=_('Leaderboard'),
         help_text=_('When off, the tables of this event have no leaderboard.'))
@@ -2482,10 +2493,32 @@ class Event(VenueMixin, ScheduleMixin, DateTimeModel, ModelMeta, SlugModel):
             return self.organizer_location.is_manager(user_profile)
         return bool(user_profile and (self.creator_id == user_profile.pk or user_profile in self.managers.all()))
 
+    def table_creation_access(self, user_profile):
+        """Whether `user_profile` may create tables in this event, a `LocationAccess`: its managers
+        always; per `table_creation_permission` the table staff and the members of the organizing
+        location too, while the event is published with its tables open to the public. A legacy
+        event (no organizing location) lets its table staff in, always."""
+        if user_profile and self.is_manager(user_profile):
+            return LocationAccess(is_manager=True)
+        if not user_profile:
+            return LocationAccess(LocationAccess.LOGIN)
+        if not self.organizer_location_id:
+            permission = self.TABLE_CREATION_STAFF
+        else:
+            permission = self.table_creation_permission
+            if permission == Location.PERM_MANAGERS_ONLY or not (self.is_published and self.table_booking_enabled):
+                return LocationAccess(LocationAccess.MANAGERS_ONLY)
+        if self.allowed_table_creators.filter(pk=user_profile.pk).exists():
+            return LocationAccess()
+        if permission == Location.PERM_MEMBERS_ONLY:
+            return Location.decide_access(
+                permission, signed_in=True, is_manager=False,
+                membership=self.organizer_location.membership_status(user_profile),
+                is_superuser=user_profile.user.is_superuser)
+        return LocationAccess(LocationAccess.MANAGERS_ONLY)
+
     def can_create_table(self, user_profile):
-        return self.is_manager(user_profile) or (
-            not self.organizer_location_id and user_profile in self.allowed_table_creators.all()
-        )
+        return self.table_creation_access(user_profile).allowed
 
     @property
     def is_published(self):

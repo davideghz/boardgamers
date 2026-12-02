@@ -105,12 +105,17 @@ def can_manage_roster(profile, table):
     the location, or the event when it belongs to one (a table has exactly one
     of the two, per the `table_location_xor_event` constraint).
 
+    In an event of a location, its author only while they may still create tables there (the table
+    staff, or the members): who leaves the staff leaves their tables to the managers.
+
     Distinct from joining or leaving, which is about one's own seat.
     """
     if profile is None:
         return False
     if table.event_id and table.event.organizer_location_id:
-        return profile.user.is_superuser or table.event.is_manager(profile)
+        event = table.event
+        return profile.user.is_superuser or event.is_manager(profile) or (
+            table.author_id == profile.id and event.can_create_table(profile))
     if table.author_id == profile.id or profile.user.is_superuser:
         return True
     if table.location_id:

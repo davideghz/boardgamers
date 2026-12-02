@@ -62,8 +62,8 @@ class EventManagePanelTest(TestCase):
         posted = {'event-manage', 'event-manage-publish', 'event-manage-unpublish', 'event-manage-areas-reorder',
                   'event-manage-categories-reorder', 'event-manage-games-toggle', 'event-manage-game-add',
                   'event-manage-game-tag-add', 'event-manage-game-tags-reorder', 'event-manage-stations-reorder'}
-        # Staff and sponsors belong to the organizing location when there is one
-        by_location = {'event-manage-managers', 'event-manage-table-creators', 'event-manage-locations'}
+        # The managers and sponsors belong to the organizing location when there is one
+        by_location = {'event-manage-managers', 'event-manage-locations'}
         for name in sorted(set(page_names('event-manage')) - posted - by_location) + ['event-program']:
             with self.subTest(name):
                 self.assertContains(response, f'href="{reverse(name, args=[slug])}"')

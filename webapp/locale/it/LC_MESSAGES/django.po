@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 18:00+0100\n"
+"POT-Creation-Date: 2026-12-02 18:25+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -369,11 +369,35 @@ msgstr "Gestore"
 msgid "Select a manager"
 msgstr "Seleziona un gestore"
 
-msgid "Table creator"
-msgstr "Admin tavoli"
+msgid "Table staff"
+msgstr "Staff dei tavoli"
 
-msgid "Select a table creator"
-msgstr "Seleziona un admin tavoli"
+msgid "Select a person"
+msgstr "Seleziona una persona"
+
+#, python-format
+msgid "The managers of %(name)s."
+msgstr "I gestori di %(name)s."
+
+msgid ""
+"Also the people in the table staff: volunteers, demonstrators, guest game "
+"masters. Each one runs their own tables."
+msgstr ""
+"Anche le persone dello staff dei tavoli: volontari, dimostratori, master "
+"ospiti. Ognuno gestisce i propri tavoli."
+
+#, python-format
+msgid ""
+"Also the members of %(name)s with an active membership. Each one runs their "
+"own tables."
+msgstr ""
+"Anche i soci di %(name)s con l’adesione attiva. Ognuno gestisce i propri "
+"tavoli."
+
+msgid ""
+"Turn on membership requests first: without them nobody can become a member."
+msgstr ""
+"Attiva prima le richieste di adesione: senza, nessuno può diventare socio."
 
 msgid "Location"
 msgstr "Associazione"
@@ -555,11 +579,6 @@ msgid ""
 msgstr ""
 "I soci propongono un evento: resta in bozza finché un gestore non lo "
 "pubblica."
-
-msgid ""
-"Turn on membership requests first: without them nobody can become a member."
-msgstr ""
-"Attiva prima le richieste di adesione: senza, nessuno può diventare socio."
 
 msgid "New table"
 msgstr "Nuovo tavolo"
@@ -1359,8 +1378,14 @@ msgstr "Gestori"
 msgid "Sponsor locations"
 msgstr "Sponsor"
 
-msgid "Additional table creators"
-msgstr "Additional table creators"
+msgid "Managers only"
+msgstr "Solo i gestori"
+
+msgid "Managers and table staff"
+msgstr "Gestori e staff dei tavoli"
+
+msgid "Members, table staff and managers"
+msgstr "Soci, staff dei tavoli e gestori"
 
 msgid "Leaderboard"
 msgstr "Classifica"
@@ -3602,20 +3627,20 @@ msgid_plural "%(n)s people registered"
 msgstr[0] "%(n)s persona iscritta"
 msgstr[1] "%(n)s persone iscritte"
 
+msgid "Who creates tables"
+msgstr "Chi crea i tavoli"
+
+#, python-format
+msgid "%(n)s in the table staff"
+msgid_plural "%(n)s in the table staff"
+msgstr[0] "%(n)s nello staff dei tavoli"
+msgstr[1] "%(n)s nello staff dei tavoli"
+
 #, python-format
 msgid "%(n)s manager"
 msgid_plural "%(n)s managers"
 msgstr[0] "%(n)s gestore"
 msgstr[1] "%(n)s gestori"
-
-msgid "Table creators"
-msgstr "Admin tavoli"
-
-#, python-format
-msgid "%(n)s user can create tables"
-msgid_plural "%(n)s users can create tables"
-msgstr[0] "%(n)s admin tavoli"
-msgstr[1] "%(n)s admin tavoli"
 
 #, python-format
 msgid "%(n)s location"
@@ -3672,18 +3697,18 @@ msgstr "Nessuna postazione aggiunta."
 msgid "Add station"
 msgstr "Aggiungi postazione"
 
-msgid "These users can create tables for this event, in addition to managers."
+msgid "Who can create tables?"
+msgstr "Chi può creare i tavoli?"
+
+msgid ""
+"The table staff and the members create tables while the event is published "
+"with its tables open to the public. The managers always do."
 msgstr ""
-"Questi utenti possono creare tavoli per questo evento, oltre ai gestori."
+"Lo staff dei tavoli e i soci creano tavoli mentre l’evento è pubblicato con "
+"i tavoli aperti al pubblico. I gestori sempre."
 
-msgid "No table creators assigned yet."
-msgstr "Ancora nessun admin tavoli assegnato."
-
-msgid "Add table creator"
-msgstr "Aggiungi admin tavoli"
-
-msgid "Remove table creator?"
-msgstr "Rimuovere l'admin tavoli?"
+msgid "Save permissions"
+msgstr "Salva permessi"
 
 msgid "Go back to the event page for the available information."
 msgstr "Torna alla pagina dell'evento per le informazioni disponibili."
@@ -5216,9 +5241,6 @@ msgstr ""
 "Le opzioni per i soci sono disattivate finché le richieste di adesione non "
 "sono attive."
 
-msgid "Who can create tables?"
-msgstr "Chi può creare i tavoli?"
-
 msgid "Who can join tables?"
 msgstr "Chi può unirsi ai tavoli?"
 
@@ -5227,9 +5249,6 @@ msgstr "Chi può creare eventi?"
 
 msgid "Who can join events?"
 msgstr "Chi può partecipare agli eventi?"
-
-msgid "Save permissions"
-msgstr "Salva permessi"
 
 msgid ""
 "Assign the upcoming games to your stations. It is optional: the station is "
@@ -5775,7 +5794,10 @@ msgid ""
 "Every manager edits and publishes the festival, links its events and answers "
 "the locations. The owner also removes managers and can hand the festival "
 "over."
-msgstr "Ogni gestore modifica e pubblica la manifestazione, collega i suoi eventi e risponde alle associazioni. Il titolare inoltre rimuove i gestori e può trasferire la manifestazione."
+msgstr ""
+"Ogni gestore modifica e pubblica la manifestazione, collega i suoi eventi e "
+"risponde alle associazioni. Il titolare inoltre rimuove i gestori e può "
+"trasferire la manifestazione."
 
 msgid "You will no longer be the owner of this festival."
 msgstr "Non sarai più il titolare di questa manifestazione."
@@ -6004,6 +6026,10 @@ msgid "Game TBD"
 msgstr "Gioco da decidere"
 
 #, python-format
+msgid "Remove %(name)s from the table staff?"
+msgstr "Rimuovere %(name)s dallo staff dei tavoli?"
+
+#, python-format
 msgid "Remove %(name)s from the managers?"
 msgstr "Rimuovere %(name)s dai gestori?"
 
@@ -6011,8 +6037,14 @@ msgstr "Rimuovere %(name)s dai gestori?"
 msgid "Remove %(name)s"
 msgstr "Rimuovi %(name)s"
 
+msgid "Nobody in the table staff yet."
+msgstr "Ancora nessuno nello staff dei tavoli."
+
 msgid "No managers assigned yet."
 msgstr "Ancora nessun gestore."
+
+msgid "Add to the table staff"
+msgstr "Aggiungi allo staff dei tavoli"
 
 msgid "Add manager"
 msgstr "Aggiungi gestore"
@@ -7455,11 +7487,14 @@ msgstr "Gestore aggiunto."
 msgid "Manager removed."
 msgstr "Gestore rimosso."
 
-msgid "Table creator added."
-msgstr "Admin tavoli aggiunto."
+msgid "Permissions updated successfully"
+msgstr "Permessi aggiornati con successo"
 
-msgid "Table creator removed."
-msgstr "Admin tavoli rimosso."
+msgid "Added to the table staff."
+msgstr "Persona aggiunta allo staff dei tavoli."
+
+msgid "Removed from the table staff."
+msgstr "Persona rimossa dallo staff dei tavoli."
 
 msgid "Location added."
 msgstr "Associazione aggiunta."
@@ -7545,9 +7580,6 @@ msgstr ""
 #, python-format
 msgid "Edit – %(name)s"
 msgstr "Modifica – %(name)s"
-
-msgid "Permissions updated successfully"
-msgstr "Permessi aggiornati con successo"
 
 #, python-format
 msgid "You are now following %(name)s."
@@ -8147,6 +8179,47 @@ msgstr ""
 msgid "Connect account"
 msgstr "Collega account"
 
+#~ msgid "The managers of the event."
+#~ msgstr "I gestori dell’evento."
+
+#~ msgid "Table creator"
+#~ msgstr "Admin tavoli"
+
+#~ msgid "Select a table creator"
+#~ msgstr "Seleziona un admin tavoli"
+
+#~ msgid "Additional table creators"
+#~ msgstr "Additional table creators"
+
+#~ msgid "Table creators"
+#~ msgstr "Admin tavoli"
+
+#, python-format
+#~ msgid "%(n)s user can create tables"
+#~ msgid_plural "%(n)s users can create tables"
+#~ msgstr[0] "%(n)s admin tavoli"
+#~ msgstr[1] "%(n)s admin tavoli"
+
+#~ msgid ""
+#~ "These users can create tables for this event, in addition to managers."
+#~ msgstr ""
+#~ "Questi utenti possono creare tavoli per questo evento, oltre ai gestori."
+
+#~ msgid "No table creators assigned yet."
+#~ msgstr "Ancora nessun admin tavoli assegnato."
+
+#~ msgid "Add table creator"
+#~ msgstr "Aggiungi admin tavoli"
+
+#~ msgid "Remove table creator?"
+#~ msgstr "Rimuovere l'admin tavoli?"
+
+#~ msgid "Table creator added."
+#~ msgstr "Admin tavoli aggiunto."
+
+#~ msgid "Table creator removed."
+#~ msgstr "Admin tavoli rimosso."
+
 #~ msgid "Transfer ownership?"
 #~ msgstr "Trasferire la titolarità?"
 
@@ -8256,9 +8329,6 @@ msgstr "Collega account"
 #~ msgstr ""
 #~ "Le opzioni riservate ai soci sono disabilitate perché le richieste di "
 #~ "iscrizione non sono attive per questa location."
-
-#~ msgid "See the tables"
-#~ msgstr "Vedi i tavoli"
 
 #, python-format
 #~ msgid "My details - %(name)s"
