@@ -1704,3 +1704,40 @@ class LocationPermissionsForm(ModelForm):
             for name in ('event_creation_permission', 'event_join_permission'):
                 data.setdefault(name, getattr(location, name))
         super().__init__(data, *args, **kwargs)
+        # What each choice lets in: the managers (and the owner) always, whatever the choice
+        self.labels = {Location.PERM_ANYONE: _('Anyone'), Location.PERM_MEMBERS_ONLY: _('Members and managers'),
+                       Location.PERM_MANAGERS_ONLY: _('Owners and managers only')}
+        self.explanations = {
+            Location.PERM_ANYONE: _('Anyone with an account.'),
+            Location.PERM_MEMBERS_ONLY: _('Members with an active membership, and the managers.'),
+            Location.PERM_MANAGERS_ONLY: _('The owner and the managers.'),
+        }
+
+    def options(self, name):
+        """The choices of the permission `name` for the page (locations/_permission_choices.html):
+        value, label, what it lets in, whether it is chosen and, for members while the location
+        takes no membership requests, why it cannot be (unless it is the current one)."""
+        current = self[name].value()
+        closed = not self.instance.enable_membership
+        explanations = dict(self.explanations)
+        if name == 'event_creation_permission':
+            explanations[Location.PERM_MEMBERS_ONLY] = _(
+                'Members propose an event: it stays a draft until a manager publishes it.')
+        return [{'value': value, 'label': self.labels[value], 'help': explanations[value],
+                 'checked': value == current,
+                 'disabled': value == Location.PERM_MEMBERS_ONLY and closed and current != value}
+                for value, _label in self.fields[name].choices if value]
+
+    # The template reads them as attributes
+    table_creation_options = property(lambda self: self.options('table_creation_permission'))
+    table_join_options = property(lambda self: self.options('table_join_permission'))
+    event_creation_options = property(lambda self: self.options('event_creation_permission'))
+    event_join_options = property(lambda self: self.options('event_join_permission'))
+
+    def clean(self):
+        data = super().clean()
+        if not self.instance.enable_membership:
+            for name in self.Meta.fields:
+                if data.get(name) == Location.PERM_MEMBERS_ONLY and self.initial.get(name) != Location.PERM_MEMBERS_ONLY:
+                    self.add_error(name, _('Turn on membership requests first: without them nobody can become a member.'))
+        return data

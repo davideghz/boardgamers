@@ -2,48 +2,51 @@
 {% load custom_tags %}
 {% load i18n %}
 
+{% comment %}
+A page of the location's management panel: who may create and join its tables and events
+(LocationPermissionsForm). The managers and the owner may always; «Soci e gestori» adds the members
+with an active membership, and needs membership requests.
+{% endcomment %}
+
 {% block content %}
+  {% url 'location-manage' location.slug as panel_url %}
+  {% url 'location-manage-members' location.slug as members_url %}
+  {% trans "Manage" as back_label %}
+  {% trans "Control who can create and join tables and events at this location." as subtitle %}
+  <div class="max-w-xl">
+    {% page_header _("Permissions") subtitle=subtitle back_url=panel_url back_label=back_label %}
 
-  <div class="mb-6">
-    {% back_link 'location-manage' location.slug label=_("Manage") %}
-    <h1 class="text-2xl font-extrabold text-content">{% trans "Permissions" %}</h1>
-    <p class="text-sm text-content-muted mt-1">{% trans "Control who can create and join tables and events at this location." %}</p>
-  </div>
-
-  {% if not location.enable_membership %}
-    <div class="max-w-xl mb-6 flex items-start gap-3 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3">
-      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 text-amber-500 flex-shrink-0 mt-0.5">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" />
-      </svg>
-      <div>
-        <p class="text-sm font-semibold text-amber-700">{% trans "Membership not enabled" %}</p>
-        <p class="text-xs text-amber-600 mt-0.5">
-          {% trans "Members-only table options are disabled while membership requests are closed." %}
-          <a href="{% url 'location-manage-members' location.slug %}" class="underline font-medium">{% trans "Activate them in the Members page." %}</a>
-        </p>
+    {% if not location.enable_membership %}
+      <div role="note" class="mb-6 flex items-start gap-3 rounded-xl border border-warning/30 bg-warning-soft px-4 py-3">
+        {% include "components/icon.html" with name="exclamation" class="mt-0.5 w-5 h-5 text-warning" only %}
+        <div>
+          <p class="text-sm font-semibold text-warning">{% trans "Membership not enabled" %}</p>
+          <p class="mt-0.5 text-xs text-content-soft">
+            {% trans "Members-only options are disabled while membership requests are closed." %}
+            <a href="{{ members_url }}" class="font-semibold text-link hover:underline">{% trans "Activate them in the Members page." %}</a>
+          </p>
+        </div>
       </div>
-    </div>
-  {% endif %}
+    {% endif %}
 
-  <form action="" method="post" class="max-w-xl space-y-6">
-    {% csrf_token %}
+    <form action="" method="post" class="space-y-6">
+      {% csrf_token %}
+      {% error_summary form %}
 
-    <section aria-labelledby="table-permissions-heading" class="space-y-4">
-      <h2 id="table-permissions-heading" class="text-base font-bold text-content">{% trans "Tables" %}</h2>
-      {% include "locations/_permission_choices.html" with permission=form.table_creation_permission choices=form.instance.TABLE_CREATION_CHOICES label=_("Who can create tables?") require_public_membership=True membership_enabled=location.enable_membership only %}
-      {% include "locations/_permission_choices.html" with permission=form.table_join_permission choices=form.instance.TABLE_JOIN_CHOICES label=_("Who can join tables?") require_public_membership=True membership_enabled=location.enable_membership only %}
-    </section>
+      <section aria-labelledby="table-permissions-heading" class="space-y-4">
+        <h2 id="table-permissions-heading" class="text-base font-bold text-content">{% trans "Tables" %}</h2>
+        {% include "locations/_permission_choices.html" with field=form.table_creation_permission options=form.table_creation_options label=_("Who can create tables?") members_url=members_url only %}
+        {% include "locations/_permission_choices.html" with field=form.table_join_permission options=form.table_join_options label=_("Who can join tables?") members_url=members_url only %}
+      </section>
 
-    <section aria-labelledby="event-permissions-heading" class="space-y-4">
-      <h2 id="event-permissions-heading" class="text-base font-bold text-content">{% trans "Events" %}</h2>
-      {% include "locations/_permission_choices.html" with permission=form.event_creation_permission choices=form.instance.EVENT_CREATION_CHOICES label=_("Who can create events?") only %}
-      {% include "locations/_permission_choices.html" with permission=form.event_join_permission choices=form.instance.TABLE_JOIN_CHOICES label=_("Who can join events?") only %}
-    </section>
+      <section aria-labelledby="event-permissions-heading" class="space-y-4">
+        <h2 id="event-permissions-heading" class="text-base font-bold text-content">{% trans "Events" %}</h2>
+        {% include "locations/_permission_choices.html" with field=form.event_creation_permission options=form.event_creation_options label=_("Who can create events?") members_url=members_url only %}
+        {% include "locations/_permission_choices.html" with field=form.event_join_permission options=form.event_join_options label=_("Who can join events?") members_url=members_url only %}
+      </section>
 
-    <button type="submit"
-            class="w-full flex items-center justify-center gap-2 bg-elevated text-white rounded-full py-3 text-sm font-bold hover:bg-slate-700 transition-colors">
-      {% trans "Save permissions" %}
-    </button>
-  </form>
-
+      {% trans "Save permissions" as save_label %}
+      {% include "components/button.html" with label=save_label only %}
+    </form>
+  </div>
 {% endblock content %}

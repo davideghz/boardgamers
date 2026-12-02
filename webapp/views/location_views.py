@@ -464,7 +464,7 @@ class LocationManageDataView(LoginRequiredMixin, SuccessMessageMixin, generic.Up
 
 
 class LocationManagePermissionsView(LoginRequiredMixin, SuccessMessageMixin, generic.UpdateView):
-    """View to manage table creation/join permissions for a location."""
+    """Who may create and join the location's tables and events (LocationPermissionsForm)."""
     model = Location
     form_class = LocationPermissionsForm
     template_name = 'locations/location_manage_permissions.html'
@@ -484,7 +484,8 @@ class LocationManagePermissionsView(LoginRequiredMixin, SuccessMessageMixin, gen
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context['location'] = self.get_object()
+        context['location'] = self.object
+        context['meta'] = Meta(title=f"{_('Permissions')} – {self.object.name}")
         return context
 
 

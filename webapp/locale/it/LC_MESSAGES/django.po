@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-01 12:21+0100\n"
+"POT-Creation-Date: 2026-12-02 07:03+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -460,6 +460,32 @@ msgstr "Esiste già un tag con questo nome."
 msgid "Guest name"
 msgstr "Nome ospite"
 
+msgid "Anyone"
+msgstr "Chiunque"
+
+msgid "Members and managers"
+msgstr "Soci e gestori"
+
+msgid "Owners and managers only"
+msgstr "Solo i gestori"
+
+msgid "Anyone with an account."
+msgstr "Chiunque abbia un account."
+
+msgid "Members with an active membership, and the managers."
+msgstr "I soci con l’adesione attiva e i gestori."
+
+msgid "The owner and the managers."
+msgstr "Il titolare e i gestori."
+
+msgid ""
+"Members propose an event: it stays a draft until a manager publishes it."
+msgstr "I soci propongono un evento: resta in bozza finché un gestore non lo pubblica."
+
+msgid ""
+"Turn on membership requests first: without them nobody can become a member."
+msgstr "Attiva prima le richieste di adesione: senza, nessuno può diventare socio."
+
 msgid "New table"
 msgstr "Nuovo tavolo"
 
@@ -604,14 +630,8 @@ msgstr ""
 "Per quanti giorni dopo l'inizio di un tavolo si può ancora compilare la sua "
 "classifica."
 
-msgid "Anyone"
-msgstr "Chiunque"
-
 msgid "Members only"
 msgstr "Solo i soci"
-
-msgid "Owners and managers only"
-msgstr "Solo i gestori"
 
 msgid "Who can create events"
 msgstr "Chi può creare eventi"
@@ -2407,6 +2427,18 @@ msgctxt "create menu"
 msgid "Create"
 msgstr "Crea"
 
+msgid "Dates"
+msgstr "Date"
+
+msgid "Remove this date?"
+msgstr "Rimuovi questa data?"
+
+msgid "No dates yet."
+msgstr "Ancora nessuna giornata."
+
+msgid "Add date"
+msgstr "Aggiungi data"
+
 msgid "Your membership request is pending."
 msgstr "La tua richiesta di adesione è in attesa."
 
@@ -2990,21 +3022,6 @@ msgstr ""
 "Compare per primo tra i pulsanti della pagina dell'evento, ad esempio per "
 "linkare il vostro programma o la biglietteria. Senza titolo e link il "
 "pulsante viene nascosto."
-
-msgid "Dates"
-msgstr "Date"
-
-msgid "Event dates"
-msgstr "Date evento"
-
-msgid "Remove this date?"
-msgstr "Rimuovi questa data?"
-
-msgid "No dates added yet."
-msgstr "Nessuna data aggiunta ancora."
-
-msgid "Add date"
-msgstr "Aggiungi data"
 
 msgid "Add game"
 msgstr "Aggiungi Gioco"
@@ -3632,6 +3649,12 @@ msgstr "Richiedi di nuovo"
 
 msgid "Renew"
 msgstr "Rinnova"
+
+msgid "Needs membership requests."
+msgstr "Servono le richieste di adesione."
+
+msgid "Activate them in the Members page."
+msgstr "Attivale dalla pagina Soci."
 
 msgid "At a glance"
 msgstr "In breve"
@@ -4520,14 +4543,8 @@ msgstr "Decidi chi può creare tavoli ed eventi e chi può partecipare."
 msgid "Membership not enabled"
 msgstr "Richieste di adesione non attive"
 
-msgid ""
-"Members-only table options are disabled while membership requests are closed."
-msgstr ""
-"Le opzioni «Solo i soci» per i tavoli sono disattivate quando le richieste "
-"di adesione sono chiuse."
-
-msgid "Activate them in the Members page."
-msgstr "Attivale dalla pagina Soci."
+msgid "Members-only options are disabled while membership requests are closed."
+msgstr "Le opzioni per i soci sono disattivate finché le richieste di adesione sono chiuse."
 
 msgid "Who can create tables?"
 msgstr "Chi può creare i tavoli?"
@@ -4870,15 +4887,6 @@ msgstr "Gioco libero"
 
 msgid "No published events yet."
 msgstr "Non ci sono ancora eventi pubblicati."
-
-msgid "Edit hours"
-msgstr "Modifica orari"
-
-msgid "No dates yet."
-msgstr "Ancora nessuna giornata."
-
-msgid "Save date"
-msgstr "Salva giornata"
 
 msgid "Linked events"
 msgstr "Eventi collegati"
@@ -6452,8 +6460,8 @@ msgstr "Evento scollegato."
 msgid "Event updated successfully"
 msgstr "Evento aggiornato con successo."
 
-msgid "Date added."
-msgstr "Data aggiunta."
+msgid "Date saved."
+msgstr "Giornata salvata."
 
 msgid "Opening hours updated."
 msgstr "Orari aggiornati."
@@ -6891,12 +6899,6 @@ msgstr "Gestione – %(name)s"
 msgid "Registration is closed."
 msgstr "Le iscrizioni sono chiuse."
 
-msgid "Date saved."
-msgstr "Giornata salvata."
-
-msgid "Invalid date or times."
-msgstr "Data o orari non validi."
-
 msgid "Keep at least one manager."
 msgstr "Mantieni almeno un gestore."
 
@@ -7159,6 +7161,24 @@ msgstr ""
 
 msgid "Connect account"
 msgstr "Collega account"
+
+#~ msgid "Event dates"
+#~ msgstr "Date evento"
+
+#~ msgid "No dates added yet."
+#~ msgstr "Nessuna data aggiunta ancora."
+
+#~ msgid "Edit hours"
+#~ msgstr "Modifica orari"
+
+#~ msgid "Save date"
+#~ msgstr "Salva giornata"
+
+#~ msgid "Date added."
+#~ msgstr "Data aggiunta."
+
+#~ msgid "Invalid date or times."
+#~ msgstr "Data o orari non validi."
 
 #~ msgid "Attending"
 #~ msgstr "Partecipi"
