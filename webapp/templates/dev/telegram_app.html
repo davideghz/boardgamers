@@ -2,7 +2,8 @@
 TEMP, DEBUG only (/dev/telegram-app/): a copy of telegram/miniapp.html on demo data, to try layouts on.
 Changes here don't touch the real app: carry the ones you keep over to telegram/miniapp.html by hand.
 Differences from the original: the stand-in for telegram-web-app.js below, and request() answering
-from the demo data (static_page_views.telegram_app_mockup) instead of the API.
+from the demo data (static_page_views.telegram_app_mockup) instead of the API, and the location's
+events among its tables, each with a page of its own (marked «Mockup» in the code).
 {% endcomment %}<!DOCTYPE html>
 <html lang="{{ LANGUAGE_CODE|default:'it' }}">
 <head>
@@ -156,6 +157,23 @@ from the demo data (static_page_views.telegram_app_mockup) instead of the API.
     }
     .pill.full { color: var(--danger); }
     .pill.joined { background: var(--accent); color: var(--accent-text); }
+
+    /* Mockup: an event among the tables */
+    .card.event { border-left: 4px solid var(--accent); }
+    .card .kind { margin: 0 0 2px; font-size: 12px; font-weight: 600; letter-spacing: .02em;
+                  text-transform: uppercase; color: var(--accent); }
+    .variant { margin: 0 0 8px; padding: 2px 8px; border-radius: 6px; display: inline-block;
+               background: #fde68a; color: #78350f; font-size: 12px; }
+    .event-tables { list-style: none; margin: 12px 0 0; padding: 0; border-top: 1px solid var(--secondary-bg); }
+    .event-tables li { display: flex; align-items: center; gap: 8px; padding: 9px 0; font-size: 14px;
+                       border-bottom: 1px solid var(--secondary-bg); cursor: pointer; }
+    .event-tables .time { font-weight: 600; min-width: 42px; }
+    .event-tables .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .event-tables .pill { flex: none; }
+    .event-tables .more { margin: 10px 0 0; font-size: 14px; color: var(--link); cursor: pointer; }
+    .block .card { margin: 8px 0 0; box-shadow: none; border: 1px solid var(--secondary-bg); }
+    .block .card h2 { margin: 0; font-size: 16px; font-weight: 600; letter-spacing: normal;
+                      text-transform: none; color: var(--text); }
 
     .players {
       margin-top: 8px;
@@ -318,6 +336,8 @@ from the demo data (static_page_views.telegram_app_mockup) instead of the API.
   const SLUG_PLACEHOLDER = "{{ slug_placeholder|escapejs }}";
   const ID_PLACEHOLDER = "{{ id_placeholder|escapejs }}";
   const CONNECT_URL = "{{ connect_url|escapejs }}";
+  const EVENT_URL = "{{ event_url|escapejs }}";
+  const ATTEND_URL = "{{ attend_url|escapejs }}";
 
   const tg = window.Telegram && window.Telegram.WebApp;
   const stateEl = document.getElementById('state');
@@ -328,6 +348,9 @@ from the demo data (static_page_views.telegram_app_mockup) instead of the API.
 
   let linked = false;
   let mainButtonHandler = null;
+  // The event whose page is open, or whose table was opened from it: «Back» returns there
+  let currentEvent = null;
+  let showing = 'list';
 
   // ── Helpers ─────────────────────────────────────────────────────────────
 
@@ -375,13 +398,34 @@ from the demo data (static_page_views.telegram_app_mockup) instead of the API.
     });
   }
 
+  function eventItemOf(event) {
+    const tables = DEMO.tables.filter(function (t) { return t.event === event.tables_of; })
+      .sort(function (a, b) { return a.time_label.localeCompare(b.time_label); });
+    return Object.assign({}, event, {
+      tables_count: tables.length,
+      seats_available: tables.reduce(function (sum, t) { return sum + seats(t).seats_available; }, 0),
+      tables: tables.map(listItemOf),
+    });
+  }
+
   function answer(path, payload) {
     const parts = path.split('/');
-    const table = DEMO.tables.find(function (t) { return t.slug === decodeURIComponent(parts[1] || ''); });
+    const slug = decodeURIComponent(parts[1] || '');
+    const table = DEMO.tables.find(function (t) { return t.slug === slug; });
+    const event = DEMO.events.find(function (e) { return e.slug === slug; });
     switch (parts[0]) {
       case 'bootstrap':
+        // The location's own tables and its events; an event's tables are on the event's page
         return {strings: STRINGS, linked: DEMO.linked, profile: DEMO.linked ? {nickname: DEMO.me} : null,
-                location: DEMO.location, tables: DEMO.tables.map(listItemOf), events: DEMO.events};
+                location: DEMO.location,
+                tables: DEMO.tables.filter(function (t) { return !t.event; }).map(listItemOf),
+                events: DEMO.events.map(eventItemOf)};
+      case 'event':
+        return {event: eventItemOf(event)};
+      case 'attend':
+        event.is_attending = !event.is_attending;
+        event.participants_count += event.is_attending ? 1 : -1;
+        return {event: eventItemOf(event)};
       case 'detail':
         return {table: detailOf(table)};
       case 'join':
@@ -525,6 +569,193 @@ from the demo data (static_page_views.telegram_app_mockup) instead of the API.
     return el;
   }
 
+  // ── Events (Mockup: not in the real app) ─────────────────────────────────────────────────────
+
+  function count(template, n) {
+    return template.replace('%(count)s', n);
+  }
+
+  // What the event offers, in one pill: its tables and their free seats, else that it only informs
+  function eventOffer(event) {
+    if (event.tables_count) {
+      const tables = event.tables_count === 1 ? STRINGS.one_table : count(STRINGS.tables_count, event.tables_count);
+      const free = event.seats_available === 1 ? STRINGS.one_seat_free
+        : event.seats_available ? count(STRINGS.seats_free, event.seats_available) : STRINGS.no_seats;
+      return tables + ' · ' + free;
+    }
+    return event.participation_enabled ? STRINGS.no_tables_event : STRINGS.only_info;
+  }
+
+  function toggleAttendance(event) {
+    return post(url(ATTEND_URL, event.slug)).then(function (body) {
+      if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+      return body;
+    });
+  }
+
+  // The same lines in the same places as a table's card: title, the type where a table has its game,
+  // the time and the people, the viewer's note, the action
+  function eventCard(event) {
+    const el = document.createElement('article');
+    el.className = 'card tappable event';
+    if (event.variant) el.appendChild(text('p', 'variant', event.variant));
+    el.appendChild(text('h2', null, event.name));
+    el.appendChild(text('p', 'game', STRINGS.event_type + ' · ' + event.organizer));
+
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    meta.appendChild(text('span', 'time', event.time_label + '–' + event.end_time_label));
+    if (event.participants_count) meta.appendChild(text('span', null, '👥 ' + event.participants_count));
+    meta.appendChild(text('span', 'pill', eventOffer(event)));
+    if (event.is_attending) meta.appendChild(text('span', 'pill joined', STRINGS.attending));
+    el.appendChild(meta);
+    if (event.compact && event.tables.length) el.appendChild(eventTablesPreview(event));
+
+    if (linked && event.participation_enabled) {
+      const actions = document.createElement('div');
+      actions.className = 'actions';
+      const button = text('button', 'btn' + (event.is_attending ? ' secondary' : ''),
+                          event.is_attending ? STRINGS.unattend : STRINGS.attend);
+      button.type = 'button';
+      button.addEventListener('click', function (e) {
+        e.stopPropagation();
+        button.disabled = true;
+        toggleAttendance(event).then(function (body) { el.replaceWith(eventCard(body.event)); }).catch(fail);
+      });
+      actions.appendChild(button);
+      el.appendChild(actions);
+    }
+
+    el.addEventListener('click', function () { openEvent(event.slug); });
+    return el;
+  }
+
+  // Version B: the first tables as one line each (time, name, seats), the others behind «Vedi tutti».
+  // A line opens its table; booking happens there, not on the line.
+  const PREVIEW_TABLES = 3;
+
+  function eventTablesPreview(event) {
+    const wrapper = document.createElement('div');
+    const list = document.createElement('ul');
+    list.className = 'event-tables';
+    event.tables.slice(0, PREVIEW_TABLES).forEach(function (table) {
+      const row = document.createElement('li');
+      row.appendChild(text('span', 'time', table.time_label));
+      row.appendChild(text('span', 'name', table.title || table.game));
+      if (table.is_joined) {
+        row.appendChild(text('span', 'pill joined', STRINGS.joined));
+      } else {
+        row.appendChild(text('span', 'pill' + (isFull(table) ? ' full' : ''), seatsLabel(table)));
+      }
+      row.addEventListener('click', function (e) {
+        e.stopPropagation();
+        openDetail(table.slug);
+      });
+      list.appendChild(row);
+    });
+    wrapper.appendChild(list);
+    if (event.tables.length > PREVIEW_TABLES) {
+      const more = text('p', 'more', count(STRINGS.see_all_tables, event.tables.length) + ' ›');
+      more.addEventListener('click', function (e) {
+        e.stopPropagation();
+        openEvent(event.slug);
+      });
+      wrapper.appendChild(more);
+    }
+    return wrapper;
+  }
+
+  function setEventMainButton(event) {
+    if (!tg.MainButton) return;
+    if (mainButtonHandler) tg.MainButton.offClick(mainButtonHandler);
+    mainButtonHandler = null;
+    if (!linked || !event.participation_enabled) {
+      tg.MainButton.hide();
+      return;
+    }
+    mainButtonHandler = function () {
+      tg.MainButton.showProgress();
+      toggleAttendance(event)
+        .catch(fail)
+        .then(function () { return openEvent(event.slug); })
+        .then(function () { tg.MainButton.hideProgress(); });
+    };
+    tg.MainButton.setText(event.is_attending ? STRINGS.unattend : STRINGS.attend);
+    tg.MainButton.onClick(mainButtonHandler);
+    tg.MainButton.show();
+  }
+
+  function showDetail() {
+    headerEl.hidden = true;
+    connectEl.hidden = true;
+    listEl.hidden = true;
+    stateEl.hidden = true;
+    detailEl.hidden = false;
+    if (tg.BackButton) tg.BackButton.show();
+    window.scrollTo(0, 0);
+  }
+
+  function renderEvent(event) {
+    currentEvent = event.slug;
+    showing = 'event';
+    detailEl.innerHTML = '';
+
+    const cover = document.createElement('img');
+    cover.className = 'cover';
+    cover.src = event.cover_url;
+    cover.alt = '';
+    detailEl.appendChild(cover);
+
+    const head = document.createElement('div');
+    head.className = 'detail-head';
+    head.appendChild(text('h1', null, event.name));
+    head.appendChild(text('p', 'game', STRINGS.event_type + ' · ' + event.organizer));
+    const facts = document.createElement('div');
+    facts.className = 'facts';
+    facts.appendChild(text('span', 'pill', event.day_label));
+    facts.appendChild(text('span', 'pill', event.time_label + '–' + event.end_time_label));
+    if (event.participants_count) {
+      facts.appendChild(text('span', 'pill', count(STRINGS.participants, event.participants_count)));
+    }
+    if (event.is_attending) facts.appendChild(text('span', 'pill joined', STRINGS.attending));
+    head.appendChild(facts);
+    detailEl.appendChild(head);
+
+    if (event.description_html) {
+      const el = block(STRINGS.description_title);
+      const prose = document.createElement('div');
+      prose.className = 'prose';
+      prose.innerHTML = event.description_html;
+      el.appendChild(prose);
+      detailEl.appendChild(el);
+    }
+
+    if (event.tables.length) {
+      const el = block(STRINGS.tables_title);
+      event.tables.forEach(function (table) { el.appendChild(card(table)); });
+      detailEl.appendChild(el);
+    }
+
+    const openWeb = block(null);
+    const anchor = text('a', null, STRINGS.open_website);
+    anchor.href = event.web_url;
+    anchor.addEventListener('click', function (e) {
+      e.preventDefault();
+      tg.openLink(event.web_url);
+    });
+    openWeb.appendChild(anchor);
+    detailEl.appendChild(openWeb);
+
+    setEventMainButton(event);
+    showDetail();
+  }
+
+  function openEvent(slug) {
+    return request(url(EVENT_URL, slug))
+      .then(function (body) { renderEvent(body.event); })
+      .catch(fail);
+  }
+
   // ── Detail ──────────────────────────────────────────────────────────────
 
   function block(title) {
@@ -642,6 +873,7 @@ from the demo data (static_page_views.telegram_app_mockup) instead of the API.
   }
 
   function renderDetail(table) {
+    showing = 'table';
     detailEl.innerHTML = '';
 
     if (table.cover_url) {
@@ -718,6 +950,13 @@ from the demo data (static_page_views.telegram_app_mockup) instead of the API.
       mainButtonHandler = null;
     }
     if (tg.MainButton) tg.MainButton.hide();
+    // A table opened from its event goes back to the event
+    if (showing === 'table' && currentEvent) {
+      openEvent(currentEvent);
+      return;
+    }
+    currentEvent = null;
+    showing = 'list';
     if (tg.BackButton) tg.BackButton.hide();
 
     detailEl.hidden = true;
@@ -755,7 +994,13 @@ from the demo data (static_page_views.telegram_app_mockup) instead of the API.
     if (!linked) renderConnectBanner();
 
     listEl.innerHTML = '';
-    if (!data.tables.length) {
+    // «Attività»: tables and events in one list, by day and time
+    const items = data.tables.map(function (table) { return {kind: 'table', item: table}; })
+      .concat(data.events.map(function (event) { return {kind: 'event', item: event}; }))
+      .sort(function (a, b) {
+        return (a.item.date + a.item.time_label).localeCompare(b.item.date + b.item.time_label);
+      });
+    if (!items.length) {
       showState(STRINGS.no_tables);
       listEl.appendChild(createTableButton(data.location));
       return;
@@ -763,12 +1008,12 @@ from the demo data (static_page_views.telegram_app_mockup) instead of the API.
 
     stateEl.hidden = true;
     let currentDay = null;
-    data.tables.forEach(function (table) {
-      if (table.date !== currentDay) {
-        currentDay = table.date;
-        listEl.appendChild(text('h2', 'day', table.day_label));
+    items.forEach(function (entry) {
+      if (entry.item.date !== currentDay) {
+        currentDay = entry.item.date;
+        listEl.appendChild(text('h2', 'day', entry.item.day_label));
       }
-      listEl.appendChild(card(table));
+      listEl.appendChild(entry.kind === 'event' ? eventCard(entry.item) : card(entry.item));
     });
 
     listEl.appendChild(createTableButton(data.location));

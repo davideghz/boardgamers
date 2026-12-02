@@ -449,10 +449,11 @@ def telegram_app_mockup(request):
         return {'date': date.isoformat(), 'day_label': formats.date_format(date, 'l j E')}
 
     def table(slug, offset, start, end, game, players, max_players, title='', joined=False,
-              unlimited=False, external=0, description='', links=()):
+              unlimited=False, external=0, description='', links=(), event=''):
         names = ([me] if joined else []) + players
         return {
-            'slug': slug, 'title': title or game, 'game': game, 'cover_url': game_cover, **day(offset),
+            'slug': slug, 'event': event, 'title': title or game, 'game': game, 'cover_url': game_cover,
+            **day(offset),
             'time_label': start, 'end_time_label': end, 'max_players': max_players,
             'unlimited_seats': unlimited, 'external_players': external, 'is_joined': joined,
             'description_html': description,
@@ -477,18 +478,55 @@ def telegram_app_mockup(request):
         table('pomeriggio-in-famiglia', 12, '15:30', '18:30', 'Carcassonne', ['Irene', 'Matteo'], 0,
               title='Pomeriggio in famiglia', unlimited=True,
               description='<p>Giochi per bambini dai 6 anni in su, con un animatore.</p>'),
+        # The Game Night's tables: listed in its own page, not among the location's
+        table('gn-wingspan', 7, '20:45', '22:30', 'Wingspan', ['Laura', 'Pietro'], 5, event='game-night-dicembre'),
+        table('gn-cascadia', 7, '20:45', '22:00', 'Cascadia', ['Ale', 'Bea', 'Ste', 'Irene'], 4,
+              event='game-night-dicembre'),
+        table('gn-the-crew', 7, '21:00', '22:30', 'The Crew', ['Marco'], 5, joined=True, event='game-night-dicembre'),
+        table('gn-blood-on-the-clocktower', 7, '22:30', '01:00', 'Blood on the Clocktower',
+              ['Sara', 'Luca', 'Tommy', 'Giulia', 'Nico', 'Elena', 'Marta'], 15,
+              title='Clocktower: partita a 15', event='game-night-dicembre',
+              description='<p>Narratore: Luca. Va bene anche chi non ha mai giocato.</p>'),
     ]
-    # Not drawn by the app yet: the association's events, to try showing them next to the tables
+
+    def event(slug, offset, start, end, name, organizer, participants, attending=False, participation=True,
+              description='', tables_of='', variant='', compact=False):
+        return {
+            # Two versions of one event, to compare: the same tables (tables_of), a label for each
+            'tables_of': tables_of or slug, 'variant': variant, 'compact': compact,
+            'slug': slug, 'name': name, **day(offset), 'time_label': start, 'end_time_label': end,
+            'organizer': organizer, 'participants_count': participants, 'is_attending': attending,
+            'participation_enabled': participation, 'cover_url': game_cover,
+            'description_html': description, 'web_url': '#',
+        }
+
     events = [
-        {'slug': 'game-night-dicembre', 'name': 'Game Night di dicembre', **day(7), 'time_label': '20:30',
-         'end_time_label': '01:00', 'organizer': 'Circolo Ludico Demo', 'tables_count': 6, 'seats_available': 11,
-         'participants_count': 23, 'is_attending': False, 'cover_url': game_cover,
-         'description_html': '<p>La serata mensile del circolo: tavoli aperti a tutti, giochi della ludoteca.</p>'},
-        {'slug': 'torneo-natale-ticket-to-ride', 'name': 'Torneo di Natale — Ticket to Ride', **day(16),
-         'time_label': '15:00', 'end_time_label': '20:00', 'organizer': 'Circolo Ludico Demo', 'tables_count': 4,
-         'seats_available': 3, 'participants_count': 13, 'is_attending': True, 'cover_url': game_cover,
-         'description_html': '<p>Torneo a eliminazione, iscrizione obbligatoria.</p>'},
+        event('game-night-dicembre', 7, '20:30', '01:00', 'Game Night di dicembre', 'Circolo Ludico Demo', 23,
+              variant='Versione A · i tavoli nella pagina dell’evento',
+              description='<p>La serata mensile del circolo: tavoli aperti a tutti e giochi della ludoteca. '
+                          'Iscriviti a un tavolo o vieni e trovi posto.</p>'),
+        event('game-night-dicembre-b', 7, '20:30', '01:00', 'Game Night di dicembre', 'Circolo Ludico Demo', 23,
+              tables_of='game-night-dicembre', compact=True,
+              variant='Versione B · i primi tavoli nella card',
+              description='<p>La serata mensile del circolo: tavoli aperti a tutti e giochi della ludoteca. '
+                          'Iscriviti a un tavolo o vieni e trovi posto.</p>'),
+        event('torneo-natale-ticket-to-ride', 16, '15:00', '20:00', 'Torneo di Natale — Ticket to Ride',
+              'Circolo Ludico Demo', 13, attending=True,
+              description='<p>Torneo a eliminazione, 16 posti. I tavoli li assegna l’organizzazione.</p>'),
+        # Hosted here, run by another association, which gathers no participants
+        event('presentazione-gilda', 10, '18:00', '20:00', 'Presentazione: giochi di ruolo per principianti',
+              'Associazione La Gilda', 0, participation=False,
+              description='<p>Due ore per provare il gioco di ruolo, con i master della Gilda.</p>'),
     ]
+    # The glossary's words where tables and events sit side by side: one signs up for a table and
+    # attends an event (the real app still says «Partecipa» and «Ci sei» for a table)
+    labels = {
+        'join': 'Iscriviti', 'joined': 'Sei iscritto',
+        'attend': 'Partecipa', 'attending': 'Stai partecipando', 'unattend': 'Annulla partecipazione',
+        'event_type': 'Evento', 'tables_title': 'Tavoli', 'participants': '%(count)s partecipanti',
+        'one_table': '1 tavolo', 'tables_count': '%(count)s tavoli', 'no_tables_event': 'Nessun tavolo prenotabile',
+        'only_info': 'Solo informativo', 'see_all_tables': 'Vedi tutti i %(count)s tavoli',
+    }
     demo = {
         'linked': request.GET.get('linked') != '0',
         'me': me,
@@ -501,11 +539,13 @@ def telegram_app_mockup(request):
         'events': events,
     }
     return render(request, 'dev/telegram_app.html', {
-        'strings': ui_strings(),
+        'strings': {**ui_strings(), **labels},
         'demo': demo,
         # The routes the page's own stand-in for fetch() answers
         'bootstrap_url': 'bootstrap',
         'detail_url': 'detail/__slug__',
+        'event_url': 'event/__slug__',
+        'attend_url': 'attend/__slug__',
         'join_url': 'join/__slug__',
         'leave_url': 'leave/__slug__',
         'guest_add_url': 'guest-add/__slug__',
