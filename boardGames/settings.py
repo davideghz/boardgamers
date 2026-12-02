@@ -243,6 +243,9 @@ MAPS_API_KEY = env('MAPS_API_KEY', default='')
 # Password validation
 # https://docs.djangoproject.com/en/5.0/ref/settings/#auth-password-validators
 
+# Tests run with a fast password hasher (webapp/test_runner.py)
+TEST_RUNNER = 'webapp.test_runner.TestRunner'
+
 AUTH_PASSWORD_VALIDATORS = [
     # {
     #     'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator',

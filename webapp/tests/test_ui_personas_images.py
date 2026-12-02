@@ -11,11 +11,17 @@ class DemoImagesTest(TestCase):
     """The command's seed draws a logo for each network and a cover for the Negozio and the Circolo;
     the Associazione keeps none, so the demo has events with and without their location's image."""
 
-    def setUp(self):
-        media_root = self.enterContext(TemporaryDirectory())
-        self.enterContext(override_settings(MEDIA_ROOT=media_root, MEDIA_URL='/media/', STORAGES={
+    @classmethod
+    def setUpClass(cls):
+        # The media in a temporary folder before super() runs setUpTestData: the images are drawn once
+        media_root = cls.enterClassContext(TemporaryDirectory())
+        cls.enterClassContext(override_settings(MEDIA_ROOT=media_root, MEDIA_URL='/media/', STORAGES={
             **settings.STORAGES, 'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'}}))
-        self.data = seed_ui_personas(images=True)
+        super().setUpClass()
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.data = seed_ui_personas(images=True)
 
     def test_logos_and_covers(self):
         for network in Network.objects.filter(name__in=('Federazione Demo', 'Rete Ludica Demo')):

@@ -55,8 +55,14 @@ undo migrations**. Fix `master` afterwards, or the next deploy brings the proble
 There is no CI: tests are run locally, and every PR must say that they pass.
 
 ```bash
-python manage.py test webapp.tests
+python manage.py test webapp.tests --parallel auto
 ```
+
+- `--parallel auto` runs one process per core (half a minute instead of minutes); drop it to see a
+  failure's output in order. While working, run only the module you touch, e.g.
+  `python manage.py test webapp.tests.test_home_modules`.
+- `--durations 20` lists the slowest tests: look there first when the suite gets slower.
+- The test runner (`webapp/test_runner.py`) uses a fast password hasher: tests create many users.
 
 - The DB user needs the `CREATEDB` privilege (Django creates a throwaway test database), and
   PostGIS must be installable in it.

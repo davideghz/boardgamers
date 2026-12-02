@@ -1,5 +1,6 @@
 import re
 from io import StringIO
+from unittest import mock
 
 from django.conf import settings
 from django.core.management import CommandError, call_command
@@ -144,7 +145,9 @@ class UiSmokeTest(TestCase):
 
 class SeedUiPersonasCommandTest(TestCase):
     def _seed(self, *args):
-        call_command('seed_ui_personas', *args, stdout=StringIO())
+        # The images are slow to draw and test_ui_personas_images covers them: here only the records
+        with mock.patch('webapp.services.ui_personas.add_demo_images'):
+            call_command('seed_ui_personas', *args, stdout=StringIO())
 
     def _counts(self):
         return [model.objects.count() for model in (UserProfile, Location, Table, Event, MasterEvent)]

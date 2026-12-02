@@ -29,7 +29,7 @@ game libraries, shops). Main concepts, all in `webapp/models.py`:
 - User-facing strings must be translatable (English in code, Italian in `django.po`).
   After changing strings, run `makemessages -l it --no-location -i "venv/*"` and
   `compilemessages`.
-- Run tests with the label: `python manage.py test webapp.tests`.
+- Run tests with the label: `python manage.py test webapp.tests --parallel auto`.
 - Commit messages in English, `type(scope): summary`.
 - Match the surrounding code: naming, comment density, idioms.
 
