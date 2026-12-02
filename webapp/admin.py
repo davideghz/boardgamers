@@ -565,6 +565,14 @@ class PhysicalTableInline(admin.TabularInline):
     extra = 1
     fields = ('name', 'play_area', 'order')
 
+    def formfield_for_foreignkey(self, db_field, request, **kwargs):
+        if db_field.name == 'play_area':
+            # Only the event's own areas, each named without a query of its own
+            event_id = request.resolver_match.kwargs.get('object_id')
+            kwargs['queryset'] = (PlayArea.objects.filter(event_id=event_id).select_related('event')
+                                  if event_id else PlayArea.objects.none())
+        return super().formfield_for_foreignkey(db_field, request, **kwargs)
+
 
 class EventAdminForm(ModelForm):
     class Meta:
@@ -582,12 +590,13 @@ class EventAdminForm(ModelForm):
 @admin.register(Event)
 class EventAdmin(admin.ModelAdmin):
     form = EventAdminForm
-    autocomplete_fields = ('organizer_location', 'venue_location')
+    # The users are searched, not listed: a select of every user makes the page slow
+    autocomplete_fields = ('organizer_location', 'venue_location', 'creator', 'managers', 'allowed_table_creators')
     list_display = ('name', 'city', 'creator', 'status', 'participant_count', 'created_at')
     list_filter = ('status', 'city')
     list_editable = ('status',)
     search_fields = ('name', 'city', 'creator__nickname')
-    filter_horizontal = ('managers', 'sponsor_locations', 'allowed_table_creators')
+    filter_horizontal = ('sponsor_locations',)
     readonly_fields = ('created_at', 'updated_at', 'venue_layout_requested_from', 'venue_layout_approved', 'master_event')
     inlines = [PlayAreaInline, EventDateInline, PhysicalTableInline]
 
