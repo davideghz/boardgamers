@@ -34,6 +34,6 @@ urlpatterns = [
     path('locations/creatable/', creatable_location_search_view, name='location-creatable'),
     path('locations/<slug:slug>/members/search/', member_search_view, name='member-search'),
     path('events/<slug:slug>/linkable-festivals/', linkable_master_search_view, name='event-linkable-festival-search'),
-    path('master-events/<slug:slug>/linkable-events/', linkable_event_search_view, name='master-event-linkable-search'),
+    path('festivals/<slug:slug>/linkable-events/', linkable_event_search_view, name='master-event-linkable-search'),
     path('push/subscribe/', push_subscribe, name='push-subscribe'),
 ]

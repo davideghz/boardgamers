@@ -40,7 +40,7 @@ class AppointmentSearchTest(TestCase):
         ])
         self.assertEqual(self.results({**params, 'location': self.club.slug}), [])
         self.assertContains(self.client.get(self.url, params), self.table.get_absolute_url())
-        self.assertEqual(self.results({**params, 'type': 'master-events'}), [('manifestation', self.master)])
+        self.assertEqual(self.results({**params, 'type': 'festivals'}), [('manifestation', self.master)])
 
     def test_filters_actual_days_and_hides_drafts_and_disabled_program(self):
         items = dict((kind, item) for kind, item in self.results())
@@ -73,7 +73,7 @@ class AppointmentSearchTest(TestCase):
 
     def test_manifestation_organizer_filter_matches_only_its_event_days(self):
         self.event.dates.filter(date=self.first).delete()
-        filters = {'type': 'master-events', 'organizer': self.club.slug}
+        filters = {'type': 'festivals', 'organizer': self.club.slug}
         (kind, master), = self.results(filters)
         self.assertEqual((kind, master, master.matching_date), ('manifestation', self.master, self.last))
 
@@ -221,7 +221,7 @@ class AppointmentSearchTest(TestCase):
 
 
 class PresetListsTest(TestCase):
-    """E3: /tables/, /events/ and /master-events/ are the search with the type preset."""
+    """E3: /tables/, /events/ and /festivals/ are the search with the type preset."""
 
     setUp = AppointmentSearchTest.setUp
 
@@ -234,7 +234,7 @@ class PresetListsTest(TestCase):
         for name, search_type, kind, item in (
             ('table-index', 'tables', 'table', self.table),
             ('event-index', 'events', 'event', self.event),
-            ('master-event-list', 'master-events', 'manifestation', self.master),
+            ('master-event-list', 'festivals', 'manifestation', self.master),
         ):
             with self.subTest(name):
                 response = self.get(name, {'type': 'all'})  # the preset wins

@@ -60,7 +60,7 @@ class AppointmentRowsTest(TestCase):
         self.assertIn(f'</svg>\n{expected}<span class="sr-only"> persone attese<', row)
 
     def test_a_festival_row_has_no_count(self):
-        html = self.get(reverse('appointment-search') + '?type=master-events').content.decode()
+        html = self.get(reverse('appointment-search') + '?type=festivals').content.decode()
         row = self.row(html, 'Manifestazione Demo')
         self.assertIn('text-lg font-extrabold', row)
         self.assertNotIn('sr-only"> ', row)

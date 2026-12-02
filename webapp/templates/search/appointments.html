@@ -2,7 +2,7 @@
 {% load i18n custom_tags %}
 
 {% comment %}
-The list pattern (plan E2), also behind /tables/, /events/ and /master-events/ (E3), top to bottom:
+The list pattern (plan E2), also behind /tables/, /events/ and /festivals/ (E3), top to bottom:
 header with the count, the type and the period, the keywords, the filter chips (venue, organizing
 location, and "at" from a location page's links), then the results. Each chip applies at once
 and shows its own state, like My activities.
@@ -15,7 +15,7 @@ and shows its own state, like My activities.
 
   {% with segment="rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors sm:px-3" segment_on="bg-surface text-content shadow-sm" segment_off="text-content-soft hover:text-content" %}
   <div class="mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-    {# Each type has its own address: /tables/, /events/, /master-events/ (plan E3) #}
+    {# Each type has its own address: /tables/, /events/, /festivals/ (plan E3) #}
     <nav aria-label="{% trans 'Result type' %}" class="flex flex-wrap items-center gap-0.5 rounded-lg bg-surface-input p-0.5">
       {% querystring search_params type=None page=None as query %}
       {% for value, label, base_url in search_types %}
