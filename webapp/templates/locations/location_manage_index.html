@@ -37,7 +37,7 @@ The location's management panel by task (plan G1): first what waits for an answe
       <div class="space-y-2">
         {% url 'location-manage-data' location.slug as url %}{% trans "Location info" as title %}{% trans "Edit name, description, address and cover image" as description %}
         {% manage_tile url title description icon="map-pin" %}
-        {% url 'location-manage-permissions' location.slug as url %}{% trans "Permissions" as title %}{% trans "Control who can create and join tables" as description %}
+        {% url 'location-manage-permissions' location.slug as url %}{% trans "Permissions" as title %}{% trans "Control who can create and join tables and events" as description %}
         {% manage_tile url title description icon="lock" %}
         {% url 'location-manage-networks' location.slug as url %}{% trans "National affiliations" as title %}{% trans "Manage this location's affiliations with national networks" as description %}
         {% manage_tile url title description icon="link" %}

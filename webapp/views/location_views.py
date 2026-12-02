@@ -300,8 +300,10 @@ class LocationDetailView(DetailView):
             'location-calendar' if location.enable_calendar else 'location-table-create', args=[location.slug])
         # «Attività»: the location's tables and the events it organizes, hosts or sponsors, by day, as
         # on the home; ACTIVITY_CARDS each way, the search has the rest
-        upcoming_events = list(upcoming_events_queryset().filter(
-            pk__in=events_at([location.pk]).values('pk'))[:ACTIVITY_CARDS])
+        location_events = upcoming_events_queryset().filter(pk__in=events_at([location.pk]).values('pk'))
+        upcoming_events = list(location_events[:ACTIVITY_CARDS])
+        if relation != 'manager' and not context['membership']:  # who gets the «In breve» chips
+            context['upcoming_activities_count'] = future_tables.count() + location_events.count()
         ended_events = past_events([location.pk], limit=ACTIVITY_CARDS)
         context['upcoming_appointments'] = by_day(
             future_tables[:ACTIVITY_CARDS], upcoming_events, today)[:ACTIVITY_CARDS]

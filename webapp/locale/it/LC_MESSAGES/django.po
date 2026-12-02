@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 19:22+0100\n"
+"POT-Creation-Date: 2026-12-02 22:20+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4229,16 +4229,28 @@ msgid "At a glance"
 msgstr "In breve"
 
 #, python-format
-msgid "%(n)s upcoming table"
-msgid_plural "%(n)s upcoming tables"
-msgstr[0] "%(n)s tavolo in programma"
-msgstr[1] "%(n)s tavoli in programma"
+msgid "%(n)s upcoming activity"
+msgid_plural "%(n)s upcoming activities"
+msgstr[0] "%(n)s attività in programma"
+msgstr[1] "%(n)s attività in programma"
+
+msgid "Activities for members only"
+msgstr "Attività riservate ai soci"
+
+msgid "Activities open to everyone"
+msgstr "Attività aperte a tutti"
 
 msgid "Tables for members only"
 msgstr "Tavoli riservati ai soci"
 
 msgid "Tables open to everyone"
 msgstr "Tavoli aperti a tutti"
+
+msgid "Events for members only"
+msgstr "Eventi riservati ai soci"
+
+msgid "Events open to everyone"
+msgstr "Eventi aperti a tutti"
 
 msgid "Accepts new members"
 msgstr "Accetta nuovi soci"
@@ -4877,8 +4889,8 @@ msgstr "Modifica nome, descrizione, indirizzo e immagine di copertina"
 msgid "Permissions"
 msgstr "Permessi"
 
-msgid "Control who can create and join tables"
-msgstr "Decidi chi può creare e unirsi ai tavoli"
+msgid "Control who can create and join tables and events"
+msgstr "Decidi chi può creare tavoli ed eventi e chi può partecipare"
 
 msgid "Manage this location's affiliations with national networks"
 msgstr "Gestisci le affiliazioni nazionali di questa associazione"
@@ -5952,7 +5964,9 @@ msgctxt "festival"
 msgid ""
 "Cancelled on %(date)s. It no longer appears in the lists; whoever opens its "
 "link sees that it was cancelled."
-msgstr "Annullata il %(date)s. Non compare più negli elenchi; chi apre il link vede che è stata annullata."
+msgstr ""
+"Annullata il %(date)s. Non compare più negli elenchi; chi apre il link vede "
+"che è stata annullata."
 
 #, python-format
 msgctxt "festival"
@@ -8414,6 +8428,12 @@ msgstr ""
 
 msgid "Connect account"
 msgstr "Collega account"
+
+#, python-format
+#~ msgid "%(n)s upcoming table"
+#~ msgid_plural "%(n)s upcoming tables"
+#~ msgstr[0] "%(n)s tavolo in programma"
+#~ msgstr[1] "%(n)s tavoli in programma"
 
 #~ msgid "if you still want to delete it."
 #~ msgstr "se vuoi comunque eliminarlo."

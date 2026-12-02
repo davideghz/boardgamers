@@ -143,6 +143,10 @@ CARD_ATTENDANCE_QUERIES = {'home': 2, 'circolo': 2, 'associazione': 2}
 # with the days prefetched, where the old sections read the organized and the sponsored ones.
 LOCATION_ACTIVITIES_QUERIES = {'home': 0, 'circolo': 1, 'associazione': 1}
 
+# The «In breve» chips of a location's page, for who has no tie to it: its upcoming tables and
+# events, counted together.
+VISITOR_INTRO_QUERIES = 2
+
 
 class PageQueriesTest(TestCase):
     @classmethod
@@ -160,9 +164,10 @@ class PageQueriesTest(TestCase):
                     self.client.force_login(self.data.profile(persona).user)
                 self.client.get(urls[page])  # the first request warms per-process caches
                 with CaptureQueriesContext(connection) as ctx:
-                    self.client.get(urls[page])
+                    response = self.client.get(urls[page])
                 self.assertLessEqual(len(ctx), budget + CARD_ATTENDANCE_QUERIES[page] + LOCATION_ACTIVITIES_QUERIES[page]
-                                     + (HOME_MODULES_QUERIES if page == 'home' else 0))
+                                     + (HOME_MODULES_QUERIES if page == 'home' else 0)
+                                     + (VISITOR_INTRO_QUERIES if 'upcoming_activities_count' in response.context else 0))
 
 
 class SuperuserAccessTest(TestCase):
