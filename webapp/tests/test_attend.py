@@ -160,8 +160,12 @@ class AttendTest(TestCase):
         self.assertNotIn('tel:', side)
         self.client.force_login(self.data.profile('organizer').user)
         page = self.client.get(reverse('master-event-manage-data', args=[self.festival.slug]))
-        self.assertContains(page, 'name="phone"')
-        self.assertContains(page, 'name="email"')
+        # The organizers' contacts, once: not again among the venue's fields
+        self.assertContains(page, 'name="phone"', count=1)
+        self.assertContains(page, 'name="email"', count=1)
+        page = self.client.get(reverse('master-event-create'))
+        self.assertContains(page, 'name="phone"', count=1)
+        self.assertContains(page, 'name="email"', count=1)
         self.assertContains(page, 'js-intl-tel-input')
 
     def test_festival_participation_off(self):
@@ -207,3 +211,12 @@ class AttendTest(TestCase):
         self.client.force_login(self.data.profile('manager').user)
         page = self.client.get(reverse('event-manage-data', args=[self.event.slug]))
         self.assertContains(page, 'name="participation_enabled"')
+        # The organizers' contacts, once, whatever the venue (the event is at its location)
+        self.assertContains(page, 'name="phone"', count=1)
+        self.assertContains(page, 'name="email"', count=1)
+        data = {**page.context['form'].initial, 'venue_mode': 'registered', 'venue_location': self.event.venue_location_id,
+                'email': 'info@negozio.example.com'}
+        data = {key: value for key, value in data.items() if value is not None and key != 'cover'}
+        self.client.post(reverse('event-manage-data', args=[self.event.slug]), data)
+        self.event.refresh_from_db()
+        self.assertEqual(self.event.email, 'info@negozio.example.com')

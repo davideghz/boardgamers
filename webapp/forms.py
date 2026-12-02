@@ -1022,9 +1022,8 @@ class EventVenueForm(ModelForm):
 
 
 class OrganizedEventForm(EventVenueForm, EventManageDataForm):
-    # Phone and email belong to an unregistered venue: a registered location has its own contacts
-    manual_venue_fields = (*EventVenueForm.manual_venue_fields, 'phone', 'email')
-    venue_fields = ('venue_mode', 'venue_location', 'layout_mode', *manual_venue_fields)
+    """A location's event: its venue (EventVenueForm) and its data. Phone and email are the
+    organizers' contacts («Contatti» on its page), whatever the venue, as a festival's."""
 
     class Meta(EventManageDataForm.Meta):
         fields = ['name', 'description', 'cover', 'venue_location', 'layout_mode', 'venue_name', 'address', 'city',

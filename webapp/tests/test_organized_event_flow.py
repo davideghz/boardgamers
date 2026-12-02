@@ -108,24 +108,28 @@ class OrganizedEventFlowTest(TestCase):
         self.client.force_login(self.manager.user)
         self.assertContains(self.client.get(self.create_url), f'data-crop-max-side="{COVER_MAX_SIDE}"')
 
-    def test_contacts_belong_to_the_unregistered_venue(self):
+    def test_contacts_are_the_organizers_whatever_the_venue(self):
+        """Phone and email are the organizers' («Contatti» on the page), not the venue's: among the
+        event's fields, outside the venue's, and kept when the venue changes."""
         self.client.force_login(self.manager.user)
         event, _ = self.create_then_edit_venue(
             venue_mode='manual', venue_name='Sala Civica', address='Via Roma 1',
             phone='+39 0444 123456', email='sala@example.com')
         self.assertEqual((str(event.phone), event.email), ('+390444123456', 'sala@example.com'))
         page = self.client.get(reverse('event-manage-data', args=[event.slug])).content.decode()
-        manual = page[page.index('data-venue-fields="manual"'):]
-        manual = manual[:manual.index('</fieldset>')]
-        self.assertIn('name="phone"', manual)
-        self.assertIn('name="email"', manual)
-        # Back to a registered location: its own contacts count, the venue's go
+        venue = page[page.index('data-event-venue'):]
+        venue = venue[:venue.index('</fieldset>\n</fieldset>')]
+        self.assertNotIn('name="phone"', venue)
+        self.assertEqual(page.count('name="phone"'), 1)
+        self.assertEqual(page.count('name="email"'), 1)
+        # To a registered location: the organizers' contacts stay
         self.client.post(reverse('event-manage-data', args=[event.slug]), {
             'name': event.name, 'description': event.description, 'table_booking_enabled': 'on',
             'venue_mode': 'registered', 'venue_location': self.club.pk,
             'phone': '+39 0444 123456', 'email': 'sala@example.com'})
         event.refresh_from_db()
-        self.assertEqual((event.venue_location, event.phone, event.email), (self.club, None, None))
+        self.assertEqual((event.venue_location, str(event.phone), event.email),
+                         (self.club, '+390444123456', 'sala@example.com'))
 
     def test_registered_venue_picker_preserves_initial_and_invalid_choices(self):
         self.client.force_login(self.manager.user)
