@@ -33,7 +33,7 @@ from webapp.forms import LocationForm, LocationManageDataForm, AddLocationManage
     LocationNetworkForm, LocationGamesCSVImportForm
 from webapp.models import Location, Table, UserProfile, Comment, Game, LocationFollower, Member, Membership, \
     MembershipDocument, LocationGame, LocationGameTag, TelegramGroupConfig, Player, Event, PlayArea, \
-    PhysicalTable, LocationNetwork, Network, GuestProfile, ResultMode
+    PhysicalTable, LocationNetwork, Network, GuestProfile, ResultMode, MasterEventLinkRequest
 from webapp.services.bgg import BGGCollectionError, fetch_bgg_collection, import_games_from_bgg, normalize_bgg_id
 from webapp.services import game_loans, member_documents
 from webapp.services.appointments import ACTIVITY_CARDS, by_day, events_at, past_events
@@ -42,7 +42,7 @@ from webapp.services.manager_todo import manager_todo
 from webapp.services.viewer import get_viewer
 from webapp.services.station_conflicts import station_conflict_ids
 from webapp.services.tables import reopen_location_leaderboards
-from webapp.views.event_views import upcoming_events_queryset
+from webapp.views.event_views import answer_link_request, upcoming_events_queryset
 from webapp.views.table_views import remove_layout_resource, warn_station_conflict
 
 logger = logging.getLogger(__name__)
@@ -1929,6 +1929,44 @@ class LocationVenueLayoutDecisionView(LoginRequiredMixin, View):
         else:
             messages.success(request, message)
         return redirect('location-venue-layout-requests', slug=location.slug)
+
+
+class LocationFestivalInvitationsView(LoginRequiredMixin, View):
+    def get(self, request, slug):
+        location = get_object_or_404(Location, slug=slug)
+        _check_layout_manager(request, location)
+        invitations = (
+            MasterEventLinkRequest.objects.awaiting_answer()
+            .filter(initiated_by=MasterEventLinkRequest.MASTER, event__organizer_location=location)
+            .select_related('master_event__venue_location', 'event', 'created_by')
+            .prefetch_related('master_event__dates')
+        )
+        paginator = Paginator(invitations, 24)
+        page_obj = paginator.get_page(request.GET.get('page'))
+        return render(request, 'locations/location_festival_invitations.html', {
+            'location': location, 'page_obj': page_obj, 'paginator': paginator,
+            'is_paginated': page_obj.has_other_pages(),
+            'meta': Meta(title=f"{_('Festival invitations')} – {location.name}"),
+        })
+
+
+class LocationFestivalInvitationDecisionView(LoginRequiredMixin, View):
+    """Answer a festival invitation from the location's page: once accepted, on to the linked event."""
+
+    def post(self, request, slug, pk):
+        location = get_object_or_404(Location, slug=slug)
+        _check_layout_manager(request, location)
+        invitation = get_object_or_404(
+            MasterEventLinkRequest.objects.select_related('event'),
+            pk=pk, initiated_by=MasterEventLinkRequest.MASTER, event__organizer_location=location,
+        )
+        response = answer_link_request(request, invitation, MasterEventLinkRequest.EVENT)
+        if response:
+            return response
+        invitation.event.refresh_from_db(fields=['master_event'])
+        if invitation.event.master_event_id:
+            return redirect('event-manage', slug=invitation.event.slug)
+        return redirect('location-festival-invitations', slug=location.slug)
 
 
 class LocationManageStationsView(LoginRequiredMixin, View):

@@ -1,3 +1,4 @@
+import logging
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -11,15 +12,26 @@ from django.utils.translation import gettext as _, pgettext
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 from meta.views import Meta
 
-from webapp.forms import AddEventManagerForm, EventDateForm, MasterEventForm, SponsorForm
-from webapp.models import Event, MasterEvent, MasterEventDate, Table
+from webapp import emails
+from webapp.forms import (
+    AddEventManagerForm, EventDateForm, FestivalInitiativeCreateForm, LinkEventToMasterForm,
+    MasterEventForm, SponsorForm, TransferOwnershipForm,
+)
+from webapp.models import Event, EventDate, Location, MasterEvent, MasterEventDate, MasterEventLinkRequest, Table
 from webapp.services.attend import festival_attend, with_gaps
 from webapp.services.event_attendance import manifestation_attendance, select_festival_days
 from webapp.services.presence import festival_locks
 from webapp.services.master_catalog import MasterCatalog, festival_nav
-from webapp.services.master_events import collaborators, linkable_events, public_children, public_program, set_master
+from webapp.services.master_events import (
+    collaborators, copy_venue_from_master, linkable_events, public_children, public_program, request_or_link,
+    set_master,
+)
 from webapp.services.my_activities import festival_activities
-from webapp.views.event_views import event_program_filters, library_context, program_context, program_grid
+from webapp.services.viewer import get_viewer
+from webapp.views.event_views import answer_link_request, event_program_filters, link_outcome_message, library_context, program_context, program_grid
+
+
+logger = logging.getLogger(__name__)
 
 
 def managed_master(request, slug, *, lock=False):
@@ -101,7 +113,7 @@ def detail(request, slug):
     nav = context['festival_nav']
     return render(request, 'masters/detail.html', {
         **context,
-        'can_manage': can_manage, 'can_approve': can_approve and master.status == Event.DRAFT,
+        'can_manage': can_manage, 'can_publish': can_approve and master.status == Event.DRAFT,
         'my_activities': festival_activities(request.user, master) if request.user.is_authenticated else [],
         'open_tables': public_program(master).filter(status=Table.OPEN, date__gte=today).count()
         if nav['has_program'] else 0,
@@ -112,11 +124,25 @@ def detail(request, slug):
     })
 
 
+def _initiative_days(master):
+    """The festival's days a new initiative can still take."""
+    return master.dates.filter(date__gte=timezone.localdate()).order_by('date')
+
+
+def _can_propose_initiative(request, master, *, can_manage):
+    """Location managers (and superusers) can propose an initiative for a festival with days to come."""
+    if not request.user.is_authenticated or not (master.is_published or can_manage):
+        return False
+    if not _initiative_days(master).exists():
+        return False
+    return request.user.is_superuser or bool(get_viewer(request).managed_location_ids)
+
+
 @require_safe
 def initiatives(request, slug):
     """The festival's initiatives: its public events, one row each with what it brings (tables
     open to the public, a library, or just free play), so one knows where to book and where to play."""
-    master, *_permissions = visible_master(request, slug)
+    master, can_manage, _can_approve = visible_master(request, slug)
     games_per_event = MasterCatalog(master).games_per_event()
     events = list(public_children(master).prefetch_related('dates'))
     for event in events:
@@ -124,6 +150,8 @@ def initiatives(request, slug):
         event.library_games_label = str(event.library_games)
     return render(request, 'masters/initiatives.html', {
         **festival_context(request, master, 'initiatives'), 'events': events,
+        'can_manage': can_manage,
+        'can_propose_initiative': _can_propose_initiative(request, master, can_manage=can_manage),
         'meta': Meta(title=_('Initiatives – %(name)s') % {'name': master.name}),
     })
 
@@ -186,6 +214,9 @@ def edit(request, slug=None):
     master = managed_master(request, slug, lock=request.method == 'POST') if slug else MasterEvent()
     form = MasterEventForm(request.POST if request.method == 'POST' else None, request.FILES or None, instance=master)
     if request.method == 'POST' and form.is_valid():
+        if not slug:
+            # Who creates it owns it, and manages it
+            master.creator = request.user.user_profile
         master = form.save()
         if not slug:
             master.managers.add(request.user.user_profile)
@@ -198,21 +229,22 @@ def edit(request, slug=None):
 @login_required
 @require_safe
 def manage_index(request, slug):
-    """The festival's management panel (plan G4): approval and what is missing on top, then
-    its four pages: data, dates, linked events, sponsors and managers."""
+    """The festival's management panel (plan G4): what waits for its managers, its publication with
+    what is missing, then its pages: data, dates, linked events, sponsors, managers."""
     master = managed_master(request, slug)
     date_count = master.dates.count()
     # The attendance figures, for its managers only (the public page has the people expected)
     days = list(master.dates.all())
     attendance = manifestation_attendance(master, days)
-    pending = []
-    if not date_count:
-        pending.append(_('Add at least one date: a festival is published with its calendar.'))
-    if not master.events.exists():
-        pending.append(_('Link the events that take place during the festival.'))
+    link_requests = master.link_requests.awaiting_answer()
+    incoming_request_count = link_requests.filter(initiated_by=MasterEventLinkRequest.EVENT).count()
+    outgoing_invitation_count = link_requests.filter(initiated_by=MasterEventLinkRequest.MASTER).count()
     return render(request, 'masters/manage_index.html', {
-        'master': master, 'can_approve': MasterEvent.can_approve(request.user), 'pending': pending,
+        'master': master,
+        'missing_publish_requirements': master.missing_publish_requirements() if master.status == Event.DRAFT else [],
         'date_count': date_count, 'event_count': master.events.count(),
+        'incoming_request_count': incoming_request_count,
+        'outgoing_invitation_count': outgoing_invitation_count,
         'sponsor_count': master.sponsors.count(), 'manager_count': master.managers.count(),
         'unique_people': len(set().union(*attendance.values())) if days else 0,
         'person_days': sum(map(len, attendance.values())) if days else 0,
@@ -247,19 +279,78 @@ def manage_dates(request, slug):
 @require_safe
 def manage_events(request, slug):
     master = managed_master(request, slug)
+    eligible = linkable_events(request.user, master)
+    row_related = ('master_event', 'event__organizer_location', 'event__venue_location', 'event__master_event',
+                   'created_by')
+    link_requests = master.link_requests.awaiting_answer().select_related(*row_related).prefetch_related('event__dates')
     return _manage_page(
         request, master, 'masters/manage_events.html', _('Linked events'),
-        linked_events=master.events.select_related('organizer_location').order_by('name', 'pk'),
-        linkable_events=linkable_events(request.user, master).select_related('organizer_location').order_by('name', 'pk'),
+        linked_events=(master.events.select_related('organizer_location', 'venue_location', 'master_event')
+                       .prefetch_related('dates').order_by('name', 'pk')),
+        incoming_requests=list(link_requests.filter(initiated_by=MasterEventLinkRequest.EVENT)),
+        outgoing_invitations=list(link_requests.filter(initiated_by=MasterEventLinkRequest.MASTER)),
+        link_form=LinkEventToMasterForm(master, eligible),
+        has_linkable_events=eligible.exists(),
+        can_create_initiative=_can_propose_initiative(request, master, can_manage=True),
     )
 
 
 @login_required
 @require_safe
-def manage_people(request, slug):
+def manage_sponsors(request, slug):
     master = managed_master(request, slug)
-    return _manage_page(request, master, 'masters/manage_people.html', _('Sponsors and managers'),
-                        sponsors=master.sponsors.all(), manager_form=AddEventManagerForm())
+    return _manage_page(request, master, 'masters/manage_sponsors.html', _('Sponsors'),
+                        sponsors=master.sponsors.order_by('name', 'pk'))
+
+
+@login_required
+@require_http_methods(['GET', 'HEAD', 'POST'])
+@transaction.atomic
+def manage_managers(request, slug):
+    """Its owner and managers, as a location's (partials/_team.html): every manager adds one, the
+    owner removes them and hands the festival over (partials/_transfer_ownership.html)."""
+    master = managed_master(request, slug, lock=request.method == 'POST')
+    form = AddEventManagerForm(request.POST if request.method == 'POST' else None)
+    if form.is_valid():
+        master.managers.add(form.cleaned_data['manager'])
+        messages.success(request, _('Manager added.'))
+        return redirect('master-event-manage-managers', slug=slug)
+    is_owner = master.is_owner(request.user)
+    return _manage_page(
+        request, master, 'masters/manage_managers.html', _('Managers'), form=form, is_owner=is_owner,
+        managers=master.managers.exclude(pk=master.creator_id).order_by('nickname', 'pk'),
+        transfer_form=TransferOwnershipForm() if is_owner else None,
+    )
+
+
+@login_required
+@require_POST
+@transaction.atomic
+def manager_remove(request, slug, pk):
+    """The owner removes a manager; the owner stays."""
+    master = managed_master(request, slug, lock=True)
+    if not master.is_owner(request.user):
+        raise PermissionDenied
+    profile = get_object_or_404(master.managers.exclude(pk=master.creator_id), pk=pk)
+    master.managers.remove(profile)
+    messages.success(request, _('Manager removed.'))
+    return redirect('master-event-manage-managers', slug=slug)
+
+
+@login_required
+@require_POST
+def transfer_ownership(request, slug):
+    master = managed_master(request, slug)
+    form = TransferOwnershipForm(request.POST)
+    if not form.is_valid():
+        messages.error(request, _('Select the new owner'))
+        return redirect('master-event-manage-managers', slug=slug)
+    new_owner = form.cleaned_data['new_owner']
+    master.transfer_ownership(request.user, new_owner, stay_manager=form.cleaned_data['add_as_manager'])
+    messages.success(request, _('Ownership transferred to %(name)s.') % {'name': new_owner.nickname})
+    if master.can_manage(request.user):
+        return redirect('master-event-manage-managers', slug=slug)
+    return redirect('master-event-detail', slug=slug)
 
 
 @login_required
@@ -327,30 +418,6 @@ def calendar(request, slug):
 
 @login_required
 @require_POST
-@transaction.atomic
-def managers(request, slug):
-    master = managed_master(request, slug, lock=True)
-    if request.POST.get('remove'):
-        try:
-            profile_id = int(request.POST['remove'])
-        except ValueError:
-            raise Http404
-        profile = get_object_or_404(master.managers, pk=profile_id)
-        if master.managers.count() > 1:
-            master.managers.remove(profile)
-        else:
-            messages.error(request, _('Keep at least one manager.'))
-    else:
-        form = AddEventManagerForm(request.POST)
-        if form.is_valid():
-            master.managers.add(form.cleaned_data['manager'])
-        else:
-            messages.error(request, _('Select a manager'))
-    return redirect('master-event-manage-people', slug=slug)
-
-
-@login_required
-@require_POST
 def link(request, slug):
     master = managed_master(request, slug)
     unlink = 'remove' in request.POST
@@ -361,14 +428,98 @@ def link(request, slug):
     events = master.events.all() if unlink else linkable_events(request.user, master)
     event = get_object_or_404(events, pk=event_id)
     try:
-        set_master(event, master, request.user, unlink=unlink)
+        if unlink:
+            set_master(event, master, request.user, unlink=True)
+            messages.success(request, _('Event unlinked.'))
+        else:
+            outcome = request_or_link(event, master, request.user, initiated_by=MasterEventLinkRequest.MASTER)
+            link_outcome_message(request, outcome, MasterEventLinkRequest.MASTER)
     except (Event.DoesNotExist, MasterEvent.DoesNotExist):
         raise Http404
     except ValidationError as error:
         messages.error(request, error.messages[0])
-    else:
-        messages.success(request, _('Event unlinked.') if unlink else _('Event linked.'))
     return redirect('master-event-manage-events', slug=slug)
+
+
+@login_required
+@require_POST
+def link_request_decision(request, slug, pk):
+    master = managed_master(request, slug)
+    link_request = get_object_or_404(master.link_requests, pk=pk)
+    return answer_link_request(request, link_request, MasterEventLinkRequest.MASTER) or redirect(
+        'master-event-manage-events', slug=slug)
+
+
+@login_required
+@require_http_methods(['GET', 'HEAD', 'POST'])
+@transaction.atomic
+def create_initiative(request, slug):
+    """Create a draft event for a festival, pre-filled with the festival's venue and chosen dates."""
+    master = get_object_or_404(
+        MasterEvent.objects.select_related('venue_location').prefetch_related('dates'), slug=slug,
+    )
+    can_manage_master = master.can_manage(request.user)
+    if not (master.is_published or can_manage_master):
+        raise Http404
+    if request.user.is_superuser:
+        locations = Location.objects.order_by('name', 'pk')
+        use_location_picker = True
+    else:
+        locations = Location.managed_by(request.user.user_profile).order_by('name', 'pk')
+        use_location_picker = False
+    if not locations.exists():
+        raise PermissionDenied
+    days = _initiative_days(master)
+    if not days.exists():
+        messages.error(request, _('This festival has no upcoming dates for new initiatives.'))
+        return redirect('master-event-initiatives', slug=master.slug)
+
+    single_location = locations.first() if (not use_location_picker and locations.count() == 1) else None
+    post_data = None
+    if request.method == 'POST':
+        post_data = request.POST.copy()
+        if single_location and not post_data.get('organizer_location'):
+            post_data['organizer_location'] = str(single_location.pk)
+
+    form = FestivalInitiativeCreateForm(
+        post_data, request.FILES or None,
+        days=days, locations=locations, use_location_picker=use_location_picker,
+    )
+    if request.method == 'POST' and form.is_valid():
+        event = form.save(commit=False)
+        event.organizer_location = form.cleaned_data['organizer_location']
+        event.creator = request.user.user_profile
+        event.layout_mode = Event.LayoutMode.EVENT
+        event.catalog_mode = ''
+        copy_venue_from_master(event, master)
+        event.save()
+        for day in form.cleaned_data['dates']:
+            EventDate.objects.create(
+                event=event, date=day.date, opening_time=day.opening_time, closing_time=day.closing_time,
+            )
+        try:
+            outcome = request_or_link(event, master, request.user, initiated_by=MasterEventLinkRequest.EVENT)
+        except (PermissionDenied, ValidationError) as error:
+            # Nothing is kept: the festival cannot take the initiative, the form says why
+            transaction.set_rollback(True)
+            form.add_error(None, error.messages[0] if isinstance(error, ValidationError)
+                           else _('This festival is not open for requests.'))
+        else:
+            if outcome == 'linked':
+                messages.success(request, _('Initiative created as a draft and linked to the festival.'))
+            else:
+                messages.success(request, _('Initiative created as a draft. Request sent to the festival organizers.'))
+            return redirect('event-manage', slug=event.slug)
+
+    title = _('Create initiative') if can_manage_master else _('Propose an initiative')
+    return render(request, 'masters/create_initiative.html', {
+        'master': master,
+        'form': form,
+        'single_location': single_location,
+        'can_manage_master': can_manage_master,
+        'page_title': title,
+        'meta': Meta(title=f'{title} – {master.name}'),
+    })
 
 
 @login_required
@@ -377,7 +528,7 @@ def link(request, slug):
 def sponsors(request, slug, pk=None):
     is_post = request.method == 'POST'
     master = managed_master(request, slug, lock=is_post)
-    destination = reverse('master-event-manage-people', args=[slug]) + '#master-event-sponsors'
+    destination = reverse('master-event-manage-sponsors', args=[slug])
     linked_sponsors = master.sponsors.select_for_update(of=('self',)) if is_post else master.sponsors.all()
     sponsor = get_object_or_404(linked_sponsors, pk=pk) if pk is not None else None
     if is_post and sponsor and 'remove' in request.POST:
@@ -409,13 +560,31 @@ def sponsors(request, slug, pk=None):
 
 @login_required
 @require_POST
-def approve(request, slug):
-    if not MasterEvent.can_approve(request.user):
-        raise PermissionDenied
+def publish(request, slug):
+    """Publish a draft festival: its managers from the panel, staff reviewers from its page. Admins
+    hear about it, so they can block an abusive one after the fact."""
     master = get_object_or_404(MasterEvent, slug=slug)
     try:
-        if master.approve(request.user):
-            messages.success(request, _('%(name)s was published.') % {'name': master.name})
+        published = master.publish(request.user)
     except ValidationError as error:
         messages.error(request, ' '.join(error.messages))
-    return redirect('master-event-detail', slug=slug)
+    else:
+        if published:
+            messages.success(request, _('%(name)s was published.') % {'name': master.name})
+            if not MasterEvent.can_approve(request.user):
+                # It is published already: a mail error must not turn it into a 500.
+                try:
+                    emails.send_admin_notification_event_published(master, request.user.user_profile)
+                except Exception:
+                    logger.exception('Could not notify the admin about festival %s', master.pk)
+    return redirect('master-event-manage' if master.can_manage(request.user) else 'master-event-detail', slug=slug)
+
+
+@login_required
+@require_POST
+def unpublish(request, slug):
+    """Back to draft: only its managers see it again."""
+    master = managed_master(request, slug)
+    if master.withdraw(request.user, Event.DRAFT):
+        messages.success(request, _('The festival is back to draft and no longer visible to the public.'))
+    return redirect('master-event-manage', slug=slug)

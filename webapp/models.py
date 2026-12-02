@@ -21,6 +21,7 @@ from django.db import transaction
 from django.urls import reverse, translate_url
 from django.utils import timezone, translation
 from django.utils.encoding import force_bytes
+from django.utils.formats import date_format
 from django.utils.functional import cached_property
 from django.utils.http import urlsafe_base64_encode, url_has_allowed_host_and_scheme
 from django.utils.translation import get_language, gettext_lazy as _
@@ -2103,6 +2104,16 @@ class ScheduleMixin:
         dates = self.sorted_dates
         return dates[-1].date if dates else None
 
+    @property
+    def schedule_label(self):
+        """Its days as one span: «12 Oct 2026», «12 – 13 Oct 2026», across years «30 Dec 2026 – 2 Jan 2027»."""
+        start, end = self.start_date, self.end_date
+        if start is None:
+            return ''
+        if start == end:
+            return date_format(start, 'j M Y')
+        return f"{date_format(start, 'j M' if start.year == end.year else 'j M Y')} – {date_format(end, 'j M Y')}"
+
     def is_upcoming(self, today=None):
         """True if it has at least one date today or in the future."""
         if today is None:
@@ -2609,6 +2620,10 @@ class MasterEvent(VenueMixin, ScheduleMixin, DateTimeModel, SlugModel):
     longitude = models.DecimalField(max_digits=11, decimal_places=8, null=True, blank=True, verbose_name=_('Longitude'),
                                     validators=[MinValueValidator(-180), MaxValueValidator(180)])
     managers = models.ManyToManyField(UserProfile, related_name='managed_master_events', blank=True)
+    #: Its owner («titolare»), always one of the managers too: only the owner removes managers and
+    #: hands the festival over to someone else (transfer_ownership), as a location's
+    creator = models.ForeignKey(UserProfile, on_delete=models.SET_NULL, null=True, blank=True,
+                                related_name='owned_master_events', verbose_name=_('Owner'))
     sponsors = models.ManyToManyField(Sponsor, related_name='master_events', blank=True, verbose_name=_('Sponsors'))
     # Its own pages on the web: shown on the festival page, each only when set
     website = models.URLField(_('Website'), blank=True, validators=[URLValidator(schemes=['http', 'https'])])
@@ -2652,6 +2667,27 @@ class MasterEvent(VenueMixin, ScheduleMixin, DateTimeModel, SlugModel):
     def can_manage(self, user):
         return user.is_authenticated and (user.is_superuser or self.managers.filter(user=user).exists())
 
+    def is_owner(self, user):
+        """The owner, or a superuser: removes managers and transfers the ownership."""
+        return user.is_authenticated and (user.is_superuser or (
+            self.creator_id is not None and self.creator_id == user.user_profile.pk))
+
+    @transaction.atomic
+    def transfer_ownership(self, user, new_owner, *, stay_manager=False):
+        """Hand the festival over to `new_owner`, who becomes a manager too; the old owner stays a
+        manager only with `stay_manager`."""
+        from django.core.exceptions import PermissionDenied
+        if not self.is_owner(user):
+            raise PermissionDenied
+        master = MasterEvent.objects.select_for_update().get(pk=self.pk)
+        old_owner_id = master.creator_id
+        master.creator = new_owner
+        master.save(update_fields=['creator', 'updated_at'])
+        master.managers.add(new_owner)
+        if old_owner_id and old_owner_id != new_owner.pk and not stay_manager:
+            master.managers.remove(old_owner_id)
+        self.creator = new_owner
+
     @staticmethod
     def can_approve(user):
         return user.is_staff and user.has_perm('webapp.change_masterevent')
@@ -2678,37 +2714,58 @@ class MasterEvent(VenueMixin, ScheduleMixin, DateTimeModel, SlugModel):
                                           and self.latitude is not None and self.longitude is not None))):
             raise ValidationError(_('Publication requires a description and a complete venue.'))
 
+    def can_publish(self, user):
+        """Its managers publish it, as an event's do; staff reviewers can too, from its page."""
+        return self.can_manage(user) or self.can_approve(user)
+
+    def missing_publish_requirements(self):
+        """What the festival still lacks before it can be published, as Event.missing_publish_requirements."""
+        missing = []
+        if not self.dates.exists():
+            missing.append(_('Add at least one date'))
+        if not (self.venue_location_id or (self.venue_name.strip() and self.address.strip()
+                                           and self.latitude is not None and self.longitude is not None)):
+            missing.append(_('Choose a venue or enter its name, address and coordinates'))
+        if not self.description.strip():
+            missing.append(_('Write a description'))
+        return missing
+
     @transaction.atomic
-    def approve(self, user):
+    def publish(self, user):
+        """Publish a draft: False when it already is. A festival an admin blocked stays hidden."""
         from django.core.exceptions import PermissionDenied
-        if not self.can_approve(user):
+        if not self.can_publish(user):
             raise PermissionDenied
         master = MasterEvent.objects.select_for_update().get(pk=self.pk)
         if master.is_published:
             return False
         if master.status != Event.DRAFT:
-            raise ValidationError(_('Only drafts can be approved.'))
-        if not master.dates.exists():
-            raise ValidationError(_('Add at least one date'))
+            raise ValidationError(_("This festival was hidden by an admin and can't be published."))
+        if missing := master.missing_publish_requirements():
+            raise ValidationError(_('Before publishing: %(missing)s.') % {
+                'missing': ', '.join(str(item).lower() for item in missing)})
         master.status = Event.PUBLISHED
-        master.full_clean()
         master.approved_by = user
         master.approved_at = timezone.now()
         master.save(update_fields=['status', 'approved_by', 'approved_at', 'updated_at'])
+        self.status = master.status
         return True
 
     @transaction.atomic
     def withdraw(self, user, status):
-        """Hide the manifestation from the public. To be published again it needs a new approval."""
+        """Hide the festival from the public: back to draft (its managers, or an admin) or blocked
+        (an admin only). To be seen again it has to be published again."""
         from django.core.exceptions import PermissionDenied
-        if not self.can_approve(user):
-            raise PermissionDenied
         master = MasterEvent.objects.select_for_update().get(pk=self.pk)
+        by_manager = status == Event.DRAFT and master.is_published and self.can_manage(user)
+        if not (self.can_approve(user) or by_manager):
+            raise PermissionDenied
         if master.status == status:
             return False
         master.status = status
         master.approved_by = master.approved_at = None
         master.save(update_fields=['status', 'approved_by', 'approved_at', 'updated_at'])
+        self.status = master.status
         return True
 
 
@@ -2750,6 +2807,54 @@ class MasterEventDateParticipant(DateTimeModel):
             models.UniqueConstraint(fields=('master_event_date', 'user_profile'),
                                     name='master_event_participant_day_once'),
         ]
+
+
+class MasterEventLinkRequestQuerySet(models.QuerySet):
+    def awaiting_answer(self, today=None):
+        """The requests still worth an answer: a published festival and an event that can join it
+        (not blocked, with an organizing location), both with a day still to come. The others wait
+        for nobody: accepting them would fail, so lists and to-dos leave them out."""
+        today = today or timezone.localdate()
+        return self.filter(
+            models.Exists(MasterEventDate.objects.filter(master_event_id=models.OuterRef('master_event_id'),
+                                                         date__gte=today)),
+            models.Exists(EventDate.objects.filter(event_id=models.OuterRef('event_id'), date__gte=today)),
+            master_event__status=Event.PUBLISHED, event__status__in=[Event.DRAFT, Event.PUBLISHED],
+            event__organizer_location__isnull=False, event__master_event__isnull=True,
+        )
+
+
+class MasterEventLinkRequest(DateTimeModel):
+    """A pending invitation from a manifestation or request from an event to join it.
+
+    Exists only while waiting for the other side's decision: accepting links the event
+    and deletes its pending requests; declining or withdrawing deletes the row.
+    """
+    objects = MasterEventLinkRequestQuerySet.as_manager()
+
+    MASTER = 'master'
+    EVENT = 'event'
+    INITIATOR_CHOICES = [
+        (MASTER, _('Manifestation')),
+        (EVENT, _('Event')),
+    ]
+
+    master_event = models.ForeignKey(MasterEvent, on_delete=models.CASCADE, related_name='link_requests')
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name='master_link_requests')
+    initiated_by = models.CharField(max_length=10, choices=INITIATOR_CHOICES)
+    created_by = models.ForeignKey(
+        UserProfile, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='master_event_link_requests',
+    )
+
+    class Meta:
+        ordering = ['-created_at', 'pk']
+        constraints = [
+            models.UniqueConstraint(fields=('master_event', 'event'), name='master_event_link_request_once'),
+        ]
+
+    def __str__(self):
+        return f'{self.event} ↔ {self.master_event} ({self.initiated_by})'
 
 
 class PlayArea(DateTimeModel):

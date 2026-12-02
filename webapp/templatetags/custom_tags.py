@@ -1,3 +1,4 @@
+from collections import namedtuple
 import mistune
 import nh3
 
@@ -432,7 +433,8 @@ def in_list(value, names):
 
 @register.inclusion_tag("components/appointment_row.html", takes_context=True)
 def appointment_row(context, kind, item, past=False, status=None, mine=False, url=None, compact=False, edit=True,
-                    joined=False, overlaps=False, conflict=False, back='', within_event=False, show_event=False):
+                    joined=False, overlaps=False, conflict=False, back='', within_event=False, show_event=False,
+                    post_actions=(), caption='', day=None):
     """A table, event or manifestation (kind 'table', 'event', 'manifestation') in a list: the
     body of its card (appointment_summary), with the cover on the left edge.
 
@@ -450,7 +452,11 @@ def appointment_row(context, kind, item, past=False, status=None, mine=False, ur
     An event's tables (its «Tavoli», its program, a festival's): `within_event` leaves out the
     venue, and the event unless `show_event` (a festival's lists say whose table it is); `joined` says «You're in», `overlaps` that
     it clashes with another of the viewer's, `conflict` that its station is taken twice; `back`
-    ('festival-program') makes the table's page lead back there."""
+    ('festival-program') makes the table's page lead back there.
+
+    `post_actions` (management lists: answering a request, unlinking) are buttons under the row, each
+    a form of its own (`PostAction`), with a `caption` on their left; `day` dates the row when the
+    list matched none."""
     organizer, actions = False, []
     if mine:
         organizer = not getattr(item, 'playing' if kind == 'table' else 'attending', False)
@@ -461,7 +467,7 @@ def appointment_row(context, kind, item, past=False, status=None, mine=False, ur
                 actions.append((_('Edit'), reverse('location-table-update', args=[item.location.slug, item.slug]),
                                 'pencil'))
             actions.append((_('Duplicate table'), reverse('table-duplicate', args=[item.slug]), 'copy'))
-    day, count = getattr(item, 'matching_date', None), None
+    day, count = getattr(item, 'matching_date', None) or day, None
     if kind == 'event' and day and item.status == 'published':
         count = getattr(item, 'row_attendance', None)
         if count is None:
@@ -473,7 +479,67 @@ def appointment_row(context, kind, item, past=False, status=None, mine=False, ur
                                   participation='table' if joined else None, within_event=within_event,
                                   show_event=show_event)
     url = url or summary['url'] + (f'?from={back}' if back else '')
-    return {'s': summary, 'url': url, 'actions': actions, 'compact': compact}
+    return {'s': summary, 'url': url, 'actions': actions, 'compact': compact, 'post_actions': post_actions,
+            'caption': caption, 'csrf_token': context.get('csrf_token')}
+
+
+#: A button under a row that posts `name=value` to `url`, after the `confirm` question when given.
+#: variant: primary · secondary · danger, as `button`.
+PostAction = namedtuple('PostAction', 'label url name value variant confirm confirm_label',
+                        defaults=('secondary', '', ''))
+
+
+@register.inclusion_tag("components/appointment_row.html", takes_context=True)
+def link_request_row(context, link_request, side, location=None):
+    """A pending link between a festival and an event as seen from `side` (MasterEventLinkRequest.MASTER:
+    the festival's managers, who see the event; EVENT: the event's, who see the festival), with the
+    answers that side may give: accept and decline what it received, withdraw what it sent. With
+    `location`, the answers go through that location's page of festival invitations."""
+    from webapp.models import MasterEventLinkRequest
+    from webapp.services.master_events import ACCEPT, DECLINE, WITHDRAW
+    for_master = side == MasterEventLinkRequest.MASTER
+    item = link_request.event if for_master else link_request.master_event
+    received = link_request.initiated_by != side
+    if for_master:
+        url = reverse('master-event-link-request-decision', args=[link_request.master_event.slug, link_request.pk])
+    elif location is not None:
+        url = reverse('location-festival-invitation-decision', args=[location.slug, link_request.pk])
+    else:
+        url = reverse('event-master-request-decision', args=[link_request.event.slug, link_request.pk])
+    sender = link_request.created_by.nickname if link_request.created_by_id else ''
+    if received:
+        post_actions = [
+            PostAction(_('Accept'), url, 'action', ACCEPT, 'primary'),
+            PostAction(_('Decline'), url, 'action', DECLINE, 'secondary',
+                       _('Decline this invitation?') if not for_master else _('Decline this request?'), _('Decline')),
+        ]
+        caption = (_('Invited by %(name)s') if not for_master else _('Requested by %(name)s')) % {'name': sender} \
+            if sender else ''
+    else:
+        post_actions = [PostAction(
+            _('Withdraw'), url, 'action', WITHDRAW, 'secondary',
+            _('Withdraw this request?') if not for_master else _('Withdraw this invitation?'), _('Withdraw'))]
+        caption = _('Waiting for an answer')
+    if location is not None:
+        # The location's page lists the invitations of all its events: say which
+        caption = ' · '.join(part for part in (link_request.event.name, str(caption)) if part)
+    return appointment_row(context, 'event' if for_master else 'manifestation', item,
+                           status=None if received else 'pending', post_actions=post_actions, caption=caption,
+                           day=_row_day(item))
+
+
+@register.inclusion_tag("components/appointment_row.html", takes_context=True)
+def linked_event_row(context, event, master):
+    """An event linked to a festival, in the festival's panel, with «Unlink»."""
+    url = reverse('master-event-link', args=[master.slug])
+    unlink = PostAction(_('Unlink event'), url, 'remove', event.pk, 'secondary',
+                        _('Unlink this event from the festival?'), _('Unlink'))
+    return appointment_row(context, 'event', event, post_actions=[unlink], day=_row_day(event))
+
+
+def _row_day(item):
+    day = _card_day(item, None)
+    return day.date if day else None
 
 
 @register.inclusion_tag("components/create_menu.html", takes_context=True)

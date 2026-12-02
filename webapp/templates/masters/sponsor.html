@@ -1,34 +1,39 @@
 {% extends "base_webapp.html" %}
-{% load i18n %}
+{% load i18n custom_tags %}
 
 {% block content %}
-  {% url 'master-event-manage-people' master.slug as manage_url %}
-  <a href="{{ manage_url }}#master-event-sponsors" class="mb-3 inline-block text-sm font-semibold text-link hover:underline ">{{ master.name }} · {% translate "Sponsors" %}</a>
-  <h1 class="mb-4 text-2xl font-extrabold text-content">{{ title }}</h1>
-
-  <div class="max-w-xl rounded-xl border border-divider bg-surface p-4 sm:p-5">
-    <form method="post" enctype="multipart/form-data" class="space-y-4 break-words">
-      {% csrf_token %}
-      {% if form.non_field_errors %}<p class="text-sm text-red-600" role="alert">{{ form.non_field_errors|join:", " }}</p>{% endif %}
-      {% for field in form %}
-        <div>
-          {% if field.field.widget.input_type == 'file' %}
-            {# The logo: the shared image input #}
-            <p class="mb-2 text-xs font-semibold text-content-soft">{{ field.label }}</p>
-            {% include "partials/_cover_field.html" with field=field saved_image=field.initial logo=True preview_ratio="[2/1]" only %}
-          {% else %}
-            {% include "events/_location_event_form_field.html" with field=field only %}
-            {% if field.help_text %}<p id="{{ field.auto_id }}_helptext" class="mt-1 text-xs text-content-muted">{{ field.help_text }}</p>{% endif %}
-          {% endif %}
-        </div>
-      {% endfor %}
-      <button type="submit" class="rounded-full bg-primary px-4 py-2 text-sm font-bold text-white hover:bg-primary/90">{% translate "Save" %}</button>
-    </form>
-    {% if sponsor %}
-      <form method="post" class="mt-4 border-t border-divider pt-4">
+  {% url 'master-event-manage-sponsors' master.slug as sponsors_url %}
+  {% trans "Sponsors" as back_label %}
+  <div class="max-w-xl">
+    {% page_header title subtitle=master.name back_url=sponsors_url back_label=back_label %}
+    <div class="rounded-xl border border-divider bg-surface p-4 sm:p-5">
+      <form method="post" enctype="multipart/form-data" class="space-y-4 break-words">
         {% csrf_token %}
-        <button type="submit" name="remove" value="1" class="text-sm font-semibold text-red-600 hover:underline dark:text-red-400">{% translate "Remove sponsor" %}</button>
+        {% error_summary form %}
+        {% for field in form %}
+          <div>
+            {% if field.field.widget.input_type == 'file' %}
+              {# The logo: the shared image input #}
+              <p class="mb-2 text-xs font-semibold text-content-soft">{{ field.label }}</p>
+              {% include "partials/_cover_field.html" with field=field saved_image=field.initial logo=True preview_ratio="[2/1]" only %}
+            {% else %}
+              {% include "events/_location_event_form_field.html" with field=field only %}
+              {% if field.help_text %}<p id="{{ field.auto_id }}_helptext" class="mt-1 text-xs text-content-muted">{{ field.help_text }}</p>{% endif %}
+            {% endif %}
+          </div>
+        {% endfor %}
+        {% trans "Save" as save_label %}
+        {% button save_label %}
       </form>
-    {% endif %}
+      {% if sponsor %}
+        {% blocktrans with name=sponsor.name asvar confirm_remove %}Remove {{ name }} from the festival's sponsors?{% endblocktrans %}
+        <form method="post" class="mt-4 border-t border-divider pt-4" data-confirm="{{ confirm_remove }}" data-confirm-label="{% trans "Remove" %}">
+          {% csrf_token %}
+          <input type="hidden" name="remove" value="1">
+          {% trans "Remove sponsor" as remove_label %}
+          {% button remove_label variant="danger" size="sm" %}
+        </form>
+      {% endif %}
+    </div>
   </div>
 {% endblock %}

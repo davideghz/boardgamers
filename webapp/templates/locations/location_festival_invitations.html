@@ -1,0 +1,31 @@
+{% extends "base_webapp.html" %}
+{% load custom_tags i18n %}
+
+{% comment %}
+The festivals that invited one of the location's events and wait for an answer, the twin of the
+venue layout requests: one row each (link_request_row), the event it is for in the caption.
+{% endcomment %}
+
+{% block content %}
+  {% url 'location-manage' location.slug as panel_url %}
+  {% trans "Manage" as back_label %}
+  {% trans "Festival invitations" as page_title %}
+  <div class="max-w-xl">
+    {% page_header page_title count=paginator.count subtitle=location.name back_url=panel_url back_label=back_label %}
+    <p class="mb-4 text-sm text-content-muted">
+      {% trans "Accepting links your event to the festival: its days stay in the festival calendar, and you can unlink it at any time." %}
+    </p>
+    <ul class="space-y-3">
+      {% for invitation in page_obj %}
+        <li>{% link_request_row invitation "event" location=location %}</li>
+      {% empty %}
+        <li>
+          {% trans "No pending festival invitations." as empty_msg %}
+          {% trans "When a festival invites one of your events, it will appear here for your approval." as empty_detail %}
+          {% empty_state empty_msg detail=empty_detail icon="inbox" %}
+        </li>
+      {% endfor %}
+    </ul>
+    {% include "partials/_pagination.html" %}
+  </div>
+{% endblock %}

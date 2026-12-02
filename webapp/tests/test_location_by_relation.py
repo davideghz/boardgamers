@@ -51,7 +51,8 @@ class LocationByRelationTest(TestCase):
 
     def test_the_manager_bar_lists_what_waits_here(self):
         response = self.get(self.data.circolo, 'manager')
-        self.assertEqual([item.key for item in response.context['location_todo']], ['membership_requests'])
+        self.assertEqual([item.key for item in response.context['location_todo']],
+                         ['membership_requests', 'festival_invitations'])
         self.assertContains(response, reverse('location-manage-members', args=[self.data.circolo.slug]))
 
     def test_managers_can_preview_the_page_as_a_visitor(self):

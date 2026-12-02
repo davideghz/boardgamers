@@ -6,7 +6,12 @@ EMAIL_SUBJECT_NOTIFICATION_NEW_TABLE = _('New table has been created')
 EMAIL_SUBJECT_NOTIFICATION_DELETED_TABLE = _('A table has been deleted')
 EMAIL_SUBJECT_NOTIFICATION_NEW_PLAYER = _('A new player joined the table')
 EMAIL_SUBJECT_EVENT_PUBLISHED = _('New event published')
+EMAIL_SUBJECT_FESTIVAL_PUBLISHED = _('New festival published')
 EMAIL_SUBJECT_DOCUMENT_SIGNED = _('Document signed')
+EMAIL_SUBJECT_FESTIVAL_INVITATION = _('Festival invitation')
+EMAIL_SUBJECT_INITIATIVE_REQUEST = _('Initiative request')
+EMAIL_SUBJECT_FESTIVAL_INVITATION_ACCEPTED = _('Invitation accepted')
+EMAIL_SUBJECT_INITIATIVE_REQUEST_ACCEPTED = _('Request accepted')
 
 MSG_EMAIL_VERIFICATION_CODE_SENT = _("Check your email and follow the link to verify your account.")
 

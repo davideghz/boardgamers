@@ -2,58 +2,88 @@
 {% load i18n custom_tags static %}
 
 {% comment %}
-A page of the festival's management panel (plan G4, masters/manage_index.html).
+A page of the festival's management panel (plan G4, masters/manage_index.html): the locations'
+requests waiting for an answer first, then the linked events, linking or inviting one through the
+search picker, and the invitations waiting for the location's reply. Every event is an
+appointment_row (link_request_row, linked_event_row) with its answers under it.
 {% endcomment %}
 
 {% block content %}
   {% url 'master-event-manage' master.slug as panel_url %}
   {% trans "Manage" as back_label %}
   <div class="max-w-2xl">
-    {% page_header page_title subtitle=master.name back_url=panel_url back_label=back_label %}
-    <div class="space-y-5">
-      <section id="master-event-events" class="scroll-mt-16 space-y-3 rounded-xl border border-divider bg-surface p-4 sm:p-5">
-        <h2 class="font-bold text-content">{% translate "Linked events" %}</h2>
-        <ul class="divide-y divide-divider">
+    {% if can_create_initiative %}
+      {% url 'master-event-create-initiative' master.slug as create_url %}
+      {% trans "Create initiative" as create_label %}
+      {% page_header page_title subtitle=master.name action_label=create_label action_url=create_url back_url=panel_url back_label=back_label %}
+    {% else %}
+      {% page_header page_title subtitle=master.name back_url=panel_url back_label=back_label %}
+    {% endif %}
+
+    <div class="space-y-8">
+      {% if incoming_requests %}
+        <section id="incoming-requests" class="scroll-mt-16" aria-labelledby="incoming-requests-title">
+          <h2 id="incoming-requests-title" class="mb-1 font-bold text-content">{% translate "Requests from locations" %} <span class="font-semibold text-content-muted">{{ incoming_requests|length }}</span></h2>
+          <p class="mb-3 text-xs text-content-muted">
+            {% translate "These locations asked to link their event to the festival. Draft events remain hidden from the public until the location publishes them." %}
+          </p>
+          <ul class="space-y-2">
+            {% for link_request in incoming_requests %}
+              <li>{% link_request_row link_request "master" %}</li>
+            {% endfor %}
+          </ul>
+        </section>
+      {% endif %}
+
+      <section id="master-event-events" class="scroll-mt-16" aria-labelledby="linked-events-title">
+        <h2 id="linked-events-title" class="mb-3 font-bold text-content">{% translate "Linked events" %} <span class="font-semibold text-content-muted">{{ linked_events|length }}</span></h2>
+        <ul class="space-y-2">
           {% for event in linked_events %}
-            <li class="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
-              <div class="min-w-0 break-words">
-                {% if event.is_published %}
-                  <a href="{{ event.get_absolute_url }}" class="font-semibold text-link hover:underline ">{{ event.name }}</a>
-                {% else %}
-                  <p class="font-semibold text-content">{{ event.name }} · {{ event.get_status_display }}</p>
-                {% endif %}
-                <p class="text-content-muted">{{ event.organizer_location.name }}</p>
-              </div>
-              <form method="post" action="{% url 'master-event-link' master.slug %}">
-                {% csrf_token %}
-                <button type="submit" name="remove" value="{{ event.pk }}" class="font-semibold text-red-600 hover:underline dark:text-red-400">{% translate "Unlink event" %}</button>
-              </form>
-            </li>
+            <li>{% linked_event_row event master %}</li>
           {% empty %}
-            <li class="py-2 text-sm text-content-muted">{% translate "No linked events yet." %}</li>
+            <li>
+              {% trans "No linked events yet." as empty_msg %}
+              {% empty_state empty_msg icon="link" %}
+            </li>
           {% endfor %}
         </ul>
-        {% if linkable_events %}
-          <form method="post" action="{% url 'master-event-link' master.slug %}" class="flex flex-col items-start gap-2 sm:flex-row sm:items-end">
+      </section>
+
+      <section class="rounded-xl border border-divider bg-surface p-4 sm:p-5" aria-labelledby="link-event-title">
+        <h2 id="link-event-title" class="font-bold text-content">{% translate "Link or invite an event" %}</h2>
+        <p class="mt-1 text-xs text-content-muted">
+          {% if not master.is_published %}
+            {% translate "Until the festival is published, you can only link events you manage." %}
+          {% else %}
+            {% translate "Events you manage are linked right away; for other locations, an invitation is sent for their approval." %}
+          {% endif %}
+        </p>
+        {% if has_linkable_events %}
+          <form method="post" action="{% url 'master-event-link' master.slug %}" class="mt-3 space-y-3">
             {% csrf_token %}
-            <label class="flex w-full min-w-0 flex-col gap-1 text-sm text-content-muted sm:flex-1">
-              {% translate "Event to link" %}
-              <select name="event" required class="w-full rounded-lg border border-divider bg-surface px-3 py-2 text-sm text-content">
-                <option value="" selected disabled>{% translate "Select an event" %}</option>
-                {% for event in linkable_events %}
-                  <option value="{{ event.pk }}">{{ event.name }} · {{ event.organizer_location.name }}{% if not event.is_published %} · {{ event.get_status_display }}{% endif %}</option>
-                {% endfor %}
-              </select>
-            </label>
-            <button type="submit" class="rounded-full bg-primary px-4 py-2 text-sm font-bold text-white hover:bg-primary/90">{% translate "Link event" %}</button>
+            {{ link_form.event }}
+            {% trans "Link or invite" as submit_label %}
+            {% button submit_label size="sm" %}
           </form>
         {% else %}
-          <p class="text-sm text-content-muted">{% translate "No events available to link." %}</p>
-        {% endif %}
-        {% if not master.is_published %}
-          <p class="text-xs text-content-muted">{% translate "Until the festival is approved, you can only link events you manage." %}</p>
+          <p class="mt-2 text-sm text-content-muted">{% translate "No events available to link." %}</p>
         {% endif %}
       </section>
+
+      {% if outgoing_invitations %}
+        <section aria-labelledby="outgoing-invitations-title">
+          <h2 id="outgoing-invitations-title" class="mb-3 font-bold text-content">{% translate "Invitations waiting for reply" %} <span class="font-semibold text-content-muted">{{ outgoing_invitations|length }}</span></h2>
+          <ul class="space-y-2">
+            {% for link_request in outgoing_invitations %}
+              <li>{% link_request_row link_request "master" %}</li>
+            {% endfor %}
+          </ul>
+        </section>
+      {% endif %}
     </div>
   </div>
+{% endblock %}
+
+{% block extrabodyjs %}
+  {{ link_form.media.js }}
 {% endblock %}

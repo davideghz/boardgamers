@@ -18,28 +18,30 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.cache import add_never_cache_headers
-from django.utils.translation import gettext_lazy as _, pgettext_lazy
+from django.utils.translation import gettext_lazy as _, ngettext, pgettext_lazy
 from django.views import View
 from django.views.generic import DetailView, UpdateView
 
 from webapp import emails
 from webapp.forms import (
     EventTableForm, EventManageDataForm, OrganizedEventCreateForm, OrganizedEventForm, EventDateForm, EventDateTimesForm, PlayAreaForm, PhysicalTableForm,
-    AddEventManagerForm, AddSponsorLocationForm, AddTableCreatorForm, TableLinkFormSet,
+    AddEventManagerForm, AddSponsorLocationForm, AddTableCreatorForm, RequestMasterLinkForm, TableLinkFormSet,
     EventTableCategoryForm, EventGameForm, EventGameTagForm,
 )
 from webapp.views.table_views import _links_formset_open
 from meta.views import Meta
 from phonenumber_field.phonenumber import to_python
 
-from webapp.models import Event, Table, Player, Game, PlayArea, EventDate, Location, PhysicalTable, EventParticipant, EventParticipantDate, EventTableCategory, EventGame, EventGameTag, LocationAccess, UserProfile, GuestProfile
+from webapp.models import Event, Table, Player, Game, PlayArea, EventDate, Location, PhysicalTable, EventParticipant, EventParticipantDate, EventTableCategory, EventGame, EventGameTag, LocationAccess, MasterEvent, MasterEventLinkRequest, UserProfile, GuestProfile
 from webapp.services.appointments import with_matching_day, with_row_counts
 from webapp.services.attend import event_attend, with_gaps
 from webapp.services.event_attendance import attendance_by_day, leave_event, select_event_days
 from webapp.services.presence import event_locks
 from webapp.services.event_games import catalog_entries, effective_catalog, library_preview, library_queryset
 from webapp.services.master_catalog import festival_nav
-from webapp.services.master_events import set_master
+from webapp.services.master_events import (
+    decide_link_request, linkable_masters, request_or_link, requestable_masters, set_master,
+)
 from webapp.services.station_conflicts import station_conflict_ids
 from webapp.views.table_views import TABLE_BACK_PAGES, BaseTableDetailView, remove_layout_resource, warn_station_conflict
 
@@ -194,7 +196,8 @@ class EventSectionUnavailable(Http404):
 
 class EventPublicAccessMixin:
     """Resolve the event by slug, enforcing visibility (managers can preview
-    their own unpublished events; with `proposer_preview`, so can the member who proposed a draft)."""
+    their own unpublished events; with `proposer_preview`, so can the member who proposed a draft and
+    the managers of the festival it belongs to or asks to join)."""
     proposer_preview = False
     previewed_by_proposer = False
 
@@ -223,10 +226,16 @@ class EventPublicAccessMixin:
                 raise Http404
             if not (self.request.user.is_superuser or event.is_manager(user_profile)):
                 if not (self.proposer_preview and event.status == Event.DRAFT
-                        and event.creator_id == user_profile.pk):
+                        and (event.creator_id == user_profile.pk or self._festival_preview(event, user_profile))):
                     raise Http404
                 self.previewed_by_proposer = True
         return event
+
+    @staticmethod
+    def _festival_preview(event, user_profile):
+        """A festival's managers see the page of a draft that is one of its initiatives, or asks to be."""
+        return MasterEvent.objects.filter(managers=user_profile).filter(
+            Q(pk=event.master_event_id) | Q(link_requests__event=event)).exists()
 
 
 def _event_hero(event):
@@ -999,8 +1008,27 @@ class EventManageIndexView(LoginRequiredMixin, DetailView):
             context['missing_publish_requirements'] = event.missing_publish_requirements()
         elif event.is_published:
             # Spelled out in the "back to draft" confirmation: these people lose the page.
-            context['participant_count'] = event.participants.count()
-            context['table_count'] = event.tables.count()
+            participant_count, table_count = event.participants.count(), event.tables.count()
+            confirm = [str(_('Back to draft? The event will disappear from the event list and its page will no '
+                             'longer be reachable.'))]
+            if participant_count:
+                confirm.append(ngettext('%(n)s registered participant will lose access.',
+                                        '%(n)s registered participants will lose access.',
+                                        participant_count) % {'n': participant_count})
+            if table_count:
+                confirm.append(ngettext('%(n)s table is scheduled.', '%(n)s tables are scheduled.',
+                                        table_count) % {'n': table_count})
+            context['unpublish_confirm'] = ' '.join(confirm)
+        if event.organizer_location_id and not event.master_event_id and event.status != Event.BLOCKED:
+            link_requests = list(
+                event.master_link_requests.awaiting_answer()
+                .select_related('master_event__venue_location', 'created_by').prefetch_related('master_event__dates')
+            )
+            context['master_link_requests'] = link_requests
+            # Offered only when a festival to come has every day of the event in its calendar
+            masters = requestable_masters(self.request.user, event)
+            if masters.exists():
+                context['master_request_form'] = RequestMasterLinkForm(event, masters)
         return context
 
 
@@ -1076,6 +1104,71 @@ class EventMasterUnlinkView(EventManagerMixin, View):
             set_master(event, event.master_event, request.user, unlink=True)
             messages.success(request, _('Event unlinked.'))
         return redirect('event-manage', slug=slug)
+
+
+#: What request_or_link did, as the user is told on either side
+LINK_OUTCOME_MESSAGES = {
+    MasterEventLinkRequest.EVENT: {
+        'linked': _('Event linked to the festival.'),
+        'already_requested': _('A request is already waiting for this festival.'),
+        'requested': _('Request sent to the festival organizers.'),
+    },
+    MasterEventLinkRequest.MASTER: {
+        'linked': _('Event linked.'),
+        'already_requested': _('An invitation is already waiting for this event.'),
+        'requested': _('Invitation sent to the organizing location.'),
+    },
+}
+
+
+def link_outcome_message(request, outcome, side):
+    send = messages.info if outcome == 'already_requested' else messages.success
+    send(request, LINK_OUTCOME_MESSAGES[side][outcome])
+
+
+def answer_link_request(request, link_request, side):
+    """Accept, decline or withdraw `link_request` for `side` with the posted `action`, telling the
+    user how it went. The festival's, the event's and the location's pages all answer through it.
+    Returns a 400 response for an action that does not fit the request, else None."""
+    try:
+        messages.success(request, decide_link_request(link_request, request.user, request.POST.get('action'),
+                                                      side=side))
+    except ValueError:
+        return HttpResponseBadRequest()
+    except ValidationError as error:
+        messages.error(request, error.messages[0])
+    return None
+
+
+class EventMasterRequestView(EventManagerMixin, View):
+    """Ask to link an organized event to a manifestation (links immediately if the user manages both)."""
+
+    def post(self, request, slug):
+        event = self._get_event()
+        if not event.organizer_location_id:
+            raise Http404
+        try:
+            master_id = int(request.POST['master_event'])
+        except (KeyError, ValueError):
+            messages.error(request, _('Select a festival.'))
+            return redirect('event-manage', slug=slug)
+        master = get_object_or_404(linkable_masters(request.user, event), pk=master_id)
+        try:
+            outcome = request_or_link(event, master, request.user, initiated_by=MasterEventLinkRequest.EVENT)
+        except ValidationError as error:
+            messages.error(request, error.messages[0])
+        else:
+            link_outcome_message(request, outcome, MasterEventLinkRequest.EVENT)
+        return redirect('event-manage', slug=slug)
+
+
+class EventMasterRequestDecisionView(EventManagerMixin, View):
+    """Accept or decline a festival invitation, or withdraw an outgoing request."""
+
+    def post(self, request, slug, pk):
+        link_request = get_object_or_404(self._get_event().master_link_requests, pk=pk)
+        return answer_link_request(request, link_request, MasterEventLinkRequest.EVENT) or redirect(
+            'event-manage', slug=slug)
 
 
 # ── Event management sub-views ────────────────────────────────────────────────

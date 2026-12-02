@@ -1,0 +1,38 @@
+{% load i18n custom_tags %}
+{% comment %}
+«Transfer ownership», for the owner of a location or a festival, under its team (partials/_team.html):
+the new owner from the user search, «Add me as manager after transfer», then the shared confirmation
+(partials/_confirm.html). Without a new owner the button opens the search instead.
+Parameters: action_url, form (TransferOwnershipForm), warning (what the owner loses).
+{% endcomment %}
+<section class="rounded-xl border border-warning/30 bg-warning-soft p-4" aria-labelledby="transfer-title">
+  <h2 id="transfer-title" class="mb-1 text-xs font-bold uppercase tracking-widest text-warning">{% trans "Transfer ownership" %}</h2>
+  <p class="mb-3 text-xs text-content-soft">{{ warning }}</p>
+  <form method="post" action="{{ action_url }}" id="transfer-ownership-form" class="space-y-3">
+    {% csrf_token %}
+    {{ form.new_owner }}
+    <label class="flex cursor-pointer items-center gap-2">
+      <input type="checkbox" name="add_as_manager" class="h-4 w-4 rounded border-divider accent-primary">
+      <span class="text-xs text-content">{% trans "Add me as manager after transfer" %}</span>
+    </label>
+    {% trans "Transfer ownership" as transfer_label %}
+    {% button transfer_label variant="secondary" type="button" icon="arrows" extra_class="js-transfer-ownership" %}
+  </form>
+</section>
+<script>
+  (function () {
+    const form = document.getElementById('transfer-ownership-form');
+    form.querySelector('.js-transfer-ownership').addEventListener('click', async function () {
+      // No new owner picked yet: open the user search instead of the confirmation
+      const picker = form.querySelector('.js-search-picker');
+      if (!picker.querySelector('input[type=hidden]').value) {
+        picker.querySelector('[data-picker-open]').click();
+        return;
+      }
+      const confirmed = await window.confirmDialog(
+        '{{ warning|escapejs }} {% trans "This action cannot be undone."|escapejs %}',
+        {label: '{% trans "Transfer"|escapejs %}'});
+      if (confirmed) form.submit();
+    });
+  })();
+</script>

@@ -1,0 +1,45 @@
+{% extends "base_webapp.html" %}
+{% load i18n custom_tags %}
+
+{% comment %}
+A page of the festival's management panel (plan G4): its sponsors, each with its logo, opened to
+edit; «Add sponsor» is the page's action. The public page shows them under «Sponsor».
+{% endcomment %}
+
+{% block content %}
+  {% url 'master-event-manage' master.slug as panel_url %}
+  {% url 'master-sponsor-add' master.slug as add_url %}
+  {% trans "Manage" as back_label %}
+  {% trans "Add sponsor" as add_label %}
+  <div class="max-w-xl">
+    {% page_header page_title count=sponsors|length subtitle=master.name action_label=add_label action_url=add_url back_url=panel_url back_label=back_label %}
+    <ul class="space-y-2">
+      {% for sponsor in sponsors %}
+        <li>
+          <a href="{% url 'master-sponsor-edit' master.slug sponsor.pk %}"
+             class="group flex items-center gap-4 rounded-xl border border-divider bg-surface p-3 text-decoration-none transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
+            {% if sponsor.logo %}
+              <img src="{{ sponsor.logo.url }}" alt="" loading="lazy" class="h-12 w-20 flex-shrink-0 rounded-md bg-white object-contain p-1">
+            {% else %}
+              <span class="flex h-12 w-20 flex-shrink-0 items-center justify-center rounded-md bg-surface-input text-content-muted">
+                {% include "components/icon.html" with name="building" class="w-5 h-5" only %}
+              </span>
+            {% endif %}
+            <span class="min-w-0 flex-1">
+              <span class="block truncate text-sm font-bold text-content">{{ sponsor.name }}</span>
+              {% if sponsor.website %}<span class="mt-0.5 block truncate text-xs text-content-muted">{{ sponsor.website }}</span>{% endif %}
+            </span>
+            <span class="sr-only">{% blocktranslate with name=sponsor.name %}Edit sponsor {{ name }}{% endblocktranslate %}</span>
+            {% include "components/icon.html" with name="chevron-right" class="w-4 h-4 text-content-muted" only %}
+          </a>
+        </li>
+      {% empty %}
+        <li>
+          {% trans "No sponsors yet." as empty_msg %}
+          {% trans "Sponsors appear on the festival's page with their logo and a link to their website." as empty_detail %}
+          {% empty_state empty_msg detail=empty_detail action_label=add_label action_url=add_url icon="building" %}
+        </li>
+      {% endfor %}
+    </ul>
+  </div>
+{% endblock %}

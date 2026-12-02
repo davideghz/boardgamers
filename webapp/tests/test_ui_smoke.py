@@ -67,14 +67,28 @@ class UiSmokeTest(TestCase):
                 'manager', reverse('location-manage', kwargs={'slug': data.associazione.slug})),
             'organized_events': (
                 'manager', reverse('location-manage-events', kwargs={'slug': data.associazione.slug})),
+            'festival_invitations': (
+                'manager', reverse('location-festival-invitations', kwargs={'slug': data.associazione.slug})),
             'manage_event': ('manager', reverse('event-manage', kwargs={'slug': data.event.slug})),
             'manage_draft_event': ('manager', reverse('event-manage', kwargs={'slug': data.draft_event.slug})),
             'manage_manifestation': (
                 'organizer', reverse('master-event-manage', kwargs={'slug': data.manifestation.slug})),
+            'create_initiative': (
+                'manager', reverse('master-event-create-initiative', kwargs={'slug': data.manifestation.slug})),
+            'manifestation_events': (
+                'organizer', reverse('master-event-manage-events', kwargs={'slug': data.manifestation.slug})),
+            'manifestation_sponsors': (
+                'organizer', reverse('master-event-manage-sponsors', kwargs={'slug': data.manifestation.slug})),
+            'manifestation_managers': (
+                'organizer', reverse('master-event-manage-managers', kwargs={'slug': data.manifestation.slug})),
         }
 
     #: The management pages the administrator opens too: events and festivals, not locations.
-    ADMIN_PAGES = {'organized_events', 'manage_event', 'manage_draft_event', 'manage_manifestation'}
+    ADMIN_PAGES = {
+        'organized_events', 'festival_invitations', 'manage_event', 'manage_draft_event',
+        'manage_manifestation', 'create_initiative', 'manifestation_events', 'manifestation_sponsors',
+        'manifestation_managers',
+    }
 
     def _login(self, persona):
         if persona == 'anonymous':

@@ -8,6 +8,8 @@
         {% blocktrans count n=item.count asvar title %}Membership request to review{% plural %}Membership requests to review{% endblocktrans %}
       {% elif item.key == 'layout_requests' %}
         {% blocktrans count n=item.count asvar title %}Venue layout request{% plural %}Venue layout requests{% endblocktrans %}
+      {% elif item.key == 'festival_invitations' %}
+        {% blocktrans count n=item.count asvar title %}Festival invitation{% plural %}Festival invitations{% endblocktrans %}
       {% elif item.key == 'draft_events' %}
         {% blocktrans count n=item.count asvar title %}Draft event to publish{% plural %}Draft events to publish{% endblocktrans %}
       {% else %}

@@ -1,6 +1,7 @@
 from datetime import date, time
 
 from django.contrib.auth.models import Permission
+from django.core import mail
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.test import TestCase
@@ -42,7 +43,7 @@ class MasterEventTest(TestCase):
         self.assertIsNone(master.latitude)
         self.assertContains(self.client.get(edit), 'data-venue-fields="manual" hidden disabled')
 
-    def test_draft_calendar_and_admin_approval_before_any_program(self):
+    def test_managers_publish_their_draft_once_it_is_complete(self):
         manager, stranger, admin = [UserProfileFactory() for _ in range(3)]
         admin.user.is_staff = admin.user.is_superuser = True
         admin.user.save()
@@ -53,28 +54,57 @@ class MasterEventTest(TestCase):
         master = MasterEvent.objects.get()
         self.assertFalse(master.is_published)
         self.assertTrue(master.can_manage(manager.user))
+        # Who creates it owns it
+        self.assertEqual(master.creator, manager)
+        self.assertTrue(master.is_owner(manager.user))
         manage = reverse('master-event-manage-data', args=[master.slug])
-        approve = reverse('master-event-approve', args=[master.slug])
+        panel = reverse('master-event-manage', args=[master.slug])
+        publish = reverse('master-event-publish', args=[master.slug])
+        unpublish = reverse('master-event-unpublish', args=[master.slug])
         calendar = reverse('master-event-calendar', args=[master.slug])
         self.assertContains(self.client.get(manage), 'Weekend')
-        self.assertEqual(self.client.post(approve).status_code, 403)
+        # The panel says what is missing and the page leads there
+        response = self.client.get(panel)
+        self.assertContains(response, publish)
+        self.assertEqual(len(response.context['missing_publish_requirements']), 1)  # no dates yet
+        self.assertContains(self.client.get(master.get_absolute_url()), panel)
+        self.client.post(publish)
+        master.refresh_from_db()
+        self.assertFalse(master.is_published)
         self.client.force_login(stranger.user)
         self.assertNotContains(self.client.get(reverse('master-event-list')), master.name)
         self.assertEqual(self.client.get(master.get_absolute_url()).status_code, 404)
         self.assertEqual(self.client.post(calendar, {'date': date(2030, 5, 3)}).status_code, 403)
-        self.client.force_login(admin.user)
-        self.assertContains(self.client.get(reverse('master-event-list')), master.name)
-        self.assertContains(self.client.get(master.get_absolute_url()), approve)
-        self.client.post(approve)
-        master.refresh_from_db()
-        self.assertFalse(master.is_published)
+        self.assertEqual(self.client.post(publish).status_code, 403)
         self.client.force_login(manager.user)
         self.client.post(calendar, {'date': date(2030, 5, 3)})
-        self.client.force_login(admin.user)
-        self.client.post(approve)
+        with self.settings(ADMIN_PERSONAL_EMAIL='admin@example.com'):
+            self.assertRedirects(self.client.post(publish), panel)
         master.refresh_from_db()
         self.assertTrue(master.is_published)
-        self.assertEqual(master.approved_by, admin.user)
+        self.assertEqual(master.approved_by, manager.user)
+        # The admin hears about it, to block an abusive one
+        self.assertEqual(mail.outbox[-1].to, ['admin@example.com'])
+        self.assertIn('Fiera', mail.outbox[-1].subject)
+        self.assertContains(self.client.get(panel), unpublish)
+        self.client.logout()
+        self.assertContains(self.client.get(master.get_absolute_url()), 'Fiera')
+        # Back to draft by its managers, and published again
+        self.client.force_login(manager.user)
+        self.client.post(unpublish)
+        master.refresh_from_db()
+        self.assertEqual(master.status, Event.DRAFT)
+        self.client.post(publish)
+        master.refresh_from_db()
+        self.assertTrue(master.is_published)
+        # A festival an admin hid stays hidden: its managers can neither publish it nor unhide it
+        master.withdraw(admin.user, Event.BLOCKED)
+        self.client.post(publish)
+        self.client.post(unpublish)
+        master.refresh_from_db()
+        self.assertEqual(master.status, Event.BLOCKED)
+        master.withdraw(admin.user, Event.DRAFT)
+        self.client.post(publish)
         self.client.logout()
         self.assertContains(self.client.get(master.get_absolute_url()), 'Fiera')
         self.assertContains(self.client.get(reverse('master-event-list')), 'Fiera')
@@ -92,7 +122,7 @@ class MasterEventTest(TestCase):
         reviewer = UserProfileFactory(user__is_staff=True).user
         self.client.force_login(reviewer)
         index = reverse('master-event-list')
-        approve = reverse('master-event-approve', args=[master.slug])
+        approve = reverse('master-event-publish', args=[master.slug])
         self.assertNotContains(self.client.get(index), master.name)
         self.assertEqual(self.client.get(master.get_absolute_url()).status_code, 404)
         self.assertEqual(self.client.post(approve).status_code, 403)
@@ -165,7 +195,7 @@ class MasterEventTest(TestCase):
         master = MasterEvent.objects.create(name='Festa', description='Giochi', venue_location=LocationFactory())
         master.managers.add(manager)
         day = MasterEventDate.objects.create(master_event=master, date=date(2030, 5, 3), opening_time=time(9))
-        master.approve(admin)
+        master.publish(admin)
         self.client.force_login(manager.user)
         edit = reverse('master-event-manage-dates', args=[master.slug])
         calendar = reverse('master-event-calendar', args=[master.slug])
@@ -186,7 +216,23 @@ class MasterEventTest(TestCase):
         keeper, duplicate = UserProfileFactory(), UserProfileFactory()
         keeper.user.set_password('local-merge-password')
         keeper.user.save(update_fields=['password'])
-        master = MasterEvent.objects.create(name='Festa')
+        master = MasterEvent.objects.create(name='Festa', creator=duplicate)
         master.managers.add(duplicate)
         merge_accounts(keeper.pk, duplicate.pk)
         self.assertEqual(list(master.managers.all()), [keeper])
+        master.refresh_from_db()
+        self.assertEqual(master.creator, keeper)
+
+    def test_the_first_manager_of_an_older_festival_becomes_its_owner(self):
+        from importlib import import_module
+        from django.apps import apps
+        first, second = UserProfileFactory(), UserProfileFactory()
+        master = MasterEvent.objects.create(name='Festa')
+        master.managers.add(first)
+        master.managers.add(second)
+        orphan = MasterEvent.objects.create(name='Senza gestori')
+        import_module('webapp.migrations.0125_masterevent_creator').first_manager_owns(apps, None)
+        master.refresh_from_db()
+        orphan.refresh_from_db()
+        self.assertEqual(master.creator, first)
+        self.assertIsNone(orphan.creator)

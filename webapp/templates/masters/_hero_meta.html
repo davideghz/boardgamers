@@ -3,7 +3,7 @@
           {% if master.start_date %}
             <p class="flex items-center gap-1.5 text-sm font-semibold text-content-muted lg:text-slate-200">
               {% include "components/icon.html" with name="calendar" class="w-4 h-4 text-link lg:text-blue-300" only %}
-              {% if master.start_date == master.end_date %}{{ master.start_date|date:"j M Y" }}{% else %}{{ master.start_date|date:"j M" }} – {{ master.end_date|date:"j M Y" }}{% endif %}
+              {{ master.schedule_label }}
             </p>
           {% endif %}
           {% if master.venue_label %}

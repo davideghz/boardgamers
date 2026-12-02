@@ -10,12 +10,13 @@ from django.db.models.functions import Coalesce, Lower
 from django.urls import reverse
 from django.utils import timezone
 
-from webapp.models import Event, EventDate, Location, Membership
+from webapp.models import Event, EventDate, Location, MasterEventLinkRequest, Membership
 
 TodoItem = namedtuple('TodoItem', 'key count location url')
 
 MEMBERSHIP_REQUESTS = 'membership_requests'
 LAYOUT_REQUESTS = 'layout_requests'
+FESTIVAL_INVITATIONS = 'festival_invitations'
 DRAFT_EVENTS = 'draft_events'
 EVENTS_WITHOUT_TABLES = 'events_without_tables'
 
@@ -29,7 +30,7 @@ def _count(queryset, field):
 
 def manager_todo(location_ids):
     """TodoItems for the locations in `location_ids`, one per location and kind, in this
-    order: membership requests, layout requests, drafts, events without tables. One query."""
+    order: membership requests, layout requests, festival invitations, drafts, events without tables. One query."""
     if not location_ids:
         return []
     today = timezone.localdate()
@@ -37,6 +38,10 @@ def manager_todo(location_ids):
     counts = {
         MEMBERSHIP_REQUESTS: _count(Membership.objects.filter(status=Membership.PENDING), 'member__location_id'),
         LAYOUT_REQUESTS: _count(Event.objects.filter(venue_layout_approved=False), 'venue_layout_requested_from_id'),
+        FESTIVAL_INVITATIONS: _count(
+            MasterEventLinkRequest.objects.awaiting_answer(today).filter(initiated_by=MasterEventLinkRequest.MASTER),
+            'event__organizer_location_id',
+        ),
         DRAFT_EVENTS: _count(Event.objects.filter(status=Event.DRAFT), 'organizer_location_id'),
         # Only events that ask for tables: an evening without tables is a choice, not a gap.
         EVENTS_WITHOUT_TABLES: _count(Event.objects.filter(
@@ -46,6 +51,7 @@ def manager_todo(location_ids):
     locations = Location.objects.filter(pk__in=location_ids).annotate(**counts).order_by(Lower('name'), 'pk')
     url_names = {
         MEMBERSHIP_REQUESTS: 'location-manage-members', LAYOUT_REQUESTS: 'location-venue-layout-requests',
+        FESTIVAL_INVITATIONS: 'location-festival-invitations',
         DRAFT_EVENTS: 'location-manage-events', EVENTS_WITHOUT_TABLES: 'location-manage-events',
     }
     queries = {DRAFT_EVENTS: {'show': 'drafts'}}  # the drafts tab of the organized events (plan G3)

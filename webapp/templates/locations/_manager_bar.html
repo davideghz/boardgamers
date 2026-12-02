@@ -17,6 +17,7 @@ Creating is the page's main action («+ Crea qui», locations/_create_here.html)
             <span class="font-extrabold">{{ item.count }}</span>
             {% if item.key == 'membership_requests' %}{% blocktrans count n=item.count %}membership request{% plural %}membership requests{% endblocktrans %}
             {% elif item.key == 'layout_requests' %}{% blocktrans count n=item.count %}layout request{% plural %}layout requests{% endblocktrans %}
+            {% elif item.key == 'festival_invitations' %}{% blocktrans count n=item.count %}festival invitation{% plural %}festival invitations{% endblocktrans %}
             {% elif item.key == 'draft_events' %}{% blocktrans count n=item.count %}draft event{% plural %}draft events{% endblocktrans %}
             {% else %}{% blocktrans count n=item.count %}event without tables{% plural %}events without tables{% endblocktrans %}{% endif %}
           </a>

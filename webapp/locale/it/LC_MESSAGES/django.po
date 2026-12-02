@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 15:33+0100\n"
+"POT-Creation-Date: 2026-12-02 18:00+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -178,6 +178,27 @@ msgstr "Nome o nickname…"
 msgid "No members found."
 msgstr "Nessun socio trovato."
 
+msgid "Select an event"
+msgstr "Seleziona un evento"
+
+msgid "Search by event or location…"
+msgstr "Cerca per evento o associazione…"
+
+msgid "No events found."
+msgstr "Nessun evento trovato."
+
+msgid "Suggested events"
+msgstr "Eventi suggeriti"
+
+msgid "Select a festival"
+msgstr "Seleziona una manifestazione"
+
+msgid "No festivals found."
+msgstr "Nessuna manifestazione trovata."
+
+msgid "Upcoming festivals"
+msgstr "Prossime manifestazioni"
+
 #, python-format
 msgid "The image is too large (max %(size)s)."
 msgstr "L'immagine è troppo grande (max %(size)s)."
@@ -305,6 +326,24 @@ msgstr "Campo obbligatorio per pubblicare il luogo."
 
 msgid "Logo"
 msgstr "Logo"
+
+msgid "Event to link or invite"
+msgstr "Evento da collegare o invitare"
+
+msgid "Festival"
+msgstr "Manifestazione"
+
+msgid "Organizing location"
+msgstr "Associazione organizzatrice"
+
+msgid "Dates"
+msgstr "Date"
+
+msgid "Select at least one date."
+msgstr "Seleziona almeno una giornata."
+
+msgid "Select organizing location"
+msgstr "Seleziona l'associazione organizzatrice"
 
 msgid "Date"
 msgstr "Data"
@@ -565,8 +604,25 @@ msgstr "Nuovo giocatore al tavolo"
 msgid "New event published"
 msgstr "Nuovo evento pubblicato"
 
+msgid "New festival published"
+msgstr "Nuova manifestazione pubblicata"
+
 msgid "Document signed"
 msgstr "Documento firmato"
+
+msgid "Festival invitation"
+msgid_plural "Festival invitations"
+msgstr[0] "Invito a una manifestazione"
+msgstr[1] "Inviti a manifestazioni"
+
+msgid "Initiative request"
+msgstr "Richiesta di iniziativa"
+
+msgid "Invitation accepted"
+msgstr "Invito accettato"
+
+msgid "Request accepted"
+msgstr "Richiesta accettata"
 
 msgid "Check your email and follow the link to verify your account."
 msgstr "Controlla la tua email e segui il link per verificare il tuo account."
@@ -1282,9 +1338,6 @@ msgstr "Aree di gioco e postazioni"
 msgid "Manifestation"
 msgstr "Manifestazione"
 
-msgid "Organizing location"
-msgstr "Associazione organizzatrice"
-
 msgid "Venue location"
 msgstr "Associazione ospitante"
 
@@ -1436,8 +1489,14 @@ msgstr "Un evento collegato usa questa giornata."
 msgid "Publication requires a description and a complete venue."
 msgstr "Per pubblicare servono una descrizione e un luogo completo."
 
-msgid "Only drafts can be approved."
-msgstr "Puoi approvare solo le manifestazioni in bozza."
+msgid "This festival was hidden by an admin and can't be published."
+msgstr ""
+"Questa manifestazione è stata nascosta da un admin e non può essere "
+"pubblicata."
+
+#, python-format
+msgid "Before publishing: %(missing)s."
+msgstr "Prima di pubblicare: %(missing)s."
 
 msgid "A date cannot be moved to another festival."
 msgstr "Una giornata deve restare nella sua manifestazione."
@@ -1593,11 +1652,11 @@ msgstr "Il logo può misurare al massimo 2048 pixel per lato."
 msgid "Upload a valid PNG, JPEG or WebP logo."
 msgstr "Carica un logo PNG, JPEG o WebP valido."
 
-msgid "The event is no longer linked to this festival."
-msgstr "L’evento non è più collegato a questa manifestazione."
-
-msgid "The event is no longer available to link."
-msgstr "L’evento non è più disponibile per il collegamento."
+#, python-format
+msgid "These event dates are not in the festival calendar: %(dates)s."
+msgstr ""
+"Queste giornate dell’evento non sono nel calendario della manifestazione: "
+"%(dates)s."
 
 #, python-format
 msgid ""
@@ -1605,6 +1664,45 @@ msgid ""
 msgstr ""
 "Aggiungi queste giornate al calendario della manifestazione prima di "
 "collegare l’evento: %(dates)s."
+
+msgid "The event is no longer linked to this festival."
+msgstr "L’evento non è più collegato a questa manifestazione."
+
+msgid "The event is no longer available to link."
+msgstr "L’evento non è più disponibile per il collegamento."
+
+msgid "This event is already linked to a festival."
+msgstr "Questo evento è già collegato a una manifestazione."
+
+msgid "This festival is not open for requests."
+msgstr "Questa manifestazione non accetta richieste."
+
+msgid ""
+"An invitation or a request needs the event and the festival still to come."
+msgstr ""
+"Un invito o una richiesta servono solo se l’evento e la manifestazione "
+"devono ancora svolgersi."
+
+msgid "This request is no longer pending."
+msgstr "Questa richiesta non è più in attesa."
+
+msgid "This festival is not published yet."
+msgstr "Questa manifestazione non è ancora pubblicata."
+
+msgid "Event linked to the festival."
+msgstr "Evento collegato alla manifestazione."
+
+msgid "Invitation declined."
+msgstr "Invito rifiutato."
+
+msgid "Request declined."
+msgstr "Richiesta rifiutata."
+
+msgid "Request withdrawn."
+msgstr "Richiesta ritirata."
+
+msgid "Invitation withdrawn."
+msgstr "Invito ritirato."
 
 msgid "Association logo"
 msgstr "Logo dell'associazione"
@@ -2600,9 +2698,6 @@ msgctxt "create menu"
 msgid "Create"
 msgstr "Crea"
 
-msgid "Dates"
-msgstr "Date"
-
 msgid "Remove this date?"
 msgstr "Rimuovi questa data?"
 
@@ -2671,6 +2766,9 @@ msgstr "Puoi gestire le tue preferenze di notifica email nel tuo profilo"
 
 msgid "at this link"
 msgstr "a questo link"
+
+msgid "A new festival has been published"
+msgstr "È stata pubblicata una nuova manifestazione"
 
 msgid "A new event has been published"
 msgstr "È stato pubblicato un nuovo evento"
@@ -2799,6 +2897,94 @@ msgstr "Apri la scheda del socio per scaricare il PDF firmato."
 msgid "Open the member page"
 msgstr "Apri la scheda del socio"
 
+#, python-format
+msgid ""
+"%(festival_name)s invited your event \"%(event_name)s\" to take part in the "
+"festival."
+msgstr ""
+"%(festival_name)s ha invitato il tuo evento «%(event_name)s» a partecipare "
+"alla manifestazione."
+
+msgid "Open the event to accept or decline the invitation"
+msgstr "Apri l’evento per accettare o rifiutare l’invito"
+
+#, python-format
+msgid ""
+"%(location_name)s asked to link its event \"%(event_name)s\" to "
+"%(festival_name)s."
+msgstr ""
+"%(location_name)s ha chiesto di collegare il suo evento «%(event_name)s» a "
+"%(festival_name)s."
+
+msgid "Open the festival's linked events to accept or decline the request"
+msgstr ""
+"Apri gli eventi collegati della manifestazione per accettare o rifiutare la "
+"richiesta"
+
+#, python-format
+msgid ""
+"%(location_name)s accepted: \"%(event_name)s\" is now an initiative of "
+"%(festival_name)s."
+msgstr ""
+"%(location_name)s ha accettato: «%(event_name)s» ora è un’iniziativa di "
+"%(festival_name)s."
+
+msgid "Open the festival's linked events"
+msgstr "Apri gli eventi collegati della manifestazione"
+
+#, python-format
+msgid ""
+"%(festival_name)s accepted: \"%(event_name)s\" is now one of its initiatives."
+msgstr ""
+"%(festival_name)s ha accettato: «%(event_name)s» ora è una delle sue "
+"iniziative."
+
+msgid "Open the event"
+msgstr "Apri l’evento"
+
+#, python-format
+msgid ""
+"<strong>%(festival_name)s</strong> invited your event \"%(event_name)s\" to "
+"take part in the festival."
+msgstr ""
+"<strong>%(festival_name)s</strong> ha invitato il tuo evento "
+"«%(event_name)s» a partecipare alla manifestazione."
+
+msgid "Open the event to accept or decline the invitation."
+msgstr "Apri l’evento per accettare o rifiutare l’invito."
+
+#, python-format
+msgid ""
+"<strong>%(location_name)s</strong> asked to link its event "
+"\"%(event_name)s\" to %(festival_name)s."
+msgstr ""
+"<strong>%(location_name)s</strong> ha chiesto di collegare il suo evento "
+"«%(event_name)s» a %(festival_name)s."
+
+msgid "Open the festival's linked events to accept or decline the request."
+msgstr ""
+"Apri gli eventi collegati della manifestazione per accettare o rifiutare la "
+"richiesta."
+
+#, python-format
+msgid ""
+"<strong>%(location_name)s</strong> accepted: \"%(event_name)s\" is now an "
+"initiative of %(festival_name)s."
+msgstr ""
+"<strong>%(location_name)s</strong> ha accettato: «%(event_name)s» ora è "
+"un’iniziativa di %(festival_name)s."
+
+#, python-format
+msgid ""
+"<strong>%(festival_name)s</strong> accepted: \"%(event_name)s\" is now one "
+"of its initiatives."
+msgstr ""
+"<strong>%(festival_name)s</strong> ha accettato: «%(event_name)s» ora è una "
+"delle sue iniziative."
+
+msgid "Open the linked events"
+msgstr "Apri gli eventi collegati"
+
 msgid "See table"
 msgstr "Vai al tavolo"
 
@@ -2905,9 +3091,6 @@ msgstr "In associazione"
 msgid "External venue"
 msgstr "Altro luogo"
 
-msgid "Festival"
-msgstr "Manifestazione"
-
 msgid ""
 "This event is linked to the festival and its dates must be in the festival "
 "calendar."
@@ -2923,6 +3106,23 @@ msgstr "Scollega"
 
 msgid "Unlink event"
 msgstr "Scollega evento"
+
+msgid "Festival invitations and requests"
+msgstr "Inviti e richieste delle manifestazioni"
+
+msgid "Link to a festival"
+msgstr "Collega a una manifestazione"
+
+msgid ""
+"Festivals to come with every day of this event in their calendar. Their "
+"organizers decide on the request; a festival you manage links it at once."
+msgstr ""
+"Le manifestazioni in programma che hanno nel calendario tutte le giornate di "
+"questo evento. Sulla richiesta decidono i loro organizzatori; se gestisci la "
+"manifestazione, l’evento viene collegato subito."
+
+msgid "Send request"
+msgstr "Invia richiesta"
 
 msgid "guest of"
 msgstr "ospite di"
@@ -3061,9 +3261,6 @@ msgid ""
 "This event is not visible to the public yet. Publish it when it's ready."
 msgstr ""
 "Questo evento non è ancora visibile al pubblico. Pubblicalo quando è pronto."
-
-msgid "Go to publishing"
-msgstr "Vai alla pubblicazione"
 
 msgid ""
 "An admin blocked this event: it is not visible to the public. Contact us if "
@@ -3331,6 +3528,9 @@ msgstr "Aggiungi il primo gioco alla ludoteca."
 msgid "Manage event"
 msgstr "Gestisci evento"
 
+msgid "Publish event"
+msgstr "Pubblica evento"
+
 msgid ""
 "Only the managers can see this event. Publish it to make it visible to "
 "everyone."
@@ -3338,36 +3538,8 @@ msgstr ""
 "Solo i gestori vedono questo evento. Pubblicalo per renderlo visibile a "
 "tutti."
 
-msgid "Before publishing:"
-msgstr "Prima di pubblicare:"
-
-msgid "Publish event"
-msgstr "Pubblica evento"
-
 msgid "The event is visible to everyone."
 msgstr "L'evento è visibile a tutti."
-
-msgid ""
-"Back to draft? The event will disappear from the event list and its page "
-"will no longer be reachable."
-msgstr ""
-"Tornare in bozza? L'evento sparirà dalla lista eventi e la sua pagina non "
-"sarà più raggiungibile."
-
-#, python-format
-msgid "%(n)s registered participant will lose access."
-msgid_plural "%(n)s registered participants will lose access."
-msgstr[0] "%(n)s iscritto perderà l'accesso."
-msgstr[1] "%(n)s iscritti perderanno l'accesso."
-
-#, python-format
-msgid "%(n)s table is scheduled."
-msgid_plural "%(n)s tables are scheduled."
-msgstr[0] "%(n)s tavolo è in programma."
-msgstr[1] "%(n)s tavoli sono in programma."
-
-msgid "Unpublish"
-msgstr "Ritira la pubblicazione"
 
 msgid "Details and publication"
 msgstr "Dati e pubblicazione"
@@ -3468,15 +3640,6 @@ msgstr "Rimuovere l'associazione?"
 
 msgid "Are you sure you want to remove"
 msgstr "Sei sicuro di voler rimuovere"
-
-msgid "No managers assigned yet."
-msgstr "Ancora nessun gestore."
-
-msgid "Add manager"
-msgstr "Aggiungi gestore"
-
-msgid "Remove manager?"
-msgstr "Rimuovere il gestore?"
 
 #, python-format
 msgid "%(n)s person expected"
@@ -3811,6 +3974,11 @@ msgid_plural "layout requests"
 msgstr[0] "richiesta di uso degli spazi"
 msgstr[1] "richieste di uso degli spazi"
 
+msgid "festival invitation"
+msgid_plural "festival invitations"
+msgstr[0] "invito a una manifestazione"
+msgstr[1] "inviti a manifestazioni"
+
 msgid "draft event"
 msgid_plural "draft events"
 msgstr[0] "evento in bozza"
@@ -4067,6 +4235,27 @@ msgstr "Mappa non disponibile"
 
 msgid "Affiliations declared by this location."
 msgstr "Affiliazioni dichiarate da questa associazione."
+
+msgid "Festival invitations"
+msgstr "Inviti a manifestazioni"
+
+msgid ""
+"Accepting links your event to the festival: its days stay in the festival "
+"calendar, and you can unlink it at any time."
+msgstr ""
+"Accettando, il tuo evento viene collegato alla manifestazione: le sue "
+"giornate restano nel calendario della manifestazione e puoi scollegarlo in "
+"qualsiasi momento."
+
+msgid "No pending festival invitations."
+msgstr "Nessun invito a manifestazioni in attesa."
+
+msgid ""
+"When a festival invites one of your events, it will appear here for your "
+"approval."
+msgstr ""
+"Quando una manifestazione invita uno dei tuoi eventi, comparirà qui per la "
+"tua approvazione."
 
 #, python-format
 msgid "%(counter)s table at this location"
@@ -4502,6 +4691,9 @@ msgstr "Gestisci le affiliazioni nazionali di questa associazione"
 msgid "Create events, publish drafts and follow their tables"
 msgstr "Crea eventi, pubblica le bozze e segui i loro tavoli"
 
+msgid "Festivals that invited one of your events"
+msgstr "Manifestazioni che hanno invitato uno dei tuoi eventi"
+
 msgid "Table summary"
 msgstr "Riepilogo tavoli"
 
@@ -4556,24 +4748,8 @@ msgstr "Widget"
 msgid "Embed upcoming tables on your website"
 msgstr "Incorpora i prossimi tavoli sul tuo sito"
 
-msgid "Transfer ownership"
-msgstr "Trasferisci la titolarità"
-
 msgid "You will no longer be the owner of this location."
 msgstr "Non sarai più il titolare di questa associazione."
-
-msgid "Transfer ownership?"
-msgstr "Trasferire la titolarità?"
-
-msgid ""
-"You will no longer be the owner of this location. This action cannot be "
-"undone."
-msgstr ""
-"Non sarai più il titolare di questa associazione. Questa azione non può "
-"essere annullata."
-
-msgid "Transfer"
-msgstr "Trasferisci"
 
 msgid "Add member"
 msgstr "Aggiungi socio"
@@ -5366,6 +5542,64 @@ msgstr ""
 "Si gioca meglio in compagnia: invita i tuoi amici a venire con te alla "
 "manifestazione!"
 
+#, python-format
+msgid ""
+"Pre-filled with the venue of <strong>%(name)s</strong> (%(venue)s), its "
+"dates, own spaces and selected games."
+msgstr ""
+"Precompilata con il luogo di <strong>%(name)s</strong> (%(venue)s), le sue "
+"giornate, spazi propri e selezione dei giochi."
+
+#, python-format
+msgid ""
+"Pre-filled with the venue and dates of <strong>%(name)s</strong>, own spaces "
+"and selected games."
+msgstr ""
+"Precompilata con il luogo e le giornate di <strong>%(name)s</strong>, spazi "
+"propri e selezione dei giochi."
+
+msgid ""
+"The event starts as a draft already linked to the festival. You can edit its "
+"spaces, games and venue from its management panel."
+msgstr ""
+"L’evento nasce in bozza già collegato alla manifestazione. Puoi modificare "
+"spazi, giochi e luogo dal suo pannello di gestione."
+
+msgid ""
+"The event starts as a draft and a link request is sent to the festival "
+"organizers. It will appear in the festival once accepted and published."
+msgstr ""
+"L’evento nasce in bozza e invia una richiesta agli organizzatori della "
+"manifestazione. Comparirà nella manifestazione una volta accettato e "
+"pubblicato."
+
+msgid "Festival dates"
+msgstr "Giornate della manifestazione"
+
+msgid ""
+"Choose the days your initiative will run. Opening hours are copied from the "
+"festival and can be edited afterwards."
+msgstr ""
+"Scegli le giornate in cui si svolgerà la tua iniziativa. Gli orari vengono "
+"copiati dalla manifestazione e si possono modificare in seguito."
+
+msgid "Create initiative"
+msgstr "Crea iniziativa"
+
+msgid "Propose initiative"
+msgstr "Proponi iniziativa"
+
+msgid "Only its managers see this festival. Publish it when it's ready."
+msgstr ""
+"Solo i gestori vedono questa manifestazione. Pubblicala quando è pronta."
+
+msgid ""
+"An admin hid this festival: it is not visible to the public. Contact us if "
+"you think it's a mistake."
+msgstr ""
+"Un admin ha nascosto questa manifestazione: non è visibile al pubblico. "
+"Contattaci se pensi sia un errore."
+
 msgid "Your festival"
 msgstr "La tua manifestazione"
 
@@ -5418,11 +5652,25 @@ msgstr ""
 "Scegli un’immagine orizzontale. In assenza di una copertina, la "
 "manifestazione usa l’immagine predefinita."
 
+msgid "Propose an initiative"
+msgstr "Proponi un'iniziativa"
+
 msgid "Free play"
 msgstr "Gioco libero"
 
 msgid "No published events yet."
 msgstr "Non ci sono ancora eventi pubblicati."
+
+msgid "Requests from locations"
+msgstr "Richieste dalle associazioni"
+
+msgid ""
+"These locations asked to link their event to the festival. Draft events "
+"remain hidden from the public until the location publishes them."
+msgstr ""
+"Queste associazioni hanno chiesto di collegare il loro evento alla "
+"manifestazione. Gli eventi in bozza restano nascosti al pubblico finché "
+"l’associazione non li pubblica."
 
 msgid "Linked events"
 msgstr "Eventi collegati"
@@ -5430,49 +5678,68 @@ msgstr "Eventi collegati"
 msgid "No linked events yet."
 msgstr "Non ci sono ancora eventi collegati."
 
-msgid "Event to link"
-msgstr "Evento da collegare"
+msgid "Link or invite an event"
+msgstr "Collega o invita un evento"
 
-msgid "Select an event"
-msgstr "Seleziona un evento"
+msgid "Until the festival is published, you can only link events you manage."
+msgstr ""
+"Finché la manifestazione non è pubblicata puoi collegare solo eventi che "
+"gestisci."
 
-msgid "Link event"
-msgstr "Collega evento"
+msgid ""
+"Events you manage are linked right away; for other locations, an invitation "
+"is sent for their approval."
+msgstr ""
+"Gli eventi che gestisci si collegano subito; per le altre associazioni viene "
+"inviato un invito da approvare."
+
+msgid "Link or invite"
+msgstr "Collega o invita"
 
 msgid "No events available to link."
 msgstr "Non ci sono eventi disponibili da collegare."
 
-msgid "Until the festival is approved, you can only link events you manage."
-msgstr ""
-"Finché la manifestazione non è approvata puoi collegare solo eventi che "
-"gestisci."
+msgid "Invitations waiting for reply"
+msgstr "Inviti in attesa di risposta"
 
 msgid "Manage festival"
 msgstr "Gestisci manifestazione"
+
+msgid "Initiative request to review"
+msgid_plural "Initiative requests to review"
+msgstr[0] "Richiesta di iniziativa da valutare"
+msgstr[1] "Richieste di iniziative da valutare"
+
+msgid "Publish festival"
+msgstr "Pubblica manifestazione"
+
+msgid ""
+"Only its managers see it, and they can only link their own events. Publish "
+"it to make it visible to everyone."
+msgstr ""
+"Solo i gestori la vedono e possono collegare solo i propri eventi. "
+"Pubblicala per renderla visibile a tutti."
 
 msgctxt "festival"
 msgid "Published"
 msgstr "Pubblicata"
 
-msgid "Hidden by an admin"
-msgstr "Nascosta da un amministratore"
-
-msgid "Waiting for approval"
-msgstr "In attesa di approvazione"
-
 msgid "The festival is visible to everyone."
 msgstr "La manifestazione è visibile a tutti."
+
+msgid "Hidden by an admin"
+msgstr "Nascosta da un amministratore"
 
 msgid ""
 "It is not visible to the public. Contact us if you think it's a mistake."
 msgstr "Non è visibile al pubblico. Contattaci se pensi che sia un errore."
 
 msgid ""
-"Only its managers see it until an admin approves it. Until then you can only "
-"link events you manage."
+"Back to draft? The festival will disappear from the festival list and its "
+"page will no longer be reachable."
 msgstr ""
-"La vedono solo i suoi gestori finché un amministratore non la approva. Fino "
-"ad allora puoi collegare solo eventi che gestisci."
+"Tornare in bozza? La manifestazione sparirà dall’elenco delle manifestazioni "
+"e la sua pagina non sarà più raggiungibile."
 
 msgid "Unique people expected"
 msgstr "Persone uniche previste"
@@ -5492,14 +5759,29 @@ msgid_plural "%(n)s events of the locations"
 msgstr[0] "%(n)s evento delle associazioni"
 msgstr[1] "%(n)s eventi delle associazioni"
 
-msgid "Sponsors and managers"
-msgstr "Sponsor e gestori"
+#, python-format
+msgid "%(n)s invitation waiting"
+msgid_plural "%(n)s invitations waiting"
+msgstr[0] "%(n)s invito in attesa"
+msgstr[1] "%(n)s inviti in attesa"
 
 #, python-format
 msgid "%(n)s sponsor"
 msgid_plural "%(n)s sponsors"
 msgstr[0] "%(n)s sponsor"
 msgstr[1] "%(n)s sponsor"
+
+msgid ""
+"Every manager edits and publishes the festival, links its events and answers "
+"the locations. The owner also removes managers and can hand the festival "
+"over."
+msgstr "Ogni gestore modifica e pubblica la manifestazione, collega i suoi eventi e risponde alle associazioni. Il titolare inoltre rimuove i gestori e può trasferire la manifestazione."
+
+msgid "You will no longer be the owner of this festival."
+msgstr "Non sarai più il titolare di questa manifestazione."
+
+msgid "Add sponsor"
+msgstr "Aggiungi sponsor"
 
 #, python-format
 msgid "Edit sponsor %(name)s"
@@ -5508,8 +5790,16 @@ msgstr "Modifica sponsor %(name)s"
 msgid "No sponsors yet."
 msgstr "Nessuno sponsor presente."
 
-msgid "Add sponsor"
-msgstr "Aggiungi sponsor"
+msgid ""
+"Sponsors appear on the festival's page with their logo and a link to their "
+"website."
+msgstr ""
+"Gli sponsor compaiono nella pagina della manifestazione con il loro logo e "
+"il link al loro sito."
+
+#, python-format
+msgid "Remove %(name)s from the festival's sponsors?"
+msgstr "Rimuovere %(name)s dagli sponsor della manifestazione?"
 
 msgid "Remove sponsor"
 msgstr "Rimuovi sponsor"
@@ -5615,6 +5905,9 @@ msgstr ""
 msgid "Could not apply the crop. Try again or use the original image."
 msgstr "Impossibile applicare il ritaglio. Riprova o usa l'immagine originale."
 
+msgid "Go to publishing"
+msgstr "Vai alla pubblicazione"
+
 msgid "Choose a suggestion to fill in the city and the coordinates."
 msgstr "Scegli un suggerimento per compilare città e coordinate."
 
@@ -5668,6 +5961,12 @@ msgstr "Pagina %(number)s di %(total)s"
 msgid "Next"
 msgstr "Successiva"
 
+msgid "Before publishing:"
+msgstr "Prima di pubblicare:"
+
+msgid "Unpublish"
+msgstr "Ritira la pubblicazione"
+
 #, python-format
 msgid "Type at least %(count)s character"
 msgid_plural "Type at least %(count)s characters"
@@ -5703,6 +6002,29 @@ msgstr "Nella sede dell’associazione"
 
 msgid "Game TBD"
 msgstr "Gioco da decidere"
+
+#, python-format
+msgid "Remove %(name)s from the managers?"
+msgstr "Rimuovere %(name)s dai gestori?"
+
+#, python-format
+msgid "Remove %(name)s"
+msgstr "Rimuovi %(name)s"
+
+msgid "No managers assigned yet."
+msgstr "Ancora nessun gestore."
+
+msgid "Add manager"
+msgstr "Aggiungi gestore"
+
+msgid "Transfer ownership"
+msgstr "Trasferisci la titolarità"
+
+msgid "This action cannot be undone."
+msgstr "Questa azione non può essere annullata."
+
+msgid "Transfer"
+msgstr "Trasferisci"
 
 msgid "Your email is not verified."
 msgstr "La tua email non è verificata."
@@ -6614,9 +6936,6 @@ msgstr "se vuoi comunque eliminarlo."
 msgid "Are you sure you want to delete"
 msgstr "Sei sicuro di voler eliminare"
 
-msgid "This action cannot be undone."
-msgstr "Questa azione non può essere annullata."
-
 msgid "Created"
 msgstr "Creato"
 
@@ -6737,6 +7056,38 @@ msgstr "Seguita"
 
 msgid "Overlaps"
 msgstr "Si sovrappone"
+
+msgid "Accept"
+msgstr "Accetta"
+
+msgid "Decline"
+msgstr "Rifiuta"
+
+msgid "Decline this invitation?"
+msgstr "Rifiutare questo invito?"
+
+msgid "Decline this request?"
+msgstr "Rifiutare questa richiesta?"
+
+#, python-format
+msgid "Invited by %(name)s"
+msgstr "Invitato da %(name)s"
+
+#, python-format
+msgid "Requested by %(name)s"
+msgstr "Richiesto da %(name)s"
+
+msgid "Withdraw"
+msgstr "Ritira"
+
+msgid "Withdraw this request?"
+msgstr "Ritirare questa richiesta?"
+
+msgid "Withdraw this invitation?"
+msgstr "Ritirare questo invito?"
+
+msgid "Waiting for an answer"
+msgstr "In attesa di risposta"
 
 msgctxt "create menu"
 msgid "Table"
@@ -6980,6 +7331,25 @@ msgstr "Tavolo creato con successo"
 msgid "Table was updated successfully"
 msgstr "Tavolo aggiornato con successo"
 
+msgid ""
+"Back to draft? The event will disappear from the event list and its page "
+"will no longer be reachable."
+msgstr ""
+"Tornare in bozza? L'evento sparirà dalla lista eventi e la sua pagina non "
+"sarà più raggiungibile."
+
+#, python-format
+msgid "%(n)s registered participant will lose access."
+msgid_plural "%(n)s registered participants will lose access."
+msgstr[0] "%(n)s iscritto perderà l'accesso."
+msgstr[1] "%(n)s iscritti perderanno l'accesso."
+
+#, python-format
+msgid "%(n)s table is scheduled."
+msgid_plural "%(n)s tables are scheduled."
+msgstr[0] "%(n)s tavolo è in programma."
+msgstr[1] "%(n)s tavoli sono in programma."
+
 msgid "Layout request sent to the venue."
 msgstr "Richiesta inviata all'associazione ospitante."
 
@@ -6993,10 +7363,6 @@ msgstr ""
 msgid "This event is already published."
 msgstr "Questo evento è già pubblicato."
 
-#, python-format
-msgid "Before publishing: %(missing)s."
-msgstr "Prima di pubblicare: %(missing)s."
-
 msgid "Your event is published and visible to everyone."
 msgstr "Il tuo evento è pubblicato e visibile a tutti."
 
@@ -7005,6 +7371,24 @@ msgstr "L'evento è tornato in bozza e non è più visibile al pubblico."
 
 msgid "Event unlinked."
 msgstr "Evento scollegato."
+
+msgid "A request is already waiting for this festival."
+msgstr "C’è già una richiesta in attesa per questa manifestazione."
+
+msgid "Request sent to the festival organizers."
+msgstr "Richiesta inviata agli organizzatori della manifestazione."
+
+msgid "Event linked."
+msgstr "Evento collegato."
+
+msgid "An invitation is already waiting for this event."
+msgstr "C’è già un invito in attesa per questo evento."
+
+msgid "Invitation sent to the organizing location."
+msgstr "Invito inviato all’associazione organizzatrice."
+
+msgid "Select a festival."
+msgstr "Seleziona una manifestazione."
 
 msgid "Event updated successfully"
 msgstr "Evento aggiornato con successo."
@@ -7439,17 +7823,13 @@ msgstr "Torna alla manifestazione"
 msgid "Program – %(name)s"
 msgstr "Programma – %(name)s"
 
-msgid "Add at least one date: a festival is published with its calendar."
-msgstr ""
-"Aggiungi almeno una giornata: una manifestazione si pubblica con il suo "
-"calendario."
-
-msgid "Link the events that take place during the festival."
-msgstr "Collega gli eventi che si svolgono durante la manifestazione."
-
 #, python-format
 msgid "Manage – %(name)s"
 msgstr "Gestione – %(name)s"
+
+#, python-format
+msgid "Ownership transferred to %(name)s."
+msgstr "Titolarità trasferita a %(name)s."
 
 msgid "Registration is closed."
 msgstr "Le iscrizioni sono chiuse."
@@ -7461,11 +7841,17 @@ msgstr ""
 "Resti iscritto nelle giornate dei tuoi tavoli o delle tue iniziative: "
 "lasciali o annulla la partecipazione lì."
 
-msgid "Keep at least one manager."
-msgstr "Mantieni almeno un gestore."
+msgid "This festival has no upcoming dates for new initiatives."
+msgstr ""
+"Questa manifestazione non ha giornate in programma per nuove iniziative."
 
-msgid "Event linked."
-msgstr "Evento collegato."
+msgid "Initiative created as a draft and linked to the festival."
+msgstr "Iniziativa creata in bozza e collegata alla manifestazione."
+
+msgid "Initiative created as a draft. Request sent to the festival organizers."
+msgstr ""
+"Iniziativa creata in bozza. Richiesta inviata agli organizzatori della "
+"manifestazione."
 
 msgid "Sponsor removed."
 msgstr "Sponsor rimosso."
@@ -7478,6 +7864,9 @@ msgstr "Sponsor aggiunto."
 
 msgid "Edit sponsor"
 msgstr "Modifica sponsor"
+
+msgid "The festival is back to draft and no longer visible to the public."
+msgstr "La manifestazione è tornata in bozza e non è più visibile al pubblico."
 
 #, python-format
 msgid "Membership documents %(name)s - Boardgamers.com"
@@ -7758,6 +8147,71 @@ msgstr ""
 msgid "Connect account"
 msgstr "Collega account"
 
+#~ msgid "Transfer ownership?"
+#~ msgstr "Trasferire la titolarità?"
+
+#~ msgid ""
+#~ "You will no longer be the owner of this location. This action cannot be "
+#~ "undone."
+#~ msgstr ""
+#~ "Non sarai più il titolare di questa associazione. Questa azione non può "
+#~ "essere annullata."
+
+#~ msgid "Keep at least one manager."
+#~ msgstr "Mantieni almeno un gestore."
+
+#~ msgid "Only drafts can be approved."
+#~ msgstr "Puoi approvare solo le manifestazioni in bozza."
+
+#~ msgid "Remove manager?"
+#~ msgstr "Rimuovere il gestore?"
+
+#~ msgid "Waiting for approval"
+#~ msgstr "In attesa di approvazione"
+
+#~ msgid ""
+#~ "Only its managers see it until an admin approves it. Until then you can "
+#~ "only link events you manage."
+#~ msgstr ""
+#~ "La vedono solo i suoi gestori finché un amministratore non la approva. "
+#~ "Fino ad allora puoi collegare solo eventi che gestisci."
+
+#~ msgid "Sponsors and managers"
+#~ msgstr "Sponsor e gestori"
+
+#~ msgid "Add at least one date: a festival is published with its calendar."
+#~ msgstr ""
+#~ "Aggiungi almeno una giornata: una manifestazione si pubblica con il suo "
+#~ "calendario."
+
+#~ msgid "Link the events that take place during the festival."
+#~ msgstr "Collega gli eventi che si svolgono durante la manifestazione."
+
+#~ msgid "Accept invitation"
+#~ msgstr "Accetta invito"
+
+#~ msgid "Pending festival request"
+#~ msgstr "Richiesta alla manifestazione in attesa"
+
+#~ msgid "Waiting for the festival organizers to accept."
+#~ msgstr "In attesa che gli organizzatori della manifestazione accettino."
+
+#~ msgid ""
+#~ "Ask to include this event in a festival. Its dates must be in the "
+#~ "festival calendar."
+#~ msgstr ""
+#~ "Chiedi di includere questo evento in una manifestazione. Le sue giornate "
+#~ "devono rientrare nel calendario della manifestazione."
+
+#~ msgid "Invited event"
+#~ msgstr "Evento invitato"
+
+#~ msgid "Withdraw invitation"
+#~ msgstr "Ritira invito"
+
+#~ msgid "Link event"
+#~ msgstr "Collega evento"
+
 #~ msgid ""
 #~ "Documents your members download, print and sign — the membership form, "
 #~ "the privacy notice, the statute. Active documents are shown to anyone "
@@ -7813,10 +8267,6 @@ msgstr "Collega account"
 #, python-format
 #~ msgid "Add Member - %(name)s"
 #~ msgstr "Aggiungi associato - %(name)s"
-
-#, python-format
-#~ msgid "Request Membership - %(name)s"
-#~ msgstr "Richiedi Membership - %(name)s"
 
 #~ msgid "Find Board Game Tables Near You - Board-Gamers.com"
 #~ msgstr "Trova Tavoli di Gioco Vicino a Te - Board-Gamers.com"
@@ -7905,9 +8355,6 @@ msgstr "Collega account"
 
 #~ msgid "Cancel event registration"
 #~ msgstr "Annulla iscrizione all’evento"
-
-#~ msgid "Your festival dates"
-#~ msgstr "Le tue giornate alla manifestazione"
 
 #~ msgid "To cancel, remove all the days and save."
 #~ msgstr "Per annullare, togli tutte le giornate e salva."
@@ -8031,9 +8478,6 @@ msgstr "Collega account"
 #~ msgid "A date cannot be moved to another manifestation."
 #~ msgstr "Una giornata deve restare nella sua manifestazione."
 
-#~ msgid "The event is no longer linked to this manifestation."
-#~ msgstr "L’evento non è più collegato a questa manifestazione."
-
 #, python-format
 #~ msgid ""
 #~ "Add these dates to the manifestation calendar before linking the event: "
@@ -8130,9 +8574,6 @@ msgstr "Collega account"
 
 #~ msgid "Custom date range"
 #~ msgstr "Intervallo di date"
-
-#~ msgid "Upcoming events"
-#~ msgstr "Prossimi eventi"
 
 #~ msgid "Invite/Remove Gamers"
 #~ msgstr "Invita/Rimuovi Gamers"
@@ -8422,9 +8863,6 @@ msgstr "Collega account"
 
 #~ msgid "Approved"
 #~ msgstr "Approvato"
-
-#~ msgid "A new event is waiting for approval"
-#~ msgstr "Un nuovo evento è in attesa di approvazione"
 
 #~ msgid "Approve it from the admin"
 #~ msgstr "Approvalo dall'admin"

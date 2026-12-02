@@ -1,0 +1,29 @@
+{% extends "emails/base/base_email_html.html" %}
+
+{% load i18n %}
+
+{% block title %}
+  {% if kind == 'invitation' %}{% trans "Festival invitation" %}{% elif kind == 'request' %}{% trans "Initiative request" %}{% elif kind == 'invitation_accepted' %}{% trans "Invitation accepted" %}{% else %}{% trans "Request accepted" %}{% endif %}
+{% endblock title %}
+
+{% block main_content %}
+  {% if kind == 'invitation' %}
+    {% blocktrans %}<strong>{{ festival_name }}</strong> invited your event "{{ event_name }}" to take part in the festival.{% endblocktrans %}<br><br>
+    {% trans "Open the event to accept or decline the invitation." %}
+  {% elif kind == 'request' %}
+    {% blocktrans %}<strong>{{ location_name }}</strong> asked to link its event "{{ event_name }}" to {{ festival_name }}.{% endblocktrans %}<br><br>
+    {% trans "Open the festival's linked events to accept or decline the request." %}
+  {% elif kind == 'invitation_accepted' %}
+    {% blocktrans %}<strong>{{ location_name }}</strong> accepted: "{{ event_name }}" is now an initiative of {{ festival_name }}.{% endblocktrans %}
+  {% else %}
+    {% blocktrans %}<strong>{{ festival_name }}</strong> accepted: "{{ event_name }}" is now one of its initiatives.{% endblocktrans %}
+  {% endif %}
+{% endblock main_content %}
+
+{% block cta_label %}
+  {% if kind == 'invitation' or kind == 'request_accepted' %}{% trans "Open the event" %}{% else %}{% trans "Open the linked events" %}{% endif %}
+{% endblock cta_label %}
+
+{% block cta_href %}
+  {{ button_href }}
+{% endblock cta_href %}

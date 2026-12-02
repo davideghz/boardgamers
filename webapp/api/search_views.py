@@ -2,15 +2,20 @@
 filters of the list pages included. Each result carries `id`, `title`, `subtitle` and
 `image_url`, the fields static/js/search_picker.js renders."""
 from django.conf import settings
-from django.db.models import Q, Case, Count, When, Value, IntegerField, Exists, OuterRef
+from django.db.models import Q, Case, Count, When, Value, IntegerField, Exists, OuterRef, Subquery
 from django.db.models.functions import Lower
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 
 from webapp.forms import USER_SEARCH_MIN_LENGTH
-from webapp.models import FavoriteUser, Location, Member, Membership, UserProfile
+from webapp.models import (
+    Event, EventDate, FavoriteUser, Location, MasterEvent, MasterEventDate, MasterEventLinkRequest,
+    Member, Membership, UserProfile,
+)
 from webapp.services.appointments import appointment_filter_locations
 from webapp.services.game_loans import active_members
+from webapp.services.master_events import linkable_events, requestable_masters
 from webapp.services.viewer import get_viewer
 
 #: Maximum number of results returned by every search.
@@ -192,3 +197,83 @@ def creatable_location_search_view(request):
                                      default=Value(1), output_field=IntegerField()))
                  .order_by('rank', Lower('name'), 'pk')[:SEARCH_LIMIT])
     return JsonResponse({'results': [location_result(location) for location in locations]})
+
+
+def linkable_event_result(event):
+    parts = [event.organizer_location.name] if event.organizer_location_id else []
+    if event.schedule_label:
+        parts.append(event.schedule_label)
+    if not event.is_published:
+        parts.append(str(event.get_status_display()))
+    return {
+        'id': event.pk,
+        'title': event.name,
+        'subtitle': ' · '.join(parts),
+        'image_url': event.cover_url,
+    }
+
+
+def linkable_event_search_view(request, slug):
+    """Events a festival's managers may link or invite, for LinkableEventPickerWidget: those with
+    every day in the festival calendar first, then those the user manages."""
+    if not request.user.is_authenticated:
+        return JsonResponse({'results': []}, status=403)
+    master = get_object_or_404(MasterEvent, slug=slug)
+    if not master.can_manage(request.user):
+        return JsonResponse({'results': []}, status=403)
+    events = (linkable_events(request.user, master)
+              .exclude(master_link_requests__master_event=master,
+                       master_link_requests__initiated_by=MasterEventLinkRequest.MASTER)
+              .select_related('organizer_location').prefetch_related('dates')
+              .annotate(outside=Exists(EventDate.objects.filter(event_id=OuterRef('pk'))
+                                       .exclude(date__in=master.dates.values('date')))))
+    if request.GET.get('suggested'):
+        managed = Exists(Event.objects.managed_by(request.user.user_profile).filter(pk=OuterRef('pk')))
+        results = events.annotate(managed=managed).order_by('outside', '-managed', Lower('name'), 'pk')
+    else:
+        query = request.GET.get('q', '').replace('\x00', '').strip()
+        if len(query) < LOCATION_SEARCH_MIN_LENGTH:
+            return JsonResponse({'results': []})
+        results = (events.filter(Q(name__icontains=query) | Q(organizer_location__name__icontains=query)
+                                 | Q(city__icontains=query))
+                   .annotate(rank=Case(When(name__istartswith=query, then=Value(0)), default=Value(1),
+                                       output_field=IntegerField()))
+                   .order_by('outside', 'rank', Lower('name'), 'pk'))
+    return JsonResponse({'results': [linkable_event_result(event) for event in results[:SEARCH_LIMIT]]})
+
+
+def master_event_result(master):
+    parts = [part for part in (master.venue_label or master.city, master.schedule_label) if part]
+    if not master.is_published:
+        parts.append(str(master.get_status_display()))
+    return {
+        'id': master.pk,
+        'title': master.name,
+        'subtitle': ' · '.join(parts),
+        'image_url': master.cover_url,
+    }
+
+
+def linkable_master_search_view(request, slug):
+    """Festivals an event's managers may ask to join (requestable_masters), for MasterEventPickerWidget:
+    the next ones first."""
+    if not request.user.is_authenticated:
+        return JsonResponse({'results': []}, status=403)
+    event = get_object_or_404(Event, slug=slug)
+    if not (request.user.is_superuser or event.is_manager(request.user.user_profile)):
+        return JsonResponse({'results': []}, status=403)
+    next_day = MasterEventDate.objects.filter(master_event_id=OuterRef('pk'), date__gte=timezone.localdate())
+    masters = (requestable_masters(request.user, event).select_related('venue_location').prefetch_related('dates')
+               .annotate(next_day=Subquery(next_day.order_by('date').values('date')[:1])))
+    if request.GET.get('suggested'):
+        results = masters.order_by('next_day', Lower('name'), 'pk')
+    else:
+        query = request.GET.get('q', '').replace('\x00', '').strip()
+        if len(query) < LOCATION_SEARCH_MIN_LENGTH:
+            return JsonResponse({'results': []})
+        results = (masters.filter(Q(name__icontains=query) | Q(city__icontains=query)
+                                  | Q(venue_name__icontains=query) | Q(venue_location__name__icontains=query))
+                   .annotate(rank=Case(When(name__istartswith=query, then=Value(0)), default=Value(1),
+                                       output_field=IntegerField()))
+                   .order_by('rank', 'next_day', Lower('name'), 'pk'))
+    return JsonResponse({'results': [master_event_result(master) for master in results[:SEARCH_LIMIT]]})

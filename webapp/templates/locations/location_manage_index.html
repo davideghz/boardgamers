@@ -23,6 +23,7 @@ The location's management panel by task (plan G1): first what waits for an answe
           {% for item in todo %}
             {% if item.key == 'membership_requests' %}{% blocktrans count n=item.count asvar title %}membership request{% plural %}membership requests{% endblocktrans %}
             {% elif item.key == 'layout_requests' %}{% blocktrans count n=item.count asvar title %}layout request{% plural %}layout requests{% endblocktrans %}
+            {% elif item.key == 'festival_invitations' %}{% blocktrans count n=item.count asvar title %}festival invitation{% plural %}festival invitations{% endblocktrans %}
             {% elif item.key == 'draft_events' %}{% blocktrans count n=item.count asvar title %}draft event{% plural %}draft events{% endblocktrans %}
             {% else %}{% blocktrans count n=item.count asvar title %}event without tables{% plural %}events without tables{% endblocktrans %}{% endif %}
             {% todo_card item.url title item.count %}
@@ -48,6 +49,8 @@ The location's management panel by task (plan G1): first what waits for an answe
       <div class="space-y-2">
         {% url 'location-manage-events' location.slug as url %}{% trans "Organized events" as title %}{% trans "Create events, publish drafts and follow their tables" as description %}
         {% manage_tile url title description icon="calendar" %}
+        {% url 'location-festival-invitations' location.slug as url %}{% trans "Festival invitations" as title %}{% trans "Festivals that invited one of your events" as description %}
+        {% manage_tile url title description icon="inbox" %}
         {% url 'location-manage-table-summary' location.slug as url %}{% trans "Table summary" as title %}{% trans "Generate a message with table status to share on chat" as description %}
         {% manage_tile url title description icon="chat" %}
       </div>

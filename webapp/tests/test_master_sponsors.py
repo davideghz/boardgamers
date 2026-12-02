@@ -31,7 +31,7 @@ class MasterSponsorTest(TestCase):
         cls.master.managers.add(cls.manager)
         cls.other.managers.add(cls.other_manager)
         cls.add = reverse('master-sponsor-add', args=[cls.master.slug])
-        cls.manage = reverse('master-event-manage-people', args=[cls.master.slug])
+        cls.manage = reverse('master-event-manage-sponsors', args=[cls.master.slug])
 
     def edit_url(self, sponsor):
         return reverse('master-sponsor-edit', args=[self.master.slug, sponsor.pk])
@@ -40,7 +40,8 @@ class MasterSponsorTest(TestCase):
         self.client.force_login(self.manager.user)
         self.assertRedirects(self.client.post(self.add, {
             'name': 'Independent Publisher', 'website': 'https://example.org/publisher', 'logo': png_logo(),
-        }), self.manage + '#master-event-sponsors')
+        }), self.manage)
+        self.assertContains(self.client.get(self.manage), self.edit_url(self.master.sponsors.get()))
         sponsor = self.master.sponsors.get()
         self.assertIsNone(sponsor.location_id)
         with sponsor.logo.open() as logo, Image.open(logo) as image:

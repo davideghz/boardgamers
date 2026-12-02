@@ -8,7 +8,14 @@ what it brings, so one knows where to book and where to just play.
 
 {% block festival_content %}
   <section id="master-event-events" aria-labelledby="master-event-events-title">
-    <h1 id="master-event-events-title" class="mb-4 text-2xl font-extrabold text-content">{% translate "Initiatives" %} <span class="font-semibold text-content-muted">{{ events|length }}</span></h1>
+    <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <h1 id="master-event-events-title" class="text-2xl font-extrabold text-content">{% translate "Initiatives" %} <span class="font-semibold text-content-muted">{{ events|length }}</span></h1>
+      {% if can_propose_initiative %}
+        {% url 'master-event-create-initiative' master.slug as propose_url %}
+        {% if can_manage %}{% trans "Create initiative" as propose_label %}{% else %}{% trans "Propose an initiative" as propose_label %}{% endif %}
+        {% button propose_label url=propose_url variant="secondary" size="sm" icon="plus" %}
+      {% endif %}
+    </div>
     <ul class="space-y-2">
       {% for event in events %}
         <li>

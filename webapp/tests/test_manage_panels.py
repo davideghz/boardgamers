@@ -39,8 +39,9 @@ class LocationManagePanelTest(TestCase):
     def test_groups_and_what_waits(self):
         for group in ('Details and visibility', 'Spaces', 'People', 'Library', 'Integrations'):
             self.assertContains(self.response, italian(group))
-        # The member's pending renewal of the seed is waiting here
-        self.assertEqual([item.key for item in self.response.context['todo']], ['membership_requests'])
+        # The member's pending renewal of the seed and the festival's invitation are waiting here
+        self.assertEqual([item.key for item in self.response.context['todo']],
+                         ['membership_requests', 'festival_invitations'])
         self.assertContains(self.response, italian('Waiting for you'))
 
 
@@ -114,19 +115,20 @@ class OrganizedEventsTest(TestCase):
 
 
 class FestivalManagePanelTest(TestCase):
-    """G4: the festival's management is a panel of four pages, approval on top."""
+    """G4: the festival's management is a panel of pages, its publication on top as an event's."""
 
     @classmethod
     def setUpTestData(cls):
         cls.data = seed_ui_personas()
 
-    def test_panel_with_its_four_pages(self):
+    def test_panel_with_its_pages(self):
         master = self.data.manifestation
         self.client.force_login(self.data.organizer.user)
         response = self.client.get(reverse('master-event-manage', args=[master.slug]))
         self.assertContains(response, 'Pubblicata')
+        self.assertContains(response, reverse('master-event-unpublish', args=[master.slug]))
         for name in ('master-event-manage-data', 'master-event-manage-dates', 'master-event-manage-events',
-                     'master-event-manage-people'):
+                     'master-event-manage-sponsors', 'master-event-manage-managers'):
             with self.subTest(name):
                 url = reverse(name, args=[master.slug])
                 self.assertContains(response, f'href="{url}"')
@@ -135,22 +137,64 @@ class FestivalManagePanelTest(TestCase):
                 # Each page leads back to the panel
                 self.assertContains(page, f'href="{reverse("master-event-manage", args=[master.slug])}"')
 
-    def test_a_draft_says_what_is_missing_and_approvers_approve_here(self):
-        from webapp.factories import UserProfileFactory
+    def test_a_draft_says_what_is_missing_and_its_managers_publish_it_here(self):
         from webapp.models import Event, MasterEvent
 
         master = MasterEvent.objects.create(name='Fiera nuova', status=Event.DRAFT)
         master.managers.add(self.data.organizer)
         self.client.force_login(self.data.organizer.user)
         response = self.client.get(reverse('master-event-manage', args=[master.slug]))
-        self.assertContains(response, italian('Waiting for approval'))
-        self.assertEqual(len(response.context['pending']), 2)  # no dates, no events
-        approve = reverse('master-event-approve', args=[master.slug])
-        self.assertNotContains(response, approve)
+        self.assertContains(response, italian('Before publishing:'))
+        self.assertEqual(len(response.context['missing_publish_requirements']), 3)  # dates, venue, description
+        publish = reverse('master-event-publish', args=[master.slug])
+        self.assertContains(response, f'action="{publish}"')
+        # Not before it is complete: the button waits
+        self.assertContains(response, 'disabled')
 
-        admin = UserProfileFactory()
-        admin.user.is_staff = admin.user.is_superuser = True
-        admin.user.save()
-        master.managers.add(admin)
-        self.client.force_login(admin.user)
-        self.assertContains(self.client.get(reverse('master-event-manage', args=[master.slug])), approve)
+    def test_managers_are_a_team_with_its_owner_as_a_location_s(self):
+        master = self.data.manifestation
+        page = reverse('master-event-manage-managers', args=[master.slug])
+        transfer = reverse('master-event-transfer-ownership', args=[master.slug])
+        self.client.force_login(self.data.organizer.user)
+        response = self.client.get(page)
+        self.assertContains(response, italian('Team'))
+        self.assertContains(response, italian('Owner'))
+        self.assertContains(response, f'action="{transfer}"')
+        # Every manager adds one; only the owner removes, and never the owner
+        self.assertRedirects(self.client.post(page, {'manager': self.data.manager.pk}), page)
+        remove_manager = reverse('master-event-manager-remove', args=[master.slug, self.data.manager.pk])
+        self.assertContains(self.client.get(page), f'action="{remove_manager}"')
+        remove_owner = reverse('master-event-manager-remove', args=[master.slug, self.data.organizer.pk])
+        self.assertEqual(self.client.post(remove_owner).status_code, 404)
+        self.client.force_login(self.data.manager.user)
+        response = self.client.get(page)
+        self.assertNotContains(response, f'action="{remove_manager}"')
+        self.assertNotContains(response, f'action="{transfer}"')
+        self.assertEqual(self.client.post(remove_manager).status_code, 403)
+        self.assertEqual(self.client.post(transfer, {'new_owner': self.data.manager.pk}).status_code, 403)
+        self.client.force_login(self.data.organizer.user)
+        self.assertRedirects(self.client.post(remove_manager), page)
+        self.assertEqual(list(master.managers.all()), [self.data.organizer])
+        # Nobody else gets in
+        self.client.force_login(self.data.member.user)
+        self.assertEqual(self.client.get(page).status_code, 403)
+        self.assertEqual(self.client.get(reverse('master-event-manage-sponsors', args=[master.slug])).status_code,
+                         403)
+
+    def test_the_owner_hands_the_festival_over(self):
+        master = self.data.manifestation
+        transfer = reverse('master-event-transfer-ownership', args=[master.slug])
+        self.client.force_login(self.data.organizer.user)
+        # Staying a manager
+        self.client.post(transfer, {'new_owner': self.data.manager.pk, 'add_as_manager': 'on'})
+        master.refresh_from_db()
+        self.assertEqual(master.creator, self.data.manager)
+        self.assertEqual(set(master.managers.all()), {self.data.organizer, self.data.manager})
+        self.assertFalse(master.is_owner(self.data.organizer.user))
+        # And back, leaving it
+        self.client.force_login(self.data.manager.user)
+        response = self.client.post(transfer, {'new_owner': self.data.organizer.pk})
+        master.refresh_from_db()
+        self.assertEqual(master.creator, self.data.organizer)
+        self.assertEqual(list(master.managers.all()), [self.data.organizer])
+        self.assertRedirects(response, master.get_absolute_url())

@@ -6,10 +6,10 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import ngettext, override, pgettext
 
-from webapp.models import Event, EventDate, EventParticipantDate, LocationFollower, Table
+from webapp.models import Event, EventDate, EventParticipantDate, Location, LocationFollower, Table
 from webapp.services.appointments import ACTIVITY_CARDS, by_day
 from webapp.services.manager_todo import (
-    DRAFT_EVENTS, EVENTS_WITHOUT_TABLES, LAYOUT_REQUESTS, MEMBERSHIP_REQUESTS, manager_todo,
+    DRAFT_EVENTS, EVENTS_WITHOUT_TABLES, FESTIVAL_INVITATIONS, LAYOUT_REQUESTS, MEMBERSHIP_REQUESTS, manager_todo,
 )
 from webapp.services.ui_personas import seed_ui_personas
 from webapp.tests.test_location_table_access import italian
@@ -55,8 +55,12 @@ class HomeModulesTest(TestCase):
     def test_manager_to_do(self):
         keys = [(item.key, item.location.name, item.count) for item in self.get('manager').context['todo_items']]
         # Every event taking table bookings has a table; the association's evenings and its day
-        # at the festival run without tables on purpose, so they are not listed.
-        self.assertEqual(keys, [(MEMBERSHIP_REQUESTS, 'Circolo Demo', 1), (DRAFT_EVENTS, 'Associazione Demo', 1)])
+        # at the festival run without tables on purpose, so they are not listed. The festival's
+        # invitation waits for the Circolo; the shop's draft workshop waits to be published.
+        self.assertEqual(keys, [
+            (MEMBERSHIP_REQUESTS, 'Circolo Demo', 1), (FESTIVAL_INVITATIONS, 'Circolo Demo', 1),
+            (DRAFT_EVENTS, 'Associazione Demo', 1), (DRAFT_EVENTS, 'Negozio Demo', 1),
+        ])
         # A bookable event without tables is
         Table.objects.filter(event__name='Negozio Demo in fiera').delete()
         keys = [(item.key, item.location.name, item.count) for item in self.get('manager').context['todo_items']]
@@ -355,7 +359,7 @@ class HomeEventsTest(TestCase):
             'newcomer': self.ALL,
             'organizer': self.ALL,
             'player': ['Evento Demo', 'Giornata Demo con ludoteca', 'Negozio Demo in fiera', 'Pomeriggio Demo'],
-            'member': ['Associazione Demo in fiera', 'Serata Demo'],
+            'member': ['Associazione Demo in fiera', 'Circolo Demo in fiera', 'Serata Demo'],
             'manager': self.ALL,
         }
         for persona, names in expected.items():
@@ -363,7 +367,9 @@ class HomeEventsTest(TestCase):
                 self.assertEqual(self.events(persona), names)
 
     def test_locations_without_events_fall_back_to_all(self):
-        LocationFollower.objects.create(user_profile=self.data.newcomer, location=self.data.circolo)
+        # The Circolo has its day at the festival: a new location has nothing yet
+        quiet = Location.objects.create(name='Ludoteca Tranquilla', creator=self.data.manager)
+        LocationFollower.objects.create(user_profile=self.data.newcomer, location=quiet)
         self.assertEqual(self.events('newcomer'), self.ALL)
 
     def test_a_sponsored_event_counts(self):

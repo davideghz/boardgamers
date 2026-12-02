@@ -21,8 +21,8 @@ from django.utils import timezone
 
 from webapp.models import (
     Event, EventDate, EventGame, EventGameTag, EventParticipant, EventTableCategory, Game, Location, LocationFollower,
-    LocationGame, LocationNetwork, MasterEvent, MasterEventDate, MasterEventDateParticipant, Member, Membership,
-    Network, PhysicalTable, PlayArea, Player, Sponsor, Table, UserProfile,
+    LocationGame, LocationNetwork, MasterEvent, MasterEventDate, MasterEventDateParticipant, MasterEventLinkRequest,
+    Member, Membership, Network, PhysicalTable, PlayArea, Player, Sponsor, Table, UserProfile,
 )
 
 # Shared by every demo user: the data only exists on DEBUG databases.
@@ -87,6 +87,10 @@ class UiPersonas:
     # Proposed by the member, waiting for the manager.
     draft_event: Event
     tables: dict
+    # Waiting for an answer about the festival, one each way: invited by the festival (the manager
+    # answers for the Circolo) and asked by the Negozio for a draft of its own (the organizer answers).
+    invited_event: Event = None
+    proposed_event: Event = None
 
     def profile(self, persona):
         return getattr(self, persona)
@@ -383,7 +387,7 @@ def seed_ui_personas(images=False):
         website='https://example.com/manifestazione-demo',
         facebook_url='https://www.facebook.com/manifestazionedemo',
         instagram_url='https://www.instagram.com/manifestazionedemo',
-        phone='+390200000000', email='info@manifestazione-demo.example.com', **venue)
+        phone='+390200000000', email='info@manifestazione-demo.example.com', creator=organizer, **venue)
     sponsors = [Sponsor.objects.create(name=name, website=f'https://example.com/{slug}')
                 for name, slug in zip(SPONSOR_LOGO_COLORS, ('editore-demo', 'caffe-demo'))]
     manifestation.sponsors.add(*sponsors)
@@ -402,6 +406,16 @@ def seed_ui_personas(images=False):
         EventGame.objects.create(event=shop_at_fair, game=game)
     _event('Associazione Demo in fiera', associazione, manager, manifestation_days, table_booking_enabled=False,
            **fair)
+    at_fair = {key: value for key, value in fair.items() if key != 'master_event'}
+    # On the festival's second day: the home's six upcoming events stay the usual ones
+    invited_event = _event('Circolo Demo in fiera', circolo, manager, manifestation_days[1:],
+                           table_booking_enabled=False, **at_fair)
+    MasterEventLinkRequest.objects.create(master_event=manifestation, event=invited_event,
+                                          initiated_by=MasterEventLinkRequest.MASTER, created_by=organizer)
+    proposed_event = _event('Laboratorio Demo in fiera', negozio, manager, manifestation_days[:1],
+                            status=Event.DRAFT, table_booking_enabled=False, **at_fair)
+    MasterEventLinkRequest.objects.create(master_event=manifestation, event=proposed_event,
+                                          initiated_by=MasterEventLinkRequest.EVENT, created_by=manager)
 
     # Tables first: following a location before would notify its new tables.
     tables = {
@@ -459,4 +473,5 @@ def seed_ui_personas(images=False):
         newcomer=newcomer, player=player, member=member, manager=manager, organizer=organizer, admin=admin,
         negozio=negozio, circolo=circolo, associazione=associazione, manifestation=manifestation,
         event=event, library_event=library_event, night=night, open_day=open_day, draft_event=draft_event, tables=tables,
+        invited_event=invited_event, proposed_event=proposed_event,
     )

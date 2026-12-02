@@ -3,11 +3,12 @@
 A table, an event or a festival in a list (appointment_row): the body of its card
 (components/appointment_body.html) with the cover on the left edge, as tall as the row; or, `compact`
 (the user's own lists), no cover and the date block itself as the left edge. The whole row is the
-link; `actions` (label, url, icon) sit under it as links of their own.
+link; `actions` (label, url, icon) sit under it as links of their own, `post_actions` (PostAction)
+as buttons, each in a form of its own, after a `caption`.
 {% endcomment %}
-{% if actions %}<div class="rounded-xl border border-divider bg-surface transition-shadow hover:shadow-md">{% endif %}
+{% if actions or post_actions %}<div class="rounded-xl border border-divider bg-surface transition-shadow hover:shadow-md">{% endif %}
 <a href="{{ url }}"
-   class="group relative flex items-stretch overflow-hidden {% if actions %}rounded-t-xl{% else %}rounded-xl border border-divider bg-surface transition-shadow hover:shadow-md{% endif %} text-decoration-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus">
+   class="group relative flex items-stretch overflow-hidden {% if actions or post_actions %}rounded-t-xl{% else %}rounded-xl border border-divider bg-surface transition-shadow hover:shadow-md{% endif %} text-decoration-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus">
   {% if compact %}
     {% if s.day %}
       <div class="flex [&>div]:rounded-none [&>div]:border-r [&>div]:border-divider">
@@ -33,5 +34,19 @@ link; `actions` (label, url, icon) sit under it as links of their own.
       </li>
     {% endfor %}
   </ul>
-</div>
 {% endif %}
+{% if post_actions %}
+  <div class="flex flex-wrap items-center justify-between gap-2 border-t border-divider-soft px-3 py-2">
+    <p class="min-w-0 break-words text-xs text-content-muted">{{ caption }}</p>
+    <div class="flex flex-wrap items-center gap-2">
+      {% for action in post_actions %}
+        <form method="post" action="{{ action.url }}"{% if action.confirm %} data-confirm="{{ action.confirm }}" data-confirm-label="{{ action.confirm_label }}"{% endif %}>
+          {% csrf_token %}
+          <input type="hidden" name="{{ action.name }}" value="{{ action.value }}">
+          {% button action.label variant=action.variant size="sm" %}
+        </form>
+      {% endfor %}
+    </div>
+  </div>
+{% endif %}
+{% if actions or post_actions %}</div>{% endif %}

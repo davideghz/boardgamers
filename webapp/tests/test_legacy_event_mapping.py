@@ -61,7 +61,7 @@ class LegacyEventMappingTest(TestCase):
         return {'event_id': event.pk, 'slug': event.slug, 'mapping': mapping}
 
     def test_dry_run_and_reapplication_preserve_history(self):
-        self.master.approve(self.admin)
+        self.master.publish(self.admin)
         url = self.event.get_absolute_url()
         table_url = self.table.get_absolute_url()
         self.assertContains(self.client.get(url), self.event.name)
@@ -111,7 +111,7 @@ class LegacyEventMappingTest(TestCase):
         self.assertEqual(self.client.get(url).context['participant_count'], 1)
 
     def test_output_lists_who_loses_access_to_the_event(self):
-        self.master.approve(self.admin)
+        self.master.publish(self.admin)
         creator, manager, table_creator, staff = [UserProfileFactory() for _ in range(4)]
         self.event.creator = creator
         self.event.save(update_fields=['creator'])
@@ -130,7 +130,7 @@ class LegacyEventMappingTest(TestCase):
     def test_validation_rejects_unapproved_calendar_or_partial_batch(self):
         with self.assertRaisesMessage(CommandError, 'admin-approved'):
             self.run_mapping('--apply')
-        self.master.approve(self.admin)
+        self.master.publish(self.admin)
         broken = Event.objects.create(name='Unexpected session')
         table = Table.objects.create(event=broken, date=self.day, title='Outside the calendar')
         row = self.row(broken, classification='standalone', master_slug=None)
@@ -163,14 +163,14 @@ class LegacyEventMappingTest(TestCase):
             self.run_mapping('--apply', rows=[{**self.row(), 'slug': 'changed'}])
         late = self.day + timedelta(days=2)
         self.event.dates.create(date=late)
-        self.master.approve(self.admin)
+        self.master.publish(self.admin)
         with self.assertRaisesMessage(CommandError, f'Days outside the manifestation calendar: {late.isoformat()}'):
             self.run_mapping('--apply')
         self.event.refresh_from_db()
         self.assertIsNone(self.event.master_event_id)
 
     def test_explicit_dates_win_and_old_sponsor_links_are_reused(self):
-        self.master.approve(self.admin)
+        self.master.publish(self.admin)
         other = Event.objects.create(name='Another historic event')
         other.dates.create(date=self.day)
         other.sponsor_locations.add(self.sponsor_location)

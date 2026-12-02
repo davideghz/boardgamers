@@ -631,23 +631,30 @@ class SponsorAdmin(admin.ModelAdmin):
 
 @admin.register(MasterEvent)
 class MasterEventAdmin(admin.ModelAdmin):
-    list_display = ('name', 'status', 'approved_by', 'approved_at')
+    list_display = ('name', 'creator', 'status', 'approved_by', 'approved_at')
     list_filter = ('status',)
     search_fields = ('name',)
     readonly_fields = ('slug', 'status', 'approved_by', 'approved_at')
+    raw_id_fields = ('creator',)
     filter_horizontal = ('managers', 'sponsors')
     actions = ('approve_publication', 'back_to_draft', 'block')
 
     def get_readonly_fields(self, request, obj=None):
         if obj is None or obj.can_manage(request.user):
             return self.readonly_fields
-        return (*self.readonly_fields, 'managers', 'sponsors')
+        return (*self.readonly_fields, 'managers', 'sponsors', 'creator')
+
+    def save_related(self, request, form, formsets, change):
+        super().save_related(request, form, formsets, change)
+        # The owner is always one of its managers
+        if form.instance.creator_id:
+            form.instance.managers.add(form.instance.creator_id)
 
     @admin.action(description=_('Approve publication'), permissions=['change'])
     def approve_publication(self, request, queryset):
         for master in queryset:
             try:
-                if master.approve(request.user):
+                if master.publish(request.user):
                     self.message_user(request, _('%(name)s was published.') % {'name': master.name}, messages.SUCCESS)
             except ValidationError as error:
                 self.message_user(request, f"{master}: {' '.join(error.messages)}", messages.ERROR)
