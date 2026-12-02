@@ -1,6 +1,7 @@
 """JSON searches behind the search pickers (forms.SearchPickerWidget) and the
 location filter modal. Each result carries `id`, `title`, `subtitle` and
-`image_url`, the fields static/js/search_picker.js renders."""
+`image_url`, the fields static/js/search_picker.js renders; user results also
+carry `badge` (exact email match) and `is_favorite` (a favorite of the viewer)."""
 from django.conf import settings
 from django.db.models import Q, Case, When, Value, IntegerField, Exists, OuterRef
 from django.db.models.functions import Lower

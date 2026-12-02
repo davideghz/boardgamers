@@ -139,7 +139,7 @@
   }
 
   function rows(data) {
-    var favorite = picker.querySelector('[data-picker-favorite]');
+    var favorite = picker.querySelector('template[data-picker-favorite-icon]');
     return '<div class="space-y-2">' + data.map(function (item, i) {
       return '<button type="button" data-index="' + i + '" class="w-full flex items-center gap-3 p-2.5 rounded-xl border border-divider bg-surface hover:bg-surface-alt text-left transition-colors cursor-pointer">'
         + (item.image_url
