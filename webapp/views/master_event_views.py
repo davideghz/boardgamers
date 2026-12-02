@@ -151,10 +151,12 @@ def program(request, slug):
     """The festival's program: the event program's page (events/_program.html) with all its
     events' public tables and, as a filter (`event`), its events: all of them have a column each
     in the grid, with the location running each under its name; the one chosen shows as its own
-    program, with its areas, its categories and its stations as the grid's columns."""
+    program, with its areas, its categories and its stations as the grid's columns, as is the only
+    one (no filter with a single value)."""
     master, *_permissions = visible_master(request, slug)
     events = [event for event in public_children(master) if event.table_booking_enabled]
-    chosen = next((event for event in events if str(event.pk) == request.GET.get('event')), None)
+    picked = next((event for event in events if str(event.pk) == request.GET.get('event')), None)
+    chosen = picked or (events[0] if len(events) == 1 else None)
     tables = public_program(master)
     if chosen:
         tables, filters = tables.filter(event=chosen), event_program_filters(chosen, request.user)
@@ -164,7 +166,7 @@ def program(request, slug):
         filters = {'build_grid': lambda tables, area: program_grid(
             tables, columns, lambda table: f'e{table.event_id}', _('Other'))}
     context = program_context(request, dates=master.dates.all(), tables=tables, **filters)
-    context['active_filter_count'] += bool(chosen)
+    context['active_filter_count'] += bool(picked)
     context.update({
         **festival_context(request, master, 'program'),
         'program_back_url': master.get_absolute_url(), 'program_back_label': _('Back to the festival'),

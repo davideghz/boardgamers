@@ -170,12 +170,13 @@ class FestivalProgramTest(TestCase):
         self.assertTemplateUsed(response, 'events/_program.html')
 
     def test_the_grid_has_a_column_per_initiative(self):
+        Event.objects.filter(name='Associazione Demo in fiera').update(table_booking_enabled=True)
         first = self.master.dates.order_by('date').first().date
         response = self.client.get(self.program, {'view': 'grid', 'date': first.isoformat()})
         columns = response.context['grid']['columns']
-        # The initiative, and the location running it under its name
-        self.assertEqual([column['label'] for column in columns], ['Negozio Demo in fiera'])
-        self.assertEqual([column['sub'] for column in columns], ['Negozio Demo'])
+        # Each initiative, and the location running it under its name
+        self.assertCountEqual([(column['label'], column['sub']) for column in columns],
+                              [('Negozio Demo in fiera', 'Negozio Demo'), ('Associazione Demo in fiera', 'Associazione Demo')])
         self.assertContains(response, '?from=festival-program')
 
     def test_all_days_offers_the_grid_of_the_first_day(self):
@@ -322,7 +323,17 @@ class FestivalPartnersAndProgramTest(TestCase):
         response = self.client.get(reverse('master-event-program', args=[self.master.slug]))
         self.assertEqual([name for _pk, name in response.context['event_options']], ['Negozio Demo in fiera'])
         self.assertNotContains(response, 'popovertarget="filter-event-menu"')  # one initiative: no filter
-        self.assertEqual(response.context['area_options'], [])  # an event's areas, once one is chosen
+        # The only one is the one chosen: its own program, with its areas and categories
+        self.assertEqual([name for _pk, name in response.context['area_options']], ['Padiglione A', 'Padiglione B'])
+        self.assertContains(response, 'popovertarget="filter-category-menu"')
+        self.assertEqual(response.context['active_filter_count'], 0)
+
+    def test_more_initiatives_show_them_all_until_one_is_chosen(self):
+        Event.objects.filter(name='Associazione Demo in fiera').update(table_booking_enabled=True)
+        response = self.client.get(reverse('master-event-program', args=[self.master.slug]))
+        self.assertContains(response, 'popovertarget="filter-event-menu"')
+        self.assertEqual(response.context['area_options'], [])
+        self.assertTrue(response.context['program_shows_event'])
 
     def test_the_initiative_chosen_shows_as_its_own_program(self):
         """Its areas, its categories and its stations as the grid's columns, as on its program;
