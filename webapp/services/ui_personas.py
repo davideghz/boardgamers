@@ -21,7 +21,7 @@ from django.utils import timezone
 
 from webapp.models import (
     Event, EventDate, EventGame, EventGameTag, EventParticipant, EventTableCategory, Game, Location, LocationFollower,
-    LocationGame, LocationNetwork, MasterEvent, MasterEventDate, MasterEventDateParticipant, MasterEventLinkRequest,
+    LocationGame, LocationNetwork, Festival, FestivalDate, FestivalDateParticipant, FestivalLinkRequest,
     Member, Membership, Network, PhysicalTable, PlayArea, Player, Sponsor, Table, UserProfile,
 )
 
@@ -74,7 +74,7 @@ class UiPersonas:
     # Association that runs its nights as events, without opening tables: members
     # propose events and join them, only the manager opens tables.
     associazione: Location
-    manifestation: MasterEvent
+    manifestation: Festival
     # The three usual events, all one day at the organizer's own place, with the defaults of a new
     # location's event (its play areas and stations): open_day without bookable tables, event with
     # them and the shop's game library, library_event with them and a library of its own.
@@ -114,8 +114,8 @@ def delete_ui_personas():
     Player.objects.filter(table__author__in=profiles).delete()
     Table.objects.filter(author__in=profiles).delete()
     Event.objects.filter(creator__in=profiles).delete()
-    MasterEvent.objects.filter(managers__in=profiles, name=MANIFESTATION_NAME).delete()
-    Sponsor.objects.filter(name__in=SPONSOR_LOGO_COLORS, master_events__isnull=True).delete()
+    Festival.objects.filter(managers__in=profiles, name=MANIFESTATION_NAME).delete()
+    Sponsor.objects.filter(name__in=SPONSOR_LOGO_COLORS, festivals__isnull=True).delete()
     Location.objects.filter(
         Q(creator__in=profiles) | Q(managers__in=profiles), name__in=LOCATION_NAMES).delete()
     Network.objects.filter(name__in=NETWORK_NAMES, affiliations__isnull=True).delete()
@@ -385,7 +385,7 @@ def seed_ui_personas(images=False):
     manifestation_days = [today + timedelta(days=days) for days in (30, 31)]
     lat, lng = MILAN
     venue = {'venue_name': 'Fiera Demo', 'address': 'Viale Fiera 1', 'city': 'Milano'}
-    manifestation = MasterEvent.objects.create(
+    manifestation = Festival.objects.create(
         name=MANIFESTATION_NAME, status=Event.PUBLISHED, latitude=lat, longitude=lng,
         description=demo_description('Manifestazione dei dati dimostrativi.'),
         website='https://example.com/manifestazione-demo',
@@ -397,29 +397,29 @@ def seed_ui_personas(images=False):
     manifestation.sponsors.add(*sponsors)
     manifestation.managers.add(organizer)
     for day in manifestation_days:
-        MasterEventDate.objects.create(master_event=manifestation, date=day,
+        FestivalDate.objects.create(festival=manifestation, date=day,
                                        opening_time=FAIR_HOURS[0], closing_time=FAIR_HOURS[1])
-    MasterEventDateParticipant.objects.create(
-        master_event_date=manifestation.dates.first(), user_profile=player)
+    FestivalDateParticipant.objects.create(
+        festival_date=manifestation.dates.first(), user_profile=player)
     # The two kinds side by side: the shop with tables open to the public and the games it brings,
     # the association with neither (people just come and play)
-    fair = {'master_event': manifestation, 'hours': FAIR_HOURS, 'latitude': str(lat), 'longitude': str(lng), **venue}
+    fair = {'festival': manifestation, 'hours': FAIR_HOURS, 'latitude': str(lat), 'longitude': str(lng), **venue}
     shop_at_fair = _event('Negozio Demo in fiera', negozio, manager, manifestation_days,
                           catalog_mode=Event.CATALOG_SELECTED, enable_public_games=True, **fair)
     for game in _games(EVENT_GAMES[:2]):
         EventGame.objects.create(event=shop_at_fair, game=game)
     _event('Associazione Demo in fiera', associazione, manager, manifestation_days, table_booking_enabled=False,
            **fair)
-    at_fair = {key: value for key, value in fair.items() if key != 'master_event'}
+    at_fair = {key: value for key, value in fair.items() if key != 'festival'}
     # On the festival's second day: the home's six upcoming events stay the usual ones
     invited_event = _event('Circolo Demo in fiera', circolo, manager, manifestation_days[1:],
                            table_booking_enabled=False, **at_fair)
-    MasterEventLinkRequest.objects.create(master_event=manifestation, event=invited_event,
-                                          initiated_by=MasterEventLinkRequest.MASTER, created_by=organizer)
+    FestivalLinkRequest.objects.create(festival=manifestation, event=invited_event,
+                                          initiated_by=FestivalLinkRequest.FESTIVAL, created_by=organizer)
     proposed_event = _event('Laboratorio Demo in fiera', negozio, manager, manifestation_days[:1],
                             status=Event.DRAFT, table_booking_enabled=False, **at_fair)
-    MasterEventLinkRequest.objects.create(master_event=manifestation, event=proposed_event,
-                                          initiated_by=MasterEventLinkRequest.EVENT, created_by=manager)
+    FestivalLinkRequest.objects.create(festival=manifestation, event=proposed_event,
+                                          initiated_by=FestivalLinkRequest.EVENT, created_by=manager)
 
     # Tables first: following a location before would notify its new tables.
     tables = {

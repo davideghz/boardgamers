@@ -26,7 +26,7 @@ from webapp import emails
 from webapp.forms import CustomLoginForm, ContactForm, EventDateForm, LocationPickerWidget
 from webapp.messages import MSG_INSERT_ADDRESS_TO_FIND_NEAR_LOCATIONS, MSG_CONTACT_MESSAGE_SENT_SUCCESSFULLY, \
     MSG_CONTACT_MESSAGE_ERROR
-from webapp.models import Comment, UserProfile, Game, Table, Location, FAQ, Player, Event, MasterEvent, MasterEventDate, \
+from webapp.models import Comment, UserProfile, Game, Table, Location, FAQ, Player, Event, Festival, FestivalDate, \
     Membership, LocationAccess
 from webapp.services.appointments import ACTIVITY_CARDS, by_day, events_at, past_events, with_matching_day
 from webapp.services.event_attendance import day_attendance
@@ -142,8 +142,8 @@ def homepage_view(request):
         ended_events = past_events()
 
     upcoming_manifestations = list(with_matching_day(
-        MasterEvent.objects.filter(status=Event.PUBLISHED).select_related('venue_location').prefetch_related('dates'),
-        MasterEventDate.objects.filter(master_event_id=OuterRef('pk'), date__gte=today),
+        Festival.objects.filter(status=Event.PUBLISHED).select_related('venue_location').prefetch_related('dates'),
+        FestivalDate.objects.filter(festival_id=OuterRef('pk'), date__gte=today),
         newest_first=False,
     ).order_by('matching_date', 'name', 'pk')[:ACTIVITY_CARDS])
 
@@ -516,7 +516,7 @@ def telegram_app_mockup(request):
         # Hosted here, run by another association, which gathers no participants
         event('presentazione-gilda', 10, '18:00', '20:00', 'Presentazione: giochi di ruolo per principianti',
               'Associazione La Gilda', 0, participation=False,
-              description='<p>Due ore per provare il gioco di ruolo, con i master della Gilda.</p>'),
+              description='<p>Due ore per provare il gioco di ruolo, con i festival della Gilda.</p>'),
     ]
     # The glossary's words where tables and events sit side by side: one signs up for a table and
     # attends an event (the real app still says «Partecipa» and «Ci sei» for a table)
@@ -565,7 +565,7 @@ def initiative_mockup(request):
     if not settings.DEBUG:
         raise Http404
     event = (Event.objects.filter(slug='evento-prova-review').first()
-             or Event.objects.filter(master_event__isnull=False, status=Event.PUBLISHED).first())
+             or Event.objects.filter(festival__isnull=False, status=Event.PUBLISHED).first())
     if not event:
         raise Http404
     return EventDetailView.as_view(template_name='dev/initiative.html')(request, slug=event.slug)

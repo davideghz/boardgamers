@@ -6,7 +6,7 @@ from django.urls import reverse
 from django.utils import timezone, translation
 from django.utils.translation import pgettext
 
-from webapp.models import Event, EventParticipant, MasterEventDateParticipant
+from webapp.models import Event, EventParticipant, FestivalDateParticipant
 from webapp.services.ui_personas import seed_ui_personas
 from webapp.tests.test_location_table_access import italian
 
@@ -112,13 +112,13 @@ class AttendTest(TestCase):
 
         player = self.data.profile('player')
         self.client.force_login(player.user)
-        self.client.post(reverse('master-event-register', args=[self.festival.slug]))
-        self.assertFalse(MasterEventDateParticipant.objects.filter(user_profile=player).exists())
+        self.client.post(reverse('festival-register', args=[self.festival.slug]))
+        self.assertFalse(FestivalDateParticipant.objects.filter(user_profile=player).exists())
 
     def test_festival_joined_once(self):
         self.client.force_login(self.data.profile('newcomer').user)
         day = self.festival.dates.first()
-        self.client.post(reverse('master-event-register', args=[self.festival.slug]), {'days': [day.pk]})
+        self.client.post(reverse('festival-register', args=[self.festival.slug]), {'days': [day.pk]})
         html = self.client.get(self.festival.get_absolute_url()).content.decode()
         self.assertIn('id="joined-dialog"', html)
         self.assertIn(italian("You're attending"), self.banner(html))
@@ -159,11 +159,11 @@ class AttendTest(TestCase):
         self.assertNotIn('mailto:', side)
         self.assertNotIn('tel:', side)
         self.client.force_login(self.data.profile('organizer').user)
-        page = self.client.get(reverse('master-event-manage-data', args=[self.festival.slug]))
+        page = self.client.get(reverse('festival-manage-data', args=[self.festival.slug]))
         # The organizers' contacts, once: not again among the venue's fields
         self.assertContains(page, 'name="phone"', count=1)
         self.assertContains(page, 'name="email"', count=1)
-        page = self.client.get(reverse('master-event-create'))
+        page = self.client.get(reverse('festival-create'))
         self.assertContains(page, 'name="phone"', count=1)
         self.assertContains(page, 'name="email"', count=1)
         self.assertContains(page, 'js-intl-tel-input')
@@ -173,11 +173,11 @@ class AttendTest(TestCase):
         html = self.page(self.festival, 'newcomer')
         self.assertEqual(attend_buttons(html), 0)
         self.assertNotIn('id="attend-days"', html)
-        response = self.client.post(reverse('master-event-register', args=[self.festival.slug]),
+        response = self.client.post(reverse('festival-register', args=[self.festival.slug]),
                                     {'days': [self.festival.dates.first().pk]})
         self.assertEqual(response.status_code, 403)
         self.client.force_login(self.data.profile('organizer').user)
-        page = self.client.get(reverse('master-event-manage-data', args=[self.festival.slug]))
+        page = self.client.get(reverse('festival-manage-data', args=[self.festival.slug]))
         self.assertContains(page, 'name="participation_enabled"')
 
     def test_participation_off(self):

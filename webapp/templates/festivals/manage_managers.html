@@ -8,16 +8,16 @@ links events; the owner, always one of them, removes managers and hands the fest
 {% endcomment %}
 
 {% block content %}
-  {% url 'master-event-manage' master.slug as panel_url %}
+  {% url 'festival-manage' festival.slug as panel_url %}
   {% trans "Manage" as back_label %}
   <div class="max-w-xl">
-    {% page_header page_title subtitle=master.name back_url=panel_url back_label=back_label %}
+    {% page_header page_title subtitle=festival.name back_url=panel_url back_label=back_label %}
     <p class="mb-4 text-sm text-content-muted">{% trans "Every manager edits and publishes the festival, links its events and answers the locations. The owner also removes managers and can hand the festival over." %}</p>
     <div class="space-y-6">
-      {% url 'master-event-manage-managers' master.slug as add_url %}
-      {% include "partials/_team.html" with owner=master.creator owner_role="creator" managers=managers can_remove=is_owner remove_url_name="master-event-manager-remove" slug=master.slug form=form add_url=add_url only %}
+      {% url 'festival-manage-managers' festival.slug as add_url %}
+      {% include "partials/_team.html" with owner=festival.creator owner_role="creator" managers=managers can_remove=is_owner remove_url_name="festival-manager-remove" slug=festival.slug form=form add_url=add_url only %}
       {% if is_owner %}
-        {% url 'master-event-transfer-ownership' master.slug as transfer_url %}
+        {% url 'festival-transfer-ownership' festival.slug as transfer_url %}
         {% trans "You will no longer be the owner of this festival." as transfer_warning %}
         {% include "partials/_transfer_ownership.html" with action_url=transfer_url form=transfer_form warning=transfer_warning only %}
       {% endif %}

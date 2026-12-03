@@ -57,32 +57,32 @@ def pending():
     return Notification.objects.filter(
         sent=False, is_read=False, notification_type__in=TYPES,
     ).select_related(
-        'recipient__user', 'event__organizer_location', 'event__venue_location', 'event__master_event',
-        'master_event__venue_location',
-    ).prefetch_related('event__dates', 'master_event__dates')
+        'recipient__user', 'event__organizer_location', 'event__venue_location', 'event__festival',
+        'festival__venue_location',
+    ).prefetch_related('event__dates', 'festival__dates')
 
 
 def email_values(notification):
     """What the email says, in the active language, and where its button leads."""
-    event, master = notification.event, notification.master_event
-    item = event or master
+    event, festival = notification.event, notification.festival
+    item = event or festival
     kind = notification.notification_type
     if kind == NotificationType.NEW_EVENT and event:
         subject = _('New event: %(name)s') % {'name': event.name}
         intro = _('A location you follow has published an event.')
     elif kind == NotificationType.NEW_EVENT:
-        subject = _('New festival: %(name)s') % {'name': master.name}
+        subject = _('New festival: %(name)s') % {'name': festival.name}
         intro = _('A location you follow takes part in a festival.')
     elif kind == NotificationType.EVENT_CANCELLED:
         subject = _('Event cancelled: %(name)s') % {'name': event.name}
         intro = _('An event you attend or play at has been cancelled.')
     elif event:  # FESTIVAL_CANCELLED, to the managers of one of its initiatives
-        subject = _('Festival cancelled: %(name)s') % {'name': master.name}
+        subject = _('Festival cancelled: %(name)s') % {'name': festival.name}
         intro = _('This festival has been cancelled: your initiative %(event)s is no longer part of it and '
                   'stays an event of your location.') % {'event': event.name}
-        item = master
+        item = festival
     else:
-        subject = _('Festival cancelled: %(name)s') % {'name': master.name}
+        subject = _('Festival cancelled: %(name)s') % {'name': festival.name}
         intro = _('A festival you attend has been cancelled.')
     is_event = item is event
     return {

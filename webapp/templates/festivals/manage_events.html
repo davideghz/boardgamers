@@ -2,22 +2,22 @@
 {% load i18n custom_tags static %}
 
 {% comment %}
-A page of the festival's management panel (plan G4, masters/manage_index.html): the locations'
+A page of the festival's management panel (plan G4, festivals/manage_index.html): the locations'
 requests waiting for an answer first, then the linked events, linking or inviting one through the
 search picker, and the invitations waiting for the location's reply. Every event is an
 appointment_row (link_request_row, linked_event_row) with its answers under it.
 {% endcomment %}
 
 {% block content %}
-  {% url 'master-event-manage' master.slug as panel_url %}
+  {% url 'festival-manage' festival.slug as panel_url %}
   {% trans "Manage" as back_label %}
   <div class="max-w-2xl">
     {% if can_create_initiative %}
-      {% url 'master-event-create-initiative' master.slug as create_url %}
+      {% url 'festival-create-initiative' festival.slug as create_url %}
       {% trans "Create initiative" as create_label %}
-      {% page_header page_title subtitle=master.name action_label=create_label action_url=create_url back_url=panel_url back_label=back_label %}
+      {% page_header page_title subtitle=festival.name action_label=create_label action_url=create_url back_url=panel_url back_label=back_label %}
     {% else %}
-      {% page_header page_title subtitle=master.name back_url=panel_url back_label=back_label %}
+      {% page_header page_title subtitle=festival.name back_url=panel_url back_label=back_label %}
     {% endif %}
 
     <div class="space-y-8">
@@ -29,17 +29,17 @@ appointment_row (link_request_row, linked_event_row) with its answers under it.
           </p>
           <ul class="space-y-2">
             {% for link_request in incoming_requests %}
-              <li>{% link_request_row link_request "master" %}</li>
+              <li>{% link_request_row link_request "festival" %}</li>
             {% endfor %}
           </ul>
         </section>
       {% endif %}
 
-      <section id="master-event-events" class="scroll-mt-16" aria-labelledby="linked-events-title">
+      <section id="festival-events" class="scroll-mt-16" aria-labelledby="linked-events-title">
         <h2 id="linked-events-title" class="mb-3 font-bold text-content">{% translate "Linked events" %} <span class="font-semibold text-content-muted">{{ linked_events|length }}</span></h2>
         <ul class="space-y-2">
           {% for event in linked_events %}
-            <li>{% linked_event_row event master %}</li>
+            <li>{% linked_event_row event festival %}</li>
           {% empty %}
             <li>
               {% trans "No linked events yet." as empty_msg %}
@@ -52,14 +52,14 @@ appointment_row (link_request_row, linked_event_row) with its answers under it.
       <section class="rounded-xl border border-divider bg-surface p-4 sm:p-5" aria-labelledby="link-event-title">
         <h2 id="link-event-title" class="font-bold text-content">{% translate "Link or invite an event" %}</h2>
         <p class="mt-1 text-xs text-content-muted">
-          {% if not master.is_published %}
+          {% if not festival.is_published %}
             {% translate "Until the festival is published, you can only link events you manage." %}
           {% else %}
             {% translate "Events you manage are linked right away; for other locations, an invitation is sent for their approval." %}
           {% endif %}
         </p>
         {% if has_linkable_events %}
-          <form method="post" action="{% url 'master-event-link' master.slug %}" class="mt-3 space-y-3">
+          <form method="post" action="{% url 'festival-link' festival.slug %}" class="mt-3 space-y-3">
             {% csrf_token %}
             {{ link_form.event }}
             {% trans "Link or invite" as submit_label %}
@@ -75,7 +75,7 @@ appointment_row (link_request_row, linked_event_row) with its answers under it.
           <h2 id="outgoing-invitations-title" class="mb-3 font-bold text-content">{% translate "Invitations waiting for reply" %} <span class="font-semibold text-content-muted">{{ outgoing_invitations|length }}</span></h2>
           <ul class="space-y-2">
             {% for link_request in outgoing_invitations %}
-              <li>{% link_request_row link_request "master" %}</li>
+              <li>{% link_request_row link_request "festival" %}</li>
             {% endfor %}
           </ul>
         </section>

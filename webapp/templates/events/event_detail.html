@@ -12,7 +12,7 @@
   {% block event_hero %}
   {% include "partials/_hero.html" with hero_title=event.name hero_meta="events/_hero_meta.html" hero_action="partials/_attend_action.html" %}
   {# An event of a festival belongs to it: the festival's bar, on «Events» #}
-  {% if festival %}{% include "masters/_festival_nav.html" with master=festival nav=festival_nav current='initiatives' only %}{% endif %}
+  {% if festival %}{% include "festivals/_festival_nav.html" with festival=festival nav=festival_nav current='initiatives' only %}{% endif %}
   {% endblock %}
 
   {# ── Actions (plan F3): Edit and Manage; Share is in the side column ─── #}

@@ -59,7 +59,7 @@ Le notifiche in-app (la pagina Notifiche e il contatore) arrivano sempre: nessun
 | **Evento annullato** (`EVENT_CANCELLED`, `services/cancellation.py: cancel_event`) | chi partecipa a una giornata ancora da venire o gioca a un suo tavolo ancora da venire | solo in-app | **nessuna** |
 | **Manifestazione annullata**, ai partecipanti (`FESTIVAL_CANCELLED`) | chi partecipa a una giornata ancora da venire | solo in-app | **nessuna** |
 | **Manifestazione annullata**, ai gestori delle iniziative scollegate (`FESTIVAL_CANCELLED` con `event`) | titolare e gestori dell'associazione organizzatrice | solo in-app | **nessuna** |
-| **Invito di una manifestazione / richiesta di un'iniziativa / risposta accettata** (`services/master_events.notify_link_request`, `emails/email_notification_master_link*`) | gestori dell'associazione organizzatrice dell'evento, oppure gestori della manifestazione | solo email (nessuna notifica in-app: c'è solo la voce «Invito a una manifestazione» in «Da fare») | **nessuna**: parte sempre se c'è un'email |
+| **Invito di una manifestazione / richiesta di un'iniziativa / risposta accettata** (`services/festivals.notify_link_request`, `emails/email_notification_festival_link*`) | gestori dell'associazione organizzatrice dell'evento, oppure gestori della manifestazione | solo email (nessuna notifica in-app: c'è solo la voce «Invito a una manifestazione» in «Da fare») | **nessuna**: parte sempre se c'è un'email |
 | Evento o manifestazione pubblicati (`send_admin_notification_event_published`) | l'indirizzo di `settings.ADMIN_PERSONAL_EMAIL` | email | non riguarda gli utenti: fuori ambito |
 | Nuovo giocatore a un tavolo dell'evento (`NEW_PLAYER`, solo se il tavolo è pubblico) | giocatori del tavolo | in-app, email, push | sì: «Nuovo sfidante» (email e push) |
 | Nuovo commento a un tavolo dell'evento | giocatori del tavolo | in-app, riepilogo email | sì: «Nuovo commento» (email) |
@@ -89,7 +89,7 @@ campi, e nessuno inizia a ricevere email che prima non riceveva.
 
 | Campo nuovo | Titolo (it) | Testo (it) | Default | Cosa serve oltre al campo |
 |---|---|---|---|---|
-| `notification_new_event`, `push_notification_new_event` | **Nuovo evento** | Un'associazione che segui organizza, ospita o sponsorizza un evento, o collabora a una manifestazione | sì / sì (come «Nuovo tavolo») | Una notifica nuova, il tipo `NEW_EVENT`, con `event` oppure `master_event`; i dettagli sono sotto |
+| `notification_new_event`, `push_notification_new_event` | **Nuovo evento** | Un'associazione che segui organizza, ospita o sponsorizza un evento, o collabora a una manifestazione | sì / sì (come «Nuovo tavolo») | Una notifica nuova, il tipo `NEW_EVENT`, con `event` oppure `festival`; i dettagli sono sotto |
 | `notification_festival_links` (email) | **Manifestazioni e iniziative** | Una manifestazione invita un tuo evento, un'iniziativa chiede di entrare nella tua manifestazione, o rispondono a te | sì (oggi l'email arriva sempre) | Un tipo nuovo in-app, `FESTIVAL_LINK`, creato da `notify_link_request` per ogni destinatario, con icona e link alla pagina di gestione nella lista Notifiche. L'email parte solo se il campo è acceso |
 
 **«Nuovo evento», chi lo riceve.** Lo ricevono i follower di tutte le associazioni legate

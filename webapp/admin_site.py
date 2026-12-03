@@ -40,7 +40,7 @@ class CustomAdminSite(AdminSite):
             ('webapp', 'Banner'),
             ('webapp', 'Game'),
             ('webapp', 'Event'),
-            ('webapp', 'MasterEvent'),
+            ('webapp', 'Festival'),
             ('webapp', 'Sponsor'),
             ('webapp', 'EventParticipant'),
             ('webapp', 'EventGame'),

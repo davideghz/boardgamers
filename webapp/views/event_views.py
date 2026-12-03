@@ -25,23 +25,23 @@ from django.views.generic import DetailView, UpdateView
 from webapp import emails
 from webapp.forms import (
     EventTableForm, EventManageDataForm, OrganizedEventCreateForm, OrganizedEventForm, EventDateForm, EventDateTimesForm, PlayAreaForm, PhysicalTableForm,
-    AddEventManagerForm, AddSponsorLocationForm, AddTableCreatorForm, EventTableCreationForm, RequestMasterLinkForm, TableLinkFormSet,
+    AddEventManagerForm, AddSponsorLocationForm, AddTableCreatorForm, EventTableCreationForm, RequestFestivalLinkForm, TableLinkFormSet,
     EventTableCategoryForm, EventGameForm, EventGameTagForm,
 )
 from webapp.views.table_views import _links_formset_open
 from meta.views import Meta
 from phonenumber_field.phonenumber import to_python
 
-from webapp.models import Event, Table, Player, Game, PlayArea, EventDate, Location, PhysicalTable, EventParticipant, EventParticipantDate, EventTableCategory, EventGame, EventGameTag, LocationAccess, MasterEvent, MasterEventLinkRequest, UserProfile, GuestProfile
+from webapp.models import Event, Table, Player, Game, PlayArea, EventDate, Location, PhysicalTable, EventParticipant, EventParticipantDate, EventTableCategory, EventGame, EventGameTag, LocationAccess, Festival, FestivalLinkRequest, UserProfile, GuestProfile
 from webapp.services.appointments import with_matching_day, with_row_counts
 from webapp.services.attend import event_attend, with_gaps
 from webapp.services.event_attendance import attendance_by_day, leave_event, select_event_days
 from webapp.services.presence import event_locks
 from webapp.services.new_events import notify_new_event
 from webapp.services.event_games import catalog_entries, effective_catalog, library_preview, library_queryset
-from webapp.services.master_catalog import festival_nav
-from webapp.services.master_events import (
-    decide_link_request, linkable_masters, request_or_link, requestable_masters, set_master,
+from webapp.services.festival_catalog import festival_nav
+from webapp.services.festivals import (
+    decide_link_request, linkable_festivals, request_or_link, requestable_festivals, set_festival,
 )
 from webapp.services.station_conflicts import station_conflict_ids
 from webapp.services.tables import can_manage_roster
@@ -116,7 +116,7 @@ def location_manage_events(request, slug):
     if show not in ('drafts', 'past'):
         show = 'upcoming'
     today = timezone.localdate()
-    events = location.organized_events.select_related('venue_location', 'organizer_location', 'master_event')
+    events = location.organized_events.select_related('venue_location', 'organizer_location', 'festival')
     upcoming_days = EventDate.objects.filter(event_id=OuterRef('pk'), date__gte=today)
     drafts = events.filter(status=Event.DRAFT)
     if show == 'drafts':
@@ -243,15 +243,15 @@ class EventPublicAccessMixin:
     @staticmethod
     def _festival_preview(event, user_profile):
         """A festival's managers see the page of a draft that is one of its initiatives, or asks to be."""
-        return MasterEvent.objects.filter(managers=user_profile).filter(
-            Q(pk=event.master_event_id) | Q(link_requests__event=event)).exists()
+        return Festival.objects.filter(managers=user_profile).filter(
+            Q(pk=event.festival_id) | Q(link_requests__event=event)).exists()
 
 
 def _event_hero(event):
     """The event page's hero (partials/_hero.html). An event of a public festival belongs to it: the
     festival's banner and name on top, and the festival's bar under it (`festival_nav`); its
     organizer is in the side column. Otherwise its own cover (or its organizer's) and its organizer, or its city."""
-    festival = event.master_event if event.master_event_id and event.master_event.is_published else None
+    festival = event.festival if event.festival_id and event.festival.is_published else None
     if festival:
         return {'festival': festival, 'festival_nav': festival_nav(festival), 'hero_image': festival.cover_url,
                 'hero_kicker': festival.name, 'hero_kicker_url': festival.get_absolute_url()}
@@ -302,7 +302,7 @@ def tables_section(request, tables, days, today, user_profile):
 
 class EventDetailView(EventPublicAccessMixin, DetailView):
     """Slim event landing page: intro, sponsors, contacts + CTA to the program."""
-    queryset = Event.objects.select_related('creator', 'organizer_location', 'venue_location', 'master_event')
+    queryset = Event.objects.select_related('creator', 'organizer_location', 'venue_location', 'festival')
     template_name = 'events/event_detail.html'
     slug_field = 'slug'
     slug_url_kwarg = 'slug'
@@ -504,7 +504,7 @@ def upcoming_events_queryset(limit=None, managed_event_ids=()):
             date_count=Count('dates'),
         )
         .filter(Q(next_date__isnull=False) | Q(status=Event.DRAFT, date_count=0))
-        .select_related('organizer_location', 'venue_location', 'master_event')  # read by every event card
+        .select_related('organizer_location', 'venue_location', 'festival')  # read by every event card
         .prefetch_related('dates')
         .order_by(F('next_date').asc(nulls_last=True), 'name')
     )
@@ -887,11 +887,11 @@ class EventTableDetailView(BaseTableDetailView):
         # Back to where the table was opened: the festival's page or program, when the event is
         # part of a public festival; else the event
         back = ('event_detail', event.slug, event.name)
-        festival = event.master_event
+        festival = event.festival
         came_from = self.request.GET.get('from')
         if festival and festival.is_published and came_from in TABLE_BACK_PAGES:
-            back = (('master-event-program', festival.slug, _('Program')) if came_from == 'festival-program'
-                    else ('master-event-detail', festival.slug, festival.name))
+            back = (('festival-program', festival.slug, _('Program')) if came_from == 'festival-program'
+                    else ('festival-detail', festival.slug, festival.name))
         context.update({
             'event': event,
             'back': back,
@@ -1035,16 +1035,16 @@ class EventManageIndexView(LoginRequiredMixin, DetailView):
             context['cancel_blocker'] = event_cancel_blocker(event)
             if not context['cancel_blocker']:
                 context['cancel_url'] = reverse('event-manage-cancel', args=[event.slug])
-        if event.organizer_location_id and not event.master_event_id and event.status in (Event.DRAFT, Event.PUBLISHED):
+        if event.organizer_location_id and not event.festival_id and event.status in (Event.DRAFT, Event.PUBLISHED):
             link_requests = list(
-                event.master_link_requests.awaiting_answer()
-                .select_related('master_event__venue_location', 'created_by').prefetch_related('master_event__dates')
+                event.festival_link_requests.awaiting_answer()
+                .select_related('festival__venue_location', 'created_by').prefetch_related('festival__dates')
             )
-            context['master_link_requests'] = link_requests
+            context['festival_link_requests'] = link_requests
             # Offered only when a festival to come has every day of the event in its calendar
-            masters = requestable_masters(self.request.user, event)
-            if masters.exists():
-                context['master_request_form'] = RequestMasterLinkForm(event, masters)
+            festivals = requestable_festivals(self.request.user, event)
+            if festivals.exists():
+                context['festival_request_form'] = RequestFestivalLinkForm(event, festivals)
         return context
 
 
@@ -1112,28 +1112,28 @@ class EventUnpublishView(EventManagerMixin, View):
         return redirect('event-manage', slug=slug)
 
 
-class EventMasterUnlinkView(EventManagerMixin, View):
+class EventFestivalUnlinkView(EventManagerMixin, View):
     """Let the organizer take the event out of the manifestation it is linked to."""
 
     def post(self, request, slug):
         event = self._get_event()
         # The page may be stale: only leave the manifestation it showed.
-        if event.master_event_id is None or request.POST.get('master') != str(event.master_event_id):
+        if event.festival_id is None or request.POST.get('festival') != str(event.festival_id):
             messages.error(request, _('The event is no longer linked to this festival.'))
         else:
-            set_master(event, event.master_event, request.user, unlink=True)
+            set_festival(event, event.festival, request.user, unlink=True)
             messages.success(request, _('Event unlinked.'))
         return redirect('event-manage', slug=slug)
 
 
 #: What request_or_link did, as the user is told on either side
 LINK_OUTCOME_MESSAGES = {
-    MasterEventLinkRequest.EVENT: {
+    FestivalLinkRequest.EVENT: {
         'linked': _('Event linked to the festival.'),
         'already_requested': _('A request is already waiting for this festival.'),
         'requested': _('Request sent to the festival organizers.'),
     },
-    MasterEventLinkRequest.MASTER: {
+    FestivalLinkRequest.FESTIVAL: {
         'linked': _('Event linked.'),
         'already_requested': _('An invitation is already waiting for this event.'),
         'requested': _('Invitation sent to the organizing location.'),
@@ -1160,7 +1160,7 @@ def answer_link_request(request, link_request, side):
     return None
 
 
-class EventMasterRequestView(EventManagerMixin, View):
+class EventFestivalRequestView(EventManagerMixin, View):
     """Ask to link an organized event to a manifestation (links immediately if the user manages both)."""
 
     def post(self, request, slug):
@@ -1168,26 +1168,26 @@ class EventMasterRequestView(EventManagerMixin, View):
         if not event.organizer_location_id:
             raise Http404
         try:
-            master_id = int(request.POST['master_event'])
+            festival_id = int(request.POST['festival'])
         except (KeyError, ValueError):
             messages.error(request, _('Select a festival.'))
             return redirect('event-manage', slug=slug)
-        master = get_object_or_404(linkable_masters(request.user, event), pk=master_id)
+        festival = get_object_or_404(linkable_festivals(request.user, event), pk=festival_id)
         try:
-            outcome = request_or_link(event, master, request.user, initiated_by=MasterEventLinkRequest.EVENT)
+            outcome = request_or_link(event, festival, request.user, initiated_by=FestivalLinkRequest.EVENT)
         except ValidationError as error:
             messages.error(request, error.messages[0])
         else:
-            link_outcome_message(request, outcome, MasterEventLinkRequest.EVENT)
+            link_outcome_message(request, outcome, FestivalLinkRequest.EVENT)
         return redirect('event-manage', slug=slug)
 
 
-class EventMasterRequestDecisionView(EventManagerMixin, View):
+class EventFestivalRequestDecisionView(EventManagerMixin, View):
     """Accept or decline a festival invitation, or withdraw an outgoing request."""
 
     def post(self, request, slug, pk):
-        link_request = get_object_or_404(self._get_event().master_link_requests, pk=pk)
-        return answer_link_request(request, link_request, MasterEventLinkRequest.EVENT) or redirect(
+        link_request = get_object_or_404(self._get_event().festival_link_requests, pk=pk)
+        return answer_link_request(request, link_request, FestivalLinkRequest.EVENT) or redirect(
             'event-manage', slug=slug)
 
 

@@ -6,8 +6,8 @@ from django.db.models import Exists, OuterRef, Q
 from django.utils import timezone
 
 from webapp.models import (
-    Event, EventDate, EventParticipant, EventParticipantDate, Location, MasterEvent, MasterEventDate,
-    MasterEventDateParticipant, Player, Table,
+    Event, EventDate, EventParticipant, EventParticipantDate, Location, Festival, FestivalDate,
+    FestivalDateParticipant, Player, Table,
 )
 from webapp.services.appointments import paginate_appointments, with_matching_day
 
@@ -35,11 +35,11 @@ def my_activities(user, *, past=False, organizer=False, activity_type='all', ven
     # Festivals: the published ones the user signed up for, on their days, and the ones they run
     # (drafts too), on every day. Few people run one, unlike events: they are listed without the filter.
     # The days they chose: the ones their initiatives hold list those initiatives' tables instead
-    festival_days = MasterEventDateParticipant.objects.filter(user_profile=profile, chosen=True)
-    attending_festival = Exists(festival_days.filter(master_event_date__master_event_id=OuterRef('pk')))
-    managed_festivals = MasterEvent.objects.filter(managers=profile)
+    festival_days = FestivalDateParticipant.objects.filter(user_profile=profile, chosen=True)
+    attending_festival = Exists(festival_days.filter(festival_date__festival_id=OuterRef('pk')))
+    managed_festivals = Festival.objects.filter(managers=profile)
     runs_festival = Q(pk__in=managed_festivals.values('pk'))
-    my_festivals = MasterEvent.objects.filter(runs_festival | (Q(status=Event.PUBLISHED) & attending_festival))
+    my_festivals = Festival.objects.filter(runs_festival | (Q(status=Event.PUBLISHED) & attending_festival))
 
     locations = Location.objects.filter(
         Q(pk__in=my_tables.order_by().values('location_id'))
@@ -68,9 +68,9 @@ def my_activities(user, *, past=False, organizer=False, activity_type='all', ven
         my_events, dates, newest_first=past,
         undated=None if past else undated.filter(event_id=OuterRef('pk'), event__dates__isnull=True),
     )
-    festivals = with_matching_day(my_festivals, MasterEventDate.objects.filter(
-        master_event_id=OuterRef('pk'), **period,
-    ).filter(Q(participants__user_profile=profile, participants__chosen=True) | Q(master_event__managers=profile)),
+    festivals = with_matching_day(my_festivals, FestivalDate.objects.filter(
+        festival_id=OuterRef('pk'), **period,
+    ).filter(Q(participants__user_profile=profile, participants__chosen=True) | Q(festival__managers=profile)),
         newest_first=past)
     if organizer:
         # Organized by me: the tables I created, the events I run or proposed (a member's proposal
@@ -84,9 +84,9 @@ def my_activities(user, *, past=False, organizer=False, activity_type='all', ven
             undated=None if past else Event.objects.filter(pk=OuterRef('pk'), dates__isnull=True),
         )
         festivals = with_matching_day(
-            managed_festivals, MasterEventDate.objects.filter(master_event_id=OuterRef('pk'), **period),
+            managed_festivals, FestivalDate.objects.filter(festival_id=OuterRef('pk'), **period),
             newest_first=past,
-            undated=None if past else MasterEvent.objects.filter(pk=OuterRef('pk'), dates__isnull=True),
+            undated=None if past else Festival.objects.filter(pk=OuterRef('pk'), dates__isnull=True),
         )
     if venue:
         tables = tables.filter(Q(location__slug=venue) | Q(event__venue_location__slug=venue))
@@ -98,18 +98,18 @@ def my_activities(user, *, past=False, organizer=False, activity_type='all', ven
         events = events.filter(Q(name__icontains=query) | Q(description__icontains=query))
         festivals = festivals.filter(Q(name__icontains=query) | Q(description__icontains=query))
     if festival:
-        tables = tables.filter(event__master_event=festival)
-        events = events.filter(master_event=festival)
+        tables = tables.filter(event__festival=festival)
+        events = events.filter(festival=festival)
 
     sources = {}
     if activity_type != 'events':
         sources['table'] = tables.annotate(playing=playing).select_related(
             'author', 'location', 'game', 'play_area', 'physical_table', 'category', 'event__venue_location',
-            'event__organizer_location', 'event__master_event',
+            'event__organizer_location', 'event__festival',
         )
     if activity_type != 'tables':
         sources['event'] = events.annotate(attending=attending).select_related(
-            'organizer_location', 'venue_location', 'master_event')
+            'organizer_location', 'venue_location', 'festival')
         # Festivals go with the events: My activities has no tab of their own for them
         if not festival:
             sources['manifestation'] = festivals.annotate(attending=attending_festival).select_related('venue_location')

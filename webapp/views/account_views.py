@@ -133,7 +133,7 @@ def notifications(request, template_name='accounts/account_notifications.html'):
 
     # Recupera tutte le notifiche dell'utente
     user_notifications = (Notification.objects.filter(Table.public_condition('table__'), recipient=user_profile)
-                          .select_related('table', 'location', 'event', 'master_event').order_by('-created_at'))
+                          .select_related('table', 'location', 'event', 'festival').order_by('-created_at'))
 
     # Aggiorna in blocco quelle non ancora lette
     user_notifications.filter(is_read=False).update(is_read=True)

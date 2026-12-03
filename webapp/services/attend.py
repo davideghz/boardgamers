@@ -95,17 +95,17 @@ def event_attend(request, event, *, days, is_participant, is_concluded, access, 
     return attend
 
 
-def festival_attend(request, master, *, days, has_registration, is_concluded, held_only=False):
+def festival_attend(request, festival, *, days, has_registration, is_concluded, held_only=False):
     """`days`: the festival's days one may still choose, with `selected`; `held_only`: the user is
     in only through their initiatives."""
-    url = reverse('master-event-register', args=[master.slug])
+    url = reverse('festival-register', args=[festival.slug])
     attend = Attend('festival', None, days=days, join_url=url, leave_url=url, held_only=held_only)
-    attend.login_url = _login_url(master.get_absolute_url(), attend.choose)
-    if not master.is_published:
+    attend.login_url = _login_url(festival.get_absolute_url(), attend.choose)
+    if not festival.is_published:
         return attend
     if is_concluded:
         attend.state = 'concluded'
-    elif not master.participation_enabled or not days:
+    elif not festival.participation_enabled or not days:
         pass
     elif not request.user.is_authenticated:
         attend.state = 'login'

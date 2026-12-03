@@ -3,7 +3,7 @@ from webapp.api.views import tables_by_location_view, bgg_search_view, bgg_searc
 from webapp.views.pwa_views import push_subscribe
 from webapp.api.search_views import (
     creatable_location_search_view, linkable_event_search_view, location_search_view,
-    linkable_master_search_view, member_search_view, user_search_view,
+    linkable_festival_search_view, member_search_view, user_search_view,
 )
 from webapp.api.telegram_views import telegram_webhook, generate_setup_token
 from webapp.api.telegram_app_api import (
@@ -33,7 +33,7 @@ urlpatterns = [
     path('locations/search/', location_search_view, name='location-search'),
     path('locations/creatable/', creatable_location_search_view, name='location-creatable'),
     path('locations/<slug:slug>/members/search/', member_search_view, name='member-search'),
-    path('events/<slug:slug>/linkable-festivals/', linkable_master_search_view, name='event-linkable-festival-search'),
-    path('festivals/<slug:slug>/linkable-events/', linkable_event_search_view, name='master-event-linkable-search'),
+    path('events/<slug:slug>/linkable-festivals/', linkable_festival_search_view, name='event-linkable-festival-search'),
+    path('festivals/<slug:slug>/linkable-events/', linkable_event_search_view, name='festival-linkable-search'),
     path('push/subscribe/', push_subscribe, name='push-subscribe'),
 ]

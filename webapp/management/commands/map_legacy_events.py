@@ -6,7 +6,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.db.models import Q
 
-from webapp.models import Event, EventParticipantDate, Location, MasterEvent, Player, Sponsor, UserProfile
+from webapp.models import Event, EventParticipantDate, Location, Festival, Player, Sponsor, UserProfile
 
 
 def valid_id(value):
@@ -31,13 +31,13 @@ def read_mappings(path):
     return sorted(rows, key=lambda row: row['event_id'])
 
 
-def validate(row, event, masters):
+def validate(row, event, festivals):
     mapping = row['mapping']
     organizer_id = mapping.get('organizer_location_id')
     venue_id = mapping.get('venue_location_id')
     venue_name = mapping.get('venue_name', event.venue_name)
     classification = mapping.get('classification')
-    slug = mapping.get('master_slug')
+    slug = mapping.get('festival_slug')
     if row['slug'] != event.slug:
         raise ValueError('Event slug changed since the audit.')
     if not valid_id(organizer_id) or not Location.objects.filter(pk=organizer_id).exists():
@@ -46,17 +46,17 @@ def validate(row, event, masters):
         raise ValueError('venue_location_id must identify a registered location.')
     if not isinstance(venue_name, str) or len(venue_name) > 255:
         raise ValueError('venue_name must be a string of up to 255 characters.')
-    if classification not in ('standalone', 'master_child') or (
+    if classification not in ('standalone', 'festival_child') or (
             classification == 'standalone' and slug not in (None, '')):
-        raise ValueError('Choose standalone or master_child with an existing master_slug.')
-    if classification == 'master_child' and (not isinstance(slug, str) or slug not in masters):
-        raise ValueError('The master_slug does not identify a manifestation.')
-    master = masters[slug] if classification == 'master_child' else None
-    master_id = master.pk if master else None
+        raise ValueError('Choose standalone or festival_child with an existing festival_slug.')
+    if classification == 'festival_child' and (not isinstance(slug, str) or slug not in festivals):
+        raise ValueError('The festival_slug does not identify a manifestation.')
+    festival = festivals[slug] if classification == 'festival_child' else None
+    festival_id = festival.pk if festival else None
     if event.organizer_location_id:
         venue_conflict = ('venue_location_id' in mapping and event.venue_location_id != venue_id) or (
             'venue_name' in mapping and event.venue_name != venue_name)
-        if event.organizer_location_id != organizer_id or event.master_event_id != master_id or venue_conflict:
+        if event.organizer_location_id != organizer_id or event.festival_id != festival_id or venue_conflict:
             raise ValueError('Event has already been assigned with different values.')
         return None
 
@@ -65,10 +65,10 @@ def validate(row, event, masters):
     if missing:
         details = ', '.join(f'#{pk} ({day.isoformat()})' for pk, day in missing)
         raise ValueError(f'Tables outside the event calendar: {details}. Fix their dates or add the corresponding days.')
-    if master:
-        if event.is_published and (not master.is_published or not master.approved_at):
+    if festival:
+        if event.is_published and (not festival.is_published or not festival.approved_at):
             raise ValueError('A public legacy event needs an admin-approved manifestation.')
-        unmatched = sorted(date_ids.keys() - set(master.dates.values_list('date', flat=True)))
+        unmatched = sorted(date_ids.keys() - set(festival.dates.values_list('date', flat=True)))
         if unmatched:
             raise ValueError(f'Days outside the manifestation calendar: {", ".join(day.isoformat() for day in unmatched)}.')
 
@@ -76,7 +76,7 @@ def validate(row, event, masters):
         'organizer_location_id': organizer_id,
         'venue_location_id': venue_id if 'venue_location_id' in mapping else event.venue_location_id,
         'venue_name': venue_name,
-        'master_event_id': master_id,
+        'festival_id': festival_id,
         'catalog_mode': Event.CATALOG_SELECTED,
     }
 
@@ -101,7 +101,7 @@ def reconstruct_dates(event):
     ], ignore_conflicts=True)
 
 
-def link_sponsors(locations, master):
+def link_sponsors(locations, festival):
     for location in locations:
         sponsor = Sponsor.objects.filter(location=location).order_by('pk').first()
         if sponsor is None:
@@ -113,7 +113,7 @@ def link_sponsors(locations, master):
             sponsor = Sponsor.objects.create(location=location, name=location.name,
                                              logo=location.cover.name if location.cover else '',
                                              website=website)
-        master.sponsors.add(sponsor)
+        festival.sponsors.add(sponsor)
 
 
 class Command(BaseCommand):
@@ -132,14 +132,14 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         rows = read_mappings(options['mapping_file'])
         ids = [row['event_id'] for row in rows]
-        slugs = {row['mapping']['master_slug'] for row in rows if isinstance(row['mapping'].get('master_slug'), str)}
+        slugs = {row['mapping']['festival_slug'] for row in rows if isinstance(row['mapping'].get('festival_slug'), str)}
         events = Event.objects.filter(pk__in=ids).order_by('pk')
-        masters = MasterEvent.objects.filter(slug__in=slugs).order_by('pk')
+        festivals = Festival.objects.filter(slug__in=slugs).order_by('pk')
         if options['apply']:
             events = events.select_for_update()
-            masters = masters.select_for_update()
+            festivals = festivals.select_for_update()
         events = {event.pk: event for event in events}
-        masters = {master.slug: master for master in masters}
+        festivals = {festival.slug: festival for festival in festivals}
         errors = []
         changes = []
         for row in rows:
@@ -148,12 +148,12 @@ class Command(BaseCommand):
                 errors.append(f'Event {pk} no longer exists.')
                 continue
             try:
-                values = validate(row, events[pk], masters)
+                values = validate(row, events[pk], festivals)
             except ValueError as exc:
                 errors.append(f'Event {pk}: {exc}')
             else:
                 if values:
-                    changes.append((events[pk], row['mapping'].get('master_slug'), values))
+                    changes.append((events[pk], row['mapping'].get('festival_slug'), values))
         unmapped = list(Event.objects.filter(organizer_location__isnull=True).exclude(pk__in=ids)
                         .order_by('pk').values_list('pk', flat=True))
         if unmapped and options['require_complete']:
@@ -176,7 +176,7 @@ class Command(BaseCommand):
                 Event.objects.filter(pk=event.pk).update(**values)
                 reconstruct_dates(event)
                 if slug:
-                    link_sponsors([sponsor_locations[pk] for pk in sponsor_ids[event.pk]], masters[slug])
+                    link_sponsors([sponsor_locations[pk] for pk in sponsor_ids[event.pk]], festivals[slug])
         mode = 'Applied' if options['apply'] else 'Dry run'
         self.stdout.write(f'{mode}: {len(changes)} assignment(s), {len(rows) - len(changes)} already assigned, '
                           f'{len(unmapped)} unassigned event(s) outside the report.')

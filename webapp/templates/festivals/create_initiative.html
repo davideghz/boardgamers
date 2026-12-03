@@ -2,24 +2,24 @@
 {% load i18n custom_tags static %}
 
 {% block content %}
-  {% url 'master-event-initiatives' master.slug as initiatives_url %}
+  {% url 'festival-initiatives' festival.slug as initiatives_url %}
   {% trans "Initiatives" as back_label %}
   <div class="max-w-xl">
-    {% page_header page_title subtitle=master.name back_url=initiatives_url back_label=back_label %}
+    {% page_header page_title subtitle=festival.name back_url=initiatives_url back_label=back_label %}
 
     {# Festival context: venue and linking behaviour #}
     <div class="mb-6 flex items-start gap-3 rounded-xl border border-divider bg-surface-alt p-4 text-sm">
       {% include "components/icon.html" with name="map-pin" class="mt-0.5 w-4 h-4 flex-shrink-0 text-link" only %}
       <div class="space-y-1 min-w-0">
         <p class="text-content">
-          {% if master.venue_label %}
-            {% blocktrans with name=master.name venue=master.venue_label %}Pre-filled with the venue of <strong>{{ name }}</strong> ({{ venue }}), its dates, own spaces and selected games.{% endblocktrans %}
+          {% if festival.venue_label %}
+            {% blocktrans with name=festival.name venue=festival.venue_label %}Pre-filled with the venue of <strong>{{ name }}</strong> ({{ venue }}), its dates, own spaces and selected games.{% endblocktrans %}
           {% else %}
-            {% blocktrans with name=master.name %}Pre-filled with the venue and dates of <strong>{{ name }}</strong>, own spaces and selected games.{% endblocktrans %}
+            {% blocktrans with name=festival.name %}Pre-filled with the venue and dates of <strong>{{ name }}</strong>, own spaces and selected games.{% endblocktrans %}
           {% endif %}
         </p>
         <p class="text-xs text-content-muted">
-          {% if can_manage_master %}
+          {% if can_manage_festival %}
             {% trans "The event starts as a draft already linked to the festival. You can edit its spaces, games and venue from its management panel." %}
           {% else %}
             {% trans "The event starts as a draft and a link request is sent to the festival organizers. It will appear in the festival once accepted and published." %}
@@ -77,7 +77,7 @@
         </div>
       </fieldset>
 
-      {% if can_manage_master %}{% trans "Create initiative" as submit_label %}{% else %}{% trans "Propose initiative" as submit_label %}{% endif %}
+      {% if can_manage_festival %}{% trans "Create initiative" as submit_label %}{% else %}{% trans "Propose initiative" as submit_label %}{% endif %}
       {% include "events/_location_event_form_actions.html" with cancel_url=initiatives_url submit_label=submit_label only %}
     </form>
   </div>

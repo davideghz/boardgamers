@@ -2,10 +2,10 @@
 {% load i18n custom_tags %}
 
 {% block content %}
-  {% url 'master-event-manage-sponsors' master.slug as sponsors_url %}
+  {% url 'festival-manage-sponsors' festival.slug as sponsors_url %}
   {% trans "Sponsors" as back_label %}
   <div class="max-w-xl">
-    {% page_header title subtitle=master.name back_url=sponsors_url back_label=back_label %}
+    {% page_header title subtitle=festival.name back_url=sponsors_url back_label=back_label %}
     <div class="rounded-xl border border-divider bg-surface p-4 sm:p-5">
       <form method="post" enctype="multipart/form-data" class="space-y-4 break-words">
         {% csrf_token %}

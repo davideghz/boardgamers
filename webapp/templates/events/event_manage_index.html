@@ -48,10 +48,10 @@
         {% else %}
           {% trans "Edit name, description, city and cover image" as description %}{% manage_tile url title description icon="pencil" %}
         {% endif %}
-        {% if event.master_event %}
-          {% include "events/_event_master_link.html" %}
+        {% if event.festival %}
+          {% include "events/_event_festival_link.html" %}
         {% elif event.organizer_location_id and event.status == 'draft' or event.organizer_location_id and event.status == 'published' %}
-          {% include "events/_event_master_panel.html" %}
+          {% include "events/_event_festival_panel.html" %}
         {% endif %}
       </div>
     </section>
@@ -149,5 +149,5 @@
 {% endblock content %}
 
 {% block extrabodyjs %}
-  {% if master_request_form %}{{ master_request_form.media.js }}{% endif %}
+  {% if festival_request_form %}{{ festival_request_form.media.js }}{% endif %}
 {% endblock %}

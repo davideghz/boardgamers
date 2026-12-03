@@ -10,7 +10,7 @@ from django.db.models.functions import Coalesce, Lower
 from django.urls import reverse
 from django.utils import timezone
 
-from webapp.models import Event, EventDate, Location, MasterEventLinkRequest, Membership
+from webapp.models import Event, EventDate, Location, FestivalLinkRequest, Membership
 
 TodoItem = namedtuple('TodoItem', 'key count location url')
 
@@ -39,7 +39,7 @@ def manager_todo(location_ids):
         MEMBERSHIP_REQUESTS: _count(Membership.objects.filter(status=Membership.PENDING), 'member__location_id'),
         LAYOUT_REQUESTS: _count(Event.objects.filter(venue_layout_approved=False), 'venue_layout_requested_from_id'),
         FESTIVAL_INVITATIONS: _count(
-            MasterEventLinkRequest.objects.awaiting_answer(today).filter(initiated_by=MasterEventLinkRequest.MASTER),
+            FestivalLinkRequest.objects.awaiting_answer(today).filter(initiated_by=FestivalLinkRequest.FESTIVAL),
             'event__organizer_location_id',
         ),
         DRAFT_EVENTS: _count(Event.objects.filter(status=Event.DRAFT), 'organizer_location_id'),

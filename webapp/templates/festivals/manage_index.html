@@ -10,13 +10,13 @@ missing, then its pages, as the location's and the event's panels (G1, G2).
 {% block content %}
   <div class="max-w-xl">
     {% trans "Manage festival" as page_title %}
-    {% page_header page_title subtitle=master.name back_url=master.get_absolute_url back_label=master.name %}
+    {% page_header page_title subtitle=festival.name back_url=festival.get_absolute_url back_label=festival.name %}
 
     {# ── Waiting for you: incoming requests from locations ────────────── #}
     {% if incoming_request_count %}
-      <section aria-labelledby="master-todo-title" class="mb-8">
-        <h2 id="master-todo-title" class="mb-3 text-xs font-bold uppercase tracking-wide text-content-muted">{% trans "Waiting for you" %}</h2>
-        {% url 'master-event-manage-events' master.slug as events_url %}
+      <section aria-labelledby="festival-todo-title" class="mb-8">
+        <h2 id="festival-todo-title" class="mb-3 text-xs font-bold uppercase tracking-wide text-content-muted">{% trans "Waiting for you" %}</h2>
+        {% url 'festival-manage-events' festival.slug as events_url %}
         {% blocktrans count n=incoming_request_count asvar req_title %}Initiative request to review{% plural %}Initiative requests to review{% endblocktrans %}
         {% todo_card events_url|add:"#incoming-requests" req_title incoming_request_count %}
       </section>
@@ -24,7 +24,7 @@ missing, then its pages, as the location's and the event's panels (G1, G2).
 
     {# ── Publication: its managers publish it, as an event's ─────────── #}
     <div class="mb-8">
-      {% url 'master-event-publish' master.slug as publish_url %}{% url 'master-event-unpublish' master.slug as unpublish_url %}
+      {% url 'festival-publish' festival.slug as publish_url %}{% url 'festival-unpublish' festival.slug as unpublish_url %}
       {% trans "Publish festival" as publish_label %}
       {% trans "Only its managers see it, and they can only link their own events. Publish it to make it visible to everyone." as draft_text %}
       {% trans "Published" context "festival" as published_title %}{% trans "The festival is visible to everyone." as published_text %}
@@ -32,14 +32,14 @@ missing, then its pages, as the location's and the event's panels (G1, G2).
       {% trans "It is not visible to the public. Contact us if you think it's a mistake." as blocked_text %}
       {% trans "Back to draft? The festival will disappear from the festival list and its page will no longer be reachable." as unpublish_confirm %}
       {% trans "Cancelled" context "festival" as cancelled_title %}
-      {% if is_owner %}{% url 'master-event-restore' master.slug as restore_url %}{% endif %}
-      {% with date=master.cancelled_at|date:"DATE_FORMAT" %}
-        {% if master.cancelled_publicly %}
+      {% if is_owner %}{% url 'festival-restore' festival.slug as restore_url %}{% endif %}
+      {% with date=festival.cancelled_at|date:"DATE_FORMAT" %}
+        {% if festival.cancelled_publicly %}
           {% blocktrans context "festival" asvar cancelled_text %}Cancelled on {{ date }}. It no longer appears in the lists; whoever opens its link sees that it was cancelled.{% endblocktrans %}
         {% else %}
           {% blocktrans context "festival" asvar cancelled_text %}Cancelled on {{ date }}. Only its managers see it.{% endblocktrans %}
         {% endif %}
-        {% include "partials/_publication_box.html" with status=master.status missing=missing_publish_requirements %}
+        {% include "partials/_publication_box.html" with status=festival.status missing=missing_publish_requirements %}
       {% endwith %}
     </div>
 
@@ -58,12 +58,12 @@ missing, then its pages, as the location's and the event's panels (G1, G2).
     {% endif %}
 
     <div class="space-y-2">
-      {% url 'master-event-manage-data' master.slug as url %}{% trans "Festival info" as title %}{% trans "Name, description, venue and cover image" as description %}
+      {% url 'festival-manage-data' festival.slug as url %}{% trans "Festival info" as title %}{% trans "Name, description, venue and cover image" as description %}
       {% manage_tile url title description icon="pencil" %}
-      {% url 'master-event-manage-dates' master.slug as url %}{% trans "Dates" as title %}
+      {% url 'festival-manage-dates' festival.slug as url %}{% trans "Dates" as title %}
       {% blocktrans count n=date_count asvar description %}{{ n }} date configured{% plural %}{{ n }} dates configured{% endblocktrans %}
       {% manage_tile url title description icon="calendar" %}
-      {% url 'master-event-manage-events' master.slug as url %}{% trans "Linked events" as title %}
+      {% url 'festival-manage-events' festival.slug as url %}{% trans "Linked events" as title %}
       {% blocktrans count n=event_count asvar description %}{{ n }} event of the locations{% plural %}{{ n }} events of the locations{% endblocktrans %}
       {% if outgoing_invitation_count %}
         {% blocktrans count n=outgoing_invitation_count asvar invitations %}{{ n }} invitation waiting{% plural %}{{ n }} invitations waiting{% endblocktrans %}
@@ -71,10 +71,10 @@ missing, then its pages, as the location's and the event's panels (G1, G2).
       {% else %}
         {% manage_tile url title description icon="link" count=incoming_request_count|default:None %}
       {% endif %}
-      {% url 'master-event-manage-sponsors' master.slug as url %}{% trans "Sponsors" as title %}
+      {% url 'festival-manage-sponsors' festival.slug as url %}{% trans "Sponsors" as title %}
       {% blocktrans count n=sponsor_count asvar description %}{{ n }} sponsor{% plural %}{{ n }} sponsors{% endblocktrans %}
       {% manage_tile url title description icon="building" %}
-      {% url 'master-event-manage-managers' master.slug as url %}{% trans "Managers" as title %}
+      {% url 'festival-manage-managers' festival.slug as url %}{% trans "Managers" as title %}
       {% blocktrans count n=manager_count asvar description %}{{ n }} manager{% plural %}{{ n }} managers{% endblocktrans %}
       {% manage_tile url title description icon="users" %}
     </div>

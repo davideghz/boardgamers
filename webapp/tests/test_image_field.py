@@ -38,7 +38,7 @@ class ImageFieldTest(TestCase):
         festival = self.data.manifestation
         festival.cover.save('festival.png', cover_upload())
         self.login('organizer')
-        url = reverse('master-event-manage-data', args=[festival.slug])
+        url = reverse('festival-manage-data', args=[festival.slug])
         self.assert_removable(url, 'cover', cropped=True)
         form = self.client.get(url).context['form']
         data = {key: value for key, value in form.initial.items() if value is not None and key != 'cover'}
@@ -62,7 +62,7 @@ class ImageFieldTest(TestCase):
         cases = [
             (reverse('location-manage-data', args=[location.slug]), 'cover', True),
             (reverse('event-manage-data', args=[event.slug]), 'cover', True),
-            (reverse('master-sponsor-edit', args=[self.data.manifestation.slug, sponsor.pk]), 'logo', False),
+            (reverse('festival-sponsor-edit', args=[self.data.manifestation.slug, sponsor.pk]), 'logo', False),
         ]
         for url, name, cropped in cases:
             with self.subTest(url):

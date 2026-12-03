@@ -7,16 +7,16 @@ edit; «Add sponsor» is the page's action. The public page shows them under «S
 {% endcomment %}
 
 {% block content %}
-  {% url 'master-event-manage' master.slug as panel_url %}
-  {% url 'master-sponsor-add' master.slug as add_url %}
+  {% url 'festival-manage' festival.slug as panel_url %}
+  {% url 'festival-sponsor-add' festival.slug as add_url %}
   {% trans "Manage" as back_label %}
   {% trans "Add sponsor" as add_label %}
   <div class="max-w-xl">
-    {% page_header page_title count=sponsors|length subtitle=master.name action_label=add_label action_url=add_url back_url=panel_url back_label=back_label %}
+    {% page_header page_title count=sponsors|length subtitle=festival.name action_label=add_label action_url=add_url back_url=panel_url back_label=back_label %}
     <ul class="space-y-2">
       {% for sponsor in sponsors %}
         <li>
-          <a href="{% url 'master-sponsor-edit' master.slug sponsor.pk %}"
+          <a href="{% url 'festival-sponsor-edit' festival.slug sponsor.pk %}"
              class="group flex items-center gap-4 rounded-xl border border-divider bg-surface p-3 text-decoration-none transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
             {% if sponsor.logo %}
               <img src="{{ sponsor.logo.url }}" alt="" loading="lazy" class="h-12 w-20 flex-shrink-0 rounded-md bg-white object-contain p-1">

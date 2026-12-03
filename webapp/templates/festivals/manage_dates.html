@@ -2,15 +2,15 @@
 {% load i18n custom_tags %}
 
 {% comment %}
-A page of the festival's management panel (plan G4, masters/manage_index.html): its dates
+A page of the festival's management panel (plan G4, festivals/manage_index.html): its dates
 (components/dates_manager.html, an event's too).
 {% endcomment %}
 
 {% block content %}
-  {% url 'master-event-manage' master.slug as panel_url %}
+  {% url 'festival-manage' festival.slug as panel_url %}
   {% trans "Manage" as back_label %}
   <div class="max-w-2xl">
-    {% page_header page_title subtitle=master.name back_url=panel_url back_label=back_label %}
+    {% page_header page_title subtitle=festival.name back_url=panel_url back_label=back_label %}
     {% include "components/dates_manager.html" with dates=dates form=form add_url=add_url %}
   </div>
 {% endblock %}

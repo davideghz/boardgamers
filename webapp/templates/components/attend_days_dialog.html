@@ -35,7 +35,7 @@ it reads that and cancels: the view takes no days as leaving.
             <span class="min-w-0 flex-1">
               <span class="block text-sm font-bold text-content">{{ day.date|date:"l j F" }}</span>
               <span class="block text-xs text-content-muted">
-                {% include "masters/_date_hours.html" with day=day only %}
+                {% include "festivals/_date_hours.html" with day=day only %}
                 {% if day.expected is not None %}{% if day.opening_time or day.closing_time %} · {% endif %}{% blocktranslate count count=day.expected %}{{ count }} expected attendee{% plural %}{{ count }} expected attendees{% endblocktranslate %}{% endif %}
               </span>
               {% if day.locked_by %}

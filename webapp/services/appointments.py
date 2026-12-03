@@ -4,7 +4,7 @@ from django.core.paginator import Paginator
 from django.db.models import Exists, F, Max, OuterRef, Q, Subquery, Value, prefetch_related_objects
 from django.utils import timezone
 
-from webapp.models import Event, Location, MasterEvent, Table
+from webapp.models import Event, Location, Festival, Table
 
 
 SCHEDULE_FIELDS = {
@@ -22,7 +22,7 @@ def appointment_filter_locations(scope):
     if scope == 'venue':
         return locations.filter(
             Exists(published_events.filter(venue_location_id=OuterRef('pk')))
-            | Exists(MasterEvent.objects.filter(status=Event.PUBLISHED, venue_location_id=OuterRef('pk')))
+            | Exists(Festival.objects.filter(status=Event.PUBLISHED, venue_location_id=OuterRef('pk')))
             | Exists(Table.objects.filter(event__isnull=True, location_id=OuterRef('pk'))),
         )
     return locations
@@ -126,6 +126,6 @@ def past_events(location_ids=None, limit=6):
     return list(
         events.annotate(last_date=Max('dates__date'))
         .filter(last_date__lt=timezone.localdate())
-        .select_related('organizer_location', 'venue_location', 'master_event')  # read by every event card
+        .select_related('organizer_location', 'venue_location', 'festival')  # read by every event card
         .prefetch_related('dates')
         .order_by('-last_date', 'name')[:limit])

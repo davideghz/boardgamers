@@ -27,7 +27,7 @@ it was cancelled; nothing to book or attend.
         {% button organizer_label url=organizer_url %}
       {% endif %}
       {% if is_festival %}
-        {% url 'master-event-list' as list_url %}{% trans "View festivals" as list_label %}
+        {% url 'festival-list' as list_url %}{% trans "View festivals" as list_label %}
       {% else %}
         {% url 'event-index' as list_url %}{% trans "View events" as list_label %}
       {% endif %}

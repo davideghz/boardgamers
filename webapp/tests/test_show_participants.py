@@ -1,7 +1,7 @@
 from django.test import TestCase
 from django.urls import reverse
 
-from webapp.models import Event, MasterEvent
+from webapp.models import Event, Festival
 from webapp.services.ui_personas import seed_ui_personas
 from webapp.templatetags.custom_tags import appointment_summary
 from webapp.tests.test_location_table_access import italian
@@ -31,7 +31,7 @@ class ShowParticipantsTest(TestCase):
 
     def test_on_by_default(self):
         self.assertTrue(Event().show_participants)
-        self.assertTrue(MasterEvent().show_participants)
+        self.assertTrue(Festival().show_participants)
         page = self.get(self.data.event.get_absolute_url())
         self.assertContains(page, 'id="event-participants"')
 
@@ -69,7 +69,7 @@ class ShowParticipantsTest(TestCase):
         self.assertNotContains(page, EXPECTED)
         self.assertIsNone(page.context['unique_people'])
         # The managers keep their figures in the panel
-        panel = self.get(reverse('master-event-manage', args=[festival.slug]), 'organizer')
+        panel = self.get(reverse('festival-manage', args=[festival.slug]), 'organizer')
         self.assertContains(panel, italian('Expected daily attendances'))
 
     def test_set_in_the_data_forms(self):
@@ -80,7 +80,7 @@ class ShowParticipantsTest(TestCase):
         self.assertContains(page, help_event.replace("'", '&#x27;'))
 
         festival = self.data.manifestation
-        url = reverse('master-event-manage-data', args=[festival.slug])
+        url = reverse('festival-manage-data', args=[festival.slug])
         page = self.get(url, 'organizer')
         self.assertContains(page, 'name="show_participants"')
         self.assertContains(page, italian('Show participants'))

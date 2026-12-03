@@ -9,7 +9,7 @@ from django.urls import reverse
 from django.utils import translation
 
 from webapp.factories import UserProfileFactory
-from webapp.models import Event, Location, MasterEvent, Table, UserProfile
+from webapp.models import Event, Location, Festival, Table, UserProfile
 from webapp.services.ui_personas import PERSONAS, seed_ui_personas
 
 TITLE_RE = re.compile(r'<title>(.*?)</title>', re.S)
@@ -36,11 +36,11 @@ class UiSmokeTest(TestCase):
             'members_table': reverse('table-detail', kwargs={'slug': data.tables['members'].slug}),
             'event': reverse('event_detail', kwargs={'slug': data.event.slug}),
             'night': reverse('event_detail', kwargs={'slug': data.night.slug}),
-            'manifestation': reverse('master-event-detail', kwargs={'slug': data.manifestation.slug}),
+            'manifestation': reverse('festival-detail', kwargs={'slug': data.manifestation.slug}),
             'search': reverse('appointment-search'),
             'tables': reverse('table-index'),
             'events': reverse('event-index'),
-            'manifestations': reverse('master-event-list'),
+            'manifestations': reverse('festival-list'),
         }
 
     def _account_pages(self):
@@ -72,15 +72,15 @@ class UiSmokeTest(TestCase):
             'manage_event': ('manager', reverse('event-manage', kwargs={'slug': data.event.slug})),
             'manage_draft_event': ('manager', reverse('event-manage', kwargs={'slug': data.draft_event.slug})),
             'manage_manifestation': (
-                'organizer', reverse('master-event-manage', kwargs={'slug': data.manifestation.slug})),
+                'organizer', reverse('festival-manage', kwargs={'slug': data.manifestation.slug})),
             'create_initiative': (
-                'manager', reverse('master-event-create-initiative', kwargs={'slug': data.manifestation.slug})),
+                'manager', reverse('festival-create-initiative', kwargs={'slug': data.manifestation.slug})),
             'manifestation_events': (
-                'organizer', reverse('master-event-manage-events', kwargs={'slug': data.manifestation.slug})),
+                'organizer', reverse('festival-manage-events', kwargs={'slug': data.manifestation.slug})),
             'manifestation_sponsors': (
-                'organizer', reverse('master-event-manage-sponsors', kwargs={'slug': data.manifestation.slug})),
+                'organizer', reverse('festival-manage-sponsors', kwargs={'slug': data.manifestation.slug})),
             'manifestation_managers': (
-                'organizer', reverse('master-event-manage-managers', kwargs={'slug': data.manifestation.slug})),
+                'organizer', reverse('festival-manage-managers', kwargs={'slug': data.manifestation.slug})),
         }
 
     #: The management pages the administrator opens too: events and festivals, not locations.
@@ -164,7 +164,7 @@ class SeedUiPersonasCommandTest(TestCase):
             call_command('seed_ui_personas', *args, stdout=StringIO())
 
     def _counts(self):
-        return [model.objects.count() for model in (UserProfile, Location, Table, Event, MasterEvent)]
+        return [model.objects.count() for model in (UserProfile, Location, Table, Event, Festival)]
 
     @override_settings(DEBUG=False)
     def test_refuses_to_run_without_debug(self):

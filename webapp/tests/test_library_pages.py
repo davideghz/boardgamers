@@ -29,7 +29,7 @@ class LibraryPagesTest(TestCase):
         cls.data = seed_ui_personas()
         cls.festival = cls.data.manifestation
         cls.fair = Event.objects.get(name='Negozio Demo in fiera')  # brings Catan and Dixit
-        cls.url = reverse('master-event-games', args=[cls.festival.slug])
+        cls.url = reverse('festival-games', args=[cls.festival.slug])
 
     def test_the_list_pattern(self):
         response = self.client.get(self.url)

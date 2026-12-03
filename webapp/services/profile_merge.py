@@ -7,7 +7,7 @@ from social_django.models import UserSocialAuth
 
 from webapp.models import (
     Comment, Event, EventParticipant, EventParticipantDate, FavoriteUser, GuestProfile,
-    Location, LocationFollower, LocationGameLoan, MasterEvent, MasterEventDateParticipant, MasterEventLinkRequest,
+    Location, LocationFollower, LocationGameLoan, Festival, FestivalDateParticipant, FestivalLinkRequest,
     Member, Membership, Notification, Player, PushSubscription, Table, UserProfile,
 )
 
@@ -92,9 +92,9 @@ def _merge_profile_data(keeper, duplicate):
     _merge_event_participations(keeper, duplicate)
 
     for model, field in (
-        (Location, 'creator'), (Event, 'creator'), (MasterEvent, 'creator'), (Table, 'author'), (Comment, 'author'),
+        (Location, 'creator'), (Event, 'creator'), (Festival, 'creator'), (Table, 'author'), (Comment, 'author'),
         (GuestProfile, 'owner'), (Notification, 'recipient'), (Member, 'user_profile'),
-        (Membership, 'approved_by'), (MasterEventLinkRequest, 'created_by'),
+        (Membership, 'approved_by'), (FestivalLinkRequest, 'created_by'),
         (LocationGameLoan, 'loaned_by'), (LocationGameLoan, 'returned_by'),
     ):
         model.objects.filter(**{field: duplicate}).update(**{field: keeper})
@@ -104,8 +104,8 @@ def _merge_profile_data(keeper, duplicate):
         (PushSubscription, 'user_profile', 'endpoint'),
         (Location.managers.through, 'userprofile', 'location_id'),
         (Event.managers.through, 'userprofile', 'event_id'),
-        (MasterEvent.managers.through, 'userprofile', 'masterevent_id'),
-        (MasterEventDateParticipant, 'user_profile', 'master_event_date_id'),
+        (Festival.managers.through, 'userprofile', 'festival_id'),
+        (FestivalDateParticipant, 'user_profile', 'festival_date_id'),
         (Event.allowed_table_creators.through, 'userprofile', 'event_id'),
     ):
         existing = model.objects.filter(**{field: keeper}).values(key)

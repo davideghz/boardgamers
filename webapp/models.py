@@ -1387,7 +1387,7 @@ class Notification(DateTimeModel):
     table = models.ForeignKey(Table, null=True, blank=True, on_delete=models.CASCADE)
     location = models.ForeignKey(Location, null=True, blank=True, on_delete=models.CASCADE)
     event = models.ForeignKey('Event', null=True, blank=True, on_delete=models.CASCADE, related_name='+')
-    master_event = models.ForeignKey('MasterEvent', null=True, blank=True, on_delete=models.CASCADE, related_name='+')
+    festival = models.ForeignKey('Festival', null=True, blank=True, on_delete=models.CASCADE, related_name='+')
 
     subject = models.CharField(max_length=255, blank=True, null=True)
     message = models.TextField(blank=True, null=True)
@@ -1408,7 +1408,7 @@ class Notification(DateTimeModel):
     def __str__(self):
         return f"To {self.recipient.nickname} [{self.notification_type}]"
 
-    # FESTIVAL_LINK: what happened, in `message` (services/master_events.notify_link_request)
+    # FESTIVAL_LINK: what happened, in `message` (services/festivals.notify_link_request)
     LINK_INVITATION, LINK_REQUEST = 'invitation', 'request'
     LINK_INVITATION_ACCEPTED, LINK_REQUEST_ACCEPTED = 'invitation_accepted', 'request_accepted'
 
@@ -1433,7 +1433,7 @@ class Notification(DateTimeModel):
         festival's initiatives for the festival's."""
         if self.message in (self.LINK_INVITATION, self.LINK_REQUEST_ACCEPTED):
             return reverse('event-manage', kwargs={'slug': self.event.slug})
-        url = reverse('master-event-manage-events', kwargs={'slug': self.master_event.slug})
+        url = reverse('festival-manage-events', kwargs={'slug': self.festival.slug})
         return url + '#incoming-requests' if self.message == self.LINK_REQUEST else url
 
 
@@ -2258,8 +2258,8 @@ class Event(VenueMixin, ScheduleMixin, CancellableModel, DateTimeModel, ModelMet
         verbose_name=_('Play areas and stations'),
     )
 
-    master_event = models.ForeignKey(
-        'MasterEvent', on_delete=models.SET_NULL, related_name='events', null=True, blank=True,
+    festival = models.ForeignKey(
+        'Festival', on_delete=models.SET_NULL, related_name='events', null=True, blank=True,
         editable=False, verbose_name=_('Manifestation'),
     )
 
@@ -2527,7 +2527,7 @@ class Event(VenueMixin, ScheduleMixin, CancellableModel, DateTimeModel, ModelMet
 
     def clean(self):
         super().clean()
-        if self.master_event_id and not self.organizer_location_id:
+        if self.festival_id and not self.organizer_location_id:
             raise ValidationError({'organizer_location': _('A linked event needs an organizing location.')})
         previous = Event.objects.filter(pk=self.pk).only(*self._LAYOUT_FIELDS).first() if self.pk else None
         self._clear_layout_access_on_move(previous)
@@ -2624,9 +2624,9 @@ class Event(VenueMixin, ScheduleMixin, CancellableModel, DateTimeModel, ModelMet
         if not self.dates.filter(date=date).exists():
             raise ValidationError(_('Choose one of the event dates.'))
 
-    def validate_master_day(self, date):
-        if self.master_event_id and not MasterEventDate.objects.filter(
-                master_event_id=self.master_event_id, date=date).exists():
+    def validate_festival_day(self, date):
+        if self.festival_id and not FestivalDate.objects.filter(
+                festival_id=self.festival_id, date=date).exists():
             raise ValidationError(_('Choose a date in the festival calendar.'))
 
     def missing_publish_requirements(self):
@@ -2661,7 +2661,7 @@ class Event(VenueMixin, ScheduleMixin, CancellableModel, DateTimeModel, ModelMet
         ordering = ['-created_at']
         constraints = [
             models.CheckConstraint(
-                condition=models.Q(master_event__isnull=True) | models.Q(organizer_location__isnull=False),
+                condition=models.Q(festival__isnull=True) | models.Q(organizer_location__isnull=False),
                 name='linked_event_requires_organizer',
             ),
             models.CheckConstraint(
@@ -2701,7 +2701,7 @@ class Sponsor(DateTimeModel):
         return self.name
 
 
-class MasterEvent(VenueMixin, ScheduleMixin, CancellableModel, DateTimeModel, SlugModel):
+class Festival(VenueMixin, ScheduleMixin, CancellableModel, DateTimeModel, SlugModel):
     slug_field_name = 'name'
     regenerate_slug_on_rename = False
     reserved_slugs = ('new',)
@@ -2709,9 +2709,9 @@ class MasterEvent(VenueMixin, ScheduleMixin, CancellableModel, DateTimeModel, Sl
     slug = models.SlugField(max_length=144, unique=True, blank=True)
     description = models.TextField(blank=True, verbose_name=_('Description'))
     cover = ManagedImageField(
-        upload_to='master-event-covers', null=True, blank=True, max_side=COVER_MAX_SIDE,
+        upload_to='festival-covers', null=True, blank=True, max_side=COVER_MAX_SIDE,
         verbose_name=_('Cover'))
-    venue_location = models.ForeignKey(Location, on_delete=models.PROTECT, related_name='master_events_at_venue',
+    venue_location = models.ForeignKey(Location, on_delete=models.PROTECT, related_name='festivals_at_venue',
                                        null=True, blank=True, verbose_name=_('Venue location'))
     venue_name = models.CharField(max_length=255, blank=True, verbose_name=_('Venue name'))
     address = models.CharField(max_length=255, blank=True, verbose_name=_('Address'))
@@ -2720,12 +2720,12 @@ class MasterEvent(VenueMixin, ScheduleMixin, CancellableModel, DateTimeModel, Sl
                                    validators=[MinValueValidator(-90), MaxValueValidator(90)])
     longitude = models.DecimalField(max_digits=11, decimal_places=8, null=True, blank=True, verbose_name=_('Longitude'),
                                     validators=[MinValueValidator(-180), MaxValueValidator(180)])
-    managers = models.ManyToManyField(UserProfile, related_name='managed_master_events', blank=True)
+    managers = models.ManyToManyField(UserProfile, related_name='managed_festivals', blank=True)
     #: Its owner («titolare»), always one of the managers too: only the owner removes managers and
     #: hands the festival over to someone else (transfer_ownership), as a location's
     creator = models.ForeignKey(UserProfile, on_delete=models.SET_NULL, null=True, blank=True,
-                                related_name='owned_master_events', verbose_name=_('Owner'))
-    sponsors = models.ManyToManyField(Sponsor, related_name='master_events', blank=True, verbose_name=_('Sponsors'))
+                                related_name='owned_festivals', verbose_name=_('Owner'))
+    sponsors = models.ManyToManyField(Sponsor, related_name='festivals', blank=True, verbose_name=_('Sponsors'))
     # Its own pages on the web: shown on the festival page, each only when set
     website = models.URLField(_('Website'), blank=True, validators=[URLValidator(schemes=['http', 'https'])])
     facebook_url = models.URLField(_('Facebook profile'), blank=True, max_length=500, validators=[FACEBOOK_URL_VALIDATOR])
@@ -2757,7 +2757,7 @@ class MasterEvent(VenueMixin, ScheduleMixin, CancellableModel, DateTimeModel, Sl
         return self.name
 
     def get_absolute_url(self):
-        return reverse('master-event-detail', args=[self.slug])
+        return reverse('festival-detail', args=[self.slug])
 
     @cached_property
     def cover_url(self):
@@ -2780,18 +2780,18 @@ class MasterEvent(VenueMixin, ScheduleMixin, CancellableModel, DateTimeModel, Sl
         from django.core.exceptions import PermissionDenied
         if not self.is_owner(user):
             raise PermissionDenied
-        master = MasterEvent.objects.select_for_update().get(pk=self.pk)
-        old_owner_id = master.creator_id
-        master.creator = new_owner
-        master.save(update_fields=['creator', 'updated_at'])
-        master.managers.add(new_owner)
+        festival = Festival.objects.select_for_update().get(pk=self.pk)
+        old_owner_id = festival.creator_id
+        festival.creator = new_owner
+        festival.save(update_fields=['creator', 'updated_at'])
+        festival.managers.add(new_owner)
         if old_owner_id and old_owner_id != new_owner.pk and not stay_manager:
-            master.managers.remove(old_owner_id)
+            festival.managers.remove(old_owner_id)
         self.creator = new_owner
 
     @staticmethod
     def can_approve(user):
-        return user.is_staff and user.has_perm('webapp.change_masterevent')
+        return user.is_staff and user.has_perm('webapp.change_festival')
 
     @property
     def is_published(self):
@@ -2802,8 +2802,8 @@ class MasterEvent(VenueMixin, ScheduleMixin, CancellableModel, DateTimeModel, Sl
         return self.venue_location.name if self.venue_location_id else self.venue_name
 
     def validate_unused_dates(self, dates):
-        if MasterEventDateParticipant.objects.filter(
-                master_event_date__master_event=self, master_event_date__date__in=dates).exists():
+        if FestivalDateParticipant.objects.filter(
+                festival_date__festival=self, festival_date__date__in=dates).exists():
             raise ValidationError(_('This date has registrations.'))
         if self.events.filter(dates__date__in=dates).exists():
             raise ValidationError(_('A linked event uses this date.'))
@@ -2837,21 +2837,21 @@ class MasterEvent(VenueMixin, ScheduleMixin, CancellableModel, DateTimeModel, Sl
         from django.core.exceptions import PermissionDenied
         if not self.can_publish(user):
             raise PermissionDenied
-        master = MasterEvent.objects.select_for_update().get(pk=self.pk)
-        if master.is_published:
+        festival = Festival.objects.select_for_update().get(pk=self.pk)
+        if festival.is_published:
             return False
-        if master.is_cancelled:
+        if festival.is_cancelled:
             raise ValidationError(_('This festival was cancelled: restore it before publishing it.'))
-        if master.status != Event.DRAFT:
+        if festival.status != Event.DRAFT:
             raise ValidationError(_("This festival was hidden by an admin and can't be published."))
-        if missing := master.missing_publish_requirements():
+        if missing := festival.missing_publish_requirements():
             raise ValidationError(_('Before publishing: %(missing)s.') % {
                 'missing': ', '.join(str(item).lower() for item in missing)})
-        master.status = Event.PUBLISHED
-        master.approved_by = user
-        master.approved_at = timezone.now()
-        master.save(update_fields=['status', 'approved_by', 'approved_at', 'updated_at'])
-        self.status = master.status
+        festival.status = Event.PUBLISHED
+        festival.approved_by = user
+        festival.approved_at = timezone.now()
+        festival.save(update_fields=['status', 'approved_by', 'approved_at', 'updated_at'])
+        self.status = festival.status
         return True
 
     @transaction.atomic
@@ -2859,105 +2859,105 @@ class MasterEvent(VenueMixin, ScheduleMixin, CancellableModel, DateTimeModel, Sl
         """Hide the festival from the public: back to draft (its managers, or an admin) or blocked
         (an admin only). To be seen again it has to be published again."""
         from django.core.exceptions import PermissionDenied
-        master = MasterEvent.objects.select_for_update().get(pk=self.pk)
-        by_manager = status == Event.DRAFT and master.is_published and self.can_manage(user)
+        festival = Festival.objects.select_for_update().get(pk=self.pk)
+        by_manager = status == Event.DRAFT and festival.is_published and self.can_manage(user)
         if not (self.can_approve(user) or by_manager):
             raise PermissionDenied
-        if master.status == status:
+        if festival.status == status:
             return False
-        master.status = status
-        master.approved_by = master.approved_at = None
-        master.save(update_fields=['status', 'approved_by', 'approved_at', 'updated_at'])
-        self.status = master.status
+        festival.status = status
+        festival.approved_by = festival.approved_at = None
+        festival.save(update_fields=['status', 'approved_by', 'approved_at', 'updated_at'])
+        self.status = festival.status
         return True
 
 
-class MasterEventDate(models.Model):
-    master_event = models.ForeignKey(MasterEvent, on_delete=models.CASCADE, related_name='dates')
+class FestivalDate(models.Model):
+    festival = models.ForeignKey(Festival, on_delete=models.CASCADE, related_name='dates')
     date = models.DateField(verbose_name=_('Date'))
     opening_time = models.TimeField(null=True, blank=True, verbose_name=_('Opening time'))
     closing_time = models.TimeField(null=True, blank=True, verbose_name=_('Closing time'))
 
     class Meta:
         ordering = ['date']
-        constraints = [models.UniqueConstraint(fields=('master_event', 'date'), name='master_event_date_once')]
+        constraints = [models.UniqueConstraint(fields=('festival', 'date'), name='festival_date_once')]
 
     def __str__(self):
-        return f'{self.master_event} — {self.date}'
+        return f'{self.festival} — {self.date}'
 
     def save(self, *args, **kwargs):
         with transaction.atomic():
-            master = MasterEvent.objects.select_for_update().only('pk').get(pk=self.master_event_id)
-            previous = MasterEventDate.objects.only('master_event', 'date').filter(pk=self.pk).first() if self.pk else None
+            festival = Festival.objects.select_for_update().only('pk').get(pk=self.festival_id)
+            previous = FestivalDate.objects.only('festival', 'date').filter(pk=self.pk).first() if self.pk else None
             if previous:
-                if previous.master_event_id != master.pk:
+                if previous.festival_id != festival.pk:
                     raise ValidationError(_('A date cannot be moved to another festival.'))
                 if previous.date != self.date:
-                    master.validate_unused_dates([previous.date])
+                    festival.validate_unused_dates([previous.date])
             return super().save(*args, **kwargs)
 
 
-class MasterEventDateParticipant(DateTimeModel):
+class FestivalDateParticipant(DateTimeModel):
     """Someone at a festival on a day: chosen in its panel, or brought by one of its initiatives
     (services/presence.py), then the day is locked there."""
-    master_event_date = models.ForeignKey(MasterEventDate, on_delete=models.CASCADE, related_name='participants')
-    user_profile = models.ForeignKey(UserProfile, on_delete=models.CASCADE, related_name='master_event_registrations')
+    festival_date = models.ForeignKey(FestivalDate, on_delete=models.CASCADE, related_name='participants')
+    user_profile = models.ForeignKey(UserProfile, on_delete=models.CASCADE, related_name='festival_registrations')
     #: Ticked by the user; else there because an initiative holds the day, and gone with it
     chosen = models.BooleanField(default=True, db_default=True)
 
     class Meta:
         constraints = [
-            models.UniqueConstraint(fields=('master_event_date', 'user_profile'),
-                                    name='master_event_participant_day_once'),
+            models.UniqueConstraint(fields=('festival_date', 'user_profile'),
+                                    name='festival_participant_day_once'),
         ]
 
 
-class MasterEventLinkRequestQuerySet(models.QuerySet):
+class FestivalLinkRequestQuerySet(models.QuerySet):
     def awaiting_answer(self, today=None):
         """The requests still worth an answer: a published festival and an event that can join it
         (not blocked, with an organizing location), both with a day still to come. The others wait
         for nobody: accepting them would fail, so lists and to-dos leave them out."""
         today = today or timezone.localdate()
         return self.filter(
-            models.Exists(MasterEventDate.objects.filter(master_event_id=models.OuterRef('master_event_id'),
+            models.Exists(FestivalDate.objects.filter(festival_id=models.OuterRef('festival_id'),
                                                          date__gte=today)),
             models.Exists(EventDate.objects.filter(event_id=models.OuterRef('event_id'), date__gte=today)),
-            master_event__status=Event.PUBLISHED, event__status__in=[Event.DRAFT, Event.PUBLISHED],
-            event__organizer_location__isnull=False, event__master_event__isnull=True,
+            festival__status=Event.PUBLISHED, event__status__in=[Event.DRAFT, Event.PUBLISHED],
+            event__organizer_location__isnull=False, event__festival__isnull=True,
         )
 
 
-class MasterEventLinkRequest(DateTimeModel):
+class FestivalLinkRequest(DateTimeModel):
     """A pending invitation from a manifestation or request from an event to join it.
 
     Exists only while waiting for the other side's decision: accepting links the event
     and deletes its pending requests; declining or withdrawing deletes the row.
     """
-    objects = MasterEventLinkRequestQuerySet.as_manager()
+    objects = FestivalLinkRequestQuerySet.as_manager()
 
-    MASTER = 'master'
+    FESTIVAL = 'festival'
     EVENT = 'event'
     INITIATOR_CHOICES = [
-        (MASTER, _('Manifestation')),
+        (FESTIVAL, _('Manifestation')),
         (EVENT, _('Event')),
     ]
 
-    master_event = models.ForeignKey(MasterEvent, on_delete=models.CASCADE, related_name='link_requests')
-    event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name='master_link_requests')
+    festival = models.ForeignKey(Festival, on_delete=models.CASCADE, related_name='link_requests')
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name='festival_link_requests')
     initiated_by = models.CharField(max_length=10, choices=INITIATOR_CHOICES)
     created_by = models.ForeignKey(
         UserProfile, on_delete=models.SET_NULL, null=True, blank=True,
-        related_name='master_event_link_requests',
+        related_name='festival_link_requests',
     )
 
     class Meta:
         ordering = ['-created_at', 'pk']
         constraints = [
-            models.UniqueConstraint(fields=('master_event', 'event'), name='master_event_link_request_once'),
+            models.UniqueConstraint(fields=('festival', 'event'), name='festival_link_request_once'),
         ]
 
     def __str__(self):
-        return f'{self.event} ↔ {self.master_event} ({self.initiated_by})'
+        return f'{self.event} ↔ {self.festival} ({self.initiated_by})'
 
 
 class PlayArea(DateTimeModel):
@@ -3010,9 +3010,9 @@ class EventDate(DateTimeModel):
     def save(self, *args, **kwargs):
         with transaction.atomic():
             event = Event.objects.select_for_update().get(pk=self.event_id)
-            if event.master_event_id:
-                MasterEvent.objects.select_for_update().only('pk').get(pk=event.master_event_id)
-                event.validate_master_day(self.date)
+            if event.festival_id:
+                Festival.objects.select_for_update().only('pk').get(pk=event.festival_id)
+                event.validate_festival_day(self.date)
             if self.pk:
                 old = EventDate.objects.get(pk=self.pk)
                 if old.event_id != self.event_id:

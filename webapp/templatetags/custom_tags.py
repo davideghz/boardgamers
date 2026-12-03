@@ -97,7 +97,7 @@ def appointment_summary(kind, item, *, day=None, time=None, concluded=False, sta
         place = [item.place_label if kind == 'event' else item.venue_label]  # the organizer, and the venue when another
         if kind == 'event':
             # Its festival, once public: a draft one is not disclosed
-            festival = item.master_event if item.master_event_id else None
+            festival = item.festival if item.festival_id else None
             detail = [festival.name if festival and festival.status == 'published' else '']
         else:
             detail = [item.venue.city if item.venue else '']
@@ -494,47 +494,47 @@ PostAction = namedtuple('PostAction', 'label url name value variant confirm conf
 
 @register.inclusion_tag("components/appointment_row.html", takes_context=True)
 def link_request_row(context, link_request, side, location=None):
-    """A pending link between a festival and an event as seen from `side` (MasterEventLinkRequest.MASTER:
+    """A pending link between a festival and an event as seen from `side` (FestivalLinkRequest.FESTIVAL:
     the festival's managers, who see the event; EVENT: the event's, who see the festival), with the
     answers that side may give: accept and decline what it received, withdraw what it sent. With
     `location`, the answers go through that location's page of festival invitations."""
-    from webapp.models import MasterEventLinkRequest
-    from webapp.services.master_events import ACCEPT, DECLINE, WITHDRAW
-    for_master = side == MasterEventLinkRequest.MASTER
-    item = link_request.event if for_master else link_request.master_event
+    from webapp.models import FestivalLinkRequest
+    from webapp.services.festivals import ACCEPT, DECLINE, WITHDRAW
+    for_festival = side == FestivalLinkRequest.FESTIVAL
+    item = link_request.event if for_festival else link_request.festival
     received = link_request.initiated_by != side
-    if for_master:
-        url = reverse('master-event-link-request-decision', args=[link_request.master_event.slug, link_request.pk])
+    if for_festival:
+        url = reverse('festival-link-request-decision', args=[link_request.festival.slug, link_request.pk])
     elif location is not None:
         url = reverse('location-festival-invitation-decision', args=[location.slug, link_request.pk])
     else:
-        url = reverse('event-master-request-decision', args=[link_request.event.slug, link_request.pk])
+        url = reverse('event-festival-request-decision', args=[link_request.event.slug, link_request.pk])
     sender = link_request.created_by.nickname if link_request.created_by_id else ''
     if received:
         post_actions = [
             PostAction(_('Accept'), url, 'action', ACCEPT, 'primary'),
             PostAction(_('Decline'), url, 'action', DECLINE, 'secondary',
-                       _('Decline this invitation?') if not for_master else _('Decline this request?'), _('Decline')),
+                       _('Decline this invitation?') if not for_festival else _('Decline this request?'), _('Decline')),
         ]
-        caption = (_('Invited by %(name)s') if not for_master else _('Requested by %(name)s')) % {'name': sender} \
+        caption = (_('Invited by %(name)s') if not for_festival else _('Requested by %(name)s')) % {'name': sender} \
             if sender else ''
     else:
         post_actions = [PostAction(
             _('Withdraw'), url, 'action', WITHDRAW, 'secondary',
-            _('Withdraw this request?') if not for_master else _('Withdraw this invitation?'), _('Withdraw'))]
+            _('Withdraw this request?') if not for_festival else _('Withdraw this invitation?'), _('Withdraw'))]
         caption = _('Waiting for an answer')
     if location is not None:
         # The location's page lists the invitations of all its events: say which
         caption = ' · '.join(part for part in (link_request.event.name, str(caption)) if part)
-    return appointment_row(context, 'event' if for_master else 'manifestation', item,
+    return appointment_row(context, 'event' if for_festival else 'manifestation', item,
                            status=None if received else 'pending', post_actions=post_actions, caption=caption,
                            day=_row_day(item))
 
 
 @register.inclusion_tag("components/appointment_row.html", takes_context=True)
-def linked_event_row(context, event, master):
+def linked_event_row(context, event, festival):
     """An event linked to a festival, in the festival's panel, with «Unlink»."""
-    url = reverse('master-event-link', args=[master.slug])
+    url = reverse('festival-link', args=[festival.slug])
     unlink = PostAction(_('Unlink event'), url, 'remove', event.pk, 'secondary',
                         _('Unlink this event from the festival?'), _('Unlink'))
     return appointment_row(context, 'event', event, post_actions=[unlink], day=_row_day(event))
@@ -594,7 +594,7 @@ def create_menu(context, menu_id, location=None, primary=False, trigger_id=None,
                           'icon': 'calendar', 'url': reverse('event-create')})
         if viewer.is_authenticated:
             items.append({'label': pgettext_lazy('create menu', 'Festival'), 'hint': _('Gathers the events of several locations'),
-                          'icon': 'users', 'url': reverse('master-event-create')})
+                          'icon': 'users', 'url': reverse('festival-create')})
         if not viewer.managed_location_ids:
             items.append({'label': pgettext_lazy('create menu', 'Location'), 'hint': _('A club, a game library or a shop'),
                           'icon': 'map-pin', 'url': reverse('location-create')})

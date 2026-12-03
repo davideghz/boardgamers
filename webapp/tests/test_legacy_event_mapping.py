@@ -12,7 +12,7 @@ from django.utils.translation import gettext
 
 from webapp.factories import GameFactory, LocationFactory, UserProfileFactory
 from webapp.models import (
-    Event, EventGame, EventParticipant, EventParticipantDate, MasterEvent, Player, Sponsor, Table,
+    Event, EventGame, EventParticipant, EventParticipantDate, Festival, Player, Sponsor, Table,
 )
 from webapp.services.event_attendance import attendance_by_day, select_event_days
 from webapp.services.profile_merge import merge_accounts
@@ -39,9 +39,9 @@ class LegacyEventMappingTest(TestCase):
         cls.undated = EventParticipant.objects.create(event=cls.event, user_profile=UserProfileFactory())
         cls.game = EventGame.objects.create(event=cls.event, game=GameFactory(name='Historical game'))
         cls.game.sponsor_locations.add(cls.sponsor_location)
-        cls.master = MasterEvent.objects.create(name='Historic Festival', description='Historical programme',
+        cls.festival = Festival.objects.create(name='Historic Festival', description='Historical programme',
                                                 venue_location=cls.venue)
-        cls.master.dates.create(date=cls.day)
+        cls.festival.dates.create(date=cls.day)
         cls.admin = UserProfileFactory(user__is_staff=True, user__is_superuser=True).user
 
     def run_mapping(self, *flags, rows=None):
@@ -56,12 +56,12 @@ class LegacyEventMappingTest(TestCase):
         event = event or self.event
         mapping = {
             'organizer_location_id': self.organizer.pk, 'venue_location_id': self.venue.pk,
-            'classification': 'master_child', 'master_slug': self.master.slug, **overrides,
+            'classification': 'festival_child', 'festival_slug': self.festival.slug, **overrides,
         }
         return {'event_id': event.pk, 'slug': event.slug, 'mapping': mapping}
 
     def test_dry_run_and_reapplication_preserve_history(self):
-        self.master.publish(self.admin)
+        self.festival.publish(self.admin)
         url = self.event.get_absolute_url()
         table_url = self.table.get_absolute_url()
         self.assertContains(self.client.get(url), self.event.name)
@@ -70,7 +70,7 @@ class LegacyEventMappingTest(TestCase):
         self.assertIsNone(self.event.organizer_location_id)
         with self.assertRaisesMessage(CommandError, '1 event(s) still need an organizer'):
             call_command('audit_legacy_events', '--check-ready', stdout=StringIO())
-        self.assertFalse(self.master.sponsors.exists())
+        self.assertFalse(self.festival.sponsors.exists())
         self.assertFalse(EventParticipantDate.objects.exists())
         self.assertIn('Applied: 1 assignment', self.run_mapping('--apply', '--require-complete'))
         ready = StringIO()
@@ -81,7 +81,7 @@ class LegacyEventMappingTest(TestCase):
         self.event.refresh_from_db()
         self.assertEqual(self.event.get_absolute_url(), url)
         self.assertEqual(self.event.status, Event.PUBLISHED)
-        self.assertEqual(self.event.master_event, self.master)
+        self.assertEqual(self.event.festival, self.festival)
         self.assertEqual(self.event.venue_location, self.venue)
         self.assertEqual(self.event.organizer_location, self.organizer)
         self.assertEqual(self.event.address, 'Historic address')
@@ -91,12 +91,12 @@ class LegacyEventMappingTest(TestCase):
         self.assertEqual(self.event.tables.get().player_set.get(), self.booking)
         self.assertEqual(self.event.games.get(), self.game)
         self.assertEqual(self.game.sponsor_locations.get(), self.sponsor_location)
-        self.assertEqual(self.master.sponsors.get().location, self.sponsor_location)
+        self.assertEqual(self.festival.sponsors.get().location, self.sponsor_location)
         self.assertEqual(Sponsor.objects.filter(location=self.sponsor_location).count(), 1)
         self.assertTrue(self.event.participants.filter(pk=self.undated.pk).exists())
         self.assertFalse(self.undated.selected_dates.exists())
         self.assertFalse(self.participant.selected_dates.get(event_date=self.date).chosen)
-        self.assertContains(self.client.get(url), self.master.get_absolute_url())
+        self.assertContains(self.client.get(url), self.festival.get_absolute_url())
         self.assertContains(self.client.get(table_url), 'Original session')
         self.client.force_login(self.owner.user)
         roster = self.client.get(reverse('event-manage-participants', args=[self.event.slug]))
@@ -111,7 +111,7 @@ class LegacyEventMappingTest(TestCase):
         self.assertEqual(self.client.get(url).context['participant_count'], 1)
 
     def test_output_lists_who_loses_access_to_the_event(self):
-        self.master.publish(self.admin)
+        self.festival.publish(self.admin)
         creator, manager, table_creator, staff = [UserProfileFactory() for _ in range(4)]
         self.event.creator = creator
         self.event.save(update_fields=['creator'])
@@ -130,10 +130,10 @@ class LegacyEventMappingTest(TestCase):
     def test_validation_rejects_unapproved_calendar_or_partial_batch(self):
         with self.assertRaisesMessage(CommandError, 'admin-approved'):
             self.run_mapping('--apply')
-        self.master.publish(self.admin)
+        self.festival.publish(self.admin)
         broken = Event.objects.create(name='Unexpected session')
         table = Table.objects.create(event=broken, date=self.day, title='Outside the calendar')
-        row = self.row(broken, classification='standalone', master_slug=None)
+        row = self.row(broken, classification='standalone', festival_slug=None)
         with self.assertRaisesMessage(CommandError, f'Tables outside the event calendar: #{table.pk}'):
             self.run_mapping('--apply', rows=[self.row(), row])
         self.assertIn(f'Events missing from the mapping: [{broken.pk}]', self.run_mapping())
@@ -141,20 +141,20 @@ class LegacyEventMappingTest(TestCase):
             self.run_mapping('--apply', '--require-complete')
         self.event.refresh_from_db()
         self.assertIsNone(self.event.organizer_location_id)
-        self.assertFalse(self.master.sponsors.exists())
+        self.assertFalse(self.festival.sponsors.exists())
         self.assertFalse(self.participant.selected_dates.exists())
 
     def test_mapping_a_standalone_event_and_rejecting_different_assignments(self):
-        row = self.row(classification='standalone', master_slug=None)
+        row = self.row(classification='standalone', festival_slug=None)
         del row['mapping']['venue_location_id']
         self.run_mapping('--apply', rows=[row])
         self.event.refresh_from_db()
-        self.assertIsNone(self.event.master_event_id)
+        self.assertIsNone(self.event.festival_id)
         self.assertEqual(self.event.organizer_location, self.organizer)
         self.assertEqual(self.event.address, 'Historic address')
         self.assertTrue(self.event.is_published)
         self.assertFalse(Sponsor.objects.exists())
-        changed = self.row(classification='standalone', master_slug=None, organizer_location_id=self.venue.pk)
+        changed = self.row(classification='standalone', festival_slug=None, organizer_location_id=self.venue.pk)
         with self.assertRaisesMessage(CommandError, 'already been assigned with different values'):
             self.run_mapping('--apply', rows=[changed])
 
@@ -163,14 +163,14 @@ class LegacyEventMappingTest(TestCase):
             self.run_mapping('--apply', rows=[{**self.row(), 'slug': 'changed'}])
         late = self.day + timedelta(days=2)
         self.event.dates.create(date=late)
-        self.master.publish(self.admin)
+        self.festival.publish(self.admin)
         with self.assertRaisesMessage(CommandError, f'Days outside the manifestation calendar: {late.isoformat()}'):
             self.run_mapping('--apply')
         self.event.refresh_from_db()
-        self.assertIsNone(self.event.master_event_id)
+        self.assertIsNone(self.event.festival_id)
 
     def test_explicit_dates_win_and_old_sponsor_links_are_reused(self):
-        self.master.publish(self.admin)
+        self.festival.publish(self.admin)
         other = Event.objects.create(name='Another historic event')
         other.dates.create(date=self.day)
         other.sponsor_locations.add(self.sponsor_location)
@@ -179,7 +179,7 @@ class LegacyEventMappingTest(TestCase):
         self.run_mapping('--apply', rows=[self.row(), self.row(other)])
         selection.refresh_from_db()
         self.assertTrue(selection.chosen)
-        self.assertEqual(self.master.sponsors.get(), existing_sponsor)
+        self.assertEqual(self.festival.sponsors.get(), existing_sponsor)
         self.assertEqual(Sponsor.objects.filter(location=self.sponsor_location).count(), 1)
 
     def test_selecting_a_reconstructed_day_makes_it_explicit(self):

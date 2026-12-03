@@ -123,8 +123,8 @@ class DatesPagesTest(TestCase):
     def test_the_same_page_for_both(self):
         festival = self.data.manifestation
         pages = (
-            ('organizer', reverse('master-event-manage-dates', args=[festival.slug]),
-             reverse('master-event-calendar', args=[festival.slug])),
+            ('organizer', reverse('festival-manage-dates', args=[festival.slug]),
+             reverse('festival-calendar', args=[festival.slug])),
             ('manager', reverse('event-manage-dates', args=[self.data.night.slug]),
              reverse('event-manage-dates', args=[self.data.night.slug])),
         )

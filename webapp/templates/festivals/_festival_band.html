@@ -5,5 +5,5 @@ band (partials/_hero.html, hero_compact) and its bar, «Iniziative» current. Ne
 `festival_nav` (views.event_views._event_hero).
 {% endcomment %}
 {% trans "Festival" context "appointment type" as festival_label %}
-{% include "partials/_hero.html" with hero_compact=True hero_image=festival.cover_url hero_kicker=festival_label hero_title=festival.name hero_meta="masters/_hero_meta.html" master=festival %}
-{% include "masters/_festival_nav.html" with master=festival nav=festival_nav current='initiatives' only %}
+{% include "partials/_hero.html" with hero_compact=True hero_image=festival.cover_url hero_kicker=festival_label hero_title=festival.name hero_meta="festivals/_hero_meta.html" festival=festival %}
+{% include "festivals/_festival_nav.html" with festival=festival nav=festival_nav current='initiatives' only %}

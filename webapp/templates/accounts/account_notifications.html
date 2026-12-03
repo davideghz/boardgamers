@@ -29,8 +29,8 @@
         {% elif notification.notification_type == 'festival_link' %}
           <a href="{{ notification.festival_link_url }}"
              class="flex items-start gap-3 p-4 rounded-xl border border-divider bg-surface hover:shadow-md hover:border-divider transition-all text-decoration-none">
-        {% elif notification.event or notification.master_event %}
-          <a href="{% firstof notification.event.get_absolute_url notification.master_event.get_absolute_url %}"
+        {% elif notification.event or notification.festival %}
+          <a href="{% firstof notification.event.get_absolute_url notification.festival.get_absolute_url %}"
              class="flex items-start gap-3 p-4 rounded-xl border border-divider bg-surface hover:shadow-md hover:border-divider transition-all text-decoration-none">
         {% else %}
           <div class="flex items-start gap-3 p-4 rounded-xl border border-divider bg-surface">
@@ -86,8 +86,8 @@
                 {{ notification.table.title }}
               </p>
             {% elif notification.notification_type == 'festival_link' %}
-              <p class="text-xs text-content-muted mt-1.5 truncate">{{ notification.event.name }} · {{ notification.master_event.name }}</p>
-            {% elif notification.event and notification.master_event %}
+              <p class="text-xs text-content-muted mt-1.5 truncate">{{ notification.event.name }} · {{ notification.festival.name }}</p>
+            {% elif notification.event and notification.festival %}
               <p class="text-xs text-content-muted mt-1.5 truncate">{% blocktrans with name=notification.event.name %}Your initiative {{ name }} is no longer part of it.{% endblocktrans %}</p>
             {% elif notification.location %}
               <p class="text-xs text-content-muted mt-1.5 truncate">
@@ -97,7 +97,7 @@
             {% endif %}
           </div>
 
-        {% if notification.table or notification.event or notification.master_event %}</a>{% else %}</div>{% endif %}
+        {% if notification.table or notification.event or notification.festival %}</a>{% else %}</div>{% endif %}
 
       {% endfor %}
     </div>

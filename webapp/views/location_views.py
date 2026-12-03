@@ -33,7 +33,7 @@ from webapp.forms import LocationForm, LocationManageDataForm, AddLocationManage
     LocationNetworkForm, LocationGamesCSVImportForm
 from webapp.models import Location, Table, UserProfile, Comment, Game, LocationFollower, Member, Membership, \
     MembershipDocument, LocationGame, LocationGameTag, TelegramGroupConfig, Player, Event, PlayArea, \
-    PhysicalTable, LocationNetwork, Network, GuestProfile, ResultMode, MasterEventLinkRequest
+    PhysicalTable, LocationNetwork, Network, GuestProfile, ResultMode, FestivalLinkRequest
 from webapp.services.bgg import BGGCollectionError, fetch_bgg_collection, import_games_from_bgg, normalize_bgg_id
 from webapp.services import game_loans, member_documents
 from webapp.services.appointments import ACTIVITY_CARDS, by_day, events_at, past_events
@@ -1938,10 +1938,10 @@ class LocationFestivalInvitationsView(LoginRequiredMixin, View):
         location = get_object_or_404(Location, slug=slug)
         _check_layout_manager(request, location)
         invitations = (
-            MasterEventLinkRequest.objects.awaiting_answer()
-            .filter(initiated_by=MasterEventLinkRequest.MASTER, event__organizer_location=location)
-            .select_related('master_event__venue_location', 'event', 'created_by')
-            .prefetch_related('master_event__dates')
+            FestivalLinkRequest.objects.awaiting_answer()
+            .filter(initiated_by=FestivalLinkRequest.FESTIVAL, event__organizer_location=location)
+            .select_related('festival__venue_location', 'event', 'created_by')
+            .prefetch_related('festival__dates')
         )
         paginator = Paginator(invitations, 24)
         page_obj = paginator.get_page(request.GET.get('page'))
@@ -1959,14 +1959,14 @@ class LocationFestivalInvitationDecisionView(LoginRequiredMixin, View):
         location = get_object_or_404(Location, slug=slug)
         _check_layout_manager(request, location)
         invitation = get_object_or_404(
-            MasterEventLinkRequest.objects.select_related('event'),
-            pk=pk, initiated_by=MasterEventLinkRequest.MASTER, event__organizer_location=location,
+            FestivalLinkRequest.objects.select_related('event'),
+            pk=pk, initiated_by=FestivalLinkRequest.FESTIVAL, event__organizer_location=location,
         )
-        response = answer_link_request(request, invitation, MasterEventLinkRequest.EVENT)
+        response = answer_link_request(request, invitation, FestivalLinkRequest.EVENT)
         if response:
             return response
-        invitation.event.refresh_from_db(fields=['master_event'])
-        if invitation.event.master_event_id:
+        invitation.event.refresh_from_db(fields=['festival'])
+        if invitation.event.festival_id:
             return redirect('event-manage', slug=invitation.event.slug)
         return redirect('location-festival-invitations', slug=location.slug)
 

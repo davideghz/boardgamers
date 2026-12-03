@@ -79,14 +79,14 @@ def send_admin_notification_event_published(item, published_by):
     Sends an email to the admin about an event or a festival its managers just published, so an
     abusive one can be blocked from the admin.
 
-    :param item: The published Event or MasterEvent instance.
+    :param item: The published Event or Festival instance.
     :param published_by: The UserProfile who published it.
     """
     if not settings.ADMIN_PERSONAL_EMAIL:
         return
     creator = getattr(item, 'creator', None)
     context = {
-        'is_festival': item._meta.model_name == 'masterevent',
+        'is_festival': item._meta.model_name == 'festival',
         'name': item.name,
         'city': item.city,
         'creator': creator.nickname if creator else '',
@@ -277,24 +277,24 @@ def send_notification_document_signed(user_profile, signed):
     )
 
 
-def send_notification_master_link(user_profile, link_request, *, accepted=False, to_event_side=True):
+def send_notification_festival_link(user_profile, link_request, *, accepted=False, to_event_side=True):
     """
     Tells a manager about a link between a festival and an event: an invitation or a request
     waiting for their answer, or (`accepted`) the answer to the one their side sent.
 
     :param user_profile: The UserProfile of the manager to notify.
-    :param link_request: The MasterEventLinkRequest (possibly already deleted, once accepted).
+    :param link_request: The FestivalLinkRequest (possibly already deleted, once accepted).
     :param to_event_side: True for the event's location managers, False for the festival's managers.
     """
     if not user_profile.user.email:
         return
-    event, master = link_request.event, link_request.master_event
+    event, festival = link_request.event, link_request.festival
     if to_event_side:
         kind = 'request_accepted' if accepted else 'invitation'
         href = reverse('event-manage', kwargs={'slug': event.slug})
     else:
         kind = 'invitation_accepted' if accepted else 'request'
-        href = reverse('master-event-manage-events', kwargs={'slug': master.slug})
+        href = reverse('festival-manage-events', kwargs={'slug': festival.slug})
         if not accepted:
             href += '#incoming-requests'
     subjects = {
@@ -307,14 +307,14 @@ def send_notification_master_link(user_profile, link_request, *, accepted=False,
     context = {
         'kind': kind,
         'event_name': event.name,
-        'festival_name': master.name,
+        'festival_name': festival.name,
         'location_name': event.organizer_location.name if event.organizer_location_id else '',
         'button_href': settings.DOMAIN_URL + href,
     }
     with translation.override(lang):
-        subject = f"{subjects[kind]}: {master.name}"
-        text_content = render_to_string('emails/email_notification_master_link.html', context=context)
-        html_content = render_to_string('emails/email_notification_master_link_html.html', context=context)
+        subject = f"{subjects[kind]}: {festival.name}"
+        text_content = render_to_string('emails/email_notification_festival_link.html', context=context)
+        html_content = render_to_string('emails/email_notification_festival_link_html.html', context=context)
     send_mail(
         subject,
         text_content,

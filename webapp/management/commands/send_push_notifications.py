@@ -42,9 +42,9 @@ def _build_payload(notification):
     ntype = notification.notification_type
     # An event's or a festival's: the one it is about (a cancelled festival, also for its initiatives)
     if ntype == NotificationType.FESTIVAL_CANCELLED:
-        item = notification.master_event
+        item = notification.festival
     else:
-        item = notification.event or notification.master_event
+        item = notification.event or notification.festival
 
     if table:
         url = settings.SITE_PROTOCOL + '://' + settings.SITE_DOMAIN + reverse('table-detail', kwargs={'slug': table.slug})
@@ -123,7 +123,7 @@ class Command(BaseCommand):
             is_read=False,
             notification_type__in=SUPPORTED_TYPES,
             created_at__gte=timezone.now() - timedelta(hours=24),
-        ).select_related('recipient', 'table', 'table__game', 'table__location', 'event', 'master_event')
+        ).select_related('recipient', 'table', 'table__game', 'table__location', 'event', 'festival')
 
         if not notifications.exists():
             self.stdout.write('Nessuna notifica push da inviare.')
