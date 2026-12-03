@@ -55,17 +55,6 @@ class EventListManageGearTest(TestCase):
         self.assertNotContains(response, "Pending con")
 
 
-class AccountEventsFirstDateTest(TestCase):
-    def test_first_date_is_shown_next_to_the_city(self):
-        user_profile = UserProfileFactory()
-        event = Event.objects.create(name="Con", slug="con", city="Vailate", creator=user_profile)
-        EventDate.objects.create(event=event, date=datetime.date(2030, 9, 14))
-        EventDate.objects.create(event=event, date=datetime.date(2030, 9, 13))
-        self.client.force_login(user_profile.user)
-        response = self.client.get(reverse('account-events'))
-        self.assertContains(response, "Vailate · 13 ")
-
-
 class EventCardEndedBadgeTest(TestCase):
     def test_multiday_event_card_is_not_ended_on_the_last_day(self):
         last_day = datetime.date(2026, 11, 22)

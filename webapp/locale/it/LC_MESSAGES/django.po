@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 22:26+0100\n"
+"POT-Creation-Date: 2026-12-03 07:11+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2232,24 +2232,6 @@ msgstr "Imposta prima una password e un'email, o collega un altro account"
 msgid "Connect"
 msgstr "Collega"
 
-msgid "Create event"
-msgstr "Crea evento"
-
-msgid "Organized by you"
-msgstr "Organizzati da te"
-
-msgid "Events you're attending"
-msgstr "Eventi a cui partecipi"
-
-msgid "You're attending"
-msgstr "Stai partecipando"
-
-msgid "No events yet"
-msgstr "Ancora nessun evento."
-
-msgid "Create a GamesCon-style event and manage tables and play areas."
-msgstr "Crea un evento in stile GamesCon e gestisci i suoi tavoli."
-
 msgid "My Guests"
 msgstr "I miei ospiti"
 
@@ -2284,20 +2266,11 @@ msgstr "Aggiungi"
 msgid "See public profile"
 msgstr "Vedi profilo pubblico"
 
-msgid "Edit your personal and account information"
-msgstr "Modifica le informazioni personali e dell'account"
-
 #, python-format
 msgid "%(n)s upcoming"
 msgid_plural "%(n)s upcoming"
 msgstr[0] "%(n)s in programma"
 msgstr[1] "%(n)s in programma"
-
-msgid "My memberships"
-msgstr "Le mie adesioni"
-
-msgid "View your active and past memberships at locations"
-msgstr "Consulta le tue adesioni attive e passate"
 
 #, python-format
 msgid "%(n)s active"
@@ -2305,23 +2278,23 @@ msgid_plural "%(n)s active"
 msgstr[0] "%(n)s attiva"
 msgstr[1] "%(n)s attive"
 
+msgid "Edit your personal and account information"
+msgstr "Modifica le informazioni personali e dell'account"
+
+msgid "My memberships"
+msgstr "Le mie adesioni"
+
+msgid "View your active and past memberships at locations"
+msgstr "Consulta le tue adesioni attive e passate"
+
 msgid "Management"
 msgstr "Gestione"
 
 msgid "Manage locations"
 msgstr "Gestisci le associazioni"
 
-msgid "Edit the information of your locations and create new ones"
-msgstr "Modifica le associazioni che gestisci e creane di nuove"
-
-msgid "Manage the events you created or coordinate"
-msgstr "Gestisci gli eventi che hai creato o che coordini"
-
-msgid "Manage tables"
-msgstr "Gestisci tavoli"
-
-msgid "Edit the information of the tables you organized"
-msgstr "Modifica le informazioni dei tavoli che hai organizzato"
+msgid "The locations you own or manage"
+msgstr "Le associazioni di cui sei titolare o gestore"
 
 msgid "Settings"
 msgstr "Impostazioni"
@@ -2893,6 +2866,9 @@ msgstr "Gestione"
 
 msgid "You're in"
 msgstr "Sei iscritto"
+
+msgid "You're attending"
+msgstr "Stai partecipando"
 
 msgid "Edit participation"
 msgstr "Modifica partecipazione"
@@ -3482,6 +3458,9 @@ msgstr "Vedi le manifestazioni"
 
 msgid "View events"
 msgstr "Vedi gli eventi"
+
+msgid "Create event"
+msgstr "Crea evento"
 
 msgid "Choose an organizing location"
 msgstr "Scegli l'associazione organizzatrice"
@@ -7387,12 +7366,6 @@ msgstr ""
 "Gestisci il tuo profilo: visualizza le tue attività, notifiche e "
 "impostazioni."
 
-msgid "My Events"
-msgstr "I miei Eventi"
-
-msgid "Manage the events you created or coordinate."
-msgstr "Gestisci gli eventi che hai creato o che coordini."
-
 msgid "Edit Profile"
 msgstr "Modifica profilo"
 
@@ -8425,6 +8398,36 @@ msgstr ""
 
 msgid "Connect account"
 msgstr "Collega account"
+
+#~ msgid "Organized by you"
+#~ msgstr "Organizzati da te"
+
+#~ msgid "Events you're attending"
+#~ msgstr "Eventi a cui partecipi"
+
+#~ msgid "No events yet"
+#~ msgstr "Ancora nessun evento."
+
+#~ msgid "Create a GamesCon-style event and manage tables and play areas."
+#~ msgstr "Crea un evento in stile GamesCon e gestisci i suoi tavoli."
+
+#~ msgid "Edit the information of your locations and create new ones"
+#~ msgstr "Modifica le associazioni che gestisci e creane di nuove"
+
+#~ msgid "Manage the events you created or coordinate"
+#~ msgstr "Gestisci gli eventi che hai creato o che coordini"
+
+#~ msgid "Manage tables"
+#~ msgstr "Gestisci tavoli"
+
+#~ msgid "Edit the information of the tables you organized"
+#~ msgstr "Modifica le informazioni dei tavoli che hai organizzato"
+
+#~ msgid "My Events"
+#~ msgstr "I miei Eventi"
+
+#~ msgid "Manage the events you created or coordinate."
+#~ msgstr "Gestisci gli eventi che hai creato o che coordini."
 
 #~ msgid "Affiliations declared by this location."
 #~ msgstr "Affiliazioni dichiarate da questa associazione."

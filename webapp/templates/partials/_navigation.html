@@ -40,7 +40,7 @@ Events and tables are kinds of activity (Search's type filter); festivals have t
       </li>
       {% endwith %}
       {% if user.is_authenticated %}
-        {% with current=url_name|in_list:"account-activities,account-tables" %}
+        {% with current=url_name|in_list:"account-activities,account-tables,account-events" %}
         <li>
           <a href="{% url 'account-activities' %}" data-label="{% translate 'My activities' %}"{% if current %} aria-current="page"{% endif %}
              class="sidebar-nav-link flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors text-decoration-none {% if current %}bg-surface-input text-content font-semibold{% else %}text-content-soft hover:bg-surface-input hover:text-content{% endif %}">

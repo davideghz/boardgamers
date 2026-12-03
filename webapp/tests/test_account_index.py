@@ -26,7 +26,7 @@ class AccountIndexByRoleTest(TestCase):
     def test_entries_come_in_order(self):
         html = self.page('manager')
         order = ['user-profile-edit', 'account-activities', 'account-memberships', 'account-locations',
-                 'account-tables', 'account-guests', 'account-notifications-edit', 'password_change']
+                 'account-guests', 'account-notifications-edit', 'password_change']
         positions = [html.index(f'href="{reverse(name)}"') for name in order]
         self.assertEqual(positions, sorted(positions))
 
@@ -45,8 +45,29 @@ class AccountIndexByRoleTest(TestCase):
         self.assertIn(f">{italian('Management')}</h2>", html)
         self.assertIn(reverse('account-locations'), html)
         self.assertEqual(self.response.context['managed_locations_count'], 3)
-        self.assertTrue(self.response.context['manages_events'])
         self.assertNotIn(reverse('location-create'), html)
+
+    def test_tables_and_events_one_runs_are_in_my_activities(self):
+        # No entries of their own: My activities lists them with «Organizzo io»
+        for persona in ('manager', 'organizer'):
+            with self.subTest(persona=persona):
+                html = self.page(persona)
+                self.assertNotIn(reverse('account-tables'), html)
+                self.assertNotIn(reverse('account-events'), html)
+        self.assertNotIn(f">{italian('Management')}</h2>", self.page('organizer'))
+
+    def test_my_events_leads_to_the_events_one_runs_in_my_activities(self):
+        self.client.force_login(self.data.profile('organizer').user)
+        response = self.client.get(reverse('account-events'))
+        self.assertRedirects(response, reverse('account-activities', query={'type': 'events', 'role': 'organizer'}))
+
+    def test_only_who_has_no_location_is_invited_to_add_one(self):
+        # As on the home (viewer.has_no_location): not who runs one, nor who is a member
+        create = reverse('location-create')
+        self.assertIn(create, self.page('newcomer'))
+        self.assertIn(create, self.page('player'))
+        self.assertNotIn(create, self.page('member'))
+        self.assertNotIn(create, self.page('manager'))
 
     def test_members_see_their_memberships_and_upcoming_activities(self):
         response = self.get('member')

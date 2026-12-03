@@ -35,10 +35,10 @@ class OrganizedEventAccessTest(TestCase):
         self.assertFalse(Event.objects.managed_by(self.venue_owner).exists())
         self.client.force_login(self.manager.user)
         self.assertEqual(self.client.get(manage).status_code, 200)
-        self.assertContains(self.client.get(reverse('account-events')), self.event.name)
+        self.assertContains(self.client.get(reverse('account-events'), follow=True), self.event.name)
         self.organizer.managers.remove(self.manager)
         self.assertEqual(self.client.post(publish).status_code, 403)
-        self.assertNotContains(self.client.get(reverse('account-events')), self.event.name)
+        self.assertNotContains(self.client.get(reverse('account-events'), follow=True), self.event.name)
 
     def test_table_visibility_applies_to_detail_actions_and_sitemap(self):
         join = reverse('join_table', args=[self.table.slug])

@@ -20,6 +20,13 @@ class AccountActivitiesTest(TestCase):
                                           venue_location=self.venue, status=Event.PUBLISHED)
         self.url = reverse('account-activities')
 
+    def test_organized_events_without_days_are_upcoming(self):
+        # My events lived apart and listed them: My activities keeps them, after the dated ones
+        self.client.force_login(self.profile.user)
+        organized = {'role': 'organizer', 'type': 'events'}
+        self.assertEqual(self.client.get(self.url, organized).context['items'], [('event', self.event)])
+        self.assertEqual(self.client.get(self.url, {**organized, 'tab': 'past'}).context['items'], [])
+
     def test_activities_follow_the_selected_dates(self):
         self.assertEqual(self.client.get(self.url).status_code, 302)
         first = self.today - timedelta(days=1)

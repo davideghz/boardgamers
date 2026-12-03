@@ -47,7 +47,7 @@ class UiSmokeTest(TestCase):
         return {
             'account': reverse('account-index'),
             'activities': reverse('account-activities'),
-            'my_events': reverse('account-events'),
+            'my_events': reverse('account-activities') + '?type=events&role=organizer',  # account-events redirects here
             'my_locations': reverse('account-locations'),
             'my_tables': reverse('account-activities') + '?type=tables&role=organizer',  # account-tables redirects here
             'memberships': reverse('account-memberships'),

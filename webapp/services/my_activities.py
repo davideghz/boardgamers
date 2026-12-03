@@ -76,14 +76,17 @@ def my_activities(user, *, past=False, organizer=False, activity_type='all', ven
         # Organized by me: the tables I created, the events I run or proposed (a member's proposal
         # waits as a draft for the location's managers), the festivals I run
         tables = tables.filter(author=profile)
+        # (those still without days among the upcoming ones, last)
         proposed = Q(creator=profile) & ~Q(status__in=[Event.BLOCKED, Event.CANCELLED])
         events = with_matching_day(
             Event.objects.filter(Q(pk__in=Event.objects.managed_by(profile).values('pk')) | proposed),
             EventDate.objects.filter(event_id=OuterRef('pk'), **period), newest_first=past,
+            undated=None if past else Event.objects.filter(pk=OuterRef('pk'), dates__isnull=True),
         )
         festivals = with_matching_day(
             managed_festivals, MasterEventDate.objects.filter(master_event_id=OuterRef('pk'), **period),
             newest_first=past,
+            undated=None if past else MasterEvent.objects.filter(pk=OuterRef('pk'), dates__isnull=True),
         )
     if venue:
         tables = tables.filter(Q(location__slug=venue) | Q(event__venue_location__slug=venue))

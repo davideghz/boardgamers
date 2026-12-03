@@ -11,7 +11,7 @@ from meta.views import Meta
 from webapp.forms import UserProfileForm, UserNotificationPreferencesForm, GuestProfileForm, \
     MemberPersonalDataForm
 from webapp.models import (
-    Event, GuestProfile, Member, Membership, Notification, Table,
+    GuestProfile, Member, Membership, Notification, Table,
 )
 from webapp.services.appointments import paginate_appointments
 from webapp.services.my_activities import my_activities
@@ -30,8 +30,6 @@ def index(request, template_name='accounts/account_index.html'):
         'upcoming_activities_count': len(upcoming.table_ids) + len(upcoming.event_ids),
         'active_memberships_count': len(viewer.member_location_ids),
         'managed_locations_count': len(viewer.managed_location_ids),
-        'organizes_tables': Table.objects.filter(author=viewer.profile).exists(),
-        'manages_events': viewer.manages_events,
         'meta': Meta(
             title=_("My Account"),
             description=_("Manage your profile: view your activities, notifications and settings."),
@@ -40,24 +38,9 @@ def index(request, template_name='accounts/account_index.html'):
 
 
 @login_required
-def events(request, template_name='accounts/account_events.html'):
-    user_profile = request.user.user_profile
-    staff_events = Event.objects.managed_by(user_profile).prefetch_related('dates')
-    owned_events = staff_events.filter(creator=user_profile)
-    managed_events = staff_events.exclude(creator=user_profile)
-    participating_events = Event.objects.filter(
-        participants__user_profile=user_profile,
-        status=Event.PUBLISHED,
-    ).prefetch_related('dates').distinct()
-    return render(request, template_name, {
-        'owned_events': owned_events,
-        'managed_events': managed_events,
-        'participating_events': participating_events,
-        'meta': Meta(
-            title=_("My Events"),
-            description=_("Manage the events you created or coordinate."),
-        )
-    })
+def events(request):
+    """My events became a view of My activities, as My tables: the events the user runs or proposed."""
+    return redirect(reverse('account-activities', query={'type': 'events', 'role': 'organizer'}))
 
 
 @login_required
