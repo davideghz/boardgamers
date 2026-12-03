@@ -15,7 +15,7 @@ from django.forms import ModelForm, CharField, TextInput, PasswordInput, Textare
 from django_recaptcha.fields import ReCaptchaField
 from django_recaptcha.widgets import ReCaptchaV2Checkbox, ReCaptchaV2Invisible
 
-from webapp.models import Table, TableLink, UserProfile, Comment, Player, Location, GuestProfile, Member, Membership, MembershipDocument, Game, LocationGame, PlayArea, MasterEvent, MasterEventDate, Sponsor, Event, EventDate, PhysicalTable, EventTableCategory, EventGame, EventGameTag, LocationGameTag, LocationNetwork, Network, Banner
+from webapp.models import Table, TableLink, UserProfile, Comment, Player, Location, GuestProfile, Member, Membership, MembershipDocument, Game, LocationGame, PlayArea, Festival, FestivalDate, Sponsor, Event, EventDate, PhysicalTable, EventTableCategory, EventGame, EventGameTag, LocationGameTag, LocationNetwork, Network, Banner
 from webapp.services.game_library_csv import read_game_library_csv
 from webapp.services.game_loans import active_members, default_loan_due_date
 from webapp.services.images import COVER_MAX_SIDE, COVER_UPLOAD_MAX_BYTES, COVER_UPLOAD_MAX_JPEG_PIXELS, COVER_UPLOAD_MAX_PIXELS, \
@@ -293,15 +293,15 @@ class LinkableEventPickerWidget(SearchPickerWidget):
     no_results_text = _('No events found.')
     defaults_title = _('Suggested events')
 
-    def __init__(self, master, attrs=None, button_label=None):
+    def __init__(self, festival, attrs=None, button_label=None):
         super().__init__(attrs, button_label)
-        self.master = master
+        self.festival = festival
 
     def get_search_url(self):
-        return reverse('master-event-linkable-search', kwargs={'slug': self.master.slug})
+        return reverse('festival-linkable-search', kwargs={'slug': self.festival.slug})
 
     def get_defaults_url(self):
-        return reverse('master-event-linkable-search', kwargs={'slug': self.master.slug}, query={'suggested': '1'})
+        return reverse('festival-linkable-search', kwargs={'slug': self.festival.slug}, query={'suggested': '1'})
 
     def get_item(self, value):
         from webapp.api.search_views import linkable_event_result
@@ -310,7 +310,7 @@ class LinkableEventPickerWidget(SearchPickerWidget):
         return event and linkable_event_result(event)
 
 
-class MasterEventPickerWidget(SearchPickerWidget):
+class FestivalPickerWidget(SearchPickerWidget):
     """Picks a festival an event may ask to join (its managers only): the twin of LinkableEventPickerWidget."""
     button_label = _('Select a festival')
     placeholder = _('Search by name or city…')
@@ -328,10 +328,10 @@ class MasterEventPickerWidget(SearchPickerWidget):
         return reverse('event-linkable-festival-search', kwargs={'slug': self.event.slug}, query={'suggested': '1'})
 
     def get_item(self, value):
-        from webapp.api.search_views import master_event_result
-        master = (MasterEvent.objects.select_related('venue_location').prefetch_related('dates')
+        from webapp.api.search_views import festival_result
+        festival = (Festival.objects.select_related('venue_location').prefetch_related('dates')
                   .filter(pk=value).first())
-        return master and master_event_result(master)
+        return festival and festival_result(festival)
 
 
 class TailwindForm(Form):
@@ -1198,9 +1198,9 @@ class SponsorForm(ModelForm, TailwindForm):
 
 
 
-class MasterEventForm(CroppedCoverMixin, EventVenueForm, TailwindForm):
+class FestivalForm(CroppedCoverMixin, EventVenueForm, TailwindForm):
     class Meta:
-        model = MasterEvent
+        model = Festival
         fields = ('name', 'description', 'cover', 'website', 'facebook_url', 'instagram_url', 'phone', 'email',
                   'participation_enabled', 'show_participants', 'venue_location', 'venue_name', 'address', 'city',
                   'latitude', 'longitude')
@@ -1210,22 +1210,22 @@ class MasterEventForm(CroppedCoverMixin, EventVenueForm, TailwindForm):
         _enhance_phone_widget(self.fields['phone'])
 
 
-class LinkEventToMasterForm(TailwindForm):
+class LinkEventToFestivalForm(TailwindForm):
     event = ModelChoiceField(queryset=Event.objects.none(), label=_('Event to link or invite'))
 
-    def __init__(self, master, queryset, *args, **kwargs):
+    def __init__(self, festival, queryset, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['event'].queryset = queryset
-        self.fields['event'].widget = LinkableEventPickerWidget(master)
+        self.fields['event'].widget = LinkableEventPickerWidget(festival)
 
 
-class RequestMasterLinkForm(TailwindForm):
-    master_event = ModelChoiceField(queryset=MasterEvent.objects.none(), label=_('Festival'))
+class RequestFestivalLinkForm(TailwindForm):
+    festival = ModelChoiceField(queryset=Festival.objects.none(), label=_('Festival'))
 
     def __init__(self, event, queryset, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields['master_event'].queryset = queryset
-        self.fields['master_event'].widget = MasterEventPickerWidget(event)
+        self.fields['festival'].queryset = queryset
+        self.fields['festival'].widget = FestivalPickerWidget(event)
 
 
 class FestivalInitiativeCreateForm(OrganizedEventCreateForm):
@@ -1237,7 +1237,7 @@ class FestivalInitiativeCreateForm(OrganizedEventCreateForm):
         required=True,
     )
     dates = ModelMultipleChoiceField(
-        queryset=MasterEventDate.objects.none(),
+        queryset=FestivalDate.objects.none(),
         widget=CheckboxSelectMultiple(),
         label=_('Dates'),
         error_messages={'required': _('Select at least one date.')},

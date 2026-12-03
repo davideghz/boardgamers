@@ -8,7 +8,7 @@ from django.views import View
 from meta.views import Meta
 
 from webapp.forms import LocationPickerWidget
-from webapp.models import Event, EventDate, Location, MasterEvent, MasterEventDate, Table
+from webapp.models import Event, EventDate, Location, Festival, FestivalDate, Table
 from webapp.services.appointments import paginate_appointments, with_matching_day
 
 
@@ -42,7 +42,7 @@ def _search_tables(query, venue, organizer, at, date_filters):
         tables = tables.filter(
             Q(title__icontains=query) | Q(description__icontains=query) | Q(game__name__icontains=query)
             | Q(event__name__icontains=query)
-            | Q(event__master_event__status=Event.PUBLISHED, event__master_event__name__icontains=query)
+            | Q(event__festival__status=Event.PUBLISHED, event__festival__name__icontains=query)
         )
     if venue:
         tables = tables.filter(Q(event__isnull=True, location__slug=venue) | Q(event__venue_location__slug=venue))
@@ -53,7 +53,7 @@ def _search_tables(query, venue, organizer, at, date_filters):
                                | Q(event__organizer_location__slug=at))
     return tables.select_related(
         'location', 'game', 'play_area', 'physical_table', 'category', 'event__venue_location', 'event__organizer_location',
-        'event__master_event',
+        'event__festival',
     )
 
 
@@ -64,7 +64,7 @@ def _search_events(query, venue, organizer, at, date_filters, newest_first):
             Q(name__icontains=query) | Q(description__icontains=query) | Q(venue_name__icontains=query)
             | Q(venue_location__name__icontains=query) | Q(organizer_location__name__icontains=query)
             | Q(city__icontains=query) | Q(address__icontains=query)
-            | Q(master_event__status=Event.PUBLISHED, master_event__name__icontains=query)
+            | Q(festival__status=Event.PUBLISHED, festival__name__icontains=query)
         )
     if venue:
         events = events.filter(venue_location__slug=venue)
@@ -73,7 +73,7 @@ def _search_events(query, venue, organizer, at, date_filters, newest_first):
     if at:
         events = events.filter(Q(venue_location__slug=at) | Q(organizer_location__slug=at))
     return with_matching_day(
-        events.select_related('organizer_location', 'venue_location', 'master_event'),
+        events.select_related('organizer_location', 'venue_location', 'festival'),
         EventDate.objects.filter(event_id=OuterRef('pk'), **date_filters),
         newest_first=newest_first,
     )
@@ -82,26 +82,26 @@ def _search_events(query, venue, organizer, at, date_filters, newest_first):
 def _organized_that_day(organizer):
     """A manifestation day on which a published event of `organizer` takes place."""
     return Exists(EventDate.objects.filter(
-        event__master_event_id=OuterRef('master_event_id'), date=OuterRef('date'),
+        event__festival_id=OuterRef('festival_id'), date=OuterRef('date'),
         event__status=Event.PUBLISHED, event__organizer_location__slug=organizer,
     ))
 
 
 def _search_manifestations(query, venue, organizer, at, date_filters, newest_first):
-    masters = MasterEvent.objects.filter(status=Event.PUBLISHED)
+    festivals = Festival.objects.filter(status=Event.PUBLISHED)
     if query:
-        masters = masters.filter(
+        festivals = festivals.filter(
             Q(name__icontains=query) | Q(description__icontains=query) | Q(venue_name__icontains=query)
             | Q(venue_location__name__icontains=query) | Q(city__icontains=query) | Q(address__icontains=query),
         )
     if venue:
-        masters = masters.filter(venue_location__slug=venue)
-    days = MasterEventDate.objects.filter(master_event_id=OuterRef('pk'), **date_filters)
+        festivals = festivals.filter(venue_location__slug=venue)
+    days = FestivalDate.objects.filter(festival_id=OuterRef('pk'), **date_filters)
     if organizer:
         days = days.filter(_organized_that_day(organizer))
     if at:
-        days = days.filter(Q(master_event__venue_location__slug=at) | _organized_that_day(at))
-    return with_matching_day(masters.select_related('venue_location'), days, newest_first=newest_first)
+        days = days.filter(Q(festival__venue_location__slug=at) | _organized_that_day(at))
+    return with_matching_day(festivals.select_related('venue_location'), days, newest_first=newest_first)
 
 
 def _without(params, *keys):
@@ -129,10 +129,10 @@ def _drafts(user, search_type):
         drafts = Event.objects.managed_by(user.user_profile).filter(status=Event.DRAFT)
         return [('event', event) for event in drafts.select_related('organizer_location', 'venue_location')]
     if search_type == 'festivals':
-        drafts = MasterEvent.objects.exclude(status=Event.PUBLISHED).select_related('venue_location')
-        if not MasterEvent.can_approve(user):
+        drafts = Festival.objects.exclude(status=Event.PUBLISHED).select_related('venue_location')
+        if not Festival.can_approve(user):
             drafts = drafts.filter(managers__user=user).distinct()
-        return [('manifestation', master) for master in drafts]
+        return [('manifestation', festival) for festival in drafts]
     return []
 
 
@@ -140,7 +140,7 @@ def _drafts(user, search_type):
 PRESETS = {
     'tables': ('table-index', _('Game Tables'), _('Discover all available game tables and join the game!')),
     'events': ('event-index', _('Events'), _('Conventions, tournaments and game days near you.')),
-    'festivals': ('master-event-list', _('Festivals'), _('Fairs and festivals that gather several events.')),
+    'festivals': ('festival-list', _('Festivals'), _('Fairs and festivals that gather several events.')),
 }
 
 

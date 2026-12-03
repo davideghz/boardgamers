@@ -12,7 +12,7 @@ from django.utils import timezone
 from django.utils.functional import cached_property
 
 from webapp.models import (
-    Event, EventParticipant, Location, LocationFollower, MasterEventDateParticipant, Membership, Player, Table,
+    Event, EventParticipant, Location, LocationFollower, FestivalDateParticipant, Membership, Player, Table,
 )
 
 Participations = namedtuple('Participations', 'table_ids event_ids')
@@ -203,7 +203,7 @@ class Viewer:
 
     @cached_property
     def manages_festivals(self):
-        return bool(self.profile) and self.profile.managed_master_events.exists()
+        return bool(self.profile) and self.profile.managed_festivals.exists()
 
     @cached_property
     def has_activity(self):
@@ -211,7 +211,7 @@ class Viewer:
         return bool(self.profile) and (
             Player.objects.filter(user_profile=self.profile).exists()
             or EventParticipant.objects.filter(user_profile=self.profile).exists()
-            or MasterEventDateParticipant.objects.filter(user_profile=self.profile).exists())
+            or FestivalDateParticipant.objects.filter(user_profile=self.profile).exists())
 
 
 def get_viewer(request):

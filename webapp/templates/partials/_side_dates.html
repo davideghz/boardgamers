@@ -32,7 +32,7 @@ selected, after_gap.
           {% endif %}
         </span>
         {% if day.opening_time or day.closing_time %}
-          <span class="whitespace-nowrap text-xs tabular-nums text-content-muted">{% include "masters/_date_hours.html" with day=day only %}</span>
+          <span class="whitespace-nowrap text-xs tabular-nums text-content-muted">{% include "festivals/_date_hours.html" with day=day only %}</span>
         {% endif %}
       </li>
     {% endfor %}

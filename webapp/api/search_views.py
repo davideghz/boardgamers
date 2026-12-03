@@ -11,12 +11,12 @@ from django.utils import timezone
 
 from webapp.forms import USER_SEARCH_MIN_LENGTH
 from webapp.models import (
-    Event, EventDate, FavoriteUser, Location, MasterEvent, MasterEventDate, MasterEventLinkRequest,
+    Event, EventDate, FavoriteUser, Location, Festival, FestivalDate, FestivalLinkRequest,
     Member, Membership, UserProfile,
 )
 from webapp.services.appointments import appointment_filter_locations
 from webapp.services.game_loans import active_members
-from webapp.services.master_events import linkable_events, requestable_masters
+from webapp.services.festivals import linkable_events, requestable_festivals
 from webapp.services.viewer import get_viewer
 
 #: Maximum number of results returned by every search.
@@ -224,15 +224,15 @@ def linkable_event_search_view(request, slug):
     every day in the festival calendar first, then those the user manages."""
     if not request.user.is_authenticated:
         return JsonResponse({'results': []}, status=403)
-    master = get_object_or_404(MasterEvent, slug=slug)
-    if not master.can_manage(request.user):
+    festival = get_object_or_404(Festival, slug=slug)
+    if not festival.can_manage(request.user):
         return JsonResponse({'results': []}, status=403)
-    events = (linkable_events(request.user, master)
-              .exclude(master_link_requests__master_event=master,
-                       master_link_requests__initiated_by=MasterEventLinkRequest.MASTER)
+    events = (linkable_events(request.user, festival)
+              .exclude(festival_link_requests__festival=festival,
+                       festival_link_requests__initiated_by=FestivalLinkRequest.FESTIVAL)
               .select_related('organizer_location').prefetch_related('dates')
               .annotate(outside=Exists(EventDate.objects.filter(event_id=OuterRef('pk'))
-                                       .exclude(date__in=master.dates.values('date')))))
+                                       .exclude(date__in=festival.dates.values('date')))))
     if request.GET.get('suggested'):
         managed = Exists(Event.objects.managed_by(request.user.user_profile).filter(pk=OuterRef('pk')))
         results = events.annotate(managed=managed).order_by('outside', '-managed', Lower('name'), 'pk')
@@ -248,38 +248,38 @@ def linkable_event_search_view(request, slug):
     return JsonResponse({'results': [linkable_event_result(event) for event in results[:SEARCH_LIMIT]]})
 
 
-def master_event_result(master):
-    parts = [part for part in (master.venue_label or master.city, master.schedule_label) if part]
-    if not master.is_published:
-        parts.append(str(master.get_status_display()))
+def festival_result(festival):
+    parts = [part for part in (festival.venue_label or festival.city, festival.schedule_label) if part]
+    if not festival.is_published:
+        parts.append(str(festival.get_status_display()))
     return {
-        'id': master.pk,
-        'title': master.name,
+        'id': festival.pk,
+        'title': festival.name,
         'subtitle': ' · '.join(parts),
-        'image_url': master.cover_url,
+        'image_url': festival.cover_url,
     }
 
 
-def linkable_master_search_view(request, slug):
-    """Festivals an event's managers may ask to join (requestable_masters), for MasterEventPickerWidget:
+def linkable_festival_search_view(request, slug):
+    """Festivals an event's managers may ask to join (requestable_festivals), for FestivalPickerWidget:
     the next ones first."""
     if not request.user.is_authenticated:
         return JsonResponse({'results': []}, status=403)
     event = get_object_or_404(Event, slug=slug)
     if not (request.user.is_superuser or event.is_manager(request.user.user_profile)):
         return JsonResponse({'results': []}, status=403)
-    next_day = MasterEventDate.objects.filter(master_event_id=OuterRef('pk'), date__gte=timezone.localdate())
-    masters = (requestable_masters(request.user, event).select_related('venue_location').prefetch_related('dates')
+    next_day = FestivalDate.objects.filter(festival_id=OuterRef('pk'), date__gte=timezone.localdate())
+    festivals = (requestable_festivals(request.user, event).select_related('venue_location').prefetch_related('dates')
                .annotate(next_day=Subquery(next_day.order_by('date').values('date')[:1])))
     if request.GET.get('suggested'):
-        results = masters.order_by('next_day', Lower('name'), 'pk')
+        results = festivals.order_by('next_day', Lower('name'), 'pk')
     else:
         query = request.GET.get('q', '').replace('\x00', '').strip()
         if len(query) < LOCATION_SEARCH_MIN_LENGTH:
             return JsonResponse({'results': []})
-        results = (masters.filter(Q(name__icontains=query) | Q(city__icontains=query)
+        results = (festivals.filter(Q(name__icontains=query) | Q(city__icontains=query)
                                   | Q(venue_name__icontains=query) | Q(venue_location__name__icontains=query))
                    .annotate(rank=Case(When(name__istartswith=query, then=Value(0)), default=Value(1),
                                        output_field=IntegerField()))
                    .order_by('rank', 'next_day', Lower('name'), 'pk'))
-    return JsonResponse({'results': [master_event_result(master) for master in results[:SEARCH_LIMIT]]})
+    return JsonResponse({'results': [festival_result(festival) for festival in results[:SEARCH_LIMIT]]})

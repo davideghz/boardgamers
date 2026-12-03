@@ -33,12 +33,12 @@ class NavigationTest(TestCase):
     def test_entries(self):
         menu = self.menus(self.get(reverse('home'), 'member'))[0]
         for url in (reverse('home'), reverse('account-activities'), reverse('appointment-search'),
-                    reverse('master-event-list'), reverse('locations-index'), reverse('game-list'), reverse('about')):
+                    reverse('festival-list'), reverse('locations-index'), reverse('game-list'), reverse('about')):
             self.assertIn(f'href="{url}"', menu)
         # Festivals come right after Activities
         self.assertLess(menu.index(f'href="{reverse("appointment-search")}"'),
-                        menu.index(f'href="{reverse("master-event-list")}"'))
-        self.assertLess(menu.index(f'href="{reverse("master-event-list")}"'),
+                        menu.index(f'href="{reverse("festival-list")}"'))
+        self.assertLess(menu.index(f'href="{reverse("festival-list")}"'),
                         menu.index(f'href="{reverse("locations-index")}"'))
         # Kinds of activity and creation leave the menu (E3 presets, F1 "+ Create")
         for url in (reverse('event-index'), reverse('table-index'),
@@ -64,15 +64,15 @@ class NavigationTest(TestCase):
         start = html.index('id="sidebar-cta-menu"')
         menu = html[start:html.index('</div>', start)]
         return [url for url in (reverse('table-new'), reverse('event-create'),
-                                reverse('master-event-create'), reverse('location-create')) if url in menu]
+                                reverse('festival-create'), reverse('location-create')) if url in menu]
 
     def test_create_menu_entries_by_profile(self):
         table = reverse('table-new')
         cases = {
-            'newcomer': [table, reverse('master-event-create'), reverse('location-create')],
+            'newcomer': [table, reverse('festival-create'), reverse('location-create')],
             # the club lets its members create events
-            'member': [table, reverse('event-create'), reverse('master-event-create'), reverse('location-create')],
-            'manager': [table, reverse('event-create'), reverse('master-event-create')],
+            'member': [table, reverse('event-create'), reverse('festival-create'), reverse('location-create')],
+            'manager': [table, reverse('event-create'), reverse('festival-create')],
         }
         for persona, expected in cases.items():
             with self.subTest(persona or 'anonymous'):

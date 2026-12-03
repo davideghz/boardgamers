@@ -39,10 +39,10 @@ The two layers share the same database records. The `sent` field on `Notificatio
 | `table_deleted` | Table is deleted | All players at the table |
 | `event_cancelled` | An event's managers cancel it (`services/cancellation.py`) | Who attends a day still to come or plays at one of its tables still to come; links to the event |
 | `festival_cancelled` | A festival's owner cancels it | Who attends one of its days still to come (links to the festival); the managers of each initiative it unlinks (with `event` set) |
-| `new_event` | An event is published (`EventPublishView`); a festival is published, or a published location's initiative joins a published festival (`services/master_events._link_locked`) | The followers of the event's organizer, venue and sponsor locations; for a festival (`event` empty), the followers of the locations taking part. Once per person and event or festival, never to who published it (`services/new_events.py`) |
-| `festival_link` | An invitation or a request between a festival and an event, or its acceptance (`services/master_events.notify_link_request`) | The managers of the side that has to answer, or that asked; `message` says which (`invitation`, `request`, `invitation_accepted`, `request_accepted`), `Notification.title` and `festival_link_url` read it |
+| `new_event` | An event is published (`EventPublishView`); a festival is published, or a published location's initiative joins a published festival (`services/festivals._link_locked`) | The followers of the event's organizer, venue and sponsor locations; for a festival (`event` empty), the followers of the locations taking part. Once per person and event or festival, never to who published it (`services/new_events.py`) |
+| `festival_link` | An invitation or a request between a festival and an event, or its acceptance (`services/festivals.notify_link_request`) | The managers of the side that has to answer, or that asked; `message` says which (`invitation`, `request`, `invitation_accepted`, `request_accepted`), `Notification.title` and `festival_link_url` read it |
 
-Most types are created by Django signals in `webapp/signals.py`; `tables_added` by `services/tables.py`, the two cancellations by `services/cancellation.py`, `new_event` by `services/new_events.py`, `festival_link` by `services/master_events.py`. `event` and `master_event` link a notification to an event or a festival.
+Most types are created by Django signals in `webapp/signals.py`; `tables_added` by `services/tables.py`, the two cancellations by `services/cancellation.py`, `new_event` by `services/new_events.py`, `festival_link` by `services/festivals.py`. `event` and `festival` link a notification to an event or a festival.
 
 The cancellations always reach their people, in the app, by email and by push: no preference turns them off.
 
@@ -75,7 +75,7 @@ A handful of emails are sent inline at signal time, without going through the ba
 | New user registration | `send_user_email_verification_code()` |
 | Table deleted | `send_email_notification_deleted_table()` |
 | Admin contact form | `send_admin_contact_message()` |
-| Festival invitations and requests | `send_notification_master_link()` (if `notification_festival_links`) |
+| Festival invitations and requests | `send_notification_festival_link()` (if `notification_festival_links`) |
 
 These call Django's `send_mail` directly and block the request.
 

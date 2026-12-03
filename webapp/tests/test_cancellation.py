@@ -4,7 +4,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from webapp.models import Event, EventDate, MasterEvent, Notification, NotificationType, Table
+from webapp.models import Event, EventDate, Festival, Notification, NotificationType, Table
 from webapp.services.cancellation import event_audience, festival_audience
 from webapp.services.ui_personas import seed_ui_personas
 from webapp.tests.test_location_table_access import italian
@@ -124,42 +124,42 @@ class FestivalCancellationTest(TestCase):
         cls.data = seed_ui_personas()
 
     def test_the_owner_cancels_it(self):
-        master = self.data.manifestation
-        initiatives = list(master.events.all())
+        festival = self.data.manifestation
+        initiatives = list(festival.events.all())
         self.assertTrue(initiatives)
-        audience = festival_audience(master)
+        audience = festival_audience(festival)
         self.client.force_login(self.data.organizer.user)
-        self.assertContains(self.client.get(reverse('master-event-manage', args=[master.slug])),
-                            reverse('master-event-cancel', args=[master.slug]))
-        self.client.post(reverse('master-event-cancel', args=[master.slug]))
-        master.refresh_from_db()
-        self.assertEqual(master.status, MasterEvent.CANCELLED)
-        self.assertFalse(master.events.exists())
+        self.assertContains(self.client.get(reverse('festival-manage', args=[festival.slug])),
+                            reverse('festival-cancel', args=[festival.slug]))
+        self.client.post(reverse('festival-cancel', args=[festival.slug]))
+        festival.refresh_from_db()
+        self.assertEqual(festival.status, Festival.CANCELLED)
+        self.assertFalse(festival.events.exists())
         for event in initiatives:
             event.refresh_from_db()
             self.assertNotEqual(event.status, Event.CANCELLED)
         notified = Notification.objects.filter(notification_type=NotificationType.FESTIVAL_CANCELLED,
-                                               master_event=master)
+                                               festival=festival)
         self.assertTrue(notified.filter(recipient=self.data.manager, event__in=initiatives).exists())
         self.assertEqual(set(notified.filter(event=None).values_list('recipient_id', flat=True)),
                          audience - {self.data.organizer.pk})
 
         self.client.logout()
-        response = self.client.get(master.get_absolute_url())
+        response = self.client.get(festival.get_absolute_url())
         self.assertContains(response, italian('The organizers cancelled this festival.'), status_code=410)
 
         self.client.force_login(self.data.organizer.user)
-        self.client.post(reverse('master-event-restore', args=[master.slug]))
-        master.refresh_from_db()
-        self.assertEqual(master.status, Event.DRAFT)
+        self.client.post(reverse('festival-restore', args=[festival.slug]))
+        festival.refresh_from_db()
+        self.assertEqual(festival.status, Event.DRAFT)
 
     def test_its_other_managers_cannot(self):
-        master = self.data.manifestation
-        master.managers.add(self.data.manager)
+        festival = self.data.manifestation
+        festival.managers.add(self.data.manager)
         self.client.force_login(self.data.manager.user)
-        panel = self.client.get(reverse('master-event-manage', args=[master.slug]))
-        self.assertNotContains(panel, reverse('master-event-cancel', args=[master.slug]))
+        panel = self.client.get(reverse('festival-manage', args=[festival.slug]))
+        self.assertNotContains(panel, reverse('festival-cancel', args=[festival.slug]))
         self.assertContains(panel, italian('Only its owner can cancel the festival.'))
-        self.assertEqual(self.client.post(reverse('master-event-cancel', args=[master.slug])).status_code, 403)
-        master.refresh_from_db()
-        self.assertEqual(master.status, Event.PUBLISHED)
+        self.assertEqual(self.client.post(reverse('festival-cancel', args=[festival.slug])).status_code, 403)
+        festival.refresh_from_db()
+        self.assertEqual(festival.status, Event.PUBLISHED)

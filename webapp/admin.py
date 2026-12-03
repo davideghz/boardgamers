@@ -18,7 +18,7 @@ from webapp.fields import NetworkLogoImageField
 from webapp.forms import BannerChangeListForm, BannerForm, LocationPermissionsForm, NetworkForm, NetworkLogoField, SponsorForm
 from webapp.models import UserProfile, Table, TableLink, Comment, Player, Location, Game, LocationFollower, FavoriteUser, Notification, Member, \
     Membership, MembershipDocument, SignedMembershipDocument, GuestProfile, LocationGame, FAQCategory, FAQ, TelegramGroupConfig, \
-    TelegramSetupToken, Event, MasterEvent, Sponsor, PlayArea, EventDate, PushSubscription, \
+    TelegramSetupToken, Event, Festival, Sponsor, PlayArea, EventDate, PushSubscription, \
     PhysicalTable, EventParticipant, EventGame, EventGameTag, LocationGameTag, LocationNetwork, Network, Banner
 from webapp.services import games as game_services
 from webapp.services import cancellation, profile_merge
@@ -530,7 +530,7 @@ class EventDateInlineFormSet(BaseInlineFormSet):
         for form in self.forms:
             data = form.cleaned_data
             if not data.get('DELETE') and data.get('date'):
-                self.instance.validate_master_day(data['date'])
+                self.instance.validate_festival_day(data['date'])
                 days.append(data['date'])
             if form.instance.pk and (data.get('DELETE') or 'date' in form.changed_data):
                 old = EventDate.objects.get(pk=form.instance.pk)
@@ -609,7 +609,7 @@ class EventAdmin(admin.ModelAdmin):
     list_editable = ('status',)
     search_fields = ('name', 'city', 'creator__nickname')
     filter_horizontal = ('sponsor_locations',)
-    readonly_fields = ('created_at', 'updated_at', 'venue_layout_requested_from', 'venue_layout_approved', 'master_event')
+    readonly_fields = ('created_at', 'updated_at', 'venue_layout_requested_from', 'venue_layout_approved', 'festival')
     inlines = [PlayAreaInline, EventDateInline, PhysicalTableInline]
     actions = ('cancel', 'restore')
 
@@ -637,8 +637,8 @@ class EventAdmin(admin.ModelAdmin):
     def save_model(self, request, obj, form, change):
         if change:
             # A legacy mapping may have run while the admin form was being validated.
-            current = Event.objects.select_for_update().only('master_event_id', 'organizer_location_id').get(pk=obj.pk)
-            obj.master_event_id = current.master_event_id
+            current = Event.objects.select_for_update().only('festival_id', 'organizer_location_id').get(pk=obj.pk)
+            obj.festival_id = current.festival_id
             if obj.organizer_location_id is None:
                 obj.organizer_location_id = current.organizer_location_id
         super().save_model(request, obj, form, change)
@@ -654,8 +654,8 @@ class SponsorAdmin(admin.ModelAdmin):
     autocomplete_fields = ('location',)
 
 
-@admin.register(MasterEvent)
-class MasterEventAdmin(admin.ModelAdmin):
+@admin.register(Festival)
+class FestivalAdmin(admin.ModelAdmin):
     list_display = ('name', 'creator', 'status', 'approved_by', 'approved_at')
     list_filter = ('status',)
     search_fields = ('name',)
@@ -688,24 +688,24 @@ class MasterEventAdmin(admin.ModelAdmin):
 
     @admin.action(description=_('Approve publication'), permissions=['change'])
     def approve_publication(self, request, queryset):
-        for master in queryset:
+        for festival in queryset:
             try:
-                if master.publish(request.user):
-                    self.message_user(request, _('%(name)s was published.') % {'name': master.name}, messages.SUCCESS)
+                if festival.publish(request.user):
+                    self.message_user(request, _('%(name)s was published.') % {'name': festival.name}, messages.SUCCESS)
             except ValidationError as error:
-                self.message_user(request, f"{master}: {' '.join(error.messages)}", messages.ERROR)
+                self.message_user(request, f"{festival}: {' '.join(error.messages)}", messages.ERROR)
 
     @admin.action(description=_('Back to draft'), permissions=['change'])
     def back_to_draft(self, request, queryset):
-        for master in queryset:
-            if master.withdraw(request.user, Event.DRAFT):
-                self.message_user(request, _('%(name)s is back to draft.') % {'name': master.name}, messages.SUCCESS)
+        for festival in queryset:
+            if festival.withdraw(request.user, Event.DRAFT):
+                self.message_user(request, _('%(name)s is back to draft.') % {'name': festival.name}, messages.SUCCESS)
 
     @admin.action(description=_('Block'), permissions=['change'])
     def block(self, request, queryset):
-        for master in queryset:
-            if master.withdraw(request.user, Event.BLOCKED):
-                self.message_user(request, _('%(name)s was blocked.') % {'name': master.name}, messages.SUCCESS)
+        for festival in queryset:
+            if festival.withdraw(request.user, Event.BLOCKED):
+                self.message_user(request, _('%(name)s was blocked.') % {'name': festival.name}, messages.SUCCESS)
 
 
 @admin.register(EventGameTag)

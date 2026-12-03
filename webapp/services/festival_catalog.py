@@ -5,13 +5,13 @@ from django.utils import timezone
 
 from webapp.models import Event, Table
 from webapp.services.event_games import CatalogEntry, catalog_game_sources, games_from_catalog_sources
-from webapp.services.master_events import public_children, public_program
+from webapp.services.festivals import public_children, public_program
 
 
-class MasterCatalog:
-    def __init__(self, master):
-        self.master = master
-        self.events = public_children(master).with_public_catalog()
+class FestivalCatalog:
+    def __init__(self, festival):
+        self.festival = festival
+        self.events = public_children(festival).with_public_catalog()
         self.selections, self.inventory = catalog_game_sources(self.events)
 
     def games(self):
@@ -56,7 +56,7 @@ class MasterCatalog:
             if event_id in events and events[event_id].organizer_location_id:
                 brought_by[game_id].add(events[event_id].organizer_location)
         tables = defaultdict(list)
-        for table in public_program(self.master).filter(game_id__in=game_ids, event_id__in=events.keys(),
+        for table in public_program(self.festival).filter(game_id__in=game_ids, event_id__in=events.keys(),
                                                         date__gte=timezone.localdate()).exclude(status=Table.CLOSED):
             tables[table.game_id].append(table.date)
         return [CatalogEntry(game, sponsor_locations=sorted(brought_by[game.pk], key=lambda location: location.name),
@@ -64,12 +64,12 @@ class MasterCatalog:
                 for game in games if brought_by[game.pk]]
 
 
-def festival_nav(master):
-    """What the festival's bar (masters/_festival_nav.html) links to: how many initiatives (its
+def festival_nav(festival):
+    """What the festival's bar (festivals/_festival_nav.html) links to: how many initiatives (its
     public events), the program when some of them have tables open to the public, the library when some
     have a public one. A few queries per page."""
     return {
-        'event_count': public_children(master).count(),
-        'has_program': public_program(master).exists(),
-        'has_library': MasterCatalog(master).games().exists(),
+        'event_count': public_children(festival).count(),
+        'has_program': public_program(festival).exists(),
+        'has_library': FestivalCatalog(festival).games().exists(),
     }

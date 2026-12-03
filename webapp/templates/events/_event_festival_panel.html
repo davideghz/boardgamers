@@ -3,29 +3,29 @@
 An organized event not in a festival yet, in its panel: the invitations and requests waiting for an
 answer (link_request_row), then «Link to a festival» when a festival to come has all its days.
 {% endcomment %}
-{% if master_link_requests %}
-  <section class="space-y-2" aria-labelledby="event-master-requests-heading">
-    <h3 id="event-master-requests-heading" class="text-sm font-bold text-content">{% translate "Festival invitations and requests" %}</h3>
+{% if festival_link_requests %}
+  <section class="space-y-2" aria-labelledby="event-festival-requests-heading">
+    <h3 id="event-festival-requests-heading" class="text-sm font-bold text-content">{% translate "Festival invitations and requests" %}</h3>
     <ul class="space-y-2">
-      {% for link_request in master_link_requests %}
+      {% for link_request in festival_link_requests %}
         <li>{% link_request_row link_request "event" %}</li>
       {% endfor %}
     </ul>
   </section>
 {% endif %}
 
-{% if master_request_form %}
-  <section class="rounded-xl border border-divider bg-surface p-4" aria-labelledby="event-master-link-heading">
-    <h3 id="event-master-link-heading" class="flex items-center gap-2 text-sm font-bold text-content">
+{% if festival_request_form %}
+  <section class="rounded-xl border border-divider bg-surface p-4" aria-labelledby="event-festival-link-heading">
+    <h3 id="event-festival-link-heading" class="flex items-center gap-2 text-sm font-bold text-content">
       {% include "components/icon.html" with name="link" class="w-4 h-4 text-content-muted" only %}
       {% translate "Link to a festival" %}
     </h3>
     <p class="mt-1 text-xs text-content-muted">
       {% translate "Festivals to come with every day of this event in their calendar. Their organizers decide on the request; a festival you manage links it at once." %}
     </p>
-    <form method="post" action="{% url 'event-master-request' event.slug %}" class="mt-3 space-y-3">
+    <form method="post" action="{% url 'event-festival-request' event.slug %}" class="mt-3 space-y-3">
       {% csrf_token %}
-      {{ master_request_form.master_event }}
+      {{ festival_request_form.festival }}
       {% trans "Send request" as send_label %}
       {% button send_label size="sm" %}
     </form>

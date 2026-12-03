@@ -64,9 +64,9 @@ class ActionBarTest(TestCase):
         self.assert_actions(url, 'member')
 
     def test_festival(self):
-        master = self.data.manifestation
-        url = reverse('master-event-detail', args=[master.slug])
-        self.assert_actions(url, 'organizer', edit=reverse('master-event-manage-data', args=[master.slug]),
-                            manage=reverse('master-event-manage', args=[master.slug]), share=False)
+        festival = self.data.manifestation
+        url = reverse('festival-detail', args=[festival.slug])
+        self.assert_actions(url, 'organizer', edit=reverse('festival-manage-data', args=[festival.slug]),
+                            manage=reverse('festival-manage', args=[festival.slug]), share=False)
         self.client.force_login(self.data.player.user)
         self.assertNotContains(self.client.get(url), 'data-action-bar')

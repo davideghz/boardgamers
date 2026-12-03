@@ -14,9 +14,9 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy as _, ngettext
 
 from webapp.models import (
-    Event, EventParticipant, MasterEvent, MasterEventDateParticipant, Notification, NotificationType, Player,
+    Event, EventParticipant, Festival, FestivalDateParticipant, Notification, NotificationType, Player,
 )
-from webapp.services.master_events import set_master
+from webapp.services.festivals import set_festival
 from webapp.services.notification_emails import deliver
 
 CANCELLABLE = (Event.DRAFT, Event.PUBLISHED)
@@ -33,13 +33,13 @@ def event_cancel_blocker(event):
     return None
 
 
-def festival_cancel_blocker(master):
+def festival_cancel_blocker(festival):
     """Why the festival can't be cancelled, or None."""
-    if master.status == Event.BLOCKED:
+    if festival.status == Event.BLOCKED:
         return _('An admin hid this festival.')
-    if master.status not in CANCELLABLE:
+    if festival.status not in CANCELLABLE:
         return _('This festival is already cancelled.')
-    if master.is_concluded():
+    if festival.is_concluded():
         return _('This festival has already taken place.')
     return None
 
@@ -49,9 +49,9 @@ def can_cancel_event(user, event):
     return user.is_authenticated and (user.is_superuser or event.is_manager(user.user_profile))
 
 
-def can_cancel_festival(user, master):
+def can_cancel_festival(user, festival):
     """Only its owner, as for handing it over: the managers it added can't drop it."""
-    return master.is_owner(user)
+    return festival.is_owner(user)
 
 
 def event_audience(event, today=None):
@@ -68,13 +68,13 @@ def event_audience(event, today=None):
             | set(players.values_list('user_profile_id', flat=True)))
 
 
-def festival_audience(master, today=None):
+def festival_audience(festival, today=None):
     """Who hears that the festival is cancelled: who attends one of its days still to come."""
-    if not master.is_published:
+    if not festival.is_published:
         return set()
     today = today or timezone.localdate()
-    return set(MasterEventDateParticipant.objects.filter(
-        master_event_date__master_event=master, master_event_date__date__gte=today,
+    return set(FestivalDateParticipant.objects.filter(
+        festival_date__festival=festival, festival_date__date__gte=today,
     ).values_list('user_profile_id', flat=True))
 
 
@@ -98,11 +98,11 @@ def _restore(item):
     item.save(update_fields=['status', 'status_before_cancellation', 'cancelled_at', 'cancelled_by', 'updated_at'])
 
 
-def _notify(recipient_ids, notification_type, *, message, event=None, master_event=None, location=None):
+def _notify(recipient_ids, notification_type, *, message, event=None, festival=None, location=None):
     # The name is the message: language-neutral, as the type's label is translated where it is shown
     created = Notification.objects.bulk_create(
         Notification(recipient_id=recipient_id, notification_type=notification_type, message=message,
-                     event=event, master_event=master_event, location=location)
+                     event=event, festival=festival, location=location)
         for recipient_id in sorted(recipient_ids))
     ids = [notification.pk for notification in created]
     transaction.on_commit(lambda: deliver(ids))
@@ -118,7 +118,7 @@ def cancel_event(event, user):
         raise ValidationError(blocker)
     # Read before the status changes: the days held by the tables go with it (signals.py)
     audience = event_audience(event) - {user.user_profile.pk}
-    event.master_link_requests.all().delete()
+    event.festival_link_requests.all().delete()
     _cancel(event, user)
     _notify(audience, NotificationType.EVENT_CANCELLED, message=event.name, event=event,
             location=event.organizer_location)
@@ -138,41 +138,41 @@ def restore_event(event, user):
 
 
 @transaction.atomic
-def cancel_festival(master, user):
+def cancel_festival(festival, user):
     """Cancel the festival, unlink its initiatives and tell their managers and its people; returns
     how many were told."""
-    master = MasterEvent.objects.select_for_update().get(pk=master.pk)
-    if not can_cancel_festival(user, master):
+    festival = Festival.objects.select_for_update().get(pk=festival.pk)
+    if not can_cancel_festival(user, festival):
         raise PermissionDenied
-    if blocker := festival_cancel_blocker(master):
+    if blocker := festival_cancel_blocker(festival):
         raise ValidationError(blocker)
     me = user.user_profile.pk
-    audience = festival_audience(master) - {me}
-    initiatives = list(master.events.select_related('organizer_location'))
-    master.link_requests.all().delete()
+    audience = festival_audience(festival) - {me}
+    initiatives = list(festival.events.select_related('organizer_location'))
+    festival.link_requests.all().delete()
     for event in initiatives:
-        set_master(event, master, user, unlink=True)
-    _cancel(master, user)
-    _notify(audience, NotificationType.FESTIVAL_CANCELLED, message=master.name, master_event=master)
+        set_festival(event, festival, user, unlink=True)
+    _cancel(festival, user)
+    _notify(audience, NotificationType.FESTIVAL_CANCELLED, message=festival.name, festival=festival)
     told = set(audience)
     for event in initiatives:
         managers = _initiative_managers(event) - {me}
-        _notify(managers, NotificationType.FESTIVAL_CANCELLED, message=master.name, master_event=master,
+        _notify(managers, NotificationType.FESTIVAL_CANCELLED, message=festival.name, festival=festival,
                 event=event, location=event.organizer_location)
         told |= managers
     return len(told)
 
 
 @transaction.atomic
-def restore_festival(master, user):
+def restore_festival(festival, user):
     """Bring a cancelled festival back as a draft; its former initiatives ask to join again."""
-    master = MasterEvent.objects.select_for_update().get(pk=master.pk)
-    if not can_cancel_festival(user, master):
+    festival = Festival.objects.select_for_update().get(pk=festival.pk)
+    if not can_cancel_festival(user, festival):
         raise PermissionDenied
-    if not master.is_cancelled:
+    if not festival.is_cancelled:
         raise ValidationError(_('This festival is not cancelled.'))
-    _restore(master)
-    return master
+    _restore(festival)
+    return festival
 
 
 def event_cancel_summary(event, user):
@@ -190,20 +190,20 @@ def event_cancel_summary(event, user):
     return lines
 
 
-def festival_cancel_summary(master, user):
+def festival_cancel_summary(festival, user):
     """What cancelling does, for its confirmation page: `user` is not told."""
     lines = []
-    told = len(festival_audience(master) - {user.user_profile.pk})
+    told = len(festival_audience(festival) - {user.user_profile.pk})
     if told:
         lines.append(ngettext('%(n)s person attending a day still to come will be notified.',
                               '%(n)s people attending a day still to come will be notified.', told) % {'n': told})
-    initiative_count = master.events.count()
+    initiative_count = festival.events.count()
     if initiative_count:
         lines.append(ngettext(
             '%(n)s initiative will be unlinked: it stays an event of its location, whose managers will be notified.',
             '%(n)s initiatives will be unlinked: they stay events of their locations, whose managers will be '
             'notified.', initiative_count) % {'n': initiative_count})
-    if master.is_published:
+    if festival.is_published:
         lines.append(_('Whoever opens its link will see that it was cancelled.'))
     lines.append(_('You can restore it as a draft and publish it again; the initiatives will have to ask '
                    'to join again.'))

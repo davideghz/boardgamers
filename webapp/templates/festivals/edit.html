@@ -2,12 +2,12 @@
 {% load i18n custom_tags static %}
 
 {% block content %}
-  {% if master.pk %}{% back_link 'master-event-manage' master.slug label=_("Manage") %}
-  {% else %}{% back_link 'master-event-list' label=_("Festivals") %}{% endif %}
+  {% if festival.pk %}{% back_link 'festival-manage' festival.slug label=_("Manage") %}
+  {% else %}{% back_link 'festival-list' label=_("Festivals") %}{% endif %}
   <header class="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-    <h1 class="break-words text-2xl font-extrabold text-content">{% if master.pk %}{{ master.name }}{% else %}{% translate "Create festival" %}{% endif %}</h1>
-    {% if master.pk %}
-      <a class="text-sm font-semibold text-link hover:underline " href="{{ master.get_absolute_url }}">{% translate "View festival" %}</a>
+    <h1 class="break-words text-2xl font-extrabold text-content">{% if festival.pk %}{{ festival.name }}{% else %}{% translate "Create festival" %}{% endif %}</h1>
+    {% if festival.pk %}
+      <a class="text-sm font-semibold text-link hover:underline " href="{{ festival.get_absolute_url }}">{% translate "View festival" %}</a>
     {% endif %}
   </header>
 

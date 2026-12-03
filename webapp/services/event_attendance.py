@@ -6,7 +6,7 @@ from django.db.models import Q
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
-from webapp.models import Event, EventParticipant, EventParticipantDate, MasterEventDateParticipant, Player
+from webapp.models import Event, EventParticipant, EventParticipantDate, FestivalDateParticipant, Player
 from webapp.services import presence
 
 
@@ -65,23 +65,23 @@ def leave_event(event, profile):
 
 
 @transaction.atomic
-def select_festival_days(master, profile, eligible, selected):
+def select_festival_days(festival, profile, eligible, selected):
     """The festival's days `profile` chooses among `eligible` (pks); a day held by one of their
     initiatives stays, unchosen. (first choice, any day chosen now, any day still held)."""
-    rows = profile.master_event_registrations.filter(master_event_date_id__in=eligible).select_related(
-        'master_event_date')
+    rows = profile.festival_registrations.filter(festival_date_id__in=eligible).select_related(
+        'festival_date')
     first_choice = not rows.filter(chosen=True).exists()
-    held = set(presence.festival_locks(profile, master))
-    for row in rows.filter(chosen=True).exclude(master_event_date_id__in=selected):
-        if row.master_event_date.date in held:
+    held = set(presence.festival_locks(profile, festival))
+    for row in rows.filter(chosen=True).exclude(festival_date_id__in=selected):
+        if row.festival_date.date in held:
             row.chosen = False
             row.save(update_fields=['chosen'])
         else:
             row.delete()
-    MasterEventDateParticipant.objects.bulk_create([
-        MasterEventDateParticipant(user_profile=profile, master_event_date_id=pk) for pk in selected
+    FestivalDateParticipant.objects.bulk_create([
+        FestivalDateParticipant(user_profile=profile, festival_date_id=pk) for pk in selected
     ], ignore_conflicts=True)
-    rows.filter(master_event_date_id__in=selected, chosen=False).update(chosen=True)
+    rows.filter(festival_date_id__in=selected, chosen=False).update(chosen=True)
     return first_choice, bool(selected), rows.filter(chosen=False).exists()
 
 
@@ -111,16 +111,16 @@ def _players(players, public):
         'table__date', 'user_profile_id', 'guest_profile_id').distinct()
 
 
-def manifestation_attendance(master, calendar):
+def manifestation_attendance(festival, calendar):
     """Who is at the festival on each of its days: its presences (chosen, or held by its published
     initiatives) and the guests at their tables open to the public."""
     if not calendar:
         return {}
     days = defaultdict(set)
-    for day, profile in MasterEventDateParticipant.objects.filter(master_event_date__master_event=master).values_list(
-            'master_event_date__date', 'user_profile_id'):
+    for day, profile in FestivalDateParticipant.objects.filter(festival_date__festival=festival).values_list(
+            'festival_date__date', 'user_profile_id'):
         days[day].add(('profile', profile))
-    guests = Player.objects.filter(table__event__master_event=master, table__event__status=Event.PUBLISHED)
+    guests = Player.objects.filter(table__event__festival=festival, table__event__status=Event.PUBLISHED)
     for day, profile, guest in _players(guests, True):
         days[day].add(('guest', guest))
     return {day.date: days[day.date] for day in calendar}

@@ -7,7 +7,7 @@ from django.utils import timezone
 from django.utils.translation import override
 
 from webapp.factories import GameFactory, LocationFactory, UserProfileFactory
-from webapp.models import Event, EventDate, MasterEvent, MasterEventDate, Table
+from webapp.models import Event, EventDate, Festival, FestivalDate, Table
 from webapp.tests.test_location_table_access import italian
 
 
@@ -17,11 +17,11 @@ class AppointmentSearchTest(TestCase):
         self.venue = LocationFactory(name='Fiera di Vicenza')
         self.first = timezone.localdate() + timedelta(days=3)
         self.last = self.first + timedelta(days=2)
-        self.master = MasterEvent.objects.create(name='Festival', venue_location=self.venue, status=Event.PUBLISHED)
+        self.festival = Festival.objects.create(name='Festival', venue_location=self.venue, status=Event.PUBLISHED)
         self.event = Event.objects.create(name='Ludoteca', organizer_location=self.club, venue_location=self.venue,
-                                          master_event=self.master, status=Event.PUBLISHED)
+                                          festival=self.festival, status=Event.PUBLISHED)
         for day in (self.first, self.last):
-            MasterEventDate.objects.create(master_event=self.master, date=day, opening_time=time(9))
+            FestivalDate.objects.create(festival=self.festival, date=day, opening_time=time(9))
             EventDate.objects.create(event=self.event, date=day, opening_time=time(10))
         self.table = Table.objects.create(
             title='Finale', event=self.event, date=self.last, time=time(11), game=GameFactory(name='Azul'),
@@ -36,11 +36,11 @@ class AppointmentSearchTest(TestCase):
     def test_distinguishes_organizer_from_venue_and_preserves_provenance(self):
         params = {'q': 'Festival', 'location': self.venue.slug, 'organizer': self.club.slug}
         self.assertEqual(self.results(params), [
-            ('manifestation', self.master), ('event', self.event), ('table', self.table),
+            ('manifestation', self.festival), ('event', self.event), ('table', self.table),
         ])
         self.assertEqual(self.results({**params, 'location': self.club.slug}), [])
         self.assertContains(self.client.get(self.url, params), self.table.get_absolute_url())
-        self.assertEqual(self.results({**params, 'type': 'festivals'}), [('manifestation', self.master)])
+        self.assertEqual(self.results({**params, 'type': 'festivals'}), [('manifestation', self.festival)])
 
     def test_filters_actual_days_and_hides_drafts_and_disabled_program(self):
         items = dict((kind, item) for kind, item in self.results())
@@ -51,7 +51,7 @@ class AppointmentSearchTest(TestCase):
         self.assertNotIn(('table', self.table), self.results())
         self.event.status = Event.DRAFT
         self.event.save()
-        self.assertEqual(self.results(), [('manifestation', self.master)])
+        self.assertEqual(self.results(), [('manifestation', self.festival)])
 
     def test_combined_results_page(self):
         for i in range(16):
@@ -74,24 +74,24 @@ class AppointmentSearchTest(TestCase):
     def test_manifestation_organizer_filter_matches_only_its_event_days(self):
         self.event.dates.filter(date=self.first).delete()
         filters = {'type': 'festivals', 'organizer': self.club.slug}
-        (kind, master), = self.results(filters)
-        self.assertEqual((kind, master, master.matching_date), ('manifestation', self.master, self.last))
+        (kind, festival), = self.results(filters)
+        self.assertEqual((kind, festival, festival.matching_date), ('manifestation', self.festival, self.last))
 
     def test_public_child_does_not_disclose_its_draft_manifestation(self):
-        self.master.status = Event.DRAFT
-        self.master.save(update_fields=['status'])
-        self.assertEqual(self.results({'q': self.master.name}), [])
+        self.festival.status = Event.DRAFT
+        self.festival.save(update_fields=['status'])
+        self.assertEqual(self.results({'q': self.festival.name}), [])
         response = self.client.get(self.url)
         self.assertContains(response, self.event.name)
         self.assertContains(response, self.table.title)
-        self.assertNotContains(response, self.master.name)
+        self.assertNotContains(response, self.festival.name)
 
     def test_past_uses_most_recent_actual_day_and_old_periods_mean_upcoming(self):
         saturday = date(2020, 11, 28)
         friday = saturday - timedelta(days=1)
         sunday = saturday + timedelta(days=1)
         for day in (friday, saturday, sunday):
-            MasterEventDate.objects.create(master_event=self.master, date=day, opening_time=time(8))
+            FestivalDate.objects.create(festival=self.festival, date=day, opening_time=time(8))
             EventDate.objects.create(event=self.event, date=day, opening_time=time(8))
         with patch('webapp.views.appointment_search.timezone.localdate', return_value=sunday):
             past, = self.results({'type': 'events', 'when': 'past'})
@@ -167,10 +167,10 @@ class AppointmentSearchTest(TestCase):
         self.assertContains(response, 'data-title="Cerca un&#x27;associazione organizzatrice"')
 
     def test_home_links_to_filtered_search_and_previews_only_upcoming_public_manifestations(self):
-        draft = MasterEvent.objects.create(name='Hidden exhibition')
-        past = MasterEvent.objects.create(name='Past exhibition', status=Event.PUBLISHED)
-        MasterEventDate.objects.create(master_event=draft, date=self.first)
-        MasterEventDate.objects.create(master_event=past, date=timezone.localdate() - timedelta(days=1))
+        draft = Festival.objects.create(name='Hidden exhibition')
+        past = Festival.objects.create(name='Past exhibition', status=Event.PUBLISHED)
+        FestivalDate.objects.create(festival=draft, date=self.first)
+        FestivalDate.objects.create(festival=past, date=timezone.localdate() - timedelta(days=1))
 
         response = self.client.get(reverse('home'))
         # In the sidebar and in the drawer: "Find a place to play" and "Activities"; then the hero's
@@ -179,8 +179,8 @@ class AppointmentSearchTest(TestCase):
         self.assertContains(response, f'href="{self.url}"', count=7)
         # The tables and events indexes are linked from their sections, hidden while the home joins
         # tables and events (HOME_SPLIT_TABLES_AND_EVENTS): "See all" of the joint one leads to the search
-        self.assertContains(response, f'href="{reverse("master-event-list")}"')
-        self.assertContains(response, self.master.get_absolute_url())
+        self.assertContains(response, f'href="{reverse("festival-list")}"')
+        self.assertContains(response, self.festival.get_absolute_url())
         self.assertNotContains(response, draft.name)
         self.assertNotContains(response, past.name)
 
@@ -234,7 +234,7 @@ class PresetListsTest(TestCase):
         for name, search_type, kind, item in (
             ('table-index', 'tables', 'table', self.table),
             ('event-index', 'events', 'event', self.event),
-            ('master-event-list', 'festivals', 'manifestation', self.master),
+            ('festival-list', 'festivals', 'manifestation', self.festival),
         ):
             with self.subTest(name):
                 response = self.get(name, {'type': 'all'})  # the preset wins
@@ -267,25 +267,25 @@ class PresetListsTest(TestCase):
 
         tables = {item for _, item in self.get('table-index', {'at': self.club.slug}).context['items']}
         self.assertEqual(tables, {self.table, standalone})  # the event's table: organized here
-        masters = self.get('master-event-list', {'at': self.club.slug}).context['items']
-        self.assertEqual(masters, [('manifestation', self.master)])  # the event is part of it
-        self.assertEqual(self.get('master-event-list', {'at': other.slug}).context['items'], [])
+        festivals = self.get('festival-list', {'at': self.club.slug}).context['items']
+        self.assertEqual(festivals, [('manifestation', self.festival)])  # the event is part of it
+        self.assertEqual(self.get('festival-list', {'at': other.slug}).context['items'], [])
 
     def test_manifestation_drafts_for_their_managers_and_the_approvers(self):
-        draft = MasterEvent.objects.create(name='Bozza di fiera')
+        draft = Festival.objects.create(name='Bozza di fiera')
         manager = UserProfileFactory()
         draft.managers.add(manager)
-        self.assertNotContains(self.get('master-event-list'), draft.name)
+        self.assertNotContains(self.get('festival-list'), draft.name)
 
         self.client.force_login(UserProfileFactory().user)
-        self.assertEqual(self.get('master-event-list').context['drafts'], [])
+        self.assertEqual(self.get('festival-list').context['drafts'], [])
 
         self.client.force_login(manager.user)
-        response = self.get('master-event-list')
+        response = self.get('festival-list')
         self.assertEqual(response.context['drafts'], [('manifestation', draft)])
         self.assertContains(response, draft.get_absolute_url())
         # Creating goes through «+ Crea», not through the lists of festivals and events
         main = response.content.decode().split('<main', 1)[1]
-        self.assertNotIn(f'href="{reverse("master-event-create")}"', main)
+        self.assertNotIn(f'href="{reverse("festival-create")}"', main)
         main = self.get('event-index').content.decode().split('<main', 1)[1]
         self.assertNotIn(f'href="{reverse("event-create")}"', main)

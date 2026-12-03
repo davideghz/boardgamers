@@ -2,7 +2,7 @@ from django.test import TestCase
 from django.urls import reverse
 
 from webapp.models import (
-    Event, EventParticipant, EventParticipantDate, GuestProfile, MasterEventDateParticipant, Player, Table,
+    Event, EventParticipant, EventParticipantDate, GuestProfile, FestivalDateParticipant, Player, Table,
 )
 from webapp.services.event_attendance import attendance_by_day, manifestation_attendance
 from webapp.services.ui_personas import seed_ui_personas
@@ -29,9 +29,9 @@ class PresenceTest(TestCase):
             event_date__date=day or self.day).first()
 
     def festival_row(self, profile=None, day=None):
-        return MasterEventDateParticipant.objects.filter(
-            master_event_date__master_event=self.festival, user_profile=profile or self.newcomer,
-            master_event_date__date=day or self.day).first()
+        return FestivalDateParticipant.objects.filter(
+            festival_date__festival=self.festival, user_profile=profile or self.newcomer,
+            festival_date__date=day or self.day).first()
 
     def sit(self, table=None, profile=None):
         return Player.objects.create(table=table or self.fair_table, user_profile=profile or self.newcomer)
@@ -78,9 +78,9 @@ class PresenceTest(TestCase):
         self.sit()
         self.client.force_login(self.newcomer.user)
         other = self.festival.dates.exclude(date=self.day).get()
-        self.client.post(reverse('master-event-register', args=[self.festival.slug]), {'days': [other.pk]})
+        self.client.post(reverse('festival-register', args=[self.festival.slug]), {'days': [other.pk]})
         self.assertTrue(self.festival_row(day=other.date).chosen)
-        response = self.client.post(reverse('master-event-register', args=[self.festival.slug]), follow=True)
+        response = self.client.post(reverse('festival-register', args=[self.festival.slug]), follow=True)
         self.assertIsNone(self.festival_row(day=other.date))
         self.assertIsNotNone(self.festival_row())
         self.assertContains(response, italian(
@@ -111,7 +111,7 @@ class PresenceTest(TestCase):
     def test_out_of_the_festival_its_days_go(self):
         self.sit()
         fair = Event.objects.get(pk=self.fair.pk)
-        fair.master_event = None
+        fair.festival = None
         fair.save()
         self.assertIsNotNone(self.event_row())
         self.assertIsNone(self.festival_row())

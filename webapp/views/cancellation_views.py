@@ -12,7 +12,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods, require_POST
 from meta.views import Meta
 
-from webapp.models import Event, MasterEvent
+from webapp.models import Event, Festival
 from webapp.services.cancellation import (
     can_cancel_event, can_cancel_festival, cancel_event, cancel_festival, event_cancel_blocker,
     event_cancel_summary, festival_cancel_blocker, festival_cancel_summary, restore_event, restore_festival,
@@ -31,7 +31,7 @@ class Cancelled(Exception):
 def cancelled_response(request, item):
     """The page a cancelled event or festival keeps at its link: what it was and that it was
     cancelled, with no action. 410: search engines drop it, the people who had the link learn why."""
-    is_festival = isinstance(item, MasterEvent)
+    is_festival = isinstance(item, Festival)
     title = _('Festival cancelled') if is_festival else _('Event cancelled')
     response = render(request, 'events/cancelled.html', {
         'item': item, 'is_festival': is_festival, 'title': title,
@@ -99,32 +99,32 @@ def event_restore(request, slug):
 def festival_cancel(request, slug):
     """«Annulla la manifestazione», for its owner: the confirmation with what it does, then the
     cancellation."""
-    master = get_object_or_404(MasterEvent, slug=slug)
-    if not can_cancel_festival(request.user, master):
+    festival = get_object_or_404(Festival, slug=slug)
+    if not can_cancel_festival(request.user, festival):
         raise PermissionDenied
-    if blocker := festival_cancel_blocker(master):
+    if blocker := festival_cancel_blocker(festival):
         messages.error(request, blocker, extra_tags='danger')
-        return redirect('master-event-manage', slug=slug)
+        return redirect('festival-manage', slug=slug)
     if request.method == 'POST':
         try:
-            cancel_festival(master, request.user)
+            cancel_festival(festival, request.user)
         except ValidationError as error:
             messages.error(request, ' '.join(error.messages), extra_tags='danger')
         else:
             messages.success(request, _('The festival was cancelled.'))
-        return redirect('master-event-manage', slug=slug)
-    return _confirm_page(request, master, title=_('Cancel the festival?'), lines=festival_cancel_summary(master, request.user),
-                         action_label=_('Cancel the festival'), back_url=reverse('master-event-manage', args=[slug]))
+        return redirect('festival-manage', slug=slug)
+    return _confirm_page(request, festival, title=_('Cancel the festival?'), lines=festival_cancel_summary(festival, request.user),
+                         action_label=_('Cancel the festival'), back_url=reverse('festival-manage', args=[slug]))
 
 
 @login_required
 @require_POST
 def festival_restore(request, slug):
-    master = get_object_or_404(MasterEvent, slug=slug)
+    festival = get_object_or_404(Festival, slug=slug)
     try:
-        restore_festival(master, request.user)
+        restore_festival(festival, request.user)
     except ValidationError as error:
         messages.error(request, ' '.join(error.messages), extra_tags='danger')
     else:
         messages.success(request, _('The festival is a draft again: publish it when it is ready.'))
-    return redirect('master-event-manage', slug=slug)
+    return redirect('festival-manage', slug=slug)

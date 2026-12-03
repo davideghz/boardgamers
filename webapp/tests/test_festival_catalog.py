@@ -5,28 +5,28 @@ from django.test import TestCase
 from django.urls import reverse
 
 from webapp.factories import GameFactory, LocationFactory, UserProfileFactory
-from webapp.models import Event, EventDate, EventGame, Game, LocationGame, MasterEvent, MasterEventDate, Table
+from webapp.models import Event, EventDate, EventGame, Game, LocationGame, Festival, FestivalDate, Table
 from webapp.services.event_games import effective_catalog
 
 
-class MasterCatalogTest(TestCase):
+class FestivalCatalogTest(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.master = MasterEvent.objects.create(name='Festival', status=Event.PUBLISHED)
+        cls.festival = Festival.objects.create(name='Festival', status=Event.PUBLISHED)
         cls.day = date(2030, 3, 2)
-        MasterEventDate.objects.create(master_event=cls.master, date=cls.day)
+        FestivalDate.objects.create(festival=cls.festival, date=cls.day)
         cls.club = LocationFactory(name='Organizer Club')
         cls.live = Event.objects.create(
-            name='Library event', organizer_location=cls.club, venue_location=cls.club, master_event=cls.master,
+            name='Library event', organizer_location=cls.club, venue_location=cls.club, festival=cls.festival,
             status=Event.PUBLISHED, enable_public_games=True,
         )
         cls.curated = Event.objects.create(
-            name='Selected event', organizer_location=cls.club, master_event=cls.master,
+            name='Selected event', organizer_location=cls.club, festival=cls.festival,
             status=Event.PUBLISHED, enable_public_games=True,
         )
         for event in (cls.live, cls.curated):
             EventDate.objects.create(event=event, date=cls.day)
-        cls.url = reverse('master-event-games', args=[cls.master.slug])
+        cls.url = reverse('festival-games', args=[cls.festival.slug])
 
     def test_union_deduplicates_games_and_sources_and_lists_public_sessions(self):
         shared = GameFactory(name='Azul')
@@ -47,13 +47,13 @@ class MasterCatalogTest(TestCase):
         self.assertEqual(set(entries), {shared, only_library})
         self.assertEqual(entries[shared].sponsor_locations, [self.club])
         self.assertEqual((entries[shared].table_count, entries[only_library].table_count), (2, 0))
-        program = reverse('master-event-program', args=[self.master.slug])
+        program = reverse('festival-program', args=[self.festival.slug])
         self.assertContains(page, f'{program}?game={shared.pk}&amp;date={self.day:%Y-%m-%d}')
         self.assertNotContains(page, f'?game={only_library.pk}')
         self.assertContains(page, self.club.name)
         self.assertNotContains(page, 'Standalone table')
         self.assertNotContains(page, 'Private inventory note')
-        self.assertContains(self.client.get(self.master.get_absolute_url()), self.url)
+        self.assertContains(self.client.get(self.festival.get_absolute_url()), self.url)
 
     def test_respects_event_library_and_table_visibility(self):
         game = GameFactory(name='Public game')
@@ -74,7 +74,7 @@ class MasterCatalogTest(TestCase):
         self.curated.enable_public_games = False
         self.curated.save(update_fields=['enable_public_games'])
         self.assertNotContains(self.client.get(self.url), game.name)
-        self.assertNotContains(self.client.get(self.master.get_absolute_url()), self.url)
+        self.assertNotContains(self.client.get(self.festival.get_absolute_url()), self.url)
         self.curated.enable_public_games = True
         self.curated.status = Event.DRAFT
         self.curated.save(update_fields=['enable_public_games', 'status'])
@@ -101,20 +101,20 @@ class MasterCatalogTest(TestCase):
         self.assertNotContains(self.client.get(self.url), active.name)
 
     def test_catalog_inherits_manifestation_draft_permissions(self):
-        self.master.status = Event.DRAFT
-        self.master.save(update_fields=['status'])
+        self.festival.status = Event.DRAFT
+        self.festival.save(update_fields=['status'])
         game = GameFactory(name='Preview title')
         EventGame.objects.create(event=self.curated, game=game)
         self.assertEqual(self.client.get(self.url).status_code, 404)
         manager = UserProfileFactory().user
-        self.master.managers.add(manager.user_profile)
+        self.festival.managers.add(manager.user_profile)
         self.client.force_login(manager)
         self.assertContains(self.client.get(self.url), game.name)
         self.client.force_login(UserProfileFactory().user)
         self.assertEqual(self.client.get(self.url).status_code, 404)
         reviewer = UserProfileFactory(user__is_staff=True).user
         reviewer.user_permissions.add(Permission.objects.get(
-            content_type__app_label='webapp', codename='change_masterevent',
+            content_type__app_label='webapp', codename='change_festival',
         ))
         self.client.force_login(reviewer)
         self.assertContains(self.client.get(self.url), game.name)

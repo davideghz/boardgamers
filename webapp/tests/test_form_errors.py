@@ -47,4 +47,4 @@ class FormErrorsTest(TestCase):
     def test_event_and_festival_forms(self):
         self.assert_readable_errors('manager', reverse('location-event-create', args=[self.data.negozio.slug]))
         self.assert_readable_errors('manager', reverse('event-manage-data', args=[self.data.event.slug]))
-        self.assert_readable_errors('organizer', reverse('master-event-create'))
+        self.assert_readable_errors('organizer', reverse('festival-create'))

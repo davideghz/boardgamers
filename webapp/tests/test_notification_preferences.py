@@ -11,8 +11,8 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from webapp.management.commands.send_push_notifications import _build_payload
-from webapp.models import Event, LocationFollower, MasterEventLinkRequest, Notification, NotificationType, UserProfile
-from webapp.services.master_events import ACCEPT, decide_link_request
+from webapp.models import Event, LocationFollower, FestivalLinkRequest, Notification, NotificationType, UserProfile
+from webapp.services.festivals import ACCEPT, decide_link_request
 from webapp.services.new_events import notify_new_event, notify_new_festival
 from webapp.services.notification_emails import deliver
 from webapp.services.ui_personas import seed_ui_personas
@@ -127,7 +127,7 @@ class NewEventNotificationTest(TestCase):
     def test_a_festival_tells_the_followers_of_its_locations(self):
         data = self.data
         notify_new_festival(data.manifestation, data.organizer)
-        recipients = set(self.new_events(master_event=data.manifestation, event__isnull=True)
+        recipients = set(self.new_events(festival=data.manifestation, event__isnull=True)
                          .values_list('recipient', flat=True))
         self.assertIn(data.player.pk, recipients)  # follows the Negozio, at the fair
         notification = self.new_events(recipient=data.player).get()
@@ -135,9 +135,9 @@ class NewEventNotificationTest(TestCase):
 
     def test_an_initiative_joining_tells_its_followers(self):
         data = self.data
-        invitation = MasterEventLinkRequest.objects.get(event=data.invited_event)
-        decide_link_request(invitation, data.manager.user, ACCEPT, side=MasterEventLinkRequest.EVENT)
-        self.assertTrue(self.new_events(recipient=data.member, master_event=data.manifestation).exists())
+        invitation = FestivalLinkRequest.objects.get(event=data.invited_event)
+        decide_link_request(invitation, data.manager.user, ACCEPT, side=FestivalLinkRequest.EVENT)
+        self.assertTrue(self.new_events(recipient=data.member, festival=data.manifestation).exists())
 
 
 class FestivalLinkNotificationTest(TestCase):
@@ -150,19 +150,19 @@ class FestivalLinkNotificationTest(TestCase):
     def test_in_the_app_and_by_email_only_when_wanted(self):
         data = self.data
         UserProfile.objects.filter(pk=data.organizer.pk).update(notification_festival_links=True)
-        invitation = MasterEventLinkRequest.objects.get(event=data.invited_event)
+        invitation = FestivalLinkRequest.objects.get(event=data.invited_event)
         with self.captureOnCommitCallbacks(execute=True):
-            decide_link_request(invitation, data.manager.user, ACCEPT, side=MasterEventLinkRequest.EVENT)
+            decide_link_request(invitation, data.manager.user, ACCEPT, side=FestivalLinkRequest.EVENT)
         notification = Notification.objects.get(notification_type=NotificationType.FESTIVAL_LINK)
         self.assertEqual(notification.recipient, data.organizer)
         self.assertEqual(notification.message, Notification.LINK_INVITATION_ACCEPTED)
         self.assertEqual(notification.festival_link_url,
-                         reverse('master-event-manage-events', args=[data.manifestation.slug]))
+                         reverse('festival-manage-events', args=[data.manifestation.slug]))
         self.assertEqual([message.to for message in mail.outbox], [[data.organizer.user.email]])
 
-        request = MasterEventLinkRequest.objects.get(event=data.proposed_event)
+        request = FestivalLinkRequest.objects.get(event=data.proposed_event)
         with self.captureOnCommitCallbacks(execute=True):
-            decide_link_request(request, data.organizer.user, ACCEPT, side=MasterEventLinkRequest.MASTER)
+            decide_link_request(request, data.organizer.user, ACCEPT, side=FestivalLinkRequest.FESTIVAL)
         to_manager = Notification.objects.get(notification_type=NotificationType.FESTIVAL_LINK,
                                               recipient=data.manager)
         self.assertEqual(to_manager.festival_link_url, reverse('event-manage', args=[data.proposed_event.slug]))

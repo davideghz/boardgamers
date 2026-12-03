@@ -15,7 +15,7 @@ condivisi rispondevano 404. Nell’admin la cancellazione definitiva resta solo 
 
 ## Modello
 
-`CancellableModel`, astratto, aggiunge a `Event` e `MasterEvent`:
+`CancellableModel`, astratto, aggiunge a `Event` e `Festival`:
 
 | Campo | Significato |
 | --- | --- |
@@ -36,7 +36,7 @@ quando cambia lo stato. Le richieste di collegamento accettano solo eventi in bo
 | Chi annulla e ripristina | I gestori (`is_manager`), un superuser | Solo il titolare (`is_owner`), un superuser |
 | Quando | In bozza o pubblicato, con un giorno ancora da venire | Idem |
 | Bloccato da un admin | Non annullabile dalla gestione | Idem |
-| Iniziative collegate | — | Scollegate (`set_master(..., unlink=True)`): restano eventi delle loro associazioni |
+| Iniziative collegate | — | Scollegate (`set_festival(..., unlink=True)`): restano eventi delle loro associazioni |
 | Ripristino | Sempre in **bozza**, da ripubblicare; non si pubblica un annullato | Idem; le iniziative chiedono di nuovo di farne parte |
 
 ## Notifiche
