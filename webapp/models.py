@@ -613,13 +613,15 @@ class UserProfile(DateTimeModel, ModelMeta, SlugModel):
     notification_new_table = models.BooleanField(default=True, verbose_name="Notification New Table")
     notification_new_player = models.BooleanField(default=False, verbose_name="Notification New Player")
     notification_new_comments = models.BooleanField(default=True, verbose_name="Notification New Comments")
-    notification_new_event = models.BooleanField(default=True, verbose_name="Notification New Event")
-    notification_festival_links = models.BooleanField(default=True, verbose_name="Notification Festival Links")
+    notification_new_event = models.BooleanField(default=True, db_default=True, verbose_name="Notification New Event")
+    notification_festival_links = models.BooleanField(
+        default=True, db_default=True, verbose_name="Notification Festival Links")
 
     # Notifications (push)
     push_notification_new_table = models.BooleanField(default=True, verbose_name="Push Notification New Table")
     push_notification_new_player = models.BooleanField(default=True, verbose_name="Push Notification New Player")
-    push_notification_new_event = models.BooleanField(default=True, verbose_name="Push Notification New Event")
+    push_notification_new_event = models.BooleanField(
+        default=True, db_default=True, verbose_name="Push Notification New Event")
     notification_leaderboard_reminder = models.BooleanField(
         default=True, verbose_name="Notification Leaderboard Reminder")
     notification_leaderboard_update = models.BooleanField(default=True, verbose_name="Notification Leaderboard Update")

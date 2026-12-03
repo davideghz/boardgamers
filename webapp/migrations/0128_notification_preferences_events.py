@@ -14,21 +14,21 @@ class Migration(migrations.Migration):
             model_name="userprofile",
             name="notification_festival_links",
             field=models.BooleanField(
-                default=True, verbose_name="Notification Festival Links"
+                db_default=True, default=True, verbose_name="Notification Festival Links"
             ),
         ),
         migrations.AddField(
             model_name="userprofile",
             name="notification_new_event",
             field=models.BooleanField(
-                default=True, verbose_name="Notification New Event"
+                db_default=True, default=True, verbose_name="Notification New Event"
             ),
         ),
         migrations.AddField(
             model_name="userprofile",
             name="push_notification_new_event",
             field=models.BooleanField(
-                default=True, verbose_name="Push Notification New Event"
+                db_default=True, default=True, verbose_name="Push Notification New Event"
             ),
         ),
         migrations.AlterField(
