@@ -8,7 +8,7 @@ on phones (stacked with its action), to sit with the buttons of a side column or
 `on_dark` for the dark blue of a banner.
 {% endcomment %}
 <span class="{% if full %}flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center{% else %}inline-flex flex-wrap items-center gap-2{% endif %}">
-  <span class="inline-flex items-center rounded-full border border-success/30 bg-success-soft font-bold text-success {% if compact %}gap-1 px-2 py-0.5 text-[11px]{% elif full %}justify-center gap-1.5 px-5 py-2.5 text-sm{% else %}gap-1.5 px-3 py-1.5 text-sm{% endif %}">
+  <span class="inline-flex items-center rounded-full border border-success/30 bg-success-soft font-bold text-success {% if compact %}gap-1 px-2 py-0.5 text-[11px]{% elif full %}justify-center gap-1.5 px-5 py-2.5 text-sm sm:flex-1{% else %}gap-1.5 px-3 py-1.5 text-sm{% endif %}">
     {% if compact %}{% include "components/icon.html" with name="check" class="w-3 h-3" only %}{% else %}{% include "components/icon.html" with name="check" class="w-4 h-4" only %}{% endif %}
     {% if kind == 'table' %}{% trans "You're in" %}{% else %}{% trans "You're attending" %}{% endif %}
   </span>
