@@ -1,14 +1,15 @@
 {% load custom_tags %}
 {% comment %}
-A table, an event or a festival in a list (appointment_row): the body of its card
-(components/appointment_body.html) with the cover on the left edge, as tall as the row; or, `compact`
-(the user's own lists), no cover and the date block itself as the left edge. The whole row is the
-link; `actions` (label, url, icon) sit under it as links of their own, `post_actions` (PostAction)
-as buttons, each in a form of its own, after a `caption`.
+A table, an event or a festival in a list (appointment_row): its body (components/appointment_body.html)
+with the cover on the left edge, as tall as the row; or, `compact` (the user's own lists), no cover
+and the date block itself as the left edge. A festival has the accent colour on its left edge, as on
+its type (its card is its page's band). The whole row is the link; `actions` (label, url, icon) sit
+under it as links of their own, `post_actions` (PostAction) as buttons, each in a form of its own,
+after a `caption`.
 {% endcomment %}
-{% if actions or post_actions %}<div class="rounded-xl border border-divider bg-surface transition-shadow hover:shadow-md">{% endif %}
+{% if actions or post_actions %}<div class="rounded-xl border border-divider bg-surface transition-shadow hover:shadow-md{% if s.kind == 'manifestation' %} border-l-4 border-l-primary{% endif %}">{% endif %}
 <a href="{{ url }}"
-   class="group relative flex items-stretch overflow-hidden {% if actions or post_actions %}rounded-t-xl{% else %}rounded-xl border border-divider bg-surface transition-shadow hover:shadow-md{% endif %} text-decoration-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus">
+   class="group relative flex items-stretch overflow-hidden {% if actions or post_actions %}rounded-t-xl{% else %}rounded-xl border border-divider bg-surface transition-shadow hover:shadow-md{% if s.kind == 'manifestation' %} border-l-4 border-l-primary{% endif %}{% endif %} text-decoration-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus">
   {% if compact %}
     {% if s.day %}
       <div class="flex [&>div]:rounded-none [&>div]:border-r [&>div]:border-divider">

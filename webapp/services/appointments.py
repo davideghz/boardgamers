@@ -1,10 +1,10 @@
 from datetime import date, time
 
 from django.core.paginator import Paginator
-from django.db.models import Exists, F, Max, OuterRef, Q, Subquery, Value, prefetch_related_objects
+from django.db.models import Count, Exists, F, Max, OuterRef, Q, Subquery, Value, prefetch_related_objects
 from django.utils import timezone
 
-from webapp.models import Event, Location, Festival, Table
+from webapp.models import Event, Festival, FestivalDate, Location, Table
 
 
 SCHEDULE_FIELDS = {
@@ -90,9 +90,22 @@ def with_row_counts(items):
 
 # ── «Attività»: tables and events together, by day (the home and a location's page) ──
 
-#: The cards of an «Attività» (and of the home's festivals): two rows of three on a desktop, a short
-#: strip on a phone; «Vedi tutte» leads to the rest
+#: The cards of an «Attività»: two rows of three on a desktop, a short strip on a phone; «Vedi tutte»
+#: leads to the rest
 ACTIVITY_CARDS = 6
+#: The home's festivals, twice as wide: two rows of two on a desktop
+FESTIVAL_CARDS = 4
+
+
+def festival_cards(today):
+    """The published festivals with a day from `today`, by that day, as their cards want them: the
+    days prefetched and their public initiatives counted (`initiative_count`)."""
+    return with_matching_day(
+        Festival.objects.filter(status=Event.PUBLISHED).select_related('venue_location').prefetch_related('dates'),
+        FestivalDate.objects.filter(festival_id=OuterRef('pk'), date__gte=today), newest_first=False,
+    ).annotate(
+        initiative_count=Count('events', filter=Q(events__status=Event.PUBLISHED), distinct=True),
+    ).order_by('matching_date', 'name', 'pk')
 
 
 def events_at(location_ids):

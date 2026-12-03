@@ -54,11 +54,19 @@
   </div>
 
   <div>
-    <h2 class="mb-3 text-xs font-bold uppercase tracking-wide text-content-muted">appointment_row: with the cover, and compact (the user's own lists)</h2>
+    <h2 class="mb-3 text-xs font-bold uppercase tracking-wide text-content-muted">appointment_row: with the cover, and compact (the user's own lists); a festival's accent on its left edge</h2>
     <ul class="space-y-2">
       {% for s in row_samples %}<li>{% include "components/appointment_row.html" with s=s url=s.url only %}</li>{% endfor %}
       {% for s in row_samples %}<li>{% include "components/appointment_row.html" with s=s url=s.url compact=True only %}</li>{% endfor %}
     </ul>
+  </div>
+
+  <div>
+    <h2 class="mb-3 text-xs font-bold uppercase tracking-wide text-content-muted">table_card · event_card (tags/activity_card.html) · festival_card (tags/festival_feature_card.html)</h2>
+    <div class="grid gap-3 sm:grid-cols-2">
+      {% with s=row_samples.0 %}{% include "tags/activity_card.html" with s=s manage_url="#" only %}{% endwith %}
+      {% with s=row_samples.1 %}{% include "tags/festival_feature_card.html" with s=s only %}{% endwith %}
+    </div>
   </div>
 
   <div>

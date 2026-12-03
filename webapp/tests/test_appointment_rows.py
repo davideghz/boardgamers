@@ -97,10 +97,10 @@ class AppointmentRowsTest(TestCase):
 
 
 class CardsAndRowsTest(TestCase):
-    """A card, a row and a compact row have the same body (components/appointment_body.html): the
-    date block and always three lines: the title with a note worth knowing (the viewer's
-    participation, a state that is not the usual one, «You organize»), the type and the detail, the
-    place with the count."""
+    """A row and a compact row have the same body (components/appointment_body.html): the date block
+    and always three lines: the title with a note worth knowing (the viewer's participation, a state
+    that is not the usual one, «You organize»), the type and the detail, the place with the count.
+    The cards say the same words, from the same appointment_summary, in their own places."""
 
     @classmethod
     def setUpTestData(cls):
@@ -116,21 +116,26 @@ class CardsAndRowsTest(TestCase):
             Context({'request': request, 'user': request.user, **context}))
 
     def body(self, html):
-        """The body: what card and row share."""
+        """A row's body: the date block and its three lines."""
         start = html.index('class="flex h-full items-stretch gap-3"')
         place = html.index('class="flex items-center justify-between gap-2 text-xs', start)
         return html[start:html.index('\n</div>', place)]
 
-    def assert_same(self, card, row, *words):
-        self.assertEqual(self.body(card), self.body(row))
+    def assert_both_say(self, card, row, *words):
         for word in words:
-            self.assertIn(word, self.body(card))
+            self.assertIn(word, card)
+            self.assertIn(word, self.body(row))
 
     def test_a_table(self):
-        table = Table.objects.select_related('location', 'game').get(title='Tavolo aperto')
+        table = Table.objects.select_related('location', 'game', 'category', 'event').get(title='Primi passi con Azul')
         card = self.render('{% table_card table %}', table=table)
         row = self.render('{% appointment_row "table" table %}', table=table)
-        self.assert_same(card, row, table.title, '>Tavolo</span>')
+        self.assert_both_say(card, row, table.title, 'tracking-wide">Tavolo</span>', table.category.name,
+                             table.physical_table.name, f'{table.total_players}/{table.max_players}')
+        # The game on the card's cover, out of its detail line; in the row, on the detail line
+        self.assertIn(f'text-white">{table.game}</span>', card)
+        self.assertIn(f'</span> · {table.game} · {table.category.name}', self.body(row))
+        self.assertIn(f'</span> · {table.category.name} · {table.event.name}</p>', card)
 
     def test_an_event(self):
         event = self.data.event
@@ -138,7 +143,20 @@ class CardsAndRowsTest(TestCase):
         event.matching_date, event.matching_time = day.date, day.opening_time  # as a list gives it
         card = self.render('{% event_card event %}', event=event)
         row = self.render('{% appointment_row "event" event %}', event=event)
-        self.assert_same(card, row, event.name, '>Evento</span>', event.place_label)
+        self.assert_both_say(card, row, event.name, 'tracking-wide">Evento</span>', event.place_label,
+                             f'{day.opening_time:%H:%M}')
+
+    def test_a_festival_is_marked_with_the_accent_in_rows(self):
+        festival = self.data.manifestation
+        festival.matching_date, festival.matching_time = festival.start_date, None
+        row = self.render('{% appointment_row "manifestation" festival %}', festival=festival)
+        self.assertIn('border-l-4 border-l-primary', row)
+        self.assertIn('tracking-wide text-link">Manifestazione</span>', row)
+        festival.status = 'cancelled'  # «Annullata», its gender in Italian
+        self.assertIn('Annullata', self.render('{% appointment_row "manifestation" festival %}', festival=festival))
+        event_row = self.render('{% appointment_row "event" event %}', event=self.data.event)
+        self.assertNotIn('border-l-primary', event_row)
+        self.assertNotIn('tracking-wide text-link', event_row)
 
     def test_always_three_lines(self):
         event = self.data.event  # no festival: the type alone on the detail line

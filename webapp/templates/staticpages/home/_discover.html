@@ -1,9 +1,9 @@
 {% load i18n custom_tags %}
-{# What is on: tables and events (from the user's locations first), manifestations and locations #}
+{# What is on: tables and events (from the user's locations first), festivals, locations #}
   {# ── ATTIVITÀ: TAVOLI ED EVENTI ───────────────────────────────────── #}
   {% comment %}
   The tables and the events of the two sections below, together and by day, in one carousel of
-  cards with the table card's layout; «Passati» has the past tables and events, the most recent
+  activity cards (table_card, event_card); «Passati» has the past tables and events, the most recent
   first. Those sections stay here, hidden, until this one has proven
   itself: HOME_SPLIT_TABLES_AND_EVENTS in static_page_views.py shows them again instead of it.
   {% endcomment %}
@@ -164,6 +164,7 @@
   {% endif %}
   {% endif %}{# split_tables_and_events #}
 
+  {# ── MANIFESTAZIONI: as their pages' band (festival_card), twice as wide ─────── #}
   {% if upcoming_manifestations %}
     <section class="mb-10">
       <div class="flex items-center gap-3 mb-4">
@@ -172,9 +173,10 @@
           {% translate "See all" context "festivals" %} →
         </a>
       </div>
-      {% include "partials/_card_strip.html" with items=festival_items %}
+      {% include "partials/_card_strip.html" with items=festival_items wide=True %}
     </section>
   {% endif %}
+
 
   {# ── LOCATIONS ────────────────────────────────────────────────────── #}
   {% if user_created_locations or nearby_locations %}

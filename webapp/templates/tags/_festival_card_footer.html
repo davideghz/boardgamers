@@ -1,0 +1,2 @@
+{# Under the lines of a festival's card, the viewer's participation (the note on a light pill) #}
+{% if s.note_label %}<span class="mt-3 inline-flex rounded-full bg-surface px-2.5 py-1 shadow-sm">{% include "components/note.html" with label=s.note_label tone=s.note_tone only %}</span>{% endif %}

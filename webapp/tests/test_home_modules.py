@@ -278,35 +278,40 @@ class HomeDiscoverCardsTest(TestCase):
         self.assertIn(self.data.tables['upcoming'].title, self.section(html, tables))
         self.assertIn('Evento Demo', self.section(html, events))
 
-    def test_events_and_festivals_have_the_table_card_layout(self):
-        """Festivals have their own card, made from the event card."""
-        from django.utils.formats import date_format
-
-        html = self.get().content.decode()
+    def test_festivals_as_their_pages_band(self):
+        """Festivals stand out: under «Attività», as the band their pages open with, twice as wide."""
         festival = self.data.manifestation
+        initiatives = festival.events.filter(status=Event.PUBLISHED).count()
         with override('it'):
             joint, festivals = pgettext('navigation', 'Activities'), italian('Festivals')
-            festival_type = pgettext('appointment type', 'Festival')
-            days = f"{date_format(festival.start_date, 'j M')} – {date_format(festival.end_date, 'j M Y')}"
-            badge = date_format(festival.start_date, 'D')
+            days, attending = festival.schedule_label, italian("You're attending")
             expected = [ngettext('person expected', 'people expected', n) for n in (1, 2)]
-        joint, festivals = self.section(html, joint), self.section(html, festivals)
-        card = 'class="group flex flex-col h-full rounded-xl border border-divider'
-        date_badge = 'class="flex min-w-[48px] flex-shrink-0 flex-col items-center justify-center rounded-md bg-surface-input'
-        self.assertIn(card, joint)
-        self.assertIn(card, festivals)
-        # Tables and events side by side: the same date badge on both kinds
-        self.assertGreaterEqual(joint.count(date_badge), len(self.get().context['upcoming_appointments']))
-        self.assertIn(date_badge, festivals)
-        self.assertIn(f'href="{festival.get_absolute_url()}"', festivals)
-        self.assertIn(f'src="{festival.cover_url}"', festivals)
-        self.assertIn(festival_type, festivals)
-        self.assertIn(badge, festivals)
-        # The opening time under the date, no count of people and no range of days
-        self.assertIn(f'>{festival.dates.first().opening_time:%H:%M}', festivals.replace('\n', '').replace(' ', ''))
+        html = self.get('player').content.decode()
+        self.assertGreater(html.index(f'>{festivals}</h2>'), html.index(f'>{joint}</h2>'))
+        section = self.section(html, festivals)
+        self.assertIn('md:grid-cols-2 md:overflow-visible', section)  # two per row, not three
+        self.assertIn(f'href="{festival.get_absolute_url()}" class="group block h-full rounded-2xl', section)
+        self.assertIn('hero-band-cover', section)
+        self.assertIn(f'src="{festival.cover_url}"', section)
+        self.assertIn(days, section)
+        self.assertIn(f'{initiatives} iniziative', section)
+        self.assertIn(attending, section)  # the player chose a day of it
+        self.assertNotIn('min-w-[48px]', section)  # its days, not a date block
         for words in expected:
-            self.assertNotIn(words, festivals)
-        self.assertNotIn(days, festivals)
+            self.assertNotIn(words, section)
+        self.assertNotIn(attending, self.section(self.get().content.decode(), festivals))
+
+    def test_tables_and_events_have_the_activity_card(self):
+        html = self.get().content.decode()
+        with override('it'):
+            joint = self.section(html, pgettext('navigation', 'Activities'))
+        card = 'class="group flex h-full w-full flex-col overflow-hidden rounded-xl border border-divider'
+        date_badge = 'class="flex min-w-[48px] flex-shrink-0 flex-col items-center justify-center rounded-md bg-surface-input'
+        count = len(self.get().context['upcoming_appointments'])
+        # «In programma» and «Passati» are both in the section
+        self.assertGreaterEqual(joint.count(card), count)
+        self.assertEqual(joint.count(date_badge), joint.count(card))  # the same date block on both kinds
+        self.assertIn('lg:grid-cols-3', joint)
 
     def test_cards_count_the_people_expected_that_day(self):
         from webapp.services.event_attendance import attendance_by_day, day_attendance

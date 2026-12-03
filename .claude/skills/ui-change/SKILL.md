@@ -80,7 +80,7 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
 | Buttons | `button` (primary, secondary, danger; two sizes) |
 | States, types, roles | One way each, words of the glossary. The viewer's own tie in a list (Titolare, Gestore, Socio, Adesione in attesa, Seguita, Organizzatore, Sei iscritto, Stai partecipando): a note by the title, `note` / `location_tie` (`components/note.html`), as in `appointment_body`. The state of a thing (Bozza, Attiva, In attesa, Scaduta, Rifiutata): `status_badge`. Another person's role (the team, a comment's author): `role_badge`. The type: `type_badge` (outlined). Other labels: `badge`. Never a pill written by hand |
 | A row in any list of tables, events, festivals | `appointment_row` |
-| A card with a cover (home, location page) | `table_card`, `event_card`, `festival_card`: one layout, the table card's |
+| A card with a cover (home, location page) | `table_card`, `event_card` (`tags/activity_card.html`); `festival_card` (`tags/festival_feature_card.html`, its page's band) |
 | "Your locations" (home, locations index) | `viewer.my_locations` rendered by `components/my_locations.html`: one list, one meaning, with the role |
 | A location as a row (the viewer's locations, Account › Associazioni che gestisci, a table's page, choosing where to create a table, a form's context, an event's «Organizzato da» and sponsors, a game's «Dove si gioca») | `components/location_row.html`: cover, name, the city as the second line, always; with `role` the tie as a note and the gear for who manages; `url` for another destination, `plain` when it is no link; on the right `aside` (a count) or `remove_url` (a × for the page's `.js-remove` script). The cards of the locations list stay `location_card` |
 | Nothing to show | `empty_state`, with `access` when the reason is a permission |
@@ -246,7 +246,8 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
   In programma / Passati; the past events follow the same rule as the upcoming ones (the user's
   locations, else all), the most recent first. The separate Tavoli and Eventi sections are still in
   `staticpages/home/_discover.html`, hidden: `HOME_SPLIT_TABLES_AND_EVENTS = True` brings them
-  back instead of the joint one. Change what the home lists in the queries they share
+  back instead of the joint one. Under it the festivals, as their pages' band (`festival_card`, a
+  `wide` strip). Change what the home lists in the queries they share
   (`future_tables`, `past_tables`, `upcoming_events`; `past_events` is for the joint one only).
 - **A location's page** has the same «Attività»: its tables and the events it organizes, hosts
   or sponsors, by day, In programma / Passati, at most `ACTIVITY_CARDS` cards, «Vedi tutte»
@@ -263,13 +264,18 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
   except its empty state's «Crea il primo tavolo». The site's «+ Crea» also creates here
   (table and, if allowed, event at this location), and `create_menu(location=…)` lists only the
   entries the viewer may use.
-- **Rows or cards, the same for every kind, saying the same things.** Lists to scan (Search,
-  Manifestazioni, My activities, management lists) use `appointment_row`. Showcases with covers
-  (the home's «Attività» and festivals, a location's «Attività») use cards: `table_card`,
-  `event_card`, `festival_card`, all one template (`tags/appointment_card.html`). Card and row
-  take their contents from `appointment_summary` (custom_tags.py) and share their pieces, so they
-  can't drift apart: never add a field to one only.
-  All three forms (card, row, compact row) are built on one body,
+- **Rows are the same for every kind; cards give the festivals their weight; every form says the
+  same things.** Lists to scan (Search, Manifestazioni, My activities, management lists) use
+  `appointment_row`, one shape for tables, events and festivals: that is where they mix. Showcases
+  with covers (the home's festivals and «Attività», a location's «Attività») use cards, and there
+  each kind has its own section, so the cards can rank them: tables and events are activity cards
+  (`table_card`, `event_card`, `tags/activity_card.html`), festivals the band their pages open with
+  (`festival_card`, `tags/festival_feature_card.html` on `partials/_hero_band.html`), twice as wide. A festival is known by one sign everywhere, the accent colour: the kicker of its
+  band, its type and the left edge of its row. Cards and rows take their contents from
+  `appointment_summary` (custom_tags.py), so they can't drift apart: a card puts the same words in
+  its own places (`caption`, `card_detail`, a festival's `range` and `event_count`), never words of
+  its own.
+  The two rows (row, compact row) are built on one body,
   `components/appointment_body.html`, with fixed slots, so each has the same lines in the same places:
   - the date block (`components/date_block.html`: day of the week, day, month, the year when it is
     not this one, the time under a thin line; an event or festival by its next day, else the last,
@@ -289,8 +295,14 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
   `day_attendance` for all of them, lists count with `with_row_counts` (`paginate_appointments`
   calls it): never a query per card or row. Never add a line to one of the forms, or a line that
   only some items have: it goes in a slot, or in the item's page.
-  What differs is only the frame. A card has the cover on top (150 px) and, for who manages the
-  event, a gear on it. A row (`appointment_row`) has the cover on its left edge, as tall as the
+  An activity card has on its cover (130 px) the note and the `caption` (a table's game, unless it is
+  its title; an event's festival once published) and, for who manages the event, a gear; under it the
+  date block without the time, the title on up to two lines, the type with `card_detail`, the place;
+  at the bottom the time and the count. On phones, where the strip makes every card as tall as the
+  tallest, a lower cover and the title on one line keep them short and alike. A festival's card has its kicker, title, span of days, where,
+  its public initiatives (`initiative_count`, `services.appointments.festival_cards`) and, for who
+  attends (`attended_festival_ids`), «Stai partecipando». Between rows what differs is only the
+  frame. A row (`appointment_row`) has the cover on its left edge, as tall as the
   row: the public lists (Search, management). A compact row (`appointment_row … compact=True`)
   has no cover and the date block as its left edge: the user's own lists («Le tue prossime
   attività» on the home, My activities, both `mine=True`), with «Modifica» and «Duplica» under
@@ -303,8 +315,9 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
   Sections side by side use the same form: never rows for one kind and cards for another.
   Cards in a section go in `partials/_card_strip.html` (the home's «Attività» and festivals, a
   location's «Attività»): a strip that scrolls sideways on phones, the next card peeking, and a
-  grid of 2, then 3 columns from tablets, never a carousel hiding cards on a desktop. At most
-  `ACTIVITY_CARDS` (6: two rows of three), then «Vedi tutte».
+  grid of 2, then 3 columns from tablets (`wide`, the festivals: 2), never a carousel hiding cards
+  on a desktop. At most `ACTIVITY_CARDS` (6: two rows of three) or `FESTIVAL_CARDS` (4), then
+  «Vedi tutte».
 - **Covers.** Everything listed with an image (locations, tables, events, festivals) has a
   `cover_url` that never comes back empty: its own image, else a fallback (an event uses its
   organizer location's cover, a table its game's), else the static default named in
@@ -319,7 +332,7 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
     square for locations) and a help text saying which image is used without one.
   - The cover reaches the page through the shared row and card components; a new kind of item
     gets a branch in them (as festivals did in `appointment_row`) or a card made from an existing
-    one (as `festival_card` from `event_card`), not markup
+    piece (as `festival_card` from the festival pages' band), not markup
     of its own. Events and festivals share their days through `ScheduleMixin`.
 
 ## 4. Style, words and accessibility

@@ -70,8 +70,15 @@ def appointment_summary(kind, item, *, day=None, time=None, concluded=False, sta
     own lists when they neither play nor attend (`organizer`).
 
     The callers give what they know better: the event's day, whether it is over (`concluded`), the
-    people expected that day (`count`)."""
+    people expected that day (`count`).
+
+    The cards say the same in their own places (tags/activity_card.html, tags/festival_feature_card.html):
+    the `caption` on an activity card's cover (a table's game, unless it is its title; an event's
+    festival, once public) and the rest of the detail under the title (`card_detail`); a festival's
+    span of days (`range`) and its public initiatives (`event_count`, the `initiative_count` the
+    page annotates)."""
     count_label = None
+    caption, range_label, event_count = '', '', None
     if kind == 'table':
         day, time = item.date, item.time
         # The title is optional: else the game, else «Game TBD», as the event's agenda says it
@@ -84,7 +91,8 @@ def appointment_summary(kind, item, *, day=None, time=None, concluded=False, sta
         place += [area.name for area in (item.play_area, item.physical_table) if area]
         # A table named after its game says it once
         game = str(item.game) if item.game_id else ''
-        detail = [game if game != title else '', item.category.name if item.category_id else '',
+        caption = game if game != title else ''
+        detail = [caption, item.category.name if item.category_id else '',
                   item.event.name if item.event_id and (show_event or not within_event) else '']
         count = f"{item.total_players}/{'∞' if item.unlimited_seats else item.max_players}"
         count_label = _('players')
@@ -99,14 +107,16 @@ def appointment_summary(kind, item, *, day=None, time=None, concluded=False, sta
             # Its festival, once public: a draft one is not disclosed
             festival = item.festival if item.festival_id else None
             detail = [festival.name if festival and festival.status == 'published' else '']
+            caption = detail[0]
         else:
             detail = [item.venue.city if item.venue else '']
+            range_label, event_count = item.schedule_label, getattr(item, 'initiative_count', None)
         if kind != 'event' or item.status != 'published' or day is None or not item.show_participants:
             count = None  # a festival gathers several events; nobody attends a draft; or not shown
         if count is not None:
             count_label = ngettext('person expected', 'people expected', count)
     status_label, status_tone = STATUS_BADGES.get(status, (status, 'neutral')) if status else (None, None)
-    if kind == 'festival' and status == 'cancelled':
+    if kind == 'manifestation' and status == 'cancelled':
         status_label = pgettext_lazy('festival', 'Cancelled')  # its gender in Italian
     if alert:
         note = alert
@@ -123,6 +133,8 @@ def appointment_summary(kind, item, *, day=None, time=None, concluded=False, sta
         'note_label': note[0], 'note_tone': note[1],
         'detail': ' · '.join(part for part in detail if part), 'place': ' · '.join(part for part in place if part),
         'count': count, 'count_label': count_label, 'participation': participation, 'image_url': item.cover_url,
+        'caption': caption, 'card_detail': ' · '.join(part for part in detail if part and part != caption),
+        'range': range_label, 'event_count': event_count,
     }
 
 
@@ -150,14 +162,14 @@ def _card(summary, manage_url=None):
     return {'s': summary, 'manage_url': manage_url}
 
 
-@register.inclusion_tag("tags/appointment_card.html", takes_context=True)
+@register.inclusion_tag("tags/activity_card.html", takes_context=True)
 def table_card(context, table):
     # Pages that pass `joined_table_ids` (the viewer's upcoming tables) mark the ones they're in
     joined = table.pk in context.get('joined_table_ids', ())
     return _card(appointment_summary('table', table, participation='table' if joined else None))
 
 
-@register.inclusion_tag("tags/appointment_card.html", takes_context=True)
+@register.inclusion_tag("tags/activity_card.html", takes_context=True)
 def event_card(context, event, today=None):
     """An event's card: its next day (else the last) with that day's opening time, and the people
     expected that day. Pages that pass `managed_event_ids` get a gear to the event's management."""
@@ -169,18 +181,16 @@ def event_card(context, event, today=None):
                  if event.pk in context.get('managed_event_ids', ()) else None)
 
 
-@register.inclusion_tag("tags/appointment_card.html")
-def festival_card(festival, today=None):
-    """A festival's card: no count of people, it gathers several events. Prefetch its `dates`."""
+@register.inclusion_tag("tags/festival_feature_card.html", takes_context=True)
+def festival_card(context, festival, today=None):
+    """A festival's card, its page's band: its span of days, where, its public initiatives (annotate
+    `initiative_count`) and, for who attends (`attended_festival_ids` from the page), «You're
+    attending». No count of people: it gathers several events. Prefetch its `dates`."""
     day = _card_day(festival, today)
+    attending = festival.pk in context.get('attended_festival_ids', ())
     return _card(appointment_summary(
         'manifestation', festival, day=day.date if day else None, time=day.opening_time if day else None,
-        concluded=festival.is_concluded(today)))
-
-
-@register.inclusion_tag("tags/event_table_card.html")
-def event_table_card(table):
-    return {'table': table}
+        concluded=festival.is_concluded(today), participation='event' if attending else None))
 
 
 @register.inclusion_tag("tags/event_grid_cell.html")

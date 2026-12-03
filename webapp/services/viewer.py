@@ -189,6 +189,14 @@ class Viewer:
         return frozenset(tables.values_list('pk', flat=True))
 
     @cached_property
+    def attended_festival_ids(self):
+        """The festivals the user chose days of («Stai partecipando» on their cards)."""
+        if not self.profile:
+            return frozenset()
+        days = FestivalDateParticipant.objects.filter(user_profile=self.profile, chosen=True)
+        return frozenset(days.values_list('festival_date__festival_id', flat=True))
+
+    @cached_property
     def upcoming_participations(self):
         """The upcoming tables the user plays at and the published events they joined."""
         if not self.profile:

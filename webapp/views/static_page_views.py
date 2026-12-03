@@ -9,7 +9,7 @@ from django.contrib.gis.geos import Point
 from django.contrib.gis.db.models.functions import Distance as DbDistance
 from django.contrib.gis.measure import Distance
 
-from django.db.models import Count, OuterRef, Prefetch
+from django.db.models import Count, Prefetch
 from django.http import Http404
 from django.shortcuts import render, redirect
 from django.urls import reverse, translate_url
@@ -26,9 +26,10 @@ from webapp import emails
 from webapp.forms import CustomLoginForm, ContactForm, EventDateForm, LocationPickerWidget
 from webapp.messages import MSG_INSERT_ADDRESS_TO_FIND_NEAR_LOCATIONS, MSG_CONTACT_MESSAGE_SENT_SUCCESSFULLY, \
     MSG_CONTACT_MESSAGE_ERROR
-from webapp.models import Comment, UserProfile, Game, Table, Location, FAQ, Player, Event, Festival, FestivalDate, \
-    Membership, LocationAccess
-from webapp.services.appointments import ACTIVITY_CARDS, by_day, events_at, past_events, with_matching_day
+from webapp.models import Comment, UserProfile, Game, Table, Location, FAQ, Player, Event, Membership, \
+    LocationAccess
+from webapp.services.appointments import (ACTIVITY_CARDS, FESTIVAL_CARDS, by_day, events_at, festival_cards,
+                                          past_events)
 from webapp.services.event_attendance import day_attendance
 from webapp.services.manager_todo import manager_todo
 from webapp.services.my_activities import next_activities
@@ -141,11 +142,7 @@ def homepage_view(request):
     if not ended_events:
         ended_events = past_events()
 
-    upcoming_manifestations = list(with_matching_day(
-        Festival.objects.filter(status=Event.PUBLISHED).select_related('venue_location').prefetch_related('dates'),
-        FestivalDate.objects.filter(festival_id=OuterRef('pk'), date__gte=today),
-        newest_first=False,
-    ).order_by('matching_date', 'name', 'pk')[:ACTIVITY_CARDS])
+    upcoming_manifestations = list(festival_cards(today)[:FESTIVAL_CARDS])
 
     context = {
         'future_tables': future_tables,
@@ -159,6 +156,7 @@ def homepage_view(request):
         'festival_items': [('manifestation', festival) for festival in upcoming_manifestations],
         'shows_my_appointments': shows_my_tables and shows_my_events,
         'upcoming_manifestations': upcoming_manifestations,
+        'attended_festival_ids': viewer.attended_festival_ids,
         # The people expected on the day each event card shows
         'day_attendance': day_attendance([*upcoming_events, *ended_events]),
         'nearby_locations': nearby_locations,
@@ -635,13 +633,16 @@ def ui_gallery(request):
             ('managers only', LocationAccess(LocationAccess.MANAGERS_ONLY)),
         ],
         'statuses': list(STATUS_BADGES),
-        # Rows and compact rows (appointment_row), from what appointment_summary gives
+        # Rows and compact rows (appointment_row) and the cards (activity_card, festival_feature_card),
+        # from what appointment_summary gives
         'row_samples': [
-            {'url': '#', 'title': 'Terraforming Mars', 'type_label': TYPE_BADGES['table'], 'detail': 'Serata Demo',
+            {'kind': 'table', 'url': '#', 'title': 'Serata Terraforming', 'type_label': TYPE_BADGES['table'],
+             'detail': 'Terraforming Mars · Serata Demo', 'caption': 'Terraforming Mars', 'card_detail': 'Serata Demo',
              'day': timezone.localdate(), 'time': datetime_time(21, 0), 'place': 'Circolo Demo · Sala grande',
              'count': '4/4', 'count_label': _('players'), 'note_label': STATUS_BADGES['full'][0],
              'note_tone': STATUS_BADGES['full'][1], 'image_url': settings.STATIC_URL + settings.DEFAULT_GAME_COVER_URL},
-            {'url': '#', 'title': 'Manifestazione Demo', 'type_label': TYPE_BADGES['manifestation'], 'detail': 'Milano',
+            {'kind': 'manifestation', 'url': '#', 'title': 'Manifestazione Demo',
+             'type_label': TYPE_BADGES['manifestation'], 'detail': 'Milano', 'range': '1 – 2 Jan 2027', 'event_count': 2,
              'day': timezone.localdate(), 'time': datetime_time(10, 0), 'place': 'Fiera Demo', 'count': None,
              'note_label': _('You organize'), 'note_tone': 'neutral',
              'image_url': settings.STATIC_URL + settings.DEFAULT_FESTIVAL_COVER_URL},
