@@ -270,8 +270,9 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
   with covers (the home's festivals and «Attività», a location's «Attività») use cards, and there
   each kind has its own section, so the cards can rank them: tables and events are activity cards
   (`table_card`, `event_card`, `tags/activity_card.html`), festivals the band their pages open with
-  (`festival_card`, `tags/festival_feature_card.html` on `partials/_hero_band.html`), twice as wide. A festival is known by one sign everywhere, the accent colour: the kicker of its
-  band, its type and the left edge of its row. Cards and rows take their contents from
+  (`festival_card`, `tags/festival_feature_card.html` on `partials/_hero_band.html`), twice as wide. A festival is known by one sign everywhere, its violet (the `festival` token, never the blue of
+  links and calls to action): the kicker of its band and of its pages' banner (and of the banner of
+  an event in it), its type and the left edge of its row. Cards and rows take their contents from
   `appointment_summary` (custom_tags.py), so they can't drift apart: a card puts the same words in
   its own places (`caption`, `card_detail`, a festival's `range` and `event_count`), never words of
   its own. The type word is the item's own (`Event.type`, `Festival.type`: «Torneo», «Fiera»,
@@ -340,7 +341,7 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
 
 ## 4. Style, words and accessibility
 
-- Semantic color tokens only (`bg-surface`, `text-content`, `text-content-muted`, `text-link`,
+- Semantic color tokens only (`bg-surface`, `text-content`, `text-content-muted`, `text-link`, `text-festival`,
   `border-divider`, `bg-primary`, `text-danger`, `bg-success-soft`, …): no raw grays, blues or hex
   values, so dark mode keeps working. Radius by size, as in the table in `CONTRIBUTING.md`.
 - Tailwind Play CDN, vanilla JS inline, no Alpine, no new frontend dependency.

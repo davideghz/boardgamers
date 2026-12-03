@@ -10,7 +10,7 @@ page in `festival_content`. «Partecipa» is in the banner (services/attend.py),
 {% block content %}
   {% if festival_tab == 'overview' %}{% back_link 'festival-list' label=_("Festivals") %}{% endif %}
 
-    {% include "partials/_hero.html" with hero_image=festival.cover_url hero_kicker=festival.get_type_display hero_title=festival.name hero_meta="festivals/_hero_meta.html" hero_action="partials/_attend_action.html" %}
+    {% include "partials/_hero.html" with hero_festival=True hero_image=festival.cover_url hero_kicker=festival.get_type_display hero_title=festival.name hero_meta="festivals/_hero_meta.html" hero_action="partials/_attend_action.html" %}
 
   {% include "festivals/_festival_nav.html" with festival=festival nav=festival_nav current=festival_tab only %}
 

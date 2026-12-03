@@ -56,11 +56,11 @@ class AppointmentTypesTest(TestCase):
         festival = self.data.manifestation
         self.assertEqual(festival.type, Festival.Type.FAIR)
         card = self.render('{% festival_card festival %}', festival=festival)
-        self.assertIn('uppercase tracking-widest text-blue-300">Fiera</p>', card)
+        self.assertIn('uppercase tracking-widest text-violet-300">Fiera</p>', card)
         for name in ('festival-detail', 'festival-initiatives'):
             page = self.client.get(reverse(name, args=[festival.slug])).content.decode()
             # The kicker of its banner, whole (the overview) or as a band (its other pages)
-            self.assertRegex(page, r'tracking-widest[^"]*">\s*Fiera\s*</p>')
+            self.assertRegex(page, r'tracking-widest[^"]*violet-300[^"]*">\s*Fiera\s*</p>')  # the festivals' violet
             self.assertNotRegex(page, r'tracking-widest[^"]*">\s*Manifestazione\s*</p>')
 
     def test_the_forms_choose_it(self):

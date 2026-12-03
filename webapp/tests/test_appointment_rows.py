@@ -146,17 +146,17 @@ class CardsAndRowsTest(TestCase):
         self.assert_both_say(card, row, event.name, 'tracking-wide">Evento</span>', event.place_label,
                              f'{day.opening_time:%H:%M}')
 
-    def test_a_festival_is_marked_with_the_accent_in_rows(self):
+    def test_a_festival_is_marked_with_its_violet_in_rows(self):
         festival = self.data.manifestation
         festival.matching_date, festival.matching_time = festival.start_date, None
         row = self.render('{% appointment_row "manifestation" festival %}', festival=festival)
-        self.assertIn('border-l-4 border-l-primary', row)
-        self.assertIn('tracking-wide text-link">Fiera</span>', row)  # its type, Festival.type
+        self.assertIn('border-l-4 border-l-festival', row)
+        self.assertIn('tracking-wide text-festival">Fiera</span>', row)  # its type, Festival.type
         festival.status = 'cancelled'  # «Annullata», its gender in Italian
         self.assertIn('Annullata', self.render('{% appointment_row "manifestation" festival %}', festival=festival))
         event_row = self.render('{% appointment_row "event" event %}', event=self.data.event)
-        self.assertNotIn('border-l-primary', event_row)
-        self.assertNotIn('tracking-wide text-link', event_row)
+        self.assertNotIn('border-l-festival', event_row)
+        self.assertNotIn('tracking-wide text-festival', event_row)
 
     def test_always_three_lines(self):
         event = self.data.event  # no festival: the type alone on the detail line

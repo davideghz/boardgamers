@@ -2,7 +2,8 @@
 The festival's band: the cover faded in on the right over the navy, the kicker, the title and the
 lines of `hero_meta` (a template). The band of a festival's other pages (partials/_hero.html,
 hero_compact) and the festival's feature card (tags/festival_feature_card.html). `band_class` adds
-to the frame (the card's height), `band_footer` is a template under the lines.
+to the frame (the card's height), `band_footer` is a template under the lines. The kicker and the icons in the festivals' violet
+(the `festival` token, lighter on the always-dark band).
 {% endcomment %}
 <div class="relative overflow-hidden rounded-2xl px-5 py-4 lg:px-8 lg:py-5 {% if hero_image %}bg-slate-900{% else %}bg-brand-gradient{% endif %} {{ band_class }}">
   {% if hero_image %}
@@ -10,9 +11,9 @@ to the frame (the card's height), `band_footer` is a template under the lines.
     <div class="pointer-events-none absolute inset-0 bg-brand-fade"></div>
   {% endif %}
   <div class="relative">
-    {% if hero_kicker %}<p class="mb-1 text-[11px] font-bold uppercase tracking-widest text-blue-300">{{ hero_kicker }}</p>{% endif %}
+    {% if hero_kicker %}<p class="mb-1 text-[11px] font-bold uppercase tracking-widest text-violet-300">{{ hero_kicker }}</p>{% endif %}
     <p class="mb-1.5 text-xl font-extrabold leading-tight text-white lg:text-2xl">{{ hero_title }}</p>
-    <div class="flex flex-wrap gap-x-4 gap-y-1 [&_p]:text-xs [&_p]:text-slate-200 [&_svg]:text-blue-300">{% include hero_meta %}</div>
+    <div class="flex flex-wrap gap-x-4 gap-y-1 [&_p]:text-xs [&_p]:text-slate-200 [&_svg]:text-violet-300">{% include hero_meta %}</div>
     {% if band_footer %}{% include band_footer %}{% endif %}
   </div>
 </div>

@@ -163,7 +163,7 @@ class UiGalleryTest(TestCase):
         self.assertIn(b'class="dark', response.content)
         self.assertIn(b'class="js-search-picker inline-flex"', response.content)  # the filter chip
         self.assertIn(b'Terraforming Mars', response.content)  # the rows, with the cover and compact (appointment_row)
-        self.assertIn(b'border-l-4 border-l-primary', response.content)  # a festival's row
+        self.assertIn(b'border-l-4 border-l-festival', response.content)  # a festival's row
         self.assertIn(b'line-clamp-1 text-sm font-bold leading-snug text-content md:line-clamp-2', response.content)  # the activity card: one line on phones, two from tablets
         self.assertIn(b'hero-band-cover', response.content)  # the festival's card
         self.assertIn(b'name="light"', response.content)  # switch_field

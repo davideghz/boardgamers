@@ -254,7 +254,7 @@ def _event_hero(event):
     festival = event.festival if event.festival_id and event.festival.is_published else None
     if festival:
         return {'festival': festival, 'festival_nav': festival_nav(festival), 'hero_image': festival.cover_url,
-                'hero_kicker': festival.name, 'hero_kicker_url': festival.get_absolute_url()}
+                'hero_kicker': festival.name, 'hero_kicker_url': festival.get_absolute_url(), 'hero_festival': True}
     hero = {'festival': None, 'hero_image': event.cover_url if event.cover or (
         event.organizer_location_id and event.organizer_location.cover) else None}
     if event.organizer_location_id:

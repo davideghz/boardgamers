@@ -4,7 +4,7 @@ The body of a table, an event or a festival, the same in its row and its compact
 appointment_summary; the cards say the same in their own places): the date block and, next to it,
 always three lines: the title with, on its right, a note worth knowing (a dot and a word: the
 viewer's participation, a state that is not the usual one, «You organize»), level with the top of
-the date; the type (a festival's in the accent colour) and the detail; the place with the count,
+the date; the type (a festival's in its violet, `festival`) and the detail; the place with the count,
 level with its bottom. `date_outside`: the frame draws the date block itself (the compact row has it
 on its left edge).
 {% endcomment %}
@@ -15,7 +15,7 @@ on its left edge).
       <p class="min-w-0 flex-1 truncate text-sm font-bold leading-tight text-content">{{ s.title }}</p>
       {% if s.note_label %}{% include "components/note.html" with label=s.note_label tone=s.note_tone only %}{% endif %}
     </div>
-    <p class="truncate text-xs text-content-muted"><span class="text-[10px] font-semibold uppercase tracking-wide{% if s.kind == 'manifestation' %} text-link{% endif %}">{{ s.type_label }}</span>{% if s.detail %} · {{ s.detail }}{% endif %}</p>
+    <p class="truncate text-xs text-content-muted"><span class="text-[10px] font-semibold uppercase tracking-wide{% if s.kind == 'manifestation' %} text-festival{% endif %}">{{ s.type_label }}</span>{% if s.detail %} · {{ s.detail }}{% endif %}</p>
     {% include "components/place_line.html" with place=s.place count=s.count count_label=s.count_label only %}
   </div>
 </div>
