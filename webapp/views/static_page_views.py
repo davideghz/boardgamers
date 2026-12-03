@@ -428,6 +428,101 @@ def home_options(request):
     })
 
 
+DEMO_CALENDAR_LOCATIONS = [
+    'Circolo Ludico Meeple', 'La Tana dei Goblin', 'Ludoteca Dadi & Dintorni', 'Associazione Tavolo Verde',
+    'Il Drago Rosso', 'Negozio Carte in Tavola', 'Circolo Arci Pedina', 'Ludica Brianza', 'Gilda dei Giocatori',
+]
+DEMO_CALENDAR_NAMES = ['Serata giochi', 'Game night', 'Torneo di Carcassonne', 'Serata German', 'Gioco libero',
+                       'Serata party game', 'Pomeriggio in ludoteca', 'Serata wargame', 'Prova novità']
+
+
+def _demo_calendar_entries(start, end):
+    """Made-up entries for /dev/calendar/?data=demo, to see a busy calendar: the same each time for
+    the same day (a random generator seeded with it), nothing from the database."""
+    import random
+
+    entries = []
+    for offset in range((end - start).days):
+        day = start + timedelta(days=offset)
+        rng = random.Random(day.toordinal())
+        # Busier on Fridays and weekends, and now and then a crowded day
+        count = rng.choice([0, 0, 1, 1, 2] if day.weekday() < 4 else [1, 2, 2, 3, 4])
+        if rng.random() < .08:
+            count += 3
+        times = sorted(rng.sample(['10:00', '15:00', '16:00', '18:30', '20:30', '21:00', '21:30'], min(count, 7)))
+        for time in times:
+            tables = rng.choice([0, 1, 2, 3, 4, 6, 8, 12])
+            entries.append({
+                'title': rng.choice(DEMO_CALENDAR_NAMES), 'url': '#', 'start': f'{day}T{time}',
+                'extendedProps': {
+                    'location': rng.choice(DEMO_CALENDAR_LOCATIONS), 'place': '',
+                    'tables': f"{tables} tavol{'o' if tables == 1 else 'i'}" if tables else '',
+                },
+            })
+    return entries
+
+
+def activity_calendar(request):
+    """TEMP, DEBUG only: the events of the home's «Attività» (the viewer's locations, else the public
+    ones) in a FullCalendar calendar, one entry per day with the number of its public tables that
+    day. The page asks the `?start=&end=` of the range it shows and gets the entries as JSON."""
+    from datetime import date as datetime_date
+    from django.http import JsonResponse
+    from webapp.models import EventDate
+    from webapp.templatetags.custom_tags import appointment_summary
+
+    if not settings.DEBUG:
+        raise Http404
+    if 'start' not in request.GET:
+        return render(request, 'dev/calendar.html', {'meta': Meta(title='Calendario eventi')})
+    try:
+        start = datetime_date.fromisoformat(request.GET['start'][:10])
+        end = datetime_date.fromisoformat(request.GET.get('end', '')[:10])
+    except ValueError:
+        return JsonResponse({'error': 'start and end must be ISO dates'}, status=400)
+    if request.GET.get('data') == 'demo':
+        return JsonResponse(_demo_calendar_entries(start, end), safe=False)
+
+    today = timezone.localdate()
+    my_location_ids = get_viewer(request).own_location_ids
+    # As the home: the user's locations when they have upcoming events, else the public ones
+    events = Event.objects.filter(status=Event.PUBLISHED)
+    if my_location_ids and events.filter(pk__in=events_at(my_location_ids).values('pk'),
+                                         dates__date__gte=today).exists():
+        events = events.filter(pk__in=events_at(my_location_ids).values('pk'))
+    days = list(EventDate.objects.filter(event__in=events, date__gte=start, date__lt=end)
+                .select_related('event__organizer_location', 'event__venue_location', 'event__festival'))
+    # The tables of each event day, only where they are public (the internal program is not)
+    table_counts = {
+        (row['event_id'], row['date']): row['n'] for row in
+        Table.objects.filter(event__in={day.event_id for day in days}, event__table_booking_enabled=True,
+                             date__gte=start, date__lt=end)
+        .values('event_id', 'date').annotate(n=Count('id'))
+    }
+
+    entries = []
+    for day in days:
+        s = appointment_summary('event', day.event, day=day.date, time=day.opening_time)
+        tables = table_counts.get((day.event_id, day.date), 0)
+        entry = {
+            'title': s['title'], 'url': s['url'],
+            'extendedProps': {
+                'place': s['place'],
+                # Who runs it: the organizing location, else where it takes place
+                'location': day.event.organizer_location.name if day.event.organizer_location_id else s['place'],
+                'tables': f"{tables} tavol{'o' if tables == 1 else 'i'}" if tables else '',
+            },
+        }
+        if day.opening_time:
+            entry['start'] = f'{day.date}T{day.opening_time:%H:%M}'
+            if day.closing_time and day.closing_time > day.opening_time:
+                entry['end'] = f'{day.date}T{day.closing_time:%H:%M}'
+        else:
+            entry.update(start=str(day.date), allDay=True)
+        entries.append(entry)
+    return JsonResponse(entries, safe=False)
+
+
 def telegram_app_mockup(request):
     """TEMP, DEBUG only: the Telegram Mini App on demo data, in a plain browser, to try layouts on.
     dev/telegram_app.html is a copy of telegram/miniapp.html whose requests are answered in the
