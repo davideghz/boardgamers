@@ -132,6 +132,7 @@ def _profile(persona, nickname, *, admin=False):
         user=user, nickname=nickname, is_email_verified=True, address='Milano', city='Milano',
         latitude=str(lat), longitude=str(lng),
         notification_new_table=False, notification_new_player=False, notification_new_comments=False,
+        notification_new_event=False, notification_festival_links=False,
     )
 
 

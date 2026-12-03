@@ -613,10 +613,13 @@ class UserProfile(DateTimeModel, ModelMeta, SlugModel):
     notification_new_table = models.BooleanField(default=True, verbose_name="Notification New Table")
     notification_new_player = models.BooleanField(default=False, verbose_name="Notification New Player")
     notification_new_comments = models.BooleanField(default=True, verbose_name="Notification New Comments")
+    notification_new_event = models.BooleanField(default=True, verbose_name="Notification New Event")
+    notification_festival_links = models.BooleanField(default=True, verbose_name="Notification Festival Links")
 
     # Notifications (push)
     push_notification_new_table = models.BooleanField(default=True, verbose_name="Push Notification New Table")
     push_notification_new_player = models.BooleanField(default=True, verbose_name="Push Notification New Player")
+    push_notification_new_event = models.BooleanField(default=True, verbose_name="Push Notification New Event")
     notification_leaderboard_reminder = models.BooleanField(
         default=True, verbose_name="Notification Leaderboard Reminder")
     notification_leaderboard_update = models.BooleanField(default=True, verbose_name="Notification Leaderboard Update")
@@ -1373,6 +1376,8 @@ class NotificationType(models.TextChoices):
     TABLES_ADDED = 'tables_added', _('Added to new sessions')
     EVENT_CANCELLED = 'event_cancelled', _('Event cancelled')
     FESTIVAL_CANCELLED = 'festival_cancelled', _('Festival cancelled')
+    NEW_EVENT = 'new_event', _('New event')
+    FESTIVAL_LINK = 'festival_link', _('Festivals and initiatives')
 
 
 class Notification(DateTimeModel):
@@ -1400,6 +1405,34 @@ class Notification(DateTimeModel):
 
     def __str__(self):
         return f"To {self.recipient.nickname} [{self.notification_type}]"
+
+    # FESTIVAL_LINK: what happened, in `message` (services/master_events.notify_link_request)
+    LINK_INVITATION, LINK_REQUEST = 'invitation', 'request'
+    LINK_INVITATION_ACCEPTED, LINK_REQUEST_ACCEPTED = 'invitation_accepted', 'request_accepted'
+
+    @property
+    def title(self):
+        """What the notifications list shows in bold: the type, or what it says more precisely."""
+        if self.notification_type == NotificationType.FESTIVAL_LINK:
+            from webapp import messages
+            return {
+                self.LINK_INVITATION: messages.EMAIL_SUBJECT_FESTIVAL_INVITATION,
+                self.LINK_REQUEST: messages.EMAIL_SUBJECT_INITIATIVE_REQUEST,
+                self.LINK_INVITATION_ACCEPTED: messages.EMAIL_SUBJECT_FESTIVAL_INVITATION_ACCEPTED,
+                self.LINK_REQUEST_ACCEPTED: messages.EMAIL_SUBJECT_INITIATIVE_REQUEST_ACCEPTED,
+            }.get(self.message, self.get_notification_type_display())
+        if self.notification_type == NotificationType.NEW_EVENT and not self.event_id:
+            return _('New festival')
+        return self.get_notification_type_display()
+
+    @property
+    def festival_link_url(self):
+        """Where a FESTIVAL_LINK leads, as its email: the event's panel for its managers, the
+        festival's initiatives for the festival's."""
+        if self.message in (self.LINK_INVITATION, self.LINK_REQUEST_ACCEPTED):
+            return reverse('event-manage', kwargs={'slug': self.event.slug})
+        url = reverse('master-event-manage-events', kwargs={'slug': self.master_event.slug})
+        return url + '#incoming-requests' if self.message == self.LINK_REQUEST else url
 
 
 #: Soft check on the Italian fiscal code: shape only (16 chars, letters and

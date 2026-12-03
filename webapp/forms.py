@@ -24,6 +24,7 @@ from webapp.services.images import COVER_MAX_SIDE, COVER_UPLOAD_MAX_BYTES, COVER
 from django.urls import reverse
 from django.template.defaultfilters import filesizeformat
 from django.utils import timezone
+from django.utils.text import format_lazy
 from django.utils.translation import gettext_lazy as _
 
 
@@ -942,18 +943,68 @@ class ContactForm(TailwindForm):
 
 
 class UserNotificationPreferencesForm(ModelForm, TailwindForm):
+    """The notification preferences (Account › Notifiche): a switch per topic and channel, saved one
+    at a time. It holds only the fields of the sections shown, so a save never resets another; without
+    an email address the email ones are disabled and keep their value."""
+
+    EMAIL_FIELDS = ('notification_new_table', 'notification_new_player', 'notification_new_comments',
+                    'notification_new_event', 'notification_festival_links')
+    MANAGEMENT_FIELDS = ('notification_festival_links',)
 
     class Meta:
         model = UserProfile
         fields = [
-            'notification_new_table',
-            'notification_new_player',
+            'notification_new_table', 'push_notification_new_table',
+            'notification_new_player', 'push_notification_new_player',
             'notification_new_comments',
-            'notification_leaderboard_reminder',
-            'notification_leaderboard_update',
-            'push_notification_new_table',
-            'push_notification_new_player',
+            'notification_new_event', 'push_notification_new_event',
+            'notification_festival_links',
         ]
+
+    def __init__(self, *args, has_email=True, manages=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.manages = manages
+        if not manages:
+            for name in self.MANAGEMENT_FIELDS:
+                del self.fields[name]
+        if not has_email:
+            for name in self.EMAIL_FIELDS:
+                if name in self.fields:
+                    self.fields[name].disabled = True
+
+    def sections(self):
+        """The page's sections: a title and its rows, each with its email and push switch (None
+        when that channel has none) or `fixed`, for what can't be turned off."""
+        def row(title, help_text, email=None, push=None, fixed=None):
+            return {'title': title, 'help': help_text, 'field': self[email] if email else None,
+                    'field2': self[push] if push else None, 'fixed': fixed}
+
+        new_table_help = _('A location you follow creates a table, or you are added to the new dates of a table.')
+        if self.manages:
+            new_table_help = format_lazy('{} {}', new_table_help, _(
+                'In the locations you manage with stations, also every table without one.'))
+        sections = [
+            {'title': _('Tables'), 'rows': [
+                row(_('New table'), new_table_help, 'notification_new_table', 'push_notification_new_table'),
+                row(_('New player'), _('Someone joins a table you play at.'),
+                    'notification_new_player', 'push_notification_new_player'),
+                row(_('New comments'), _('A digest of the comments at the tables you play at.'),
+                    'notification_new_comments'),
+            ]},
+            {'title': _('Events and festivals'), 'rows': [
+                row(_('New event'), _('A location you follow organizes, hosts or sponsors an event, or takes part '
+                                      'in a festival.'), 'notification_new_event', 'push_notification_new_event'),
+                row(_('Event or festival cancelled'), _('We always tell you: in the app, by email and by push.'),
+                    fixed=_('Always')),
+            ]},
+        ]
+        if self.manages:
+            sections.append({'title': _('Management'), 'rows': [
+                row(_('Festivals and initiatives'), _('A festival invites your event, an initiative asks to join '
+                                                      'your festival, or they answer you.'),
+                    'notification_festival_links'),
+            ]})
+        return sections
 
 
 class EventForm(CroppedCoverMixin, ModelForm, TailwindForm):

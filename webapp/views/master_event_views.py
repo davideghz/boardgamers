@@ -21,6 +21,7 @@ from webapp.models import Event, EventDate, Location, MasterEvent, MasterEventDa
 from webapp.services.attend import festival_attend, with_gaps
 from webapp.services.event_attendance import manifestation_attendance, select_festival_days
 from webapp.services.presence import festival_locks
+from webapp.services.new_events import notify_new_festival
 from webapp.services.master_catalog import MasterCatalog, festival_nav
 from webapp.services.master_events import (
     collaborators, copy_venue_from_master, linkable_events, public_children, public_program, request_or_link,
@@ -585,6 +586,7 @@ def publish(request, slug):
     else:
         if published:
             messages.success(request, _('%(name)s was published.') % {'name': master.name})
+            notify_new_festival(master, request.user.user_profile)
             if not MasterEvent.can_approve(request.user):
                 # It is published already: a mail error must not turn it into a 500.
                 try:

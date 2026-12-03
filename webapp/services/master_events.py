@@ -7,7 +7,10 @@ from django.utils import timezone
 from django.utils.formats import date_format
 from django.utils.translation import gettext_lazy as _
 
-from webapp.models import Event, Location, MasterEvent, MasterEventDate, MasterEventLinkRequest, Table
+from webapp.models import (
+    Event, Location, MasterEvent, MasterEventDate, MasterEventLinkRequest, Notification, NotificationType, Table,
+)
+from webapp.services.new_events import notify_new_festival
 
 logger = logging.getLogger(__name__)
 
@@ -74,10 +77,12 @@ def _manages(user, event, master):
     return master.can_manage(user), manages_event
 
 
-def _link_locked(event, master):
+def _link_locked(event, master, by):
     event.master_event = master
     event.save(update_fields=['master_event', 'updated_at'])
     event.master_link_requests.all().delete()
+    if master.is_published and event.is_published:
+        notify_new_festival(master, by, location_ids=[event.organizer_location_id])
 
 
 def _lock(event, master):
@@ -105,7 +110,7 @@ def set_master(event, master, user, *, unlink=False):
     if not linkable_events(user, master).filter(pk=event.pk).exists():
         raise ValidationError(_('The event is no longer available to link.'))
     _validate_event_dates_in_master(event, master)
-    _link_locked(event, master)
+    _link_locked(event, master, user.user_profile)
 
 
 @transaction.atomic
@@ -135,7 +140,7 @@ def request_or_link(event, master, user, *, initiated_by):
 
     existing = MasterEventLinkRequest.objects.select_for_update().filter(master_event=master, event=event).first()
     if (manages_master and manages_event) or (existing and existing.initiated_by != initiated_by):
-        _link_locked(event, master)
+        _link_locked(event, master, user.user_profile)
         if existing:
             _notify_on_commit(existing, accepted=True)
         return 'linked'
@@ -175,7 +180,7 @@ def decide_link_request(link_request, user, action, *, side):
         if not master.is_published and not (manages_master and manages_event):
             raise ValidationError(_('This festival is not published yet.'))
         _validate_event_dates_in_master(event, master, from_event=side == MasterEventLinkRequest.EVENT)
-        _link_locked(event, master)
+        _link_locked(event, master, user.user_profile)
         _notify_on_commit(link_request, accepted=True)
         return _('Event linked to the festival.')
     if action == DECLINE and received:
@@ -188,7 +193,7 @@ def decide_link_request(link_request, user, action, *, side):
 
 
 def _notify_on_commit(link_request, *, accepted=False):
-    """Mail the side that has to answer (or, `accepted`, the side that asked) once the change is saved."""
+    """Tell the side that has to answer (or, `accepted`, the side that asked) once the change is saved."""
     transaction.on_commit(lambda: notify_link_request(link_request, accepted=accepted))
 
 
@@ -204,7 +209,19 @@ def notify_link_request(link_request, *, accepted=False):
         recipients = {profile.pk: profile for profile in link_request.master_event.managers.select_related('user')}
     if link_request.created_by_id and not accepted:
         recipients.pop(link_request.created_by_id, None)
+    if to_event_side:
+        kind = Notification.LINK_REQUEST_ACCEPTED if accepted else Notification.LINK_INVITATION
+    else:
+        kind = Notification.LINK_INVITATION_ACCEPTED if accepted else Notification.LINK_REQUEST
+    # In the app always; by email (sent at once: a few managers) when they want it
+    Notification.objects.bulk_create(
+        Notification(recipient=profile, notification_type=NotificationType.FESTIVAL_LINK, message=kind,
+                     event=link_request.event, master_event=link_request.master_event,
+                     location=link_request.event.organizer_location, sent=True)
+        for profile in recipients.values())
     for profile in recipients.values():
+        if not profile.notification_festival_links:
+            continue
         try:
             send_notification_master_link(profile, link_request, accepted=accepted, to_event_side=to_event_side)
         except Exception:

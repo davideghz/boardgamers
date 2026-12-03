@@ -312,6 +312,9 @@ DOMAIN_URL = DOMAIN_PROTOCOL + "://" + DOMAIN
 
 # EMAILS
 ENABLE_EMAIL_SIGNALS = True
+# Up to this many recipients a notification's email leaves at once; more go in bulk through AWS SES
+# (send_queued_notifications). See webapp/services/notification_emails.py.
+EMAIL_BULK_THRESHOLD = 10
 DEFAULT_FROM_EMAIL = "Board-Gamers <info@board-gamers.com>"
 # Receives the admin notifications (new events to approve). Empty = none sent.
 ADMIN_PERSONAL_EMAIL = env('ADMIN_PERSONAL_EMAIL', default='')

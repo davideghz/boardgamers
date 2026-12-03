@@ -3,13 +3,15 @@ from django.conf import settings
 from django.utils import timezone, translation
 from django.utils.html import escape
 from django.urls import reverse
-from django.utils.translation import ngettext
+from django.utils.translation import gettext, ngettext
 import boto3
 from collections import defaultdict
 import json
 import logging
 
 from webapp.models import Location, Notification, NotificationType, PhysicalTable, Table
+from webapp.services import notification_emails
+from webapp.services.notification_emails import language_of, mark_sent, ses_template_name
 
 logger = logging.getLogger(__name__)
 
@@ -22,6 +24,17 @@ def _html_and_text(**values):
         data[key] = escape(value)
         data[f'{key}_text'] = value
     return data
+
+
+class _Batch:
+    """The notifications of one language and their SES entries, in the same order."""
+
+    def __init__(self):
+        self.notifications, self.entries = [], []
+
+    def add(self, notification, entry):
+        self.notifications.append(notification)
+        self.entries.append(entry)
 
 
 class Command(BaseCommand):
@@ -50,7 +63,8 @@ class Command(BaseCommand):
             aws_secret_access_key=settings.AWS_SES_SECRET_ACCESS_KEY
         )
 
-        total_sent = self._send_new_table(client) + self._send_tables_added(client)
+        total_sent = (self._send_new_table(client) + self._send_tables_added(client)
+                      + self._send_event_notifications(client))
         self.stdout.write(self.style.SUCCESS(f"Operazione completata. Inviate {total_sent} email."))
 
     def _send_new_table(self, client):
@@ -67,33 +81,32 @@ class Command(BaseCommand):
         notifications = list(notifications)
         station_href = _station_assignment_hrefs(notifications)
 
-        # Costruisce le entry del batch, saltando gli utenti senza email o che
-        # hanno disattivato le notifiche email per i nuovi tavoli.
-        valid_notifications = []
-        bulk_entries = []
+        # Costruisce le entry del batch, una per lingua, saltando gli utenti senza
+        # email o che hanno disattivato le notifiche email per i nuovi tavoli.
+        batches = defaultdict(_Batch)
 
         for n in notifications:
             profile = n.recipient
             # Se l'utente non vuole notifiche email per nuovi tavoli, la segniamo come inviata (processata) ma non inviamo nulla
             if not profile.notification_new_table:
-                n.sent = True
-                n.sent_at = timezone.now()
-                n.save(update_fields=['sent', 'sent_at'])
+                mark_sent([n.pk])
                 continue
 
             if n.recipient.user.email:
                 table = n.table
                 game_name = table.game.name if table.game else ""
                 description = (table.description or "").strip()
+                language = language_of(profile)
 
-                template_data = _html_and_text(
-                    name=profile.nickname,
-                    title=table.title,
-                    # game vuoto => nascosto nell'oggetto e "Non ancora deciso" nel corpo (via Handlebars)
-                    game=game_name,
-                    creator_name=table.author.nickname if table.author else "un utente",
-                    location_name=table.location.name if table.location else "Location non disponibile",
-                )
+                with translation.override(language):
+                    template_data = _html_and_text(
+                        name=profile.nickname,
+                        title=table.title,
+                        # game vuoto => nascosto nell'oggetto e "Non ancora deciso" nel corpo (via Handlebars)
+                        game=game_name,
+                        creator_name=table.author.nickname if table.author else gettext("a user"),
+                        location_name=table.location.name if table.location else gettext("Location not available"),
+                    )
                 template_data.update({
                     'date': table.date.strftime('%d/%m/%Y'),
                     'time': table.time.strftime('%H:%M'),
@@ -103,10 +116,9 @@ class Command(BaseCommand):
                     # Al proprietario/manager della location: suggerisce di assegnare una postazione
                     'assign_station_href': station_href(table, profile),
                 })
-                valid_notifications.append(n)
-                bulk_entries.append(_bulk_entry(n.recipient.user.email, template_data))
+                batches[language].add(n, _bulk_entry(n.recipient.user.email, template_data))
 
-        return self._send_bulk(client, 'NewTableNotification', valid_notifications, bulk_entries)
+        return self._send_batches(client, 'NewTableNotification', batches)
 
     def _send_tables_added(self, client):
         # Notifiche TABLES_ADDED (duplicazione di un tavolo con i partecipanti):
@@ -122,25 +134,23 @@ class Command(BaseCommand):
             'table', 'table__game', 'table__location', 'table__author',
         )
 
-        valid_notifications = []
-        bulk_entries = []
-        with translation.override(settings.LANGUAGE_CODE):  # il template SES è in italiano
-            for n in notifications:
-                if not n.recipient.notification_new_table:
-                    n.sent = True
-                    n.sent_at = timezone.now()
-                    n.save(update_fields=['sent', 'sent_at'])
-                    continue
-                if not n.recipient.user.email:
-                    continue
-                table = n.table
-                dates = [d for d in (n.message or '').split(', ') if d] or [table.date.strftime('%d/%m/%Y')]
+        batches = defaultdict(_Batch)
+        for n in notifications:
+            if not n.recipient.notification_new_table:
+                mark_sent([n.pk])
+                continue
+            if not n.recipient.user.email:
+                continue
+            table = n.table
+            dates = [d for d in (n.message or '').split(', ') if d] or [table.date.strftime('%d/%m/%Y')]
+            language = language_of(n.recipient)
+            with translation.override(language):
                 template_data = _html_and_text(
                     name=n.recipient.nickname,
                     title=table.title,
                     game=table.game.name if table.game else "",
-                    organizer_name=table.author.nickname if table.author else "un utente",
-                    location_name=table.location.name if table.location else "Location non disponibile",
+                    organizer_name=table.author.nickname if table.author else gettext("a user"),
+                    location_name=table.location.name if table.location else gettext("Location not available"),
                 )
                 template_data.update({
                     'sessions': ngettext('%(count)d session', '%(count)d sessions', len(dates)) % {
@@ -149,10 +159,32 @@ class Command(BaseCommand):
                     'time': table.time.strftime('%H:%M'),
                     'button_href': _table_url(table),
                 })
-                valid_notifications.append(n)
-                bulk_entries.append(_bulk_entry(n.recipient.user.email, template_data))
+            batches[language].add(n, _bulk_entry(n.recipient.user.email, template_data))
 
-        return self._send_bulk(client, 'TablesAddedNotification', valid_notifications, bulk_entries)
+        return self._send_batches(client, 'TablesAddedNotification', batches)
+
+    def _send_event_notifications(self, client):
+        # Eventi e manifestazioni (services/notification_emails.py): quelle che `deliver` non ha
+        # mandato subito, perché erano troppe o l'invio non è riuscito.
+        batches = defaultdict(_Batch)
+        for n in notification_emails.pending():
+            if not notification_emails.wants_email(n):
+                mark_sent([n.pk])
+                continue
+            language = language_of(n.recipient)
+            with translation.override(language):
+                values = notification_emails.email_values(n)
+            template_data = _html_and_text(**{key: values[key] for key in notification_emails.VALUES})
+            template_data['button_href'] = values['button_href']
+            batches[language].add(n, _bulk_entry(n.recipient.user.email, template_data))
+
+        return self._send_batches(client, notification_emails.EVENT_SES_TEMPLATE, batches)
+
+    def _send_batches(self, client, template_name, batches):
+        # Un template SES per lingua (setup_ses_template): NewTableNotification_it, _en, ...
+        return sum(self._send_bulk(client, ses_template_name(template_name, language), batch.notifications,
+                                   batch.entries)
+                   for language, batch in batches.items())
 
     def _send_bulk(self, client, template_name, valid_notifications, bulk_entries):
         # Processa in chunk di 50 (limite AWS SES per send_bulk_email)

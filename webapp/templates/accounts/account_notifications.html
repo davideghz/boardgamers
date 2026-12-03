@@ -26,6 +26,9 @@
         {% if notification.table %}
           <a href="{% url 'table-detail' slug=notification.table.slug %}"
              class="flex items-start gap-3 p-4 rounded-xl border border-divider bg-surface hover:shadow-md hover:border-divider transition-all text-decoration-none">
+        {% elif notification.notification_type == 'festival_link' %}
+          <a href="{{ notification.festival_link_url }}"
+             class="flex items-start gap-3 p-4 rounded-xl border border-divider bg-surface hover:shadow-md hover:border-divider transition-all text-decoration-none">
         {% elif notification.event or notification.master_event %}
           <a href="{% firstof notification.event.get_absolute_url notification.master_event.get_absolute_url %}"
              class="flex items-start gap-3 p-4 rounded-xl border border-divider bg-surface hover:shadow-md hover:border-divider transition-all text-decoration-none">
@@ -50,6 +53,14 @@
             <div class="flex-shrink-0 w-9 h-9 rounded-lg bg-danger-soft flex items-center justify-center text-danger mt-0.5">
               {% include "components/icon.html" with name="x-circle" class="w-4 h-4" only %}
             </div>
+          {% elif notification.notification_type == 'new_event' %}
+            <div class="flex-shrink-0 w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center text-link mt-0.5">
+              {% include "components/icon.html" with name="calendar" class="w-4 h-4" only %}
+            </div>
+          {% elif notification.notification_type == 'festival_link' %}
+            <div class="flex-shrink-0 w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center text-link mt-0.5">
+              {% include "components/icon.html" with name="building" class="w-4 h-4" only %}
+            </div>
           {% elif notification.notification_type == 'new_comment' %}
             <div class="flex-shrink-0 w-9 h-9 rounded-lg bg-purple-50 flex items-center justify-center text-purple-500 mt-0.5">
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12.76c0 1.6 1.123 2.994 2.707 3.227 1.068.157 2.148.279 3.238.364.466.037.893.281 1.153.671L12 21l2.652-3.978c.26-.39.687-.634 1.153-.67 1.09-.086 2.17-.208 3.238-.365 1.584-.233 2.707-1.626 2.707-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0 0 12 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018Z" /></svg>
@@ -63,10 +74,10 @@
           {# Content #}
           <div class="flex-1 min-w-0">
             <div class="flex items-start justify-between gap-2">
-              <p class="text-sm font-bold text-content">{{ notification.get_notification_type_display }}</p>
+              <p class="text-sm font-bold text-content">{{ notification.title }}</p>
               <span class="flex-shrink-0 text-[11px] text-content-muted whitespace-nowrap">{{ notification.created_at|date:"d/m/y H:i" }}</span>
             </div>
-            {% if notification.message %}
+            {% if notification.message and notification.notification_type != 'festival_link' %}
               <p class="text-xs text-content-muted mt-1 line-clamp-2 border-l-2 border-primary/60 pl-2">{{ notification.message|truncatechars:120 }}</p>
             {% endif %}
             {% if notification.table %}
@@ -74,6 +85,8 @@
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-3 h-3 inline -mt-0.5"><path stroke-linecap="round" stroke-linejoin="round" d="m3.75 13.5 10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75Z" /></svg>
                 {{ notification.table.title }}
               </p>
+            {% elif notification.notification_type == 'festival_link' %}
+              <p class="text-xs text-content-muted mt-1.5 truncate">{{ notification.event.name }} · {{ notification.master_event.name }}</p>
             {% elif notification.event and notification.master_event %}
               <p class="text-xs text-content-muted mt-1.5 truncate">{% blocktrans with name=notification.event.name %}Your initiative {{ name }} is no longer part of it.{% endblocktrans %}</p>
             {% elif notification.location %}

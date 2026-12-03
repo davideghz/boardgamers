@@ -86,6 +86,20 @@
     <h2 class="mb-3 text-xs font-bold uppercase tracking-wide text-content-muted">switch_field · attend_days_dialog</h2>
     <div class="space-y-3">
       {% if theme == 'dark' %}{% include "components/switch_field.html" with field=switch_sample.dark only %}{% else %}{% include "components/switch_field.html" with field=switch_sample.light only %}{% endif %}
+      {# grouped: the rows of a list of settings, a switch per column (the notification preferences) #}
+      <div class="rounded-xl border border-divider bg-surface divide-y divide-divider-soft">
+        {% if theme == 'dark' %}
+          {% include "components/switch_field.html" with grouped=True field=switch_sample.dark_email field2=switch_sample.dark_push label="Email" label2="Push" help="Un'associazione che segui crea un tavolo." only %}
+        {% else %}
+          {% include "components/switch_field.html" with grouped=True field=switch_sample.light_email field2=switch_sample.light_push label="Email" label2="Push" help="Un'associazione che segui crea un tavolo." only %}
+        {% endif %}
+        {% if theme == 'dark' %}
+          {% include "components/switch_field.html" with grouped=True help="Un riepilogo dei commenti." field=switch_sample.dark_digest label="Email" label2="Push" only %}
+        {% else %}
+          {% include "components/switch_field.html" with grouped=True help="Un riepilogo dei commenti." field=switch_sample.light_digest label="Email" label2="Push" only %}
+        {% endif %}
+        {% include "components/switch_field.html" with grouped=True title="Evento annullato" help="Ti avvisiamo sempre." fixed="Sempre" only %}
+      </div>
       {% with dialog_id="demo-attend-"|add:theme %}
         <button type="button" onclick="document.getElementById('{{ dialog_id }}').showModal()" class="rounded-full bg-primary px-4 py-2 text-sm font-bold text-white">Partecipa</button>
         {% include "components/attend_days_dialog.html" with dialog_id=dialog_id action="#" days=attend_days free_count=2 submit_label="Update dates" cancel_label="Cancel participation" only %}

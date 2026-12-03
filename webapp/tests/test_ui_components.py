@@ -164,6 +164,8 @@ class UiGalleryTest(TestCase):
         self.assertIn(b'class="js-search-picker inline-flex"', response.content)  # the filter chip
         self.assertIn(b'Terraforming Mars', response.content)  # the rows, with the cover and compact (appointment_row)
         self.assertIn(b'name="light"', response.content)  # switch_field
+        self.assertIn(b'name="dark_push"', response.content)  # switch_field, grouped: a switch per column
+        self.assertIn(b'>Sempre</p>', response.content)  # and a row that can't be turned off
         self.assertIn(b'<dialog id="demo-attend-dark"', response.content)  # attend_days_dialog
         self.assertIn(b'popovertarget="filter-demo-dark-menu"', response.content)  # filter_menu_chip
         self.assertIn(b'data-menu-lookup', response.content)  # a long one looks its values up

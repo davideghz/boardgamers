@@ -188,7 +188,7 @@ class TablesAddedEmailPreferenceTest(TestCase):
         client.send_bulk_email.assert_called_once()
         self.assertEqual(
             client.send_bulk_email.call_args.kwargs['DefaultContent']['Template']['TemplateName'],
-            'TablesAddedNotification')
+            'TablesAddedNotification_it')  # one SES template per language
         self.assertTrue(self.notification.sent)
 
     def test_email_is_skipped_when_new_table_emails_are_off(self):

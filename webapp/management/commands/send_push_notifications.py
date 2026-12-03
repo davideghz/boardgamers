@@ -18,6 +18,17 @@ SUPPORTED_TYPES = {
     NotificationType.NEW_TABLE,
     NotificationType.NEW_PLAYER,
     NotificationType.TABLES_ADDED,
+    NotificationType.NEW_EVENT,
+    NotificationType.EVENT_CANCELLED,
+    NotificationType.FESTIVAL_CANCELLED,
+}
+
+# The UserProfile flag that turns a type's push off; the cancellations have none: they always go
+PREFERENCES = {
+    NotificationType.NEW_TABLE: 'push_notification_new_table',
+    NotificationType.TABLES_ADDED: 'push_notification_new_table',
+    NotificationType.NEW_PLAYER: 'push_notification_new_player',
+    NotificationType.NEW_EVENT: 'push_notification_new_event',
 }
 
 
@@ -29,9 +40,16 @@ def _build_payload(notification):
 
     table = notification.table
     ntype = notification.notification_type
+    # An event's or a festival's: the one it is about (a cancelled festival, also for its initiatives)
+    if ntype == NotificationType.FESTIVAL_CANCELLED:
+        item = notification.master_event
+    else:
+        item = notification.event or notification.master_event
 
     if table:
         url = settings.SITE_PROTOCOL + '://' + settings.SITE_DOMAIN + reverse('table-detail', kwargs={'slug': table.slug})
+    elif item:
+        url = settings.SITE_PROTOCOL + '://' + settings.SITE_DOMAIN + item.get_absolute_url()
     else:
         url = settings.SITE_PROTOCOL + '://' + settings.SITE_DOMAIN + '/'
 
@@ -51,6 +69,10 @@ def _build_payload(notification):
             'You were added to %(count)d session of "%(title)s"',
             'You were added to %(count)d sessions of "%(title)s"', count,
         ) % {'count': count, 'title': table.title}
+
+    elif item:
+        title = str(notification.title)
+        body = item.name
 
     else:
         # Fallback: use subject/message if available
@@ -101,7 +123,7 @@ class Command(BaseCommand):
             is_read=False,
             notification_type__in=SUPPORTED_TYPES,
             created_at__gte=timezone.now() - timedelta(hours=24),
-        ).select_related('recipient', 'table', 'table__game', 'table__location')
+        ).select_related('recipient', 'table', 'table__game', 'table__location', 'event', 'master_event')
 
         if not notifications.exists():
             self.stdout.write('Nessuna notifica push da inviare.')
@@ -113,19 +135,12 @@ class Command(BaseCommand):
             profile = notification.recipient
 
             # Rispetta le preferenze dell'utente
-            if notification.notification_type in (NotificationType.NEW_TABLE, NotificationType.TABLES_ADDED):
-                if not profile.push_notification_new_table:
-                    notification.push_sent = True
-                    notification.push_sent_at = timezone.now()
-                    notification.save(update_fields=['push_sent', 'push_sent_at'])
-                    continue
-
-            if notification.notification_type == NotificationType.NEW_PLAYER:
-                if not profile.push_notification_new_player:
-                    notification.push_sent = True
-                    notification.push_sent_at = timezone.now()
-                    notification.save(update_fields=['push_sent', 'push_sent_at'])
-                    continue
+            preference = PREFERENCES.get(notification.notification_type)
+            if preference and not getattr(profile, preference):
+                notification.push_sent = True
+                notification.push_sent_at = timezone.now()
+                notification.save(update_fields=['push_sent', 'push_sent_at'])
+                continue
 
             subscriptions = PushSubscription.objects.filter(user_profile=profile)
             if not subscriptions.exists():

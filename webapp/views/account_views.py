@@ -2,6 +2,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import render, redirect, get_object_or_404
 from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
@@ -218,21 +219,31 @@ def member_data(request, member_uuid):
 
 @login_required
 def edit_notification_preferences(request):
+    """The notification preferences: each switch saves the whole form in the background (`fetch`,
+    answered 204), and without JavaScript the form's button does (a redirect back)."""
     profile = request.user.user_profile
+    viewer = get_viewer(request)
     has_email = bool(request.user.email)
+    form = UserNotificationPreferencesForm(
+        request.POST if request.method == 'POST' else None, instance=profile, has_email=has_email,
+        manages=bool(viewer.managed_location_ids or viewer.manages_festivals))
+    in_background = request.headers.get('X-Requested-With') == 'fetch'
 
-    if request.method == 'POST' and has_email:
-        form = UserNotificationPreferencesForm(request.POST, instance=profile)
+    if request.method == 'POST':
         if form.is_valid():
             form.save()
+            if in_background:
+                return HttpResponse(status=204)
             messages.success(request, _("Notification preferences updated"))
-            render(request, 'accounts/account_notifications_preferences.html', {'form': form})
-    else:
-        form = UserNotificationPreferencesForm(instance=profile)
+            return redirect('account-notifications-edit')
+        if in_background:
+            return JsonResponse({'errors': form.errors}, status=400)
 
     return render(request, 'accounts/account_notifications_preferences.html', {
         'form': form,
+        'sections': form.sections(),
         'has_email': has_email,
+        'follows_nothing': not viewer.followed_location_ids,
         'meta': Meta(
             title=_("Notification Preferences"),
             description=_("Configure your notification preferences: choose which updates to receive and how."),

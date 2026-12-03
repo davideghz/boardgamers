@@ -329,8 +329,10 @@ The database is also backed up daily at 03:00 UTC by the `Heroku PG Backup` GitH
 Run with `python manage.py [command-name]`
 
 - `setup_ses_template`
-  - Used to update AWS SES templates for new table notifications.
-  - **Usage**: Run this ONLY if the base template or the `email_notification_new_table` template has been modified.
+  - Creates or updates the AWS SES templates of the bulk emails, one per language (new table, tables
+    added, events and festivals).
+  - **Usage**: Run this after deploying a change to the base email template, to the templates of
+    those emails or to their translations, and before the first send of a new template.
 
 - `populate_db`
   - **Usage**: Run this **only locally** to generate test data in your local database.

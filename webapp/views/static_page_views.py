@@ -611,6 +611,13 @@ class _SwitchSample(forms.Form):
     dark = forms.BooleanField(initial=True, label=_('Show participants'), help_text=_(
         'On: everyone sees how many people attend and, on the event page, who they are. '
         'Off: only the managers see them, in the management panel.'))
+    # The grouped rows of a list of settings, as the notification preferences: email and push
+    light_email = forms.BooleanField(initial=True, label=_('New table'))
+    light_push = forms.BooleanField(initial=False, label=_('New table'))
+    dark_email = forms.BooleanField(initial=True, label=_('New table'))
+    dark_push = forms.BooleanField(initial=False, label=_('New table'))
+    light_digest = forms.BooleanField(initial=True, label=_('New comments'))
+    dark_digest = forms.BooleanField(initial=True, label=_('New comments'))
 
 
 def ui_gallery(request):
@@ -640,7 +647,7 @@ def ui_gallery(request):
              'image_url': settings.STATIC_URL + settings.DEFAULT_FESTIVAL_COVER_URL},
         ],
         'icon_names': ['chevron-right', 'chevron-down', 'plus', 'check', 'x-mark', 'bolt', 'clock', 'exclamation',
-                       'map-pin', 'calendar', 'lock', 'user-plus', 'users', 'cog', 'building'],
+                       'map-pin', 'calendar', 'lock', 'user-plus', 'users', 'cog', 'building', 'envelope'],
         # A yes/no setting (components/switch_field.html), one per theme so their ids differ
         'switch_sample': _SwitchSample(),
         # A filter with more values (filter_menu_chip) and the games' tiles (components/game_card.html)

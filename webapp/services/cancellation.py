@@ -3,9 +3,10 @@
 A cancelled one leaves the lists, the search, the program and the bookings, as a draft does, since
 they all look for published ones; its tables, participants and days stay, so restoring it (back to
 draft, to be published again) loses nothing. One cancelled after it was published keeps its page,
-which says so to whoever opens the link. Its people hear it once each, in the app: who attends a day
-still to come and who plays at a table still to come. A festival's initiatives belong to their
-locations: cancelling it unlinks them, and their managers hear it.
+which says so to whoever opens the link. Its people hear it once each, in the app, by email and by
+push, whatever their preferences: who attends a day still to come and who plays at a table still to
+come. A festival's initiatives belong to their locations: cancelling it unlinks them, and their
+managers hear it.
 """
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
@@ -16,6 +17,7 @@ from webapp.models import (
     Event, EventParticipant, MasterEvent, MasterEventDateParticipant, Notification, NotificationType, Player,
 )
 from webapp.services.master_events import set_master
+from webapp.services.notification_emails import deliver
 
 CANCELLABLE = (Event.DRAFT, Event.PUBLISHED)
 
@@ -98,10 +100,12 @@ def _restore(item):
 
 def _notify(recipient_ids, notification_type, *, message, event=None, master_event=None, location=None):
     # The name is the message: language-neutral, as the type's label is translated where it is shown
-    Notification.objects.bulk_create(
+    created = Notification.objects.bulk_create(
         Notification(recipient_id=recipient_id, notification_type=notification_type, message=message,
                      event=event, master_event=master_event, location=location)
         for recipient_id in sorted(recipient_ids))
+    ids = [notification.pk for notification in created]
+    transaction.on_commit(lambda: deliver(ids))
 
 
 @transaction.atomic

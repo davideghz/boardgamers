@@ -1,6 +1,5 @@
 import datetime
 
-from django.core import mail
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
@@ -55,7 +54,6 @@ class EventCancellationTest(TestCase):
         self.assertEqual(sorted(notified.values_list('recipient_id', flat=True)),
                          sorted(audience - {self.data.manager.pk}))
         self.assertEqual(notified.filter(recipient=player).count(), 1)  # one, however many tables
-        self.assertEqual(mail.outbox, [])
         self.assertFalse(Table.objects.public().filter(event=event).exists())
         self.client.force_login(player.user)
         self.assertContains(self.client.get(reverse('account-notifications')), event.get_absolute_url())

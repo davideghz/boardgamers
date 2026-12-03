@@ -4,200 +4,143 @@
 
 {% block content %}
 
+<div class="max-w-2xl">
+
   <div class="mb-6">
     {% back_link 'account-notifications' label=_("Notifications") %}
     <h1 class="text-2xl font-extrabold text-content">{% trans "Notification preferences" %}</h1>
-    <p class="text-sm text-content-muted mt-1">{% trans "Enable or disable notifications for the following activities." %}</p>
+    <p class="text-sm text-content-muted mt-1">{% trans "Choose what we tell you about and how. You always find everything in Notifications." %}</p>
+    {# Each switch saves at once: what happened, for everyone and for screen readers #}
+    <p id="save-status" class="text-xs font-semibold mt-1 min-h-4" role="status" aria-live="polite"></p>
   </div>
 
-  <form method="post" class="max-w-xl">
+  {# ── How: the channels ──────────────────────────────────────────── #}
+  <section class="mb-8">
+    <h2 class="text-base font-bold text-content mb-2">{% trans "How we tell you" %}</h2>
+    <div class="rounded-xl border border-divider bg-surface divide-y divide-divider-soft">
+      <div class="flex items-start gap-3 p-4">
+        <span class="text-content-muted mt-0.5">{% icon "envelope" "w-5 h-5" %}</span>
+        <div class="min-w-0 flex-1">
+          <p class="text-sm font-semibold text-content">{% trans "Email" %}</p>
+          {% if has_email %}
+            <p class="text-xs text-content-muted truncate">{% blocktrans with email=request.user.email %}To {{ email }}{% endblocktrans %}</p>
+          {% else %}
+            <p class="mt-1 rounded-lg bg-warning-soft px-3 py-2 text-xs text-warning">
+              {% trans "Add an email address to receive them there too." %}
+              <a href="{% url 'user-profile-edit' %}" class="font-semibold underline">{% trans "Add email" %}</a>
+            </p>
+          {% endif %}
+        </div>
+      </div>
+      <div class="flex items-start gap-3 p-4">
+        <span class="text-content-muted mt-0.5">{% icon "bell" "w-5 h-5" %}</span>
+        <div class="min-w-0 flex-1">
+          <p class="text-sm font-semibold text-content">{% trans "Push" %}</p>
+          <p id="push-status" class="text-xs text-content-muted">{% trans "Turn on a push notification to receive it on this device." %}</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {% if follows_nothing %}
+    <p class="mb-4 text-sm text-content-muted">
+      {% trans "You don't follow any location yet: follow one to hear about its tables and events." %}
+      <a href="{% url 'locations-index' %}" class="font-semibold text-link hover:underline">{% trans "Locations" %}</a>
+    </p>
+  {% endif %}
+
+  {# ── What: one row per topic, a switch per channel ───────────────── #}
+  {% trans "Email" as email_label %}
+  {% trans "Push" as push_label %}
+  <form method="post" id="notification-preferences">
     {% csrf_token %}
-
-    {# ── Push notifications ──────────────────────────────────────── #}
-    <h2 class="text-base font-bold text-content mb-1">{% trans "Push notifications" %}</h2>
-    <p class="text-xs text-content-muted mb-3">{% trans "Sent directly to your browser or device, even when the app is in the background." %}</p>
-
-    <div class="divide-y divide-divider-soft rounded-xl border border-divider bg-surface overflow-hidden mb-8">
-
-      {# Toggle row — push new table #}
-      <label for="{{ form.push_notification_new_table.id_for_label }}"
-             class="flex items-center justify-between gap-4 px-4 py-4 cursor-pointer hover:bg-surface-alt transition-colors">
-        <div>
-          <p class="text-sm font-semibold text-content">{% trans "New table" %}</p>
-          <p class="text-xs text-content-muted mt-0.5">{% trans "A new table is created in a location you follow" %}</p>
+    {% for section in sections %}
+      <section class="mb-8">
+        <div class="flex items-end justify-between gap-4 mb-2">
+          <h2 class="text-base font-bold text-content">{{ section.title }}</h2>
+          {# The column headers: each switch names its channel for screen readers #}
+          <div class="flex flex-shrink-0 gap-4 pr-4 text-xs font-semibold text-content-muted" aria-hidden="true">
+            <span class="w-11 text-center">{{ email_label }}</span>
+            <span class="w-11 text-center">{{ push_label }}</span>
+          </div>
         </div>
-        <div class="relative flex-shrink-0">
-          <input type="checkbox"
-                 id="{{ form.push_notification_new_table.id_for_label }}"
-                 name="push_notification_new_table"
-                 class="sr-only peer"
-                 {% if form.push_notification_new_table.value %}checked{% endif %}>
-          <div class="w-11 h-6 rounded-full bg-surface-input
- peer-checked:bg-primary
-                      after:content-[''] after:absolute after:top-0.5 after:left-0.5
-                      after:bg-surface after:rounded-full after:h-5 after:w-5
-                      after:transition-all after:shadow-sm
-                      peer-checked:after:translate-x-5"></div>
+        <div class="rounded-xl border border-divider bg-surface divide-y divide-divider-soft">
+          {% for row in section.rows %}
+            {% include "components/switch_field.html" with grouped=True field=row.field field2=row.field2 label=email_label label2=push_label title=row.title help=row.help fixed=row.fixed only %}
+          {% endfor %}
         </div>
-      </label>
-
-      {# Toggle row — push new player #}
-      <label for="{{ form.push_notification_new_player.id_for_label }}"
-             class="flex items-center justify-between gap-4 px-4 py-4 cursor-pointer hover:bg-surface-alt transition-colors">
-        <div>
-          <p class="text-sm font-semibold text-content">{% trans "New player" %}</p>
-          <p class="text-xs text-content-muted mt-0.5">{% trans "A new player joins a table you created" %}</p>
-        </div>
-        <div class="relative flex-shrink-0">
-          <input type="checkbox"
-                 id="{{ form.push_notification_new_player.id_for_label }}"
-                 name="push_notification_new_player"
-                 class="sr-only peer"
-                 {% if form.push_notification_new_player.value %}checked{% endif %}>
-          <div class="w-11 h-6 rounded-full bg-surface-input
- peer-checked:bg-primary
-                      after:content-[''] after:absolute after:top-0.5 after:left-0.5
-                      after:bg-surface after:rounded-full after:h-5 after:w-5
-                      after:transition-all after:shadow-sm
-                      peer-checked:after:translate-x-5"></div>
-        </div>
-      </label>
-
-    </div>
-    <p id="push-status" class="hidden -mt-6 mb-8 text-xs"></p>
-
-    {# ── Email notifications ──────────────────────────────────────── #}
-    <h2 class="text-base font-bold text-content mb-1">{% trans "Email notifications" %}</h2>
-
-    {% if not has_email %}
-    <div class="flex gap-3 p-4 mb-4 rounded-xl bg-amber-50 border border-amber-200 text-sm text-amber-800">
-      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 flex-shrink-0 mt-0.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" /></svg>
-      <span>
-        {% trans "To enable email notifications you must first add a valid email to your account." %}
-        <a href="{% url 'user-profile-edit' %}" class="font-semibold underline">{% trans "Add email" %}</a>
-      </span>
-    </div>
-    {% else %}
-    <p class="text-xs text-content-muted mb-3">{% trans "Sent to your email address." %}</p>
-    {% endif %}
-
-    <fieldset {% if not has_email %}disabled{% endif %}>
-    <div class="divide-y divide-divider-soft rounded-xl border border-divider bg-surface overflow-hidden mb-8 {% if not has_email %}opacity-50{% endif %}">
-
-      {# Toggle row — new table #}
-      <label for="{{ form.notification_new_table.id_for_label }}"
-             class="flex items-center justify-between gap-4 px-4 py-4 {% if has_email %}cursor-pointer hover:bg-surface-alt{% else %}cursor-not-allowed{% endif %} transition-colors">
-        <div>
-          <p class="text-sm font-semibold text-content">{% trans "New table" %}</p>
-          <p class="text-xs text-content-muted mt-0.5">{% trans "A new table is created in a location you follow" %}</p>
-        </div>
-        <div class="relative flex-shrink-0">
-          <input type="checkbox"
-                 id="{{ form.notification_new_table.id_for_label }}"
-                 name="notification_new_table"
-                 class="sr-only peer"
-                 {% if has_email and form.notification_new_table.value %}checked{% endif %}>
-          <div class="w-11 h-6 rounded-full bg-surface-input
- peer-checked:bg-primary
-                      after:content-[''] after:absolute after:top-0.5 after:left-0.5
-                      after:bg-surface after:rounded-full after:h-5 after:w-5
-                      after:transition-all after:shadow-sm
-                      peer-checked:after:translate-x-5"></div>
-        </div>
-      </label>
-
-      {# Toggle row — new player #}
-      <label for="{{ form.notification_new_player.id_for_label }}"
-             class="flex items-center justify-between gap-4 px-4 py-4 {% if has_email %}cursor-pointer hover:bg-surface-alt{% else %}cursor-not-allowed{% endif %} transition-colors">
-        <div>
-          <p class="text-sm font-semibold text-content">{% trans "New player" %}</p>
-          <p class="text-xs text-content-muted mt-0.5">{% trans "A new player joins a table you created" %}</p>
-        </div>
-        <div class="relative flex-shrink-0">
-          <input type="checkbox"
-                 id="{{ form.notification_new_player.id_for_label }}"
-                 name="notification_new_player"
-                 class="sr-only peer"
-                 {% if has_email and form.notification_new_player.value %}checked{% endif %}>
-          <div class="w-11 h-6 rounded-full bg-surface-input
- peer-checked:bg-primary
-                      after:content-[''] after:absolute after:top-0.5 after:left-0.5
-                      after:bg-surface after:rounded-full after:h-5 after:w-5
-                      after:transition-all after:shadow-sm
-                      peer-checked:after:translate-x-5"></div>
-        </div>
-      </label>
-
-      {# Toggle row — new comment #}
-      <label for="{{ form.notification_new_comments.id_for_label }}"
-             class="flex items-center justify-between gap-4 px-4 py-4 {% if has_email %}cursor-pointer hover:bg-surface-alt{% else %}cursor-not-allowed{% endif %} transition-colors">
-        <div>
-          <p class="text-sm font-semibold text-content">{% trans "New comment" %}</p>
-          <p class="text-xs text-content-muted mt-0.5">{% trans "A new comment is written in a table you're participating in" %}</p>
-        </div>
-        <div class="relative flex-shrink-0">
-          <input type="checkbox"
-                 id="{{ form.notification_new_comments.id_for_label }}"
-                 name="notification_new_comments"
-                 class="sr-only peer"
-                 {% if has_email and form.notification_new_comments.value %}checked{% endif %}>
-          <div class="w-11 h-6 rounded-full bg-surface-input
- peer-checked:bg-primary
-                      after:content-[''] after:absolute after:top-0.5 after:left-0.5
-                      after:bg-surface after:rounded-full after:h-5 after:w-5
-                      after:transition-all after:shadow-sm
-                      peer-checked:after:translate-x-5"></div>
-        </div>
-      </label>
-
-    </div>
-    </fieldset>
-
-    <div class="mt-2">
-      <button type="submit"
-              class="flex items-center gap-2 rounded-full bg-elevated px-5 py-3 text-sm font-bold text-white hover:bg-slate-700 transition-colors">
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" /></svg>
-        {% trans "Save preferences" %}
-      </button>
-    </div>
-
+      </section>
+    {% endfor %}
+    <noscript>{% button _("Save preferences") %}</noscript>
   </form>
 
-  {% trans "Push notifications are active on this device." as msg_subscribed %}
-  {% trans "Notifications are blocked in your browser settings: allow them for this site to receive push notifications." as msg_denied %}
-  {% trans "Allow notifications when your browser asks, to receive push notifications on this device." as msg_default %}
-  {% trans "We couldn't enable push notifications on this device. Please try again." as msg_error %}
-  {% trans "This browser doesn't support push notifications." as msg_unsupported %}
-  <script>
-    // Turning a push toggle on (or opening the page with one on) makes sure this browser
-    // really has a push subscription the server knows about, creating it if missing.
-    document.addEventListener('DOMContentLoaded', function () {
-      const toggles = document.querySelectorAll('input[name^="push_notification_"]');
-      const statusEl = document.getElementById('push-status');
-      const messages = {
-        subscribed: ['text-green-600', '{{ msg_subscribed|escapejs }}'],
-        denied: ['text-red-600', '{{ msg_denied|escapejs }}'],
-        'default': ['text-amber-600', '{{ msg_default|escapejs }}'],
-        error: ['text-red-600', '{{ msg_error|escapejs }}'],
-        unsupported: ['text-content-muted', '{{ msg_unsupported|escapejs }}'],
-      };
+</div>
 
-      function show(result) {
-        const [cls, text] = messages[result] || messages.error;
-        statusEl.className = '-mt-6 mb-8 text-xs ' + cls;
-        statusEl.textContent = text;
-      }
+{% trans "Saved" as msg_saved %}
+{% trans "We couldn't save it. Please try again." as msg_save_failed %}
+{% trans "Push notifications are active on this device." as msg_subscribed %}
+{% trans "Notifications are blocked in your browser settings: allow them for this site to receive push notifications." as msg_denied %}
+{% trans "Allow notifications when your browser asks, to receive push notifications on this device." as msg_default %}
+{% trans "We couldn't enable push notifications on this device. Please try again." as msg_error %}
+{% trans "This browser doesn't support push notifications." as msg_unsupported %}
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    const form = document.getElementById('notification-preferences');
+    const saveStatus = document.getElementById('save-status');
+    const pushStatus = document.getElementById('push-status');
+    const pushToggles = form.querySelectorAll('input[name^="push_notification_"]');
+    let queue = Promise.resolve();
+    let clearTimer;
 
-      async function ensure() {
-        if (!window.ensurePushSubscription) { show('unsupported'); return; }
-        show(await window.ensurePushSubscription({ force: true }));
-      }
+    function sayOnSave(text, tone) {
+      saveStatus.className = 'text-xs font-semibold mt-1 min-h-4 ' + tone;
+      saveStatus.textContent = text;
+      clearTimeout(clearTimer);
+      if (tone === 'text-success') clearTimer = setTimeout(function () { saveStatus.textContent = ''; }, 2500);
+    }
 
-      toggles.forEach(function (toggle) {
-        toggle.addEventListener('change', function () { if (toggle.checked) ensure(); });
+    // Each switch saves the whole form, in the order they were flipped; a failure flips it back.
+    form.addEventListener('change', function (event) {
+      const toggle = event.target;
+      if (toggle.type !== 'checkbox') return;
+      const body = new FormData(form);
+      queue = queue.then(function () {
+        return fetch(window.location.href, {
+          method: 'POST', body: body, credentials: 'same-origin', headers: { 'X-Requested-With': 'fetch' },
+        });
+      }).then(function (response) {
+        if (!response.ok) throw new Error(response.status);
+        sayOnSave('{{ msg_saved|escapejs }}', 'text-success');
+      }).catch(function () {
+        toggle.checked = !toggle.checked;
+        sayOnSave('{{ msg_save_failed|escapejs }}', 'text-danger');
       });
-      if (Array.from(toggles).some(function (t) { return t.checked; })) ensure();
+      if (toggle.checked && toggle.name.startsWith('push_notification_')) ensurePush();
     });
-  </script>
+
+    // Turning a push switch on (or opening the page with one on) makes sure this browser really has
+    // a push subscription the server knows about, creating it if missing.
+    const pushMessages = {
+      subscribed: ['text-success', '{{ msg_subscribed|escapejs }}'],
+      denied: ['text-danger', '{{ msg_denied|escapejs }}'],
+      'default': ['text-warning', '{{ msg_default|escapejs }}'],
+      error: ['text-danger', '{{ msg_error|escapejs }}'],
+      unsupported: ['text-content-muted', '{{ msg_unsupported|escapejs }}'],
+    };
+
+    function showPush(result) {
+      const [tone, text] = pushMessages[result] || pushMessages.error;
+      pushStatus.className = 'text-xs ' + tone;
+      pushStatus.textContent = text;
+    }
+
+    async function ensurePush() {
+      if (!window.ensurePushSubscription) { showPush('unsupported'); return; }
+      showPush(await window.ensurePushSubscription({ force: true }));
+    }
+
+    if (Array.from(pushToggles).some(function (toggle) { return toggle.checked; })) ensurePush();
+  });
+</script>
 
 {% endblock content %}

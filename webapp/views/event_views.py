@@ -37,6 +37,7 @@ from webapp.services.appointments import with_matching_day, with_row_counts
 from webapp.services.attend import event_attend, with_gaps
 from webapp.services.event_attendance import attendance_by_day, leave_event, select_event_days
 from webapp.services.presence import event_locks
+from webapp.services.new_events import notify_new_event
 from webapp.services.event_games import catalog_entries, effective_catalog, library_preview, library_queryset
 from webapp.services.master_catalog import festival_nav
 from webapp.services.master_events import (
@@ -1089,6 +1090,7 @@ class EventPublishView(EventManagerMixin, View):
         else:
             event.status = Event.PUBLISHED
             event.save(update_fields=['status', 'updated_at'])
+            notify_new_event(event, request.user.user_profile)
             # The event is already published: a mail error must not turn it into a 500.
             try:
                 emails.send_admin_notification_event_published(event, request.user.user_profile)
