@@ -1,4 +1,4 @@
-{% load i18n %}
+{% load i18n %}{% load favorites %}
 
 <section id="leaderboardSection">
   <div class="flex items-center justify-between mb-3">
@@ -51,7 +51,7 @@
           {% for player in leaderboard.all_players %}
             <div class="flex items-center gap-3 p-3 rounded-xl bg-surface-alt">
               {% if leaderboard.game_outcome == 'won' %}{% include "tables/_position_badge.html" with pos=1 %}{% else %}{% include "tables/_position_badge.html" with pos=None %}{% endif %}
-              <span class="flex-1 text-sm font-medium text-content">{{ player.display_name }}</span>
+              <span class="flex-1 text-sm font-medium text-content">{{ player.display_name }} {% favorite_star player.user_profile_id %}</span>
             </div>
           {% endfor %}
         </div>
@@ -65,7 +65,7 @@
           {% for player in leaderboard.all_players %}
             <div class="flex items-center gap-3 p-3 rounded-xl bg-surface-alt">
               {% include "tables/_position_badge.html" with pos=None %}
-              <span class="flex-1 text-sm font-medium text-content">{{ player.display_name }}</span>
+              <span class="flex-1 text-sm font-medium text-content">{{ player.display_name }} {% favorite_star player.user_profile_id %}</span>
             </div>
           {% endfor %}
         </div>
@@ -77,7 +77,7 @@
               {% include "tables/_position_badge.html" with pos=team.position %}
               <div class="flex-1 min-w-0">
                 <div class="text-sm font-bold text-content">{% blocktrans with label=team.label %}Team {{ label }}{% endblocktrans %}</div>
-                <div class="text-xs text-content-muted">{% for p in team.members %}{{ p.display_name }}{% if not forloop.last %}, {% endif %}{% endfor %}</div>
+                <div class="text-xs text-content-muted">{% for p in team.members %}{{ p.display_name }} {% favorite_star p.user_profile_id %}{% if not forloop.last %}, {% endif %}{% endfor %}</div>
               </div>
               {% if leaderboard.show_scores %}<span class="text-sm font-semibold text-content-soft">{{ team.score }} pt</span>{% endif %}
             </div>
@@ -90,14 +90,14 @@
           {% for player in leaderboard.rows %}
             <div class="flex items-center gap-3 p-3 rounded-xl bg-surface-alt">
               {% include "tables/_position_badge.html" with pos=player.position %}
-              <span class="flex-1 text-sm font-medium text-content">{{ player.display_name }}</span>
+              <span class="flex-1 text-sm font-medium text-content">{{ player.display_name }} {% favorite_star player.user_profile_id %}</span>
               {% if leaderboard.show_scores %}<span class="text-sm font-semibold text-content-soft">{{ player.score }} pt</span>{% endif %}
             </div>
           {% endfor %}
           {% for player in leaderboard.unranked %}
             <div class="flex items-center gap-3 p-3 rounded-xl bg-surface-alt">
               {% include "tables/_position_badge.html" with pos=None %}
-              <span class="flex-1 text-sm font-medium text-content">{{ player.display_name }}</span>
+              <span class="flex-1 text-sm font-medium text-content">{{ player.display_name }} {% favorite_star player.user_profile_id %}</span>
             </div>
           {% endfor %}
         </div>

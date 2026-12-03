@@ -46,7 +46,10 @@ def with_game_loan_status(games, *, include_dates=False, include_borrower=False)
         )
     if include_borrower:
         borrower = open_loan.filter(member__location_id=OuterRef('location_id'))
-        games = games.annotate(borrower_nickname=Subquery(borrower.values('member__user_profile__nickname')[:1]))
+        games = games.annotate(
+            borrower_nickname=Subquery(borrower.values('member__user_profile__nickname')[:1]),
+            borrower_profile_id=Subquery(borrower.values('member__user_profile_id')[:1]),
+        )
     return games
 
 

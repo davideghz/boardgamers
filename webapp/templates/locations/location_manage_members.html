@@ -1,5 +1,5 @@
 {% extends "base_webapp.html" %}
-{% load custom_tags %}
+{% load custom_tags %}{% load favorites %}
 {% load i18n %}
 
 {% block content %}
@@ -141,7 +141,7 @@
                 {% endif %}
               </div>
               {% if member.user_profile %}
-                <p class="text-[11px] text-content-muted truncate mt-0.5">{{ member.user_profile.nickname }}</p>
+                <p class="text-[11px] text-content-muted truncate mt-0.5">{{ member.user_profile.nickname }} {% favorite_star member.user_profile_id %}</p>
               {% endif %}
             </div>
 

@@ -1,5 +1,5 @@
 {% extends "base_webapp.html" %}
-{% load custom_tags %}
+{% load custom_tags %}{% load favorites %}
 {% load i18n %}
 
 {% block content %}
@@ -72,7 +72,7 @@
                     <p class="mt-1 text-xs text-content-soft">{{ ms.notes }}</p>
                   {% endif %}
                   {% if ms.approved_by %}
-                    <p class="mt-1 text-[10px] text-content-muted">{% trans "Approved by" %}: {{ ms.approved_by.nickname }}</p>
+                    <p class="mt-1 text-[10px] text-content-muted">{% trans "Approved by" %}: {{ ms.approved_by.nickname }} {% favorite_star ms.approved_by_id %}</p>
                   {% endif %}
                 </div>
 
