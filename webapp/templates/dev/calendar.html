@@ -1,0 +1,137 @@
+{% extends "base_webapp.html" %}
+{% load i18n %}
+{% comment %}
+TEMP (dev/calendar/, DEBUG only): the events of the home's «Attività» in a FullCalendar calendar
+(https://fullcalendar.io, from the CDN), one entry per day with its number of tables. The entries
+come from the same view as JSON, for the range shown (static_page_views.activity_calendar). Delete
+both once decided.
+{% endcomment %}
+
+{% block style %}
+<style>
+  #activity-calendar {
+    --fc-border-color: var(--border);
+    --fc-page-bg-color: var(--surface);
+    --fc-neutral-bg-color: var(--surface-2);
+    --fc-list-event-hover-bg-color: var(--surface-3);
+    --fc-today-bg-color: rgb(var(--primary) / .08);
+    --fc-button-bg-color: var(--surface);
+    --fc-button-border-color: var(--border);
+    --fc-button-text-color: var(--text);
+    --fc-button-hover-bg-color: var(--surface-3);
+    --fc-button-hover-border-color: var(--border);
+    --fc-button-active-bg-color: rgb(var(--primary));
+    --fc-button-active-border-color: rgb(var(--primary));
+    --fc-event-border-color: transparent;
+    color: var(--text);
+  }
+  #activity-calendar .fc-toolbar-title { font-size: 1.125rem; font-weight: 700; }
+  #activity-calendar .fc-button { font-size: .8125rem; font-weight: 600; border-radius: .5rem; box-shadow: none; }
+  /* Mese / Agenda as the site's segmented control (partials/_activities_toggle.html) */
+  #activity-calendar .fc-button-group:has(.fc-dayGridMonth-button) { display: inline-flex; gap: 2px; padding: 2px; border-radius: .5rem; background: var(--surface-3); }
+  #activity-calendar .fc-dayGridMonth-button, #activity-calendar .fc-listMonth-button {
+    margin: 0 !important; padding: .375rem .75rem; font-size: .75rem; line-height: 1rem; border: 0; border-radius: .375rem !important;
+    background: transparent; color: var(--text-2); transition: all .15s;
+  }
+  #activity-calendar .fc-dayGridMonth-button:hover, #activity-calendar .fc-listMonth-button:hover { background: transparent; color: var(--text); }
+  #activity-calendar .fc-dayGridMonth-button.fc-button-active, #activity-calendar .fc-listMonth-button.fc-button-active {
+    background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.05);
+  }
+  #activity-calendar .fc-button:focus-visible { outline: 2px solid rgb(var(--focus)); outline-offset: 2px; }
+  #activity-calendar a { color: inherit; }
+  #activity-calendar .fc-col-header-cell-cushion, #activity-calendar .fc-daygrid-day-number { font-size: .8125rem; }
+  /* Every view says the same three things: the time in blue, the organizing location, the tables
+     small and gray (no dot). Month draws them as three lines; Agenda has the time in its own
+     column and the tables next to the location */
+  #activity-calendar .cal-entry.fc-daygrid-event { display: block; padding: 2px 4px; white-space: normal; background: transparent; }
+  #activity-calendar .cal-entry .fc-event-main { color: var(--text); padding: 2px 4px; }
+  #activity-calendar .cal-entry.fc-daygrid-event .fc-event-main { padding: 0; }
+  #activity-calendar .cal-time { display: block; font-size: .6875rem; font-weight: 700; line-height: 1.2; color: rgb(var(--primary)); }
+  #activity-calendar .cal-title { display: block; font-size: .75rem; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+  #activity-calendar .cal-tables { display: block; font-size: .6875rem; line-height: 1.2; color: var(--text-muted); }
+  #activity-calendar .fc-list-event-dot { display: none; }
+  #activity-calendar .fc-list-event-time { color: rgb(var(--primary)); font-weight: 700; }
+  #activity-calendar .fc-list-event .cal-title { display: inline; font-size: inherit; }
+  #activity-calendar .fc-list-event .cal-tables { display: inline; font-size: .8125rem; margin-left: .375rem; }
+  #activity-calendar .fc-list-day-cushion { background: var(--surface-2); }
+</style>
+{% endblock style %}
+
+{% block content %}
+<div class="mx-auto max-w-5xl">
+  <h1 class="mb-2 text-2xl font-extrabold text-content">Eventi · calendario</h1>
+  <p class="mb-4 text-sm text-content-muted">
+    Gli eventi del blocco «Attività» della home, con la stessa regola (le tue associazioni, altrimenti quelle pubbliche), ognuno con l'associazione che lo organizza e i tavoli di quel giorno, in un calendario
+    <a href="https://fullcalendar.io" class="text-link hover:underline" rel="noopener">FullCalendar</a>.
+    Cambia persona da <a href="{% url 'dev-personas' %}" class="text-link hover:underline">/dev/personas/</a>.
+  </p>
+  {# Made-up entries (?data=demo) or the real ones, in the site's segmented control #}
+  <div class="mb-4 inline-flex items-center bg-surface-input rounded-lg p-0.5 gap-0.5" role="group" aria-label="Dati">
+    <button type="button" data-calendar-data="demo" aria-pressed="true">Dati demo</button>
+    <button type="button" data-calendar-data="real" aria-pressed="false">Dati reali</button>
+  </div>
+  <div id="activity-calendar"></div>
+</div>
+{% endblock content %}
+
+{% block extrabodyjs %}
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@fullcalendar/core@6.1.15/locales-all.global.min.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    var dataMode = 'demo';
+    var active = 'px-3 py-1.5 text-xs font-semibold rounded-md transition-all bg-surface text-content shadow-sm';
+    var inactive = 'px-3 py-1.5 text-xs font-semibold rounded-md transition-all bg-transparent text-content-soft hover:text-content';
+    var dataButtons = document.querySelectorAll('[data-calendar-data]');
+    function showData(mode) {
+      dataMode = mode;
+      dataButtons.forEach(function (button) {
+        var on = button.dataset.calendarData === mode;
+        button.className = on ? active : inactive;
+        button.setAttribute('aria-pressed', on);
+      });
+    }
+    showData('demo');
+    var narrow = window.matchMedia('(max-width: 767px)').matches;
+    var calendar = new FullCalendar.Calendar(document.getElementById('activity-calendar'), {
+      locale: '{% get_current_language as LANG %}{{ LANG }}',
+      initialView: narrow ? 'listMonth' : 'dayGridMonth',
+      headerToolbar: narrow
+        ? { left: 'prev,next', center: 'title', right: 'today' }
+        : { left: 'prev,next today', center: 'title', right: 'dayGridMonth,listMonth' },
+      footerToolbar: narrow ? { center: 'listMonth,dayGridMonth' } : false,
+      height: 'auto',
+      firstDay: 1,
+      dayMaxEvents: 2,  // then «+altri X»
+      eventTimeFormat: { hour: '2-digit', minute: '2-digit', hour12: false },
+      events: { url: '{% url "dev-calendar" %}', extraParams: function () { return { data: dataMode }; } },
+      eventClassNames: ['cal-entry'],
+      eventContent: function (arg) {
+        function span(cls, text) {
+          var el = document.createElement('span');
+          el.className = cls;
+          el.textContent = text;
+          return el;
+        }
+        var p = arg.event.extendedProps;
+        var nodes = [span('cal-title', p.location)];
+        if (p.tables) nodes.push(span('cal-tables', p.tables));
+        // Agenda has its own column for the time
+        if (arg.view.type !== 'listMonth') nodes.unshift(span('cal-time', arg.event.allDay ? 'Tutto il giorno' : arg.timeText));
+        return { domNodes: nodes };
+      },
+      eventDidMount: function (info) {
+        var p = info.event.extendedProps;
+        info.el.title = [info.event.title, p.place, p.tables].filter(Boolean).join(' · ');
+      },
+    });
+    calendar.render();
+    dataButtons.forEach(function (button) {
+      button.addEventListener('click', function () {
+        showData(button.dataset.calendarData);
+        calendar.refetchEvents();
+      });
+    });
+  });
+</script>
+{% endblock extrabodyjs %}

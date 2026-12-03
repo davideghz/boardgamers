@@ -194,7 +194,7 @@
         </div>
 
         {# CTA card #}
-        <div class="border border-divider rounded-xl p-5 space-y-4 bg-surface">
+        <div id="table-cta-card" class="border border-divider rounded-xl p-5 space-y-4 bg-surface">
 
           {# Seats progress bar #}
           <div>
@@ -248,9 +248,22 @@
   </div>{# /grid #}
 
   {# ── Mobile sticky CTA ────────────────────────────────────────────── #}
-  <div class="lg:hidden fixed bottom-0 left-0 md:left-[var(--sidebar-width)] right-0 z-30 bg-surface border-t border-divider px-4 py-3">
+  {# It slides away while the CTA card, the same actions, is on screen: never twice at once #}
+  <div id="table-cta-bar" class="lg:hidden fixed bottom-0 left-0 md:left-[var(--sidebar-width)] right-0 z-30 bg-surface border-t border-divider px-4 py-3 transition-transform duration-200">
     {% include "tables/_join_actions.html" with bar=True %}
   </div>
+  <script>
+    (function () {
+      var card = document.getElementById('table-cta-card');
+      var bar = document.getElementById('table-cta-bar');
+      if (!card || !bar || !('IntersectionObserver' in window)) return;
+      new IntersectionObserver(function (entries) {
+        var hide = entries[0].isIntersecting;
+        bar.classList.toggle('translate-y-full', hide);
+        bar.toggleAttribute('inert', hide);
+      }).observe(card);
+    })();
+  </script>
 
   {% if is_player %}{% include "tables/_leave_dialog.html" %}{% endif %}
   {% if just_joined and is_player %}

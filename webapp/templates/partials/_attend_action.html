@@ -35,11 +35,14 @@ day attends at once. Once in, «Stai partecipando» and, on phones where the sid
     </form>
   {% endif %}
 {% elif attend.state == 'joined' %}
+  {# Without hero_image the banner is dark blue; with it, phones show its details on a light card #}
+  {% with on_dark=hero_image|yesno:",1" %}
   {% if attend.choose %}
-    {% participation_status "event" change_dialog=attend.dialog_id actions_class="lg:hidden" %}
+    {% participation_status "event" change_dialog=attend.dialog_id actions_class="lg:hidden" full=True on_dark=on_dark %}
   {% elif attend.held_only %}
-    {% participation_status "event" %}{# in through a table or an initiative: nothing to cancel here #}
+    {% participation_status "event" full=True %}{# in through a table or an initiative: nothing to cancel here #}
   {% else %}
-    {% participation_status "event" leave_dialog=attend.leave_dialog_id actions_class="lg:hidden" %}
+    {% participation_status "event" leave_dialog=attend.leave_dialog_id actions_class="lg:hidden" full=True on_dark=on_dark %}
   {% endif %}
+  {% endwith %}
 {% endif %}
