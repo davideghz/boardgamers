@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 22:20+0100\n"
+"POT-Creation-Date: 2026-12-02 22:26+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4440,9 +4440,6 @@ msgstr "Come arrivare"
 msgid "Map not available"
 msgstr "Mappa non disponibile"
 
-msgid "Affiliations declared by this location."
-msgstr "Affiliazioni dichiarate da questa associazione."
-
 msgid "Festival invitations"
 msgstr "Inviti a manifestazioni"
 
@@ -8428,6 +8425,9 @@ msgstr ""
 
 msgid "Connect account"
 msgstr "Collega account"
+
+#~ msgid "Affiliations declared by this location."
+#~ msgstr "Affiliazioni dichiarate da questa associazione."
 
 #, python-format
 #~ msgid "%(n)s upcoming table"
