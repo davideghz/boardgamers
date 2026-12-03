@@ -1011,13 +1011,25 @@ class UserNotificationPreferencesForm(ModelForm, TailwindForm):
         return sections
 
 
-class EventForm(CroppedCoverMixin, ModelForm, TailwindForm):
+class OptionalTypeMixin:
+    """The type (Event.type, Festival.type) on a form that may not send it: the one it has stays."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if 'type' in self.fields:
+            self.fields['type'].required = False
+
+    def clean_type(self):
+        return self.cleaned_data.get('type') or self.instance.type
+
+
+class EventForm(OptionalTypeMixin, CroppedCoverMixin, ModelForm, TailwindForm):
     latitude = CharField(widget=HiddenInput(), required=False)
     longitude = CharField(widget=HiddenInput(), required=False)
 
     class Meta:
         model = Event
-        fields = ['name', 'description', 'cover', 'city', 'address', 'latitude', 'longitude', 'phone', 'email']
+        fields = ['name', 'type', 'description', 'cover', 'city', 'address', 'latitude', 'longitude', 'phone', 'email']
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -1131,7 +1143,7 @@ class OrganizedEventForm(EventVenueForm, EventManageDataForm):
     organizers' contacts («Contatti» on its page), whatever the venue, as a festival's."""
 
     class Meta(EventManageDataForm.Meta):
-        fields = ['name', 'description', 'cover', 'venue_location', 'layout_mode', 'venue_name', 'address', 'city',
+        fields = ['name', 'type', 'description', 'cover', 'venue_location', 'layout_mode', 'venue_name', 'address', 'city',
                   'latitude', 'longitude', 'phone', 'email', 'catalog_mode', 'leaderboard_enabled', 'table_booking_enabled',
                   'participation_enabled', 'show_participants', 'custom_button_title', 'custom_button_subtitle', 'custom_button_url']
 
@@ -1186,7 +1198,7 @@ class OrganizedEventCreateForm(EventForm):
     longitude = None
 
     class Meta(EventForm.Meta):
-        fields = ['name', 'description', 'cover']
+        fields = ['name', 'type', 'description', 'cover']
 
 
 class SponsorForm(ModelForm, TailwindForm):
@@ -1198,10 +1210,10 @@ class SponsorForm(ModelForm, TailwindForm):
 
 
 
-class FestivalForm(CroppedCoverMixin, EventVenueForm, TailwindForm):
+class FestivalForm(OptionalTypeMixin, CroppedCoverMixin, EventVenueForm, TailwindForm):
     class Meta:
         model = Festival
-        fields = ('name', 'description', 'cover', 'website', 'facebook_url', 'instagram_url', 'phone', 'email',
+        fields = ('name', 'type', 'description', 'cover', 'website', 'facebook_url', 'instagram_url', 'phone', 'email',
                   'participation_enabled', 'show_participants', 'venue_location', 'venue_name', 'address', 'city',
                   'latitude', 'longitude')
 

@@ -26,8 +26,8 @@ from webapp import emails
 from webapp.forms import CustomLoginForm, ContactForm, EventDateForm, LocationPickerWidget
 from webapp.messages import MSG_INSERT_ADDRESS_TO_FIND_NEAR_LOCATIONS, MSG_CONTACT_MESSAGE_SENT_SUCCESSFULLY, \
     MSG_CONTACT_MESSAGE_ERROR
-from webapp.models import Comment, UserProfile, Game, Table, Location, FAQ, Player, Event, Membership, \
-    LocationAccess
+from webapp.models import Comment, UserProfile, Game, Table, Location, FAQ, Player, Event, Festival, \
+    Membership, LocationAccess
 from webapp.services.appointments import (ACTIVITY_CARDS, FESTIVAL_CARDS, by_day, events_at, festival_cards,
                                           past_events)
 from webapp.services.event_attendance import day_attendance
@@ -737,7 +737,7 @@ def ui_gallery(request):
              'count': '4/4', 'count_label': _('players'), 'note_label': STATUS_BADGES['full'][0],
              'note_tone': STATUS_BADGES['full'][1], 'image_url': settings.STATIC_URL + settings.DEFAULT_GAME_COVER_URL},
             {'kind': 'manifestation', 'url': '#', 'title': 'Manifestazione Demo',
-             'type_label': TYPE_BADGES['manifestation'], 'detail': 'Milano', 'range': '1 – 2 Jan 2027', 'event_count': 2,
+             'type_label': Festival.Type.FAIR.label, 'detail': 'Milano', 'range': '1 – 2 Jan 2027', 'event_count': 2,
              'day': timezone.localdate(), 'time': datetime_time(10, 0), 'place': 'Fiera Demo', 'count': None,
              'note_label': _('You organize'), 'note_tone': 'neutral',
              'image_url': settings.STATIC_URL + settings.DEFAULT_FESTIVAL_COVER_URL},

@@ -24,7 +24,7 @@ from django.utils.encoding import force_bytes
 from django.utils.formats import date_format
 from django.utils.functional import cached_property
 from django.utils.http import urlsafe_base64_encode, url_has_allowed_host_and_scheme
-from django.utils.translation import get_language, gettext_lazy as _
+from django.utils.translation import get_language, gettext_lazy as _, pgettext_lazy
 from django.utils.text import slugify
 from meta.models import ModelMeta
 from model_utils import FieldTracker
@@ -2253,6 +2253,20 @@ class Event(VenueMixin, ScheduleMixin, CancellableModel, DateTimeModel, ModelMet
         EVENT = 'event', _('Event layout')
         VENUE = 'venue', _('Venue layout')
 
+    class Type(models.TextChoices):
+        """What kind of event it is, the word its cards and rows show in place of «Evento». A
+        tournament is only a word for now: docs/tournaments-plan.md hangs its features here."""
+        EVENT = 'event', pgettext_lazy('event type', 'Event')
+        GAME_NIGHT = 'game_night', pgettext_lazy('event type', 'Game night')
+        MEETUP = 'meetup', pgettext_lazy('event type', 'Meetup')
+        TOURNAMENT = 'tournament', pgettext_lazy('event type', 'Tournament')
+
+    #: The types whose word is feminine in Italian, for the states said next to it («Annullata»)
+    FEMININE_TYPES = frozenset({Type.GAME_NIGHT})
+
+    type = models.CharField(
+        max_length=12, choices=Type.choices, default=Type.EVENT, db_default=Type.EVENT, verbose_name=_('Type'))
+
     layout_mode = models.CharField(
         max_length=5, choices=LayoutMode.choices, default=LayoutMode.EVENT, db_default=LayoutMode.EVENT,
         verbose_name=_('Play areas and stations'),
@@ -2726,6 +2740,19 @@ class Festival(VenueMixin, ScheduleMixin, CancellableModel, DateTimeModel, SlugM
     creator = models.ForeignKey(UserProfile, on_delete=models.SET_NULL, null=True, blank=True,
                                 related_name='owned_festivals', verbose_name=_('Owner'))
     sponsors = models.ManyToManyField(Sponsor, related_name='festivals', blank=True, verbose_name=_('Sponsors'))
+
+    class Type(models.TextChoices):
+        """What kind of festival it is, the word its cards, rows and pages show in place of
+        «Manifestazione». All feminine in Italian."""
+        FESTIVAL = 'festival', pgettext_lazy('festival type', 'Festival')
+        FAIR = 'fair', pgettext_lazy('festival type', 'Fair')
+        CONVENTION = 'convention', pgettext_lazy('festival type', 'Convention')
+
+    FEMININE_TYPES = frozenset(Type)
+
+    type = models.CharField(
+        max_length=12, choices=Type.choices, default=Type.FESTIVAL, db_default=Type.FESTIVAL,
+        verbose_name=_('Type'))
     # Its own pages on the web: shown on the festival page, each only when set
     website = models.URLField(_('Website'), blank=True, validators=[URLValidator(schemes=['http', 'https'])])
     facebook_url = models.URLField(_('Facebook profile'), blank=True, max_length=500, validators=[FACEBOOK_URL_VALIDATOR])

@@ -274,7 +274,10 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
   band, its type and the left edge of its row. Cards and rows take their contents from
   `appointment_summary` (custom_tags.py), so they can't drift apart: a card puts the same words in
   its own places (`caption`, `card_detail`, a festival's `range` and `event_count`), never words of
-  its own.
+  its own. The type word is the item's own (`Event.type`, `Festival.type`: «Torneo», «Fiera»,
+  through `get_type_display`), «Tavolo» for a table, and its gender sets the state's word
+  (`FEMININE_TYPES`, `FEMININE_STATES`: «Serata giochi · Annullata»); the festival's pages open with
+  the same word as its card.
   The two rows (row, compact row) are built on one body,
   `components/appointment_body.html`, with fixed slots, so each has the same lines in the same places:
   - the date block (`components/date_block.html`: day of the week, day, month, the year when it is

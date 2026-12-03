@@ -151,7 +151,7 @@ class CardsAndRowsTest(TestCase):
         festival.matching_date, festival.matching_time = festival.start_date, None
         row = self.render('{% appointment_row "manifestation" festival %}', festival=festival)
         self.assertIn('border-l-4 border-l-primary', row)
-        self.assertIn('tracking-wide text-link">Manifestazione</span>', row)
+        self.assertIn('tracking-wide text-link">Fiera</span>', row)  # its type, Festival.type
         festival.status = 'cancelled'  # «Annullata», its gender in Italian
         self.assertIn('Annullata', self.render('{% appointment_row "manifestation" festival %}', festival=festival))
         event_row = self.render('{% appointment_row "event" event %}', event=self.data.event)

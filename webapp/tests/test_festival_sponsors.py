@@ -140,7 +140,8 @@ class FestivalSponsorTest(TestCase):
         location = LocationFactory()
         self.other.sponsors.add(sponsor)
         response = self.client.post(change, {
-            'name': self.festival.name, 'description': 'Local programme', 'venue_location': location.pk,
+            'name': self.festival.name, 'type': self.festival.type, 'description': 'Local programme',
+            'venue_location': location.pk,
             'sponsors': [sponsor.pk],
         })
         self.assertEqual(response.status_code, 302)

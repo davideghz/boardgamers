@@ -16,6 +16,7 @@
       {% csrf_token %}
       {% error_summary form %}
       {% include "events/_location_event_form_field.html" with field=form.name only %}
+      {% include "events/_location_event_form_field.html" with field=form.type only %}
       {% include "events/_location_event_form_field.html" with field=form.description only %}
       {# The same cover field as the events: landscape, cropped in the browser #}
       <div>
@@ -25,7 +26,7 @@
         {% include "partials/_cover_field.html" with field=form.cover saved_image=form.initial.cover crop_ratio="1.7777777777777777" preview_ratio="video" preview_caption=cover_preview help_text=cover_help only %}
       </div>
       {% for field in form %}
-        {% if field.name == 'participation_enabled' or field.name == 'show_participants' %}{% include "components/switch_field.html" with field=field only %}{% elif field.name not in form.venue_fields and field.name != 'name' and field.name != 'description' and field.name != 'cover' %}{% include "events/_location_event_form_field.html" with field=field only %}{% endif %}
+        {% if field.name == 'participation_enabled' or field.name == 'show_participants' %}{% include "components/switch_field.html" with field=field only %}{% elif field.name not in form.venue_fields and field.name != 'name' and field.name != 'type' and field.name != 'description' and field.name != 'cover' %}{% include "events/_location_event_form_field.html" with field=field only %}{% endif %}
       {% endfor %}
       {% include "partials/_event_venue.html" %}
       <button type="submit" class="rounded-full bg-primary px-4 py-2 text-sm font-bold text-white hover:bg-primary/90">{% translate "Save" %}</button>

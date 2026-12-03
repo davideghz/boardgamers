@@ -24,6 +24,8 @@ they are ambiguous in English too; the URLs (`/locations/`, `/events/`, …) don
 | `LocationGame` (the games of a location) | **Ludoteca** | Libreria | «Ludoteca dell'associazione organizzatrice». As a kind of venue, write «ludoteca» only in prose. |
 | `Event` | **Evento** | | An event of a location, also over several days. |
 | `Festival` | **Manifestazione** | | Groups events of different organizers. |
+| `Event.type` (the word its cards and rows show) | **Evento** (default), **Serata giochi**, **Ritrovo**, **Torneo** | | Only the label: pages and messages keep saying «evento». «Serata giochi» is feminine: «Annullata», «Passata». |
+| `Festival.type` (the word its cards, rows and pages show) | **Manifestazione** (default), **Fiera**, **Convention** | | Only the label: pages and messages keep saying «manifestazione». All feminine. |
 | An event inside a festival | **Iniziativa**, plural **Iniziative** | Evento | Only inside a festival: its bar, its page «Iniziative». Elsewhere, and on the event's own page, it stays **Evento**. |
 | Home page | **Home** | Homepage | |
 | The home section with tables and events together | **Attività** | Tavoli ed eventi, Appuntamenti | The same name as the menu entry of the search, where its «Vedi tutte» leads (`{% trans "Activities" context "navigation" %}`); «Le tue prossime attività» are the user's own. |
@@ -34,8 +36,8 @@ they are ambiguous in English too; the URLs (`/locations/`, `/events/`, …) don
 | State | Italian |
 |---|---|
 | Draft | **Bozza** |
-| Published | **Pubblicato** (feminine for a manifestation: «Pubblicata») |
-| Cancelled (an event or a festival its organizers called off) | **Annullato** (feminine for a manifestation: «Annullata»); the action is «Annulla l’evento», «Annulla la manifestazione», never «Elimina» |
+| Published | **Pubblicato** (feminine for a manifestation and a feminine type: «Pubblicata») |
+| Cancelled (an event or a festival its organizers called off) | **Annullato** (feminine for a manifestation and a feminine type, such as «Serata giochi»: «Annullata»); the action is «Annulla l’evento», «Annulla la manifestazione», never «Elimina» |
 | Past tables and events | **Passati** («Passate» for activities) |
 | Upcoming | **In programma** |
 | Open (a table with free seats) | **Aperto** |

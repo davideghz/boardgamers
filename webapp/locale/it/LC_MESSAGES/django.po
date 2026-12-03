@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-03 17:25+0100\n"
+"POT-Creation-Date: 2026-12-03 18:05+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1456,6 +1456,25 @@ msgstr "Configurazione dell'evento"
 msgid "Venue layout"
 msgstr "Configurazione dell'associazione"
 
+msgctxt "event type"
+msgid "Event"
+msgstr "Evento"
+
+msgctxt "event type"
+msgid "Game night"
+msgstr "Serata giochi"
+
+msgctxt "event type"
+msgid "Meetup"
+msgstr "Ritrovo"
+
+msgctxt "event type"
+msgid "Tournament"
+msgstr "Torneo"
+
+msgid "Type"
+msgstr "Tipo"
+
 msgid "Play areas and stations"
 msgstr "Aree di gioco e postazioni"
 
@@ -1589,6 +1608,18 @@ msgstr "Sponsor"
 
 msgid "Sponsors"
 msgstr "Sponsor"
+
+msgctxt "festival type"
+msgid "Festival"
+msgstr "Manifestazione"
+
+msgctxt "festival type"
+msgid "Fair"
+msgstr "Fiera"
+
+msgctxt "festival type"
+msgid "Convention"
+msgstr "Convention"
 
 msgid ""
 "On: people say which days they come with «Attend» on the festival page. Off: "
@@ -4149,10 +4180,6 @@ msgstr ""
 "I gestori dell’associazione potranno cambiare luogo, tavoli o giochi dopo la "
 "creazione."
 
-msgctxt "appointment type"
-msgid "Festival"
-msgstr "Manifestazione"
-
 msgid "Overview"
 msgstr "Panoramica"
 
@@ -6696,13 +6723,6 @@ msgstr "Iscriviti gratis"
 msgid "Discover more"
 msgstr "Più info"
 
-msgid "See all festivals"
-msgstr "Vedi tutte le manifestazioni"
-
-msgctxt "festivals"
-msgid "See all"
-msgstr "Vedi tutte"
-
 msgid "Login"
 msgstr "Login"
 
@@ -6774,6 +6794,13 @@ msgstr "Ancora nessun tavolo passato."
 
 msgid "See all events"
 msgstr "Vedi tutti gli eventi"
+
+msgid "See all festivals"
+msgstr "Vedi tutte le manifestazioni"
+
+msgctxt "festivals"
+msgid "See all"
+msgstr "Vedi tutte"
 
 msgid "See all game clubs"
 msgstr "Vedi tutte le associazioni"
@@ -6986,9 +7013,6 @@ msgstr "%(min)s–%(max)s giocatori"
 
 msgid "This table is closed"
 msgstr "Questo tavolo è chiuso"
-
-msgid "Leave"
-msgstr "Esci"
 
 msgid "Login to join table"
 msgstr "Accedi per unirti al tavolo"
@@ -7387,6 +7411,22 @@ msgctxt "status"
 msgid "Blocked"
 msgstr "Bloccato"
 
+msgctxt "feminine status"
+msgid "Published"
+msgstr "Pubblicata"
+
+msgctxt "feminine status"
+msgid "Past"
+msgstr "Passata"
+
+msgctxt "feminine status"
+msgid "Cancelled"
+msgstr "Annullata"
+
+msgctxt "feminine status"
+msgid "Blocked"
+msgstr "Bloccata"
+
 msgctxt "appointment type"
 msgid "Table"
 msgstr "Tavolo"
@@ -7394,6 +7434,10 @@ msgstr "Tavolo"
 msgctxt "appointment type"
 msgid "Event"
 msgstr "Evento"
+
+msgctxt "appointment type"
+msgid "Festival"
+msgstr "Manifestazione"
 
 msgctxt "location role"
 msgid "Owner"
@@ -8507,6 +8551,9 @@ msgstr "Apri su Board-Gamers"
 
 msgid "Join"
 msgstr "Partecipa"
+
+msgid "Leave"
+msgstr "Esci"
 
 msgid "One moment…"
 msgstr "Un attimo…"

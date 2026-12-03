@@ -367,16 +367,17 @@ def seed_ui_personas(images=False):
                            enable_public_games=True, **standard)
     _game_libraries(negozio, library_event)
     nights = [today + timedelta(days=days) for days in (2, 9, 16)]
-    # The association's weekly evenings run without tables: no table booking.
+    # The association's weekly evenings run without tables: no table booking. Game nights, a type
+    # whose word is feminine («Serata giochi · Passata»)
     night = _event('Serata Demo', associazione, manager, nights, venue_location=associazione,
-                   table_booking_enabled=False)
+                   table_booking_enabled=False, type=Event.Type.GAME_NIGHT)
     _event('Serata Demo passata', associazione, manager, [today - timedelta(days=12)],
-           venue_location=associazione, table_booking_enabled=False)
+           venue_location=associazione, table_booking_enabled=False, type=Event.Type.GAME_NIGHT)
     # One afternoon at the shop, open to everyone, where people just come and play: no bookable tables
     # With the defaults of a new location's event: the shop's tables and game library
     open_day = _event('Pomeriggio Demo', negozio, manager, [today + timedelta(days=6)], venue_location=negozio,
                       hours=OPEN_DAY_HOURS, table_booking_enabled=False, catalog_mode=Event.CATALOG_LOCATION,
-                      **standard)
+                      type=Event.Type.MEETUP, **standard)
     draft_event = _event('Proposta del socio', associazione, member, [today + timedelta(days=23)],
                          status=Event.DRAFT, venue_location=associazione)
 
@@ -386,7 +387,7 @@ def seed_ui_personas(images=False):
     lat, lng = MILAN
     venue = {'venue_name': 'Fiera Demo', 'address': 'Viale Fiera 1', 'city': 'Milano'}
     manifestation = Festival.objects.create(
-        name=MANIFESTATION_NAME, status=Event.PUBLISHED, latitude=lat, longitude=lng,
+        name=MANIFESTATION_NAME, status=Event.PUBLISHED, latitude=lat, longitude=lng, type=Festival.Type.FAIR,
         description=demo_description('Manifestazione dei dati dimostrativi.'),
         website='https://example.com/manifestazione-demo',
         facebook_url='https://www.facebook.com/manifestazionedemo',

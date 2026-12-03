@@ -116,8 +116,8 @@ def appointment_summary(kind, item, *, day=None, time=None, concluded=False, sta
         if count is not None:
             count_label = ngettext('person expected', 'people expected', count)
     status_label, status_tone = STATUS_BADGES.get(status, (status, 'neutral')) if status else (None, None)
-    if kind == 'manifestation' and status == 'cancelled':
-        status_label = pgettext_lazy('festival', 'Cancelled')  # its gender in Italian
+    if kind != 'table' and item.type in item.FEMININE_TYPES and status in FEMININE_STATES:
+        status_label = FEMININE_STATES[status]  # «Serata giochi», «Fiera»: «Annullata», «Passata»
     if alert:
         note = alert
     elif participation:
@@ -127,7 +127,7 @@ def appointment_summary(kind, item, *, day=None, time=None, concluded=False, sta
     else:
         note = (_('You organize'), 'neutral') if organizer else (None, None)
     return {
-        'kind': kind, 'type_label': TYPE_BADGES[kind], 'title': title, 'url': item.get_absolute_url(),
+        'kind': kind, 'type_label': TYPE_BADGES[kind] if kind == 'table' else item.get_type_display(), 'title': title, 'url': item.get_absolute_url(),
         'day': day, 'time': time, 'other_year': bool(day) and day.year != timezone.localdate().year,
         'status': status, 'status_label': status_label, 'status_tone': status_tone,
         'note_label': note[0], 'note_tone': note[1],
@@ -290,6 +290,13 @@ STATUS_BADGES = {
     "cancelled": (pgettext_lazy("status", "Cancelled"), "danger"),
     "expired": (pgettext_lazy("status", "Expired"), "neutral"),
     "blocked": (pgettext_lazy("status", "Blocked"), "danger"),
+}
+#: The states said of an event or a festival whose type is feminine in Italian (Event.FEMININE_TYPES)
+FEMININE_STATES = {
+    "published": pgettext_lazy("feminine status", "Published"),
+    "past": pgettext_lazy("feminine status", "Past"),
+    "cancelled": pgettext_lazy("feminine status", "Cancelled"),
+    "blocked": pgettext_lazy("feminine status", "Blocked"),
 }
 #: The states cards and rows leave unsaid, being the usual ones of what is still to come
 QUIET_STATES = {'open', 'published', 'upcoming'}
