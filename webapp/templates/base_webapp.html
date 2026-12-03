@@ -440,6 +440,12 @@
 
         {# Page content #}
         <main class="flex-1">
+          {% if request.maintenance_mode %}
+            <p role="status" class="border-b border-divider bg-surface-alt px-5 py-2 text-center text-sm text-content">
+              <span class="font-semibold">{% trans "Maintenance mode is on." %}</span>
+              {% trans "Only superusers can use the site: everyone else sees the maintenance page." %}
+            </p>
+          {% endif %}
           <div class="{% block main_container_class %}max-w-5xl mx-auto px-5 py-6{% endblock %}">
             {% block banners %}{% include "partials/_banners.html" %}{% endblock banners %}
             {% block content %}{% endblock content %}

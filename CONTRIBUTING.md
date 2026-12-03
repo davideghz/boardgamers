@@ -39,6 +39,17 @@ branch or behind an option that is off.
 If something breaks, `heroku rollback -a boardgamers` restores the previous code but **does not
 undo migrations**. Fix `master` afterwards, or the next deploy brings the problem back.
 
+### Maintenance mode
+
+While the release phase migrates the database, the old dynos keep serving the old code. When a
+release has long or incompatible migrations, put the site in maintenance mode around steps 4–5:
+
+1. `heroku config:set MAINTENANCE_MODE=on -a boardgamers` (it restarts the dynos). Every page
+   answers 503 with the maintenance page, the API too, in JSON.
+2. Merge and wait for the release. Superusers still use the site, with a notice on every page:
+   sign in from `/accounts/login/` or `/admin/login/`, the only pages left open, and check it.
+3. `heroku config:unset MAINTENANCE_MODE -a boardgamers`.
+
 `master` is always a few merge commits ahead of `dev`: that's expected.
 
 ## Commits
