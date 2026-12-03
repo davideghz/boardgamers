@@ -1,5 +1,5 @@
 {% extends "base_webapp.html" %}
-{% load i18n static %}
+{% load i18n static %}{% load favorites %}
 
 {% block style %}{% endblock style %}
 
@@ -67,7 +67,7 @@
           <span class="block text-sm font-semibold text-content">{% trans "Copy the participants too" %}</span>
           {% if source_has_players %}
             <span class="block text-xs text-content-muted">
-              {% for p in source_players %}{% if p.user_profile %}{{ p.user_profile.nickname }}{% else %}{{ p.guest_profile.name }} ({% trans "guest" %}){% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}{% if duplicate_source.external_players %}{% if source_players %} · {% endif %}{% blocktrans count counter=duplicate_source.external_players %}{{ counter }} external player{% plural %}{{ counter }} external players{% endblocktrans %}{% endif %}
+              {% for p in source_players %}{% if p.user_profile %}{{ p.user_profile.nickname }}{% favorite_star p.user_profile_id %}{% else %}{{ p.guest_profile.name }} ({% trans "guest" %}){% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}{% if duplicate_source.external_players %}{% if source_players %} · {% endif %}{% blocktrans count counter=duplicate_source.external_players %}{{ counter }} external player{% plural %}{{ counter }} external players{% endblocktrans %}{% endif %}
             </span>
             <span class="block text-[11px] text-content-muted mt-1">{% trans "They will get a single notification for all the new sessions." %}</span>
           {% else %}

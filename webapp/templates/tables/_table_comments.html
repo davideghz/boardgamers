@@ -1,4 +1,4 @@
-{% load i18n %}
+{% load i18n %}{% load favorites %}
 
 <section>
   <h2 class="text-sm font-bold text-content mb-3">{% trans "Comments" %}</h2>
@@ -43,7 +43,7 @@
         <div class="bg-surface-alt rounded-xl px-4 py-3">
           <div class="flex items-center justify-between mb-1">
             <div class="flex items-center gap-1.5">
-              <span class="text-xs font-semibold text-content">{{ comment.author }}</span>
+              <span class="text-xs font-semibold text-content">{{ comment.author }}{% favorite_star comment.author_id %}</span>
               {% if comment.badge == 'organizer' %}
                 <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary">{% trans "Organizer" %}</span>
               {% elif comment.badge == 'manager' %}

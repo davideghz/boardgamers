@@ -123,7 +123,7 @@ class SearchPickerWidget(Widget):
     badge_text = ''
     #: Title of the quick picks listed while the search is empty (see get_defaults_url).
     defaults_title = ''
-    #: Show the favorite star next to the results flagged `is_favorite` (users only).
+    #: Show the favorite star next to results flagged `is_favorite`.
     show_favorite = False
 
     class Media:
@@ -212,6 +212,7 @@ class MemberPickerWidget(SearchPickerWidget):
     button_label = _('Select a member')
     placeholder = _('Name or nickname…')
     no_results_text = _('No members found.')
+    show_favorite = True
 
     def __init__(self, location, attrs=None, button_label=None, *, active_only=False):
         super().__init__(attrs, button_label)
