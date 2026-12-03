@@ -398,9 +398,10 @@ def todo_card(url, title, count, description=None, tone="warning"):
 
 
 @register.inclusion_tag("components/participation_status.html")
-def participation_status(kind="table", leave_dialog=None, compact=False, change_dialog=None, actions_class=""):
+def participation_status(kind="table", leave_dialog=None, compact=False, change_dialog=None, actions_class="",
+                         full=False, on_dark=False):
     return {"kind": kind, "leave_dialog": leave_dialog, "compact": compact, "change_dialog": change_dialog,
-            "actions_class": actions_class}
+            "actions_class": actions_class, "full": full, "on_dark": on_dark}
 
 
 @register.inclusion_tag("components/confirm_dialog.html", takes_context=True)
