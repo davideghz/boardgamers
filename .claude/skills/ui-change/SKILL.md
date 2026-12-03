@@ -147,8 +147,11 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
   festival page's too, with `events/_hero_meta.html` and `events/_hero_action.html`; `_event_hero`
   in the view) has on top the organizing location (a link; the city for an event without one),
   then the name, the dates and, with a pin, the venue when it is another one and its address with
-  the city (`venue_address_line`). An event of a public festival belongs to it: the festival's
-  banner and name on top of the hero, the festival's bar under it («Iniziative» current); its organizer only in the side column. The side column has, after the dates, «Dove» («Nella
+  the city (`venue_address_line`). An event of a public festival belongs to it: on top the
+  festival's band and bar («Iniziative» current, `festivals/_festival_band.html`), as on the
+  festival's other pages, and the event's own head first in the main column
+  (`events/_initiative_head.html`): its own cover when it has one (never the festival's, which is in
+  the band, nor its organizer's), the organizer, the name, the same lines, «Partecipa» on phones. The side column has, after the dates, «Dove» («Nella
   sede dell'associazione», or the venue with its link, its address to the maps and the map,
   `partials/_side_where.html`), «Contatti» (the event's phone and email) and «Organizzato da», a
   small card of the location. Cards
@@ -271,8 +274,8 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
   each kind has its own section, so the cards can rank them: tables and events are activity cards
   (`table_card`, `event_card`, `tags/activity_card.html`), festivals the band their pages open with
   (`festival_card`, `tags/festival_feature_card.html` on `partials/_hero_band.html`), twice as wide. A festival is known by one sign everywhere, its violet (the `festival` token, never the blue of
-  links and calls to action): the kicker of its band and of its pages' banner (and of the banner of
-  an event in it), its type and the left edge of its row. Cards and rows take their contents from
+  links and calls to action): the kicker of its band (on its pages and its events') and of its
+  overview's banner, its type and the left edge of its row. Cards and rows take their contents from
   `appointment_summary` (custom_tags.py), so they can't drift apart: a card puts the same words in
   its own places (`caption`, `card_detail`, a festival's `range` and `event_count`), never words of
   its own. The type word is the item's own (`Event.type`, `Festival.type`: «Torneo», «Fiera»,

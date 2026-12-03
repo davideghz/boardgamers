@@ -1,8 +1,11 @@
 {% load i18n custom_tags %}
-{# The event hero's lines (partials/_hero.html): its dates, and where when not at its organizer #}
+{% comment %}
+The event hero's lines (partials/_hero.html): its dates, and where when not at its organizer.
+`hero_light`: on the page's own ground at every width (events/_initiative_head.html).
+{% endcomment %}
       {% if event_dates %}
         {# Mobile: a single date range #}
-        <p class="lg:hidden flex items-center gap-1.5 text-sm font-semibold {% if hero_image %}text-content-muted{% else %}text-slate-200{% endif %}">
+        <p class="{% if not hero_light %}lg:hidden {% endif %}flex items-center gap-1.5 text-sm font-semibold {% if hero_image %}text-content-muted{% else %}text-slate-200{% endif %}">
           <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4 flex-shrink-0 {% if hero_image %}text-link{% else %}text-blue-300{% endif %}">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 9v7.5" />
           </svg>
@@ -12,6 +15,7 @@
             {{ event.start_date|date:"j M" }} – {{ event.end_date|date:"j M Y" }}
           {% endif %}
         </p>
+        {% if not hero_light %}
         <div class="hidden lg:flex flex-wrap items-center gap-1.5">
           <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4 text-blue-300 flex-shrink-0">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 9v7.5" />
@@ -22,10 +26,11 @@
             </span>
           {% endfor %}
         </div>
+        {% endif %}
       {% endif %}
       {# Where: the venue when it is not the organizing location, then its address #}
       {% if event.venue_address_line or event.venue_label and not event.is_at_organizer_location %}
-        <p class="flex items-start gap-1.5 text-sm font-semibold {% if hero_image %}text-content-muted lg:text-slate-200{% else %}text-slate-200{% endif %}">
+        <p class="flex items-start gap-1.5 text-sm font-semibold {% if hero_light %}text-content-muted{% elif hero_image %}text-content-muted lg:text-slate-200{% else %}text-slate-200{% endif %}">
           {% include "components/icon.html" with name="map-pin" class="mt-0.5 w-4 h-4 flex-shrink-0" only %}
           <span>
             {% if event.venue_label and not event.is_at_organizer_location %}{{ event.venue_label }}{% if event.venue_address_line %} · {% endif %}{% endif %}{{ event.venue_address_line }}

@@ -50,11 +50,14 @@ EVENT_TABLES = (('Primi passi con Azul', time(15, 0), 'Tavolo 2', 'Per iniziare'
 
 #: The images the seed draws (seed_ui_personas(images=True), the command does it): a logo for each
 #: network and a cover for the shop and the Circolo. The Associazione keeps none, so its events show
-#: the cards and the page of an event whose location has no image; the shop's, those with one.
+#: the cards and the page of an event whose location has no image; the shop's, those with one. At the
+#: fair the shop's initiative has a cover of its own, the Associazione's none: an initiative's page
+#: with and without its image under the festival's band.
 NETWORK_LOGO_COLORS = {'Federazione Demo': '#1f6f5c', 'Rete Ludica Demo': '#8a5cc2'}
 LOCATION_COVER_COLORS = {'Negozio Demo': '#c2572f', 'Circolo Demo': '#3b6fb6'}
 # The festival's sponsors, with the colour of their drawn logo
 SPONSOR_LOGO_COLORS = {'Editore Demo': '#b3407a', 'Caffè Demo': '#8a6a0c'}
+EVENT_COVER_COLORS = {'Negozio Demo in fiera': '#2f7d6d'}
 
 
 @dataclass
@@ -310,8 +313,12 @@ def _demo_png(name, color, size, *, logo=False):
     return ContentFile(output.getvalue())
 
 
-def add_demo_images(locations, networks, sponsors=()):
-    """Draw the network and sponsor logos and the covers of LOCATION_COVER_COLORS, for the given objects."""
+def add_demo_images(locations, networks, sponsors=(), events=()):
+    """Draw the network and sponsor logos and the covers of LOCATION_COVER_COLORS and
+    EVENT_COVER_COLORS, for the given objects."""
+    for event in events:
+        if event.name in EVENT_COVER_COLORS and not event.cover:
+            event.cover.save(f'{event.slug}.png', _demo_png(event.name, EVENT_COVER_COLORS[event.name], (1280, 720)))
     for sponsor in sponsors:
         if sponsor.name in SPONSOR_LOGO_COLORS and not sponsor.logo:
             sponsor.logo.save(f'sponsor-{sponsor.pk}.png',
@@ -460,7 +467,7 @@ def seed_ui_personas(images=False):
 
     federazione, rete = (Network.objects.get_or_create(name=name)[0] for name in NETWORK_NAMES)
     if images:
-        add_demo_images((negozio, circolo, associazione), (federazione, rete), sponsors)
+        add_demo_images((negozio, circolo, associazione), (federazione, rete), sponsors, (shop_at_fair,))
     LocationNetwork.objects.create(location=negozio, network=federazione)
     for location in (circolo, associazione):
         LocationNetwork.objects.create(location=location, network=rete)

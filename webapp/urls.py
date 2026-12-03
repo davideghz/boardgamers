@@ -364,7 +364,6 @@ urlpatterns = [
     path('dev/ui/', static_page_views.ui_gallery, name='dev-ui'),
     path('dev/personas/', static_page_views.ui_personas_view, name='dev-personas'),
     path('dev/home-options/', static_page_views.home_options, name='dev-home-options'),  # TEMP: next activities with images
-    path('dev/iniziativa/', static_page_views.initiative_mockup, name='dev-initiative'),  # TEMP: initiative page mockup
     path('dev/calendar/', static_page_views.activity_calendar, name='dev-calendar'),  # TEMP: the home's events in FullCalendar
     path('dev/telegram-app/', static_page_views.telegram_app_mockup, name='dev-telegram-app'),  # TEMP: Mini App on demo data
     path('test/widget', static_page_views.test_widget, name='test_widget'),

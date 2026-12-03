@@ -212,8 +212,9 @@ class FestivalProgramTest(TestCase):
 
 
 class FestivalEventPageTest(TestCase):
-    """An event of a festival belongs to it: the way back to the festival, the festival's banner and
-    name on top of the hero; its organizer only in the side column («Organizzato da»)."""
+    """An event of a festival belongs to it: on top the festival's band and bar, as on the festival's
+    other pages; then the event's own head first in the main column, with its organizer, its name
+    and its own cover only (events/_initiative_head.html)."""
 
     @classmethod
     def setUpTestData(cls):
@@ -225,12 +226,26 @@ class FestivalEventPageTest(TestCase):
         start = html.index('<section class="mb-4">')
         return html[start:html.index('</section>', start)]
 
-    def test_the_festivals_banner_and_its_bar(self):
+    def head(self, html):
+        start = html.index('lg:col-span-2 space-y-8">')
+        return html[start:html.index('</section>', start)]
+
+    def test_the_festivals_band_and_its_bar(self):
         html = self.client.get(self.event.get_absolute_url()).content.decode()
-        hero = self.hero(html)
-        self.assertIn(f'src="{self.festival.cover_url}"', hero)
-        self.assertIn(self.festival.name, hero)
-        self.assertNotIn(reverse('location-detail', args=[self.event.organizer_location.slug]), hero)
+        band = self.hero(html)
+        self.assertIn('hero-band-cover', band)
+        self.assertIn(f'src="{self.festival.cover_url}"', band)
+        self.assertIn(self.festival.name, band)
+        self.assertNotIn(self.event.name, band)
+        self.assertNotIn('class="hero-cover', html)  # no second banner
+
+    def test_the_events_head_in_the_page(self):
+        html = self.client.get(self.event.get_absolute_url()).content.decode()
+        head = self.head(html)
+        self.assertIn(f'leading-tight text-content lg:text-3xl">{self.event.name}</h1>', head)
+        self.assertIn(reverse('location-detail', args=[self.event.organizer_location.slug]), head)
+        # Without a cover of its own, no image: not its organizer's fallback, nor the festival's
+        self.assertNotIn('<img', head)
         self.assertIn(italian('Organized by'), html)
 
     def test_an_event_on_its_own_keeps_its_hero(self):

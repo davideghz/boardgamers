@@ -248,15 +248,18 @@ class EventPublicAccessMixin:
 
 
 def _event_hero(event):
-    """The event page's hero (partials/_hero.html). An event of a public festival belongs to it: the
-    festival's banner and name on top, and the festival's bar under it (`festival_nav`); its
-    organizer is in the side column. Otherwise its own cover (or its organizer's) and its organizer, or its city."""
+    """The event page's head. On top its organizer (a link), or its city. An event of a public
+    festival belongs to it: the festival's band and bar on top (`festival`, `festival_nav`,
+    festivals/_festival_band.html), then the event's head in the page (events/_initiative_head.html)
+    with its own cover only: the festival's is in the band, its organizer's would be one image too
+    many. Otherwise the hero (partials/_hero.html) with its own cover, or its organizer's."""
     festival = event.festival if event.festival_id and event.festival.is_published else None
     if festival:
-        return {'festival': festival, 'festival_nav': festival_nav(festival), 'hero_image': festival.cover_url,
-                'hero_kicker': festival.name, 'hero_kicker_url': festival.get_absolute_url(), 'hero_festival': True}
-    hero = {'festival': None, 'hero_image': event.cover_url if event.cover or (
-        event.organizer_location_id and event.organizer_location.cover) else None}
+        hero = {'festival': festival, 'festival_nav': festival_nav(festival),
+                'hero_image': event.cover.url if event.cover else None}
+    else:
+        hero = {'festival': None, 'hero_image': event.cover_url if event.cover or (
+            event.organizer_location_id and event.organizer_location.cover) else None}
     if event.organizer_location_id:
         hero.update(hero_kicker=event.organizer_location.name, hero_kicker_url=reverse(
             'location-detail', args=[event.organizer_location.slug]))

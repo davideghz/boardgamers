@@ -22,7 +22,8 @@ class EventPagePlacesTest(TestCase):
         return self.client.get(event.get_absolute_url()).content.decode()
 
     def hero(self, html):
-        return html[html.index('<h1'):html.index('</section>')]
+        start = html.index('<h1')  # the hero, or the head under a festival's band
+        return html[start:html.index('</section>', start)]
 
     def test_at_the_organizing_location(self):
         html = self.page(self.night)
@@ -44,7 +45,7 @@ class EventPagePlacesTest(TestCase):
         html = self.page(self.fair)
         hero = self.hero(html)
         self.assertIn('Fiera Demo · Viale Fiera 1, Milano', hero)
-        # The festival is on top of the hero, and its bar under it
+        # The festival's band and bar on top, the event's head in the page
         self.assertIn(f'aria-label="{self.data.manifestation.name}"', html)
         self.assertNotIn('Fa parte di', html)
         with override('it'):
