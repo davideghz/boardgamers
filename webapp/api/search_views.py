@@ -1,6 +1,7 @@
 """JSON searches behind the search pickers (forms.SearchPickerWidget), the location
 filters of the list pages included. Each result carries `id`, `title`, `subtitle` and
-`image_url`, the fields static/js/search_picker.js renders."""
+`image_url`, the fields static/js/search_picker.js renders; user results also carry
+`badge` (exact email match) and `is_favorite` (a favorite of the viewer)."""
 from django.conf import settings
 from django.db.models import Q, Case, Count, When, Value, IntegerField, Exists, OuterRef, Subquery
 from django.db.models.functions import Lower
@@ -50,9 +51,10 @@ def search_user_profiles(query, owner=None, excluded=()):
             .filter(words | Q(user__email__iexact=query))
             .exclude(pk__in=excluded)
             .select_related('user')
+            .annotate(is_favorite=is_favorite)
             .annotate(rank=Case(
                 When(nickname__iexact=query, then=Value(0)),
-                When(is_favorite, then=Value(1)),
+                When(is_favorite=True, then=Value(1)),
                 When(nickname__istartswith=query, then=Value(2)),
                 default=Value(3),
                 output_field=IntegerField(),
@@ -92,12 +94,16 @@ def user_search_view(request):
     excluded = _excluded_ids(request)
     if request.GET.get('favorites'):
         return JsonResponse({'results': [
-            user_profile_result(profile)
+            {**user_profile_result(profile), 'is_favorite': True}
             for profile in favorite_user_profiles(owner).exclude(pk__in=excluded)
         ]})
     query = request.GET.get('q', '').strip()
     return JsonResponse({'results': [
-        {**user_profile_result(profile), 'badge': profile.user.email.lower() == query.lower()}
+        {
+            **user_profile_result(profile),
+            'badge': profile.user.email.lower() == query.lower(),
+            'is_favorite': profile.is_favorite,
+        }
         for profile in search_user_profiles(query, owner, excluded)
     ]})
 
