@@ -35,12 +35,12 @@
                 </div>
                 <div class="flex-1 min-w-0">
                   <span class="text-sm font-semibold text-content truncate block">{{ player.guest_profile.name }}</span>
-                  <span class="text-xs text-content-muted">{% trans "guest of" %} {{ player.guest_profile.owner.nickname }} {% favorite_star player.guest_profile.owner_id %}</span>
+                  <span class="text-xs text-content-muted">{% trans "guest of" %} {{ player.guest_profile.owner.nickname }}{% favorite_star player.guest_profile.owner_id %}</span>
                 </div>
               {% else %}
                 <img src="{{ player.user_profile.avatar_url }}" alt="{{ player.user_profile.nickname }}"
                      class="w-9 h-9 rounded-full object-cover flex-shrink-0">
-                <span class="flex-1 text-sm font-semibold text-content truncate">{{ player.user_profile.nickname }} {% favorite_star player.user_profile_id %}</span>
+                <span class="flex-1 text-sm font-semibold text-content truncate">{{ player.user_profile.nickname }}{% favorite_star player.user_profile_id %}</span>
               {% endif %}
               <button type="button"
                       data-remove-url="{% url 'remove-player' table.slug player.id %}"

@@ -23,7 +23,7 @@
           <li class="flex items-center gap-3 px-4 py-3">
             <img src="{{ table_creator.avatar_url }}" alt="{{ table_creator.nickname }}"
                  class="w-9 h-9 rounded-full object-cover flex-shrink-0">
-            <span class="flex-1 text-sm font-semibold text-content truncate">{{ table_creator.nickname }} {% favorite_star table_creator.pk %}</span>
+            <span class="flex-1 text-sm font-semibold text-content truncate">{{ table_creator.nickname }}{% favorite_star table_creator.pk %}</span>
             <button type="button"
                     data-remove-url="{% url 'event-manage-table-creator-remove' event.slug table_creator.id %}"
                     data-nickname="{{ table_creator.nickname }}"

@@ -25,18 +25,18 @@
               <a href="{% url 'location-game-detail' location.slug loan.location_game.uuid %}"
                  class="break-words text-sm font-bold text-content hover:underline">{{ loan.location_game.game.name }}</a>
               <p class="break-words text-sm text-content">
-                {% if loan.member.location_id == location.pk %}{{ loan.member.full_name }} {% favorite_star loan.member.user_profile_id %}{% else %}{% trans "Member unavailable" %}{% endif %}
+                {% if loan.member.location_id == location.pk %}{{ loan.member.full_name }}{% favorite_star loan.member.user_profile_id %}{% else %}{% trans "Member unavailable" %}{% endif %}
               </p>
               <p class="mt-1 text-xs text-content-muted">
                 {% blocktrans with loan_date=loan.loaned_at|date:"DATE_FORMAT" due_date=loan.due_date|date:"DATE_FORMAT" %}Loaned on {{ loan_date }} · Due {{ due_date }}{% endblocktrans %}
               </p>
               {% if loan.loaned_by %}
-                <p class="mt-1 break-words text-xs text-content-muted">{% blocktrans with nickname=loan.loaned_by.nickname %}Loan recorded by {{ nickname }}{% endblocktrans %} {% favorite_star loan.loaned_by_id %}</p>
+                <p class="mt-1 break-words text-xs text-content-muted">{% blocktrans with nickname=loan.loaned_by.nickname %}Loan recorded by {{ nickname }}{% endblocktrans %}{% favorite_star loan.loaned_by_id %}</p>
               {% endif %}
               {% if loan.returned_at %}
                 <p class="mt-1 text-xs text-content-muted">{% blocktrans with return_date=loan.returned_at|date:"DATE_FORMAT" %}Returned on {{ return_date }}{% endblocktrans %}</p>
                 {% if loan.returned_by %}
-                  <p class="mt-1 break-words text-xs text-content-muted">{% blocktrans with nickname=loan.returned_by.nickname %}Return recorded by {{ nickname }}{% endblocktrans %} {% favorite_star loan.returned_by_id %}</p>
+                  <p class="mt-1 break-words text-xs text-content-muted">{% blocktrans with nickname=loan.returned_by.nickname %}Return recorded by {{ nickname }}{% endblocktrans %}{% favorite_star loan.returned_by_id %}</p>
                 {% endif %}
               {% endif %}
             </div>

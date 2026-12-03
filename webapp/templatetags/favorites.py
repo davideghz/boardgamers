@@ -10,7 +10,11 @@ register = template.Library()
 
 @register.simple_tag(takes_context=True)
 def favorite_star(context, profile_id):
-    """Show the viewer's favorite marker using profile IDs, never nicknames."""
+    """Show the viewer's favorite marker using profile IDs, never nicknames.
+
+    Write it right after the name, with no space: the marker brings its own leading
+    space, so lists like "Alice, Bob" stay without a stray space before the comma.
+    """
     request = context.get('request')
     if not profile_id or request is None or not request.user.is_authenticated:
         return ''
@@ -24,5 +28,5 @@ def favorite_star(context, profile_id):
             'filled': True,
             'label': gettext('In your favorites'),
         })
-        return format_html('<span class="inline-flex align-text-bottom text-amber-700">{}</span>', icon)
+        return format_html(' <span class="inline-flex align-text-bottom text-amber-700">{}</span>', icon)
     return ''
