@@ -6,7 +6,7 @@ a member; from lg up «Partecipa» (or «Accedi per partecipare», as in the ban
 (one day), which phones have in the banner. Then «Condividi»,
 always. `share_title` names the page.
 {% endcomment %}
-{% with primary="flex w-full items-center justify-center gap-2 rounded-full bg-primary px-3 py-2.5 text-sm font-bold text-white text-decoration-none hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus" secondary="w-full rounded-full border border-divider px-3 py-2.5 text-sm font-bold text-content hover:bg-surface-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus" %}
+{% with primary="flex w-full items-center justify-center gap-2 rounded-full bg-primary px-3 py-2.5 text-sm font-bold text-white text-decoration-none hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus" leave="w-full rounded-full border border-divider bg-surface px-3 py-2.5 text-sm font-bold text-danger hover:bg-surface-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus" %}
 <div class="space-y-2">
   {% if attend.state == 'concluded' %}
     <p class="flex w-full items-center justify-center gap-2 rounded-full border border-divider bg-surface-alt px-3 py-2.5 text-sm font-semibold text-content-muted">
@@ -41,7 +41,7 @@ always. `share_title` names the page.
         {% if attend.kind == 'event' %}{% trans "You attend with your table: leave it to cancel." %}{% else %}{% trans "You attend with your tables or initiatives: leave them or cancel there." %}{% endif %}
       </p>
     {% else %}
-      <button type="button" onclick="document.getElementById('{{ attend.leave_dialog_id }}').showModal()" class="hidden lg:block {{ secondary }}">{% trans "Cancel participation" %}</button>
+      <button type="button" onclick="document.getElementById('{{ attend.leave_dialog_id }}').showModal()" class="hidden lg:block {{ leave }}">{% trans "Cancel participation" %}</button>
     {% endif %}
   {% endif %}
   {% include "partials/_share_button.html" with share_title=share_title %}
