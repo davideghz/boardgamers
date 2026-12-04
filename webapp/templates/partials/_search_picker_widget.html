@@ -17,6 +17,7 @@
      data-no-results-text="{{ widget.no_results_text }}"
      data-badge-text="{{ widget.badge_text }}"
      {% if widget.defaults_url %}data-defaults-url="{{ widget.defaults_url }}" data-defaults-title="{{ widget.defaults_title }}"{% endif %}
+     {% if widget.unavailable_title %}data-unavailable-title="{{ widget.unavailable_title }}"{% endif %}
      {% if widget.exclude %}data-exclude="{{ widget.exclude }}"{% endif %}
      {% if widget.submit_on_select %}data-submit-on-select="1"{% endif %}
      {% if widget.local_items_id %}data-local-items="{{ widget.local_items_id }}"{% endif %}

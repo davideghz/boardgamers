@@ -165,7 +165,7 @@ class FestivalLinkNotificationTest(TestCase):
             decide_link_request(request, data.organizer.user, ACCEPT, side=FestivalLinkRequest.FESTIVAL)
         to_manager = Notification.objects.get(notification_type=NotificationType.FESTIVAL_LINK,
                                               recipient=data.manager)
-        self.assertEqual(to_manager.festival_link_url, reverse('event-manage', args=[data.proposed_event.slug]))
+        self.assertEqual(to_manager.festival_link_url, reverse('event-manage-festival', args=[data.proposed_event.slug]))
         self.assertEqual(len(mail.outbox), 1)  # the manager turned the email off (the demo's default)
         self.client.force_login(data.manager.user)
         page = self.client.get(reverse('account-notifications'))

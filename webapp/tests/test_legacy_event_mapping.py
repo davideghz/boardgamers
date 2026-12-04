@@ -41,7 +41,7 @@ class LegacyEventMappingTest(TestCase):
         cls.game.sponsor_locations.add(cls.sponsor_location)
         cls.festival = Festival.objects.create(name='Historic Festival', description='Historical programme',
                                                 venue_location=cls.venue)
-        cls.festival.dates.create(date=cls.day)
+        cls.festival.dates.create(date=cls.day, opening_time=time(9), closing_time=time(18))
         cls.admin = UserProfileFactory(user__is_staff=True, user__is_superuser=True).user
 
     def run_mapping(self, *flags, rows=None):

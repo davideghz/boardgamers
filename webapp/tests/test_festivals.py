@@ -77,7 +77,13 @@ class FestivalTest(TestCase):
         self.assertEqual(self.client.post(calendar, {'date': date(2030, 5, 3)}).status_code, 403)
         self.assertEqual(self.client.post(publish).status_code, 403)
         self.client.force_login(manager.user)
+        # A date without its hours is not enough: the initiatives copy them
         self.client.post(calendar, {'date': date(2030, 5, 3)})
+        self.client.post(publish)
+        festival.refresh_from_db()
+        self.assertFalse(festival.is_published)
+        self.assertEqual(len(self.client.get(panel).context['missing_publish_requirements']), 1)
+        self.client.post(calendar, {'date': date(2030, 5, 3), 'opening_time': '10:00', 'closing_time': '19:00'})
         with self.settings(ADMIN_PERSONAL_EMAIL='admin@example.com'):
             self.assertRedirects(self.client.post(publish), panel)
         festival.refresh_from_db()
@@ -87,6 +93,11 @@ class FestivalTest(TestCase):
         self.assertEqual(mail.outbox[-1].to, ['admin@example.com'])
         self.assertIn('Fiera', mail.outbox[-1].subject)
         self.assertContains(self.client.get(panel), unpublish)
+        # Published, its dates keep their hours, as an event's
+        response = self.client.post(calendar, {'date': date(2030, 5, 3), 'opening_time': '', 'closing_time': ''})
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.context['form'].errors)
+        self.assertFalse(festival.dates.filter(opening_time__isnull=True).exists())
         self.client.logout()
         self.assertContains(self.client.get(festival.get_absolute_url()), 'Fiera')
         # Back to draft by its managers, and published again
@@ -127,7 +138,8 @@ class FestivalTest(TestCase):
         festival = Festival.objects.create(
             name='Festival da approvare', description='Due giornate', venue_location=LocationFactory(),
         )
-        FestivalDate.objects.create(festival=festival, date=date(2030, 5, 3))
+        FestivalDate.objects.create(festival=festival, date=date(2030, 5, 3), opening_time=time(10),
+                                    closing_time=time(19))
         reviewer = UserProfileFactory(user__is_staff=True).user
         self.client.force_login(reviewer)
         index = reverse('festival-list')
@@ -149,7 +161,8 @@ class FestivalTest(TestCase):
     def test_admin_action_requires_a_complete_venue_and_records_approval(self):
         admin = UserProfileFactory(user__is_staff=True, user__is_superuser=True).user
         festival = Festival.objects.create(name='Festa', description='Giochi', venue_name='Sala civica')
-        FestivalDate.objects.create(festival=festival, date=date(2030, 5, 3))
+        FestivalDate.objects.create(festival=festival, date=date(2030, 5, 3), opening_time=time(10),
+                                    closing_time=time(19))
         self.client.force_login(admin)
         action = {'action': 'approve_publication', '_selected_action': [festival.pk]}
         index = reverse('admin:webapp_festival_changelist')
@@ -168,7 +181,8 @@ class FestivalTest(TestCase):
     def test_admin_can_hide_a_published_festival_until_a_new_approval(self):
         admin = UserProfileFactory(user__is_staff=True, user__is_superuser=True).user
         festival = Festival.objects.create(name='Festa', description='Giochi', venue_location=LocationFactory())
-        FestivalDate.objects.create(festival=festival, date=date(2030, 5, 3))
+        FestivalDate.objects.create(festival=festival, date=date(2030, 5, 3), opening_time=time(10),
+                                    closing_time=time(19))
         index = reverse('admin:webapp_festival_changelist')
 
         def run(action):
@@ -203,7 +217,8 @@ class FestivalTest(TestCase):
         admin = UserProfileFactory(user__is_staff=True, user__is_superuser=True).user
         festival = Festival.objects.create(name='Festa', description='Giochi', venue_location=LocationFactory())
         festival.managers.add(manager)
-        day = FestivalDate.objects.create(festival=festival, date=date(2030, 5, 3), opening_time=time(9))
+        day = FestivalDate.objects.create(festival=festival, date=date(2030, 5, 3), opening_time=time(9),
+                                         closing_time=time(19))
         festival.publish(admin)
         self.client.force_login(manager.user)
         edit = reverse('festival-manage-dates', args=[festival.slug])

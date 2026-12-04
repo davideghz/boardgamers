@@ -56,6 +56,12 @@
       <fieldset class="space-y-2.5 rounded-xl border border-divider bg-surface p-4">
         <legend class="px-1 text-sm font-bold text-content">{% trans "Festival dates" %}</legend>
         <p class="text-xs text-content-muted">{% trans "Choose the days your initiative will run. Opening hours are copied from the festival and can be edited afterwards." %}</p>
+        {% if days_without_hours %}
+          <p class="flex items-start gap-2 rounded-lg border border-warning/30 bg-warning-soft px-3 py-2 text-xs text-content">
+            {% include "components/icon.html" with name="exclamation" class="mt-0.5 w-4 h-4 flex-shrink-0 text-warning" only %}
+            <span>{% trans "Some days have no opening hours yet: set them in the initiative's Dates before publishing it." %}</span>
+          </p>
+        {% endif %}
         {% if form.dates.errors %}
           <p class="text-xs font-semibold text-danger">{{ form.dates.errors|join:", " }}</p>
         {% endif %}
@@ -67,10 +73,10 @@
                        {% if day.pk in selected_pks or day.pk|stringformat:"s" in selected_pks %}checked{% endif %}
                        class="h-4 w-4 rounded accent-primary">
                 <span class="font-semibold text-content">{{ day.date|date:"l j F Y"|capfirst }}</span>
-                {% if day.opening_time or day.closing_time %}
-                  <span class="ml-auto text-xs tabular-nums text-content-muted">
-                    {% if day.opening_time %}{{ day.opening_time|time:"H:i" }}{% endif %}{% if day.opening_time and day.closing_time %}–{% endif %}{% if day.closing_time %}{{ day.closing_time|time:"H:i" }}{% endif %}
-                  </span>
+                {% if day.opening_time and day.closing_time %}
+                  <span class="ml-auto whitespace-nowrap text-xs tabular-nums text-content-muted">{{ day.opening_time|time:"H:i" }}–{{ day.closing_time|time:"H:i" }}</span>
+                {% else %}
+                  <span class="ml-auto whitespace-nowrap text-xs font-semibold text-warning">{% trans "Hours to be set" %}</span>
                 {% endif %}
               </label>
             {% endfor %}

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 10:05+0100\n"
+"POT-Creation-Date: 2026-12-04 14:30+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -212,6 +212,9 @@ msgstr "Nessun evento trovato."
 
 msgid "Suggested events"
 msgstr "Eventi suggeriti"
+
+msgid "Dates not compatible"
+msgstr "Date non compatibili"
 
 msgid "Select a festival"
 msgstr "Seleziona una manifestazione"
@@ -1858,6 +1861,10 @@ msgid "Error. Invalid verification code."
 msgstr "Errore. Codice di verifica non valido."
 
 #, python-format
+msgid "Days not in the calendar: %(dates)s"
+msgstr "Giornate fuori calendario: %(dates)s"
+
+#, python-format
 msgid "These event dates are not in the festival calendar: %(dates)s."
 msgstr ""
 "Queste giornate dell’evento non sono nel calendario della manifestazione: "
@@ -3390,12 +3397,14 @@ msgid "Link to a festival"
 msgstr "Collega a una manifestazione"
 
 msgid ""
-"Festivals to come with every day of this event in their calendar. Their "
-"organizers decide on the request; a festival you manage links it at once."
+"You can ask the festivals to come with every day of this event in their "
+"calendar. Their organizers decide on the request; a festival you manage "
+"links it at once."
 msgstr ""
-"Le manifestazioni in programma che hanno nel calendario tutte le giornate di "
-"questo evento. Sulla richiesta decidono i loro organizzatori; se gestisci la "
-"manifestazione, l’evento viene collegato subito."
+"Puoi chiedere di partecipare alle manifestazioni in programma che hanno nel "
+"calendario tutte le giornate di questo evento. Sulla richiesta decidono i "
+"loro organizzatori; se gestisci la manifestazione, l’evento viene collegato "
+"subito."
 
 msgid "Send request"
 msgstr "Invia richiesta"
@@ -3720,6 +3729,14 @@ msgstr ""
 "linkare il vostro programma o la biglietteria. Senza titolo e link il "
 "pulsante viene nascosto."
 
+msgid "No festival to come right now."
+msgstr "Al momento non ci sono manifestazioni in programma."
+
+msgid "When one is announced, you can ask to link this event to it from here."
+msgstr ""
+"Quando ne verrà annunciata una, da qui potrai chiedere di collegarvi questo "
+"evento."
+
 msgid "Add game"
 msgstr "Aggiungi Gioco"
 
@@ -3873,6 +3890,15 @@ msgstr "Dati e pubblicazione"
 
 msgid "Edit name, description, city and cover image"
 msgstr "Modifica nome, descrizione, indirizzo e immagine di copertina"
+
+#, python-format
+msgid "%(n)s invitation or request waiting"
+msgid_plural "%(n)s invitations or requests waiting"
+msgstr[0] "%(n)s invito o richiesta in attesa"
+msgstr[1] "%(n)s inviti o richieste in attesa"
+
+msgid "Link the event to a festival"
+msgstr "Collega l’evento a una manifestazione"
 
 msgid "Dates and program"
 msgstr "Date e programma"
@@ -4131,6 +4157,16 @@ msgid ""
 msgstr ""
 "Scegli le giornate in cui si svolgerà la tua iniziativa. Gli orari vengono "
 "copiati dalla manifestazione e si possono modificare in seguito."
+
+msgid ""
+"Some days have no opening hours yet: set them in the initiative's Dates "
+"before publishing it."
+msgstr ""
+"Alcune giornate non hanno ancora gli orari: indicali nelle Date "
+"dell’iniziativa prima di pubblicarla."
+
+msgid "Hours to be set"
+msgstr "Orari da definire"
 
 msgid "Create initiative"
 msgstr "Crea iniziativa"
@@ -4450,6 +4486,28 @@ msgstr "Nessun gioco corrisponde alla ricerca."
 msgid "No games available yet."
 msgstr "Nessun gioco disponibile al momento."
 
+msgid "No upcoming tables or events right now."
+msgstr "Al momento non ci sono tavoli né eventi in programma."
+
+msgid ""
+"Your membership request is pending: once it is approved you can propose "
+"tables here."
+msgstr ""
+"La tua richiesta di adesione è in attesa: quando sarà approvata potrai "
+"proporre tavoli qui."
+
+msgid "Become a member to propose tables"
+msgstr "Diventa socio per proporre tavoli"
+
+msgid "Only members can create tables here."
+msgstr "Solo i soci possono creare un tavolo."
+
+msgid "Only members of this location can join its tables."
+msgstr "Ai tavoli di questa associazione possono partecipare solo i soci."
+
+msgid "Only members can propose events here."
+msgstr "Qui solo i soci possono proporre eventi."
+
 msgid "Filter…"
 msgstr "Filtra…"
 
@@ -4677,42 +4735,6 @@ msgstr ""
 
 msgid "Log in to follow"
 msgstr "Accedi per seguire"
-
-msgctxt "navigation"
-msgid "Activities"
-msgstr "Attività"
-
-msgid "See all activities"
-msgstr "Vedi tutte le attività"
-
-msgctxt "activities"
-msgid "See all"
-msgstr "Vedi tutte"
-
-msgid "Only members of this location can join its tables."
-msgstr "Ai tavoli di questa associazione possono partecipare solo i soci."
-
-msgid "Only members can propose events here."
-msgstr "Qui solo i soci possono proporre eventi."
-
-msgid "No upcoming tables or events right now."
-msgstr "Al momento non ci sono tavoli né eventi in programma."
-
-msgid ""
-"Your membership request is pending: once it is approved you can propose "
-"tables here."
-msgstr ""
-"La tua richiesta di adesione è in attesa: quando sarà approvata potrai "
-"proporre tavoli qui."
-
-msgid "Become a member to propose tables"
-msgstr "Diventa socio per proporre tavoli"
-
-msgid "Only members can create tables here."
-msgstr "Solo i soci possono creare un tavolo."
-
-msgid "No past tables or events yet."
-msgstr "Ancora nessun tavolo né evento passato."
 
 msgid "Most played games"
 msgstr "Giochi più giocati"
@@ -5229,6 +5251,10 @@ msgstr "Decidi chi può creare tavoli ed eventi e chi può partecipare"
 
 msgid "Manage this location's affiliations with national networks"
 msgstr "Gestisci le affiliazioni nazionali di questa associazione"
+
+msgctxt "navigation"
+msgid "Activities"
+msgstr "Attività"
 
 msgid "Create events, publish drafts and follow their tables"
 msgstr "Crea eventi, pubblica le bozze e segui i loro tavoli"
@@ -6068,6 +6094,16 @@ msgstr "Espandi"
 msgid "Show less"
 msgstr "Nascondi"
 
+msgid "No past tables or events yet."
+msgstr "Ancora nessun tavolo né evento passato."
+
+msgid "See all activities"
+msgstr "Vedi tutte le attività"
+
+msgctxt "activities"
+msgid "See all"
+msgstr "Vedi tutte"
+
 msgid "Past"
 msgstr "Passati"
 
@@ -6620,6 +6656,9 @@ msgstr "Iscriviti gratis"
 msgid "Discover more"
 msgstr "Più info"
 
+msgid "Create a table"
+msgstr "Crea un tavolo"
+
 msgid "Login"
 msgstr "Login"
 
@@ -6648,12 +6687,6 @@ msgstr ""
 
 msgid "Find locations to follow"
 msgstr "Trova associazioni da seguire"
-
-msgid "Create a table"
-msgstr "Crea un tavolo"
-
-msgid "See all tables"
-msgstr "Vedi tutti i tavoli"
 
 msgid "to see tables from locations you follow."
 msgstr "per vedere i tavoli delle associazioni che segui."
@@ -6689,6 +6722,9 @@ msgstr "Nessun tavolo passato nelle associazioni che segui."
 msgid "No past tables yet."
 msgstr "Ancora nessun tavolo passato."
 
+msgid "See all tables"
+msgstr "Vedi tutti i tavoli"
+
 msgid "See all events"
 msgstr "Vedi tutti gli eventi"
 
@@ -6696,13 +6732,6 @@ msgid "See all festivals"
 msgstr "Vedi tutte le manifestazioni"
 
 msgctxt "festivals"
-msgid "See all"
-msgstr "Vedi tutte"
-
-msgid "See all game clubs"
-msgstr "Vedi tutte le associazioni"
-
-msgctxt "locations"
 msgid "See all"
 msgstr "Vedi tutte"
 
@@ -6714,6 +6743,13 @@ msgstr "Associazioni vicine a"
 
 msgid "Edit address"
 msgstr "Modifica indirizzo"
+
+msgid "See all game clubs"
+msgstr "Vedi tutte le associazioni"
+
+msgctxt "locations"
+msgid "See all"
+msgstr "Vedi tutte"
 
 msgid "Get started"
 msgstr "Per iniziare"

@@ -9,12 +9,13 @@
     {% page_header page_title subtitle=event.name back_url=event.get_absolute_url back_label=event.name %}
   </div>
 
-  {# ── Waiting for you: the festivals' invitations, answered below in «Details and publication» ── #}
+  {# ── Waiting for you: the festivals' invitations, answered in «Festival» ── #}
   {% if festival_invitation_count %}
     <section aria-labelledby="event-todo-title" class="max-w-xl mb-8">
       <h2 id="event-todo-title" class="mb-3 text-xs font-bold uppercase tracking-wide text-content-muted">{% trans "Waiting for you" %}</h2>
       {% blocktrans count n=festival_invitation_count asvar invitations_title %}Festival invitation{% plural %}Festival invitations{% endblocktrans %}
-      {% todo_card "#event-festival-requests-heading" invitations_title festival_invitation_count %}
+      {% url 'event-manage-festival' event.slug as festival_url %}
+      {% todo_card festival_url invitations_title festival_invitation_count %}
     </section>
   {% endif %}
 
@@ -63,10 +64,17 @@
         {% else %}
           {% trans "Edit name, description, city and cover image" as description %}{% manage_tile url title description icon="pencil" %}
         {% endif %}
-        {% if event.festival %}
-          {% include "events/_event_festival_link.html" %}
-        {% elif event.organizer_location_id and event.status == 'draft' or event.organizer_location_id and event.status == 'published' %}
-          {% include "events/_event_festival_panel.html" %}
+        {% if has_festival_page %}
+          {% url 'event-manage-festival' event.slug as url %}{% trans "Festival" as title %}
+          {% if event.festival %}
+            {% if event.festival.is_published %}{% manage_tile url title event.festival.name icon="link" %}
+            {% else %}{% manage_tile url title event.festival.name|add:" · "|add:event.festival.get_status_display icon="link" %}{% endif %}
+          {% elif festival_link_count %}
+            {% blocktrans count n=festival_link_count asvar description %}{{ n }} invitation or request waiting{% plural %}{{ n }} invitations or requests waiting{% endblocktrans %}
+            {% manage_tile url title description icon="link" %}
+          {% else %}
+            {% trans "Link the event to a festival" as description %}{% manage_tile url title description icon="link" %}
+          {% endif %}
         {% endif %}
       </div>
     </section>
@@ -163,6 +171,3 @@
 
 {% endblock content %}
 
-{% block extrabodyjs %}
-  {% if festival_request_form %}{{ festival_request_form.media.js }}{% endif %}
-{% endblock %}

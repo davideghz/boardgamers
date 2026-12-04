@@ -1456,10 +1456,10 @@ class Notification(DateTimeModel):
 
     @property
     def festival_link_url(self):
-        """Where a FESTIVAL_LINK leads, as its email: the event's panel for its managers, the
+        """Where a FESTIVAL_LINK leads, as its email: the event's «Festival» for its managers, the
         festival's initiatives for the festival's."""
         if self.message in (self.LINK_INVITATION, self.LINK_REQUEST_ACCEPTED):
-            return reverse('event-manage', kwargs={'slug': self.event.slug})
+            return reverse('event-manage-festival', kwargs={'slug': self.event.slug})
         url = reverse('festival-manage-events', kwargs={'slug': self.festival.slug})
         return url + '#incoming-requests' if self.message == self.LINK_REQUEST else url
 
@@ -2881,6 +2881,9 @@ class Festival(VenueMixin, ScheduleMixin, CancellableModel, DateTimeModel, SlugM
         if not (self.venue_location_id or (self.venue_name.strip() and self.address.strip()
                                            and self.latitude is not None and self.longitude is not None)):
             missing.append(_('Choose a venue or enter its name, address and coordinates'))
+        # Its initiatives copy them, and an organized event can't be published without them
+        if self.dates.filter(models.Q(opening_time__isnull=True) | models.Q(closing_time__isnull=True)).exists():
+            missing.append(_('Set opening and closing times for each date'))
         if not self.description.strip():
             missing.append(_('Write a description'))
         return missing

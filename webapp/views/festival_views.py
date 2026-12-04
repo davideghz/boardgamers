@@ -4,6 +4,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
+from django.db.models import Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -422,6 +423,8 @@ def calendar(request, slug):
             messages.success(request, _('Date removed.'))
     else:
         form = EventDateForm(request.POST)
+        if festival.is_published:  # as an event's: published with every date's hours, it keeps them
+            form.fields['opening_time'].required = form.fields['closing_time'].required = True
         if not form.is_valid():
             return _dates_page(request, festival, form)  # the errors by each field, what was typed kept
         FestivalDate.objects.update_or_create(
@@ -533,6 +536,8 @@ def create_initiative(request, slug):
         'form': form,
         'single_location': single_location,
         'can_manage_festival': can_manage_festival,
+        # A festival published before its hours were required, or a draft: the initiative sets its own
+        'days_without_hours': days.filter(Q(opening_time__isnull=True) | Q(closing_time__isnull=True)).exists(),
         'page_title': title,
         'meta': Meta(title=f'{title} – {festival.name}'),
     })

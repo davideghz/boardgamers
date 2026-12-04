@@ -2,7 +2,7 @@ import logging
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
-from django.db.models import Count, Exists, OuterRef, Q, Subquery
+from django.db.models import BooleanField, Case, Count, Exists, OuterRef, Q, Subquery, Value, When
 from django.utils import timezone
 from django.utils.formats import date_format
 from django.utils.translation import gettext_lazy as _
@@ -33,9 +33,9 @@ def linkable_events(user, festival):
     return events.filter(Q(status=Event.PUBLISHED) | Q(pk__in=managed))
 
 
-def linkable_festivals(user, event):
-    """The festivals an event's managers may ask to join (or join at once, managing both): still
-    to come, with every day of the event in their calendar."""
+def open_festivals(user, event):
+    """The festivals an event's panel shows: still to come, published or a draft of the user's,
+    whatever their calendar. linkable_festivals keeps those that can take the event."""
     if not event.organizer_location_id or event.festival_id is not None or event.status not in LINKABLE_STATES:
         return Festival.objects.none()
     if user.is_superuser:
@@ -44,21 +44,42 @@ def linkable_festivals(user, event):
         festivals = Festival.objects.filter(
             Q(status=Event.PUBLISHED) | Q(status=Event.DRAFT, managers=user.user_profile),
         ).distinct()
-    festivals = festivals.filter(Exists(FestivalDate.objects.filter(
+    return festivals.filter(Exists(FestivalDate.objects.filter(
         festival_id=OuterRef('pk'), date__gte=timezone.localdate())))
-    event_dates = list(event.dates.values_list('date', flat=True))
-    if event_dates:
-        covered = (FestivalDate.objects.filter(festival_id=OuterRef('pk'), date__in=event_dates)
-                   .order_by().values('festival_id').annotate(n=Count('pk')).values('n'))
-        festivals = festivals.annotate(covered_days=Subquery(covered)).filter(covered_days=len(set(event_dates)))
-    return festivals
 
 
-def requestable_festivals(user, event):
-    """linkable_festivals, less those the event already asked to join: what its panel offers."""
-    return linkable_festivals(user, event).exclude(
+def with_event_fit(festivals, event):
+    """Annotates `fits`: every day of the event is in the festival's calendar (an undated event fits all)."""
+    event_dates = set(event.dates.values_list('date', flat=True))
+    if not event_dates:
+        return festivals.annotate(fits=Value(True))
+    covered = (FestivalDate.objects.filter(festival_id=OuterRef('pk'), date__in=event_dates)
+               .order_by().values('festival_id').annotate(n=Count('pk')).values('n'))
+    return festivals.annotate(covered_days=Subquery(covered)).annotate(fits=Case(
+        When(covered_days=len(event_dates), then=Value(True)), default=Value(False), output_field=BooleanField()))
+
+
+def linkable_festivals(user, event):
+    """The festivals an event's managers may ask to join (or join at once, managing both): still
+    to come, with every day of the event in their calendar."""
+    return with_event_fit(open_festivals(user, event), event).filter(fits=True)
+
+
+def unrequested(festivals, event):
+    """`festivals` less those the event already asked to join: what its panel offers."""
+    return festivals.exclude(
         link_requests__event=event, link_requests__initiated_by=FestivalLinkRequest.EVENT,
     )
+
+
+def days_off_calendar(event_dates, festival_dates):
+    """The note of a festival and an event that don't fit: the event's days not in the festival's
+    calendar, short («12 ott, 13 ott»)."""
+    missing = sorted(set(event_dates) - set(festival_dates))
+    if not missing:
+        return ''
+    return _('Days not in the calendar: %(dates)s') % {
+        'dates': ', '.join(date_format(day, 'j b') for day in missing)}
 
 
 def _validate_event_dates_in_festival(event, festival, *, from_event=False):

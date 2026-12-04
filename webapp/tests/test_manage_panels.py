@@ -107,10 +107,13 @@ class EventManagePanelTest(TestCase):
         response = self.client.get(reverse('event-manage', args=[invited.slug]))
         self.assertEqual(response.context['festival_invitation_count'], 1)
         html = response.content.decode()
-        todo = html.index('href="#event-festival-requests-heading"')
+        festival_url = reverse('event-manage-festival', args=[invited.slug])
+        todo = html.index(f'href="{festival_url}"')
         self.assertLess(todo, html.index('id="publication-title"'))  # before the publication
-        self.assertIn('id="event-festival-requests-heading"', html)  # where it leads
-        self.assertNotContains(self.panel(), 'href="#event-festival-requests-heading"')  # nothing waits there
+        # where it leads: the invitations, answered there
+        self.assertContains(self.client.get(festival_url), 'id="event-festival-requests-heading"')
+        self.assertNotIn('id="event-festival-requests-heading"', html)
+        self.assertNotContains(self.panel(), italian('Festival invitation'))  # nothing waits there
 
 
 class OrganizedEventsTest(TestCase):

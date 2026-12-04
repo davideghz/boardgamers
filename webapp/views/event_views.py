@@ -41,7 +41,7 @@ from webapp.services.new_events import notify_new_event
 from webapp.services.event_games import catalog_entries, effective_catalog, library_preview, library_queryset
 from webapp.services.festival_catalog import festival_nav
 from webapp.services.festivals import (
-    decide_link_request, linkable_festivals, request_or_link, requestable_festivals, set_festival,
+    decide_link_request, linkable_festivals, open_festivals, request_or_link, set_festival, unrequested,
 )
 from webapp.services.station_conflicts import station_conflict_ids
 from webapp.services.tables import can_manage_roster
@@ -1041,20 +1041,46 @@ class EventManageIndexView(LoginRequiredMixin, DetailView):
             context['cancel_blocker'] = event_cancel_blocker(event)
             if not context['cancel_blocker']:
                 context['cancel_url'] = reverse('event-manage-cancel', args=[event.slug])
-        if event.organizer_location_id and not event.festival_id and event.status in (Event.DRAFT, Event.PUBLISHED):
-            link_requests = list(
-                event.festival_link_requests.awaiting_answer()
-                .select_related('festival__venue_location', 'created_by').prefetch_related('festival__dates')
-            )
-            context['festival_link_requests'] = link_requests
+        context['has_festival_page'] = has_festival_page(event)
+        if context['has_festival_page'] and not event.festival_id:
+            link_requests = festival_link_requests(event)
+            context['festival_link_count'] = len(link_requests)
             # The festivals' invitations wait for an answer from these managers: on top, as a to-do
             context['festival_invitation_count'] = sum(
                 link_request.initiated_by == FestivalLinkRequest.FESTIVAL for link_request in link_requests)
-            # Offered only when a festival to come has every day of the event in its calendar
-            festivals = requestable_festivals(self.request.user, event)
+        return context
+
+
+def has_festival_page(event):
+    """Whether the event's panel has «Festival»: linked to one, or organized and open to one."""
+    return bool(event.festival_id) or (
+        bool(event.organizer_location_id) and event.status in (Event.DRAFT, Event.PUBLISHED))
+
+
+def festival_link_requests(event):
+    """The festivals' invitations and the event's requests waiting for an answer."""
+    return list(event.festival_link_requests.awaiting_answer()
+                .select_related('festival__venue_location', 'created_by').prefetch_related('festival__dates'))
+
+
+class EventManageFestivalView(EventManagerMixin, View):
+    """«Festival» in the event's panel: the festival it is linked to, to leave it; else the invitations
+    and requests waiting and «Link to a festival». Its own page, so the panel of the many events that
+    have nothing to do with a festival stays short."""
+
+    def get(self, request, slug):
+        event = self._get_event()
+        if not has_festival_page(event):
+            raise Http404
+        context = {'event': event, 'meta': Meta(title=f"{_('Festival')} – {event.name}")}
+        if not event.festival_id:
+            context['festival_link_requests'] = festival_link_requests(event)
+            # Offered when a festival is to come: those without every day of the event are listed too,
+            # with the days missing, so its managers know they are there
+            festivals = unrequested(open_festivals(request.user, event), event)
             if festivals.exists():
                 context['festival_request_form'] = RequestFestivalLinkForm(event, festivals)
-        return context
+        return render(request, 'events/event_manage_festival.html', context)
 
 
 class EventVenueLayoutRequestView(EventManagerMixin, View):
@@ -1131,8 +1157,10 @@ class EventFestivalUnlinkView(EventManagerMixin, View):
             messages.error(request, _('The event is no longer linked to this festival.'))
         else:
             set_festival(event, event.festival, request.user, unlink=True)
+            event.refresh_from_db(fields=['festival'])
             messages.success(request, _('Event unlinked.'))
-        return redirect('event-manage', slug=slug)
+        # A cancelled event out of its festival has nothing left there
+        return redirect('event-manage-festival' if has_festival_page(event) else 'event-manage', slug=slug)
 
 
 #: What request_or_link did, as the user is told on either side
@@ -1180,7 +1208,7 @@ class EventFestivalRequestView(EventManagerMixin, View):
             festival_id = int(request.POST['festival'])
         except (KeyError, ValueError):
             messages.error(request, _('Select a festival.'))
-            return redirect('event-manage', slug=slug)
+            return redirect('event-manage-festival', slug=slug)
         festival = get_object_or_404(linkable_festivals(request.user, event), pk=festival_id)
         try:
             outcome = request_or_link(event, festival, request.user, initiated_by=FestivalLinkRequest.EVENT)
@@ -1188,7 +1216,7 @@ class EventFestivalRequestView(EventManagerMixin, View):
             messages.error(request, error.messages[0])
         else:
             link_outcome_message(request, outcome, FestivalLinkRequest.EVENT)
-        return redirect('event-manage', slug=slug)
+        return redirect('event-manage-festival', slug=slug)
 
 
 class EventFestivalRequestDecisionView(EventManagerMixin, View):
@@ -1197,7 +1225,7 @@ class EventFestivalRequestDecisionView(EventManagerMixin, View):
     def post(self, request, slug, pk):
         link_request = get_object_or_404(self._get_event().festival_link_requests, pk=pk)
         return answer_link_request(request, link_request, FestivalLinkRequest.EVENT) or redirect(
-            'event-manage', slug=slug)
+            'event-manage-festival', slug=slug)
 
 
 # ── Event management sub-views ────────────────────────────────────────────────

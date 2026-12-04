@@ -266,6 +266,8 @@ urlpatterns = [
     path("events/<slug:slug>/manage/data/", event_views.EventManageDataView.as_view(), name="event-manage-data"),
     path("events/<slug:slug>/manage/venue-layout/", event_views.EventVenueLayoutRequestView.as_view(),
          name="event-venue-layout-request"),
+    path("events/<slug:slug>/manage/festival/", event_views.EventManageFestivalView.as_view(),
+         name="event-manage-festival"),
     path("events/<slug:slug>/manage/festival/unlink/", event_views.EventFestivalUnlinkView.as_view(),
          name="event-festival-unlink"),
     path("events/<slug:slug>/manage/festival/request/", event_views.EventFestivalRequestView.as_view(),
@@ -366,6 +368,7 @@ urlpatterns = [
     path('dev/home-options/', static_page_views.home_options, name='dev-home-options'),  # TEMP: next activities with images
     path('dev/calendar/', static_page_views.activity_calendar, name='dev-calendar'),  # TEMP: the home's events in FullCalendar
     path('dev/telegram-app/', static_page_views.telegram_app_mockup, name='dev-telegram-app'),  # TEMP: Mini App on demo data
+    path('dev/table-proposal/', static_page_views.table_proposal, name='dev-table-proposal'),  # TEMP: a table's page with a banner
     path('test/widget', static_page_views.test_widget, name='test_widget'),
     path('test/telegram-login', static_page_views.test_telegram_login, name='test_telegram_login'),
     path('telegram/app/', telegram_app_views.miniapp, name='telegram-miniapp'),

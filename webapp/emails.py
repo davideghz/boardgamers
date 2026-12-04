@@ -291,7 +291,7 @@ def send_notification_festival_link(user_profile, link_request, *, accepted=Fals
     event, festival = link_request.event, link_request.festival
     if to_event_side:
         kind = 'request_accepted' if accepted else 'invitation'
-        href = reverse('event-manage', kwargs={'slug': event.slug})
+        href = reverse('event-manage-festival', kwargs={'slug': event.slug})
     else:
         kind = 'invitation_accepted' if accepted else 'request'
         href = reverse('festival-manage-events', kwargs={'slug': festival.slug})

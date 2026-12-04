@@ -85,10 +85,10 @@ class FestivalLinkingTest(TestCase):
         # Club manager sees the invitation on both pages and accepts it.
         self.client.force_login(self.club_mgr.user)
         self.assertContains(self.client.get(invitations_url), self.festival.name)
-        self.assertContains(self.client.get(reverse('event-manage', args=[self.event.slug])), self.festival.name)
+        self.assertContains(self.client.get(reverse('event-manage-festival', args=[self.event.slug])), self.festival.name)
         # Accepted, on to the event now in the festival.
         self.assertRedirects(self.client.post(decision_url, {'action': 'accept'}),
-                             reverse('event-manage', args=[self.event.slug]))
+                             reverse('event-manage-festival', args=[self.event.slug]))
 
         self.event.refresh_from_db()
         self.assertEqual(self.event.festival_id, self.festival.pk)
@@ -127,7 +127,7 @@ class FestivalLinkingTest(TestCase):
         request_url = reverse('event-festival-request', args=[draft.slug])
         self.assertRedirects(
             self.client.post(request_url, {'festival': self.festival.pk}),
-            reverse('event-manage', args=[draft.slug]),
+            reverse('event-manage-festival', args=[draft.slug]),
         )
         req = FestivalLinkRequest.objects.get(
             festival=self.festival, event=draft, initiated_by=FestivalLinkRequest.EVENT,
@@ -174,22 +174,45 @@ class FestivalLinkingTest(TestCase):
         self.client.force_login(self.club_mgr.user)
         self.assertEqual(self.client.get(linkable_url, {'suggested': '1'}).status_code, 403)
 
-        # The event's manager finds the festivals with all its days, not the others.
+        # The event's manager finds the festivals with all its days first; the others to come
+        # follow and can't be picked, saying which days they lack; those over not at all.
         elsewhere = Festival.objects.create(name='Play Altrove', status=Event.PUBLISHED)
         FestivalDate.objects.create(festival=elsewhere, date=self.day2)
         over = Festival.objects.create(name='Play Passato', status=Event.PUBLISHED)
         FestivalDate.objects.create(festival=over, date=date(2020, 6, 1))
+        others_draft = Festival.objects.create(name='Play Bozza', status=Event.DRAFT)
+        FestivalDate.objects.create(festival=others_draft, date=self.day1)
         results = self.client.get(festival_search_url, {'q': 'Play'}).json()['results']
-        self.assertEqual([item['id'] for item in results], [self.festival.pk])
+        self.assertEqual([item['id'] for item in results], [self.festival.pk, elsewhere.pk])
+        self.assertNotIn('disabled', results[0])
+        self.assertTrue(results[1]['disabled'])
+        self.assertEqual(results[1]['note'], italian('Days not in the calendar: %(dates)s') % {'dates': '1 giu'})
         suggested = self.client.get(festival_search_url, {'suggested': '1'}).json()['results']
-        self.assertEqual([item['id'] for item in suggested], [self.festival.pk])
+        self.assertEqual([item['id'] for item in suggested], [self.festival.pk, elsewhere.pk])
         self.assertEqual(suggested[0]['subtitle'], f'Fiera Nord · {self.festival.schedule_label}')
+        # It can't be asked anyway
+        self.client.post(reverse('event-festival-request', args=[self.event.slug]), {'festival': elsewhere.pk})
+        self.assertFalse(FestivalLinkRequest.objects.filter(festival=elsewhere).exists())
         self.assertRegex(self.festival.schedule_label, r'^1 \w+ – 2 \w+ 2030$')
 
         # Festival manager searches linkable events by name or location.
         self.client.force_login(self.festival_mgr.user)
         results = self.client.get(linkable_url, {'q': 'Club Nord'}).json()['results']
         self.assertEqual([item['id'] for item in results], [self.event.pk])
+        self.assertNotIn('disabled', results[0])
+        # One with a day outside the calendar comes last and can't be picked; one over is no suggestion
+        outside = Event.objects.create(name='Club Nord Estate', organizer_location=self.club, status=Event.PUBLISHED)
+        EventDate.objects.create(event=outside, date=date(2030, 7, 1))
+        past = Event.objects.create(name='Club Nord Ieri', organizer_location=self.club, status=Event.PUBLISHED)
+        EventDate.objects.create(event=past, date=date(2020, 7, 1))
+        results = self.client.get(linkable_url, {'q': 'Club Nord'}).json()['results']
+        self.assertEqual([item['id'] for item in results], [self.event.pk, outside.pk, past.pk])
+        self.assertTrue(results[1]['disabled'])
+        self.assertIn('note', results[1])
+        suggested = self.client.get(linkable_url, {'suggested': '1'}).json()['results']
+        self.assertEqual([item['id'] for item in suggested], [self.event.pk, outside.pk])
+        outside.delete()
+        past.delete()
 
         # Once invited, the event is excluded from linkable suggestions.
         self.client.post(reverse('festival-link', args=[self.festival.slug]), {'event': self.event.pk})
@@ -234,6 +257,19 @@ class FestivalLinkingTest(TestCase):
         self.assertTrue(FestivalLinkRequest.objects.filter(
             festival=self.festival, event=created, initiated_by=FestivalLinkRequest.EVENT,
         ).exists())
+
+    def test_create_initiative_says_which_days_have_no_hours(self):
+        url = reverse('festival-create-initiative', args=[self.festival.slug])
+        self.client.force_login(self.club_mgr.user)
+        response = self.client.get(url)
+        self.assertFalse(response.context['days_without_hours'])
+        self.assertNotContains(response, italian('Hours to be set'))
+        # A festival published before its hours were required
+        FestivalDate.objects.filter(pk=self.mdate2.pk).update(closing_time=None)
+        response = self.client.get(url)
+        self.assertTrue(response.context['days_without_hours'])
+        self.assertContains(response, italian('Hours to be set'), count=1)
+        self.assertContains(response, '09:30–19:00')
 
     def test_create_initiative_links_immediately_when_user_manages_both_and_copies_registered_venue(self):
         host_venue = LocationFactory(name='Palazzetto Ludico')
@@ -319,23 +355,42 @@ class FestivalLinkingTest(TestCase):
         Festival.objects.filter(pk=self.festival.pk).update(status=Event.BLOCKED)
         self.assertNotIn(FESTIVAL_INVITATIONS, {item.key for item in manager_todo({self.club.pk})})
         self.assertNotContains(self.client.get(invitations_url), self.festival.name)
-        self.assertNotContains(self.client.get(reverse('event-manage', args=[self.event.slug])), self.festival.name)
+        self.assertNotContains(self.client.get(reverse('event-manage-festival', args=[self.event.slug])), self.festival.name)
         # Over: neither, once its days are past
         Festival.objects.filter(pk=self.festival.pk).update(status=Event.PUBLISHED)
         later = date(2030, 6, 3)
         self.assertEqual(FestivalLinkRequest.objects.awaiting_answer(today=later).count(), 0)
         self.assertEqual(FestivalLinkRequest.objects.awaiting_answer().count(), 1)
 
-    def test_link_to_a_festival_is_offered_only_with_a_compatible_festival(self):
-        manage_url = reverse('event-manage', args=[self.event.slug])
+    def test_link_to_a_festival_is_offered_with_a_festival_to_come(self):
+        panel_url = reverse('event-manage', args=[self.event.slug])
+        manage_url = reverse('event-manage-festival', args=[self.event.slug])
         request_url = reverse('event-festival-request', args=[self.event.slug])
         self.client.force_login(self.club_mgr.user)
+        # The panel has only the way there, whatever the festivals to come
+        panel = self.client.get(panel_url)
+        self.assertContains(panel, f'href="{manage_url}"')
+        self.assertNotContains(panel, request_url)
         self.assertContains(self.client.get(manage_url), request_url)
         self.assertEqual(list(linkable_festivals(self.club_mgr.user, self.event)), [self.festival])
-        # A day the festival does not have: nothing to ask, and asking anyway is refused
+        # A day the festival does not have: still listed, so its managers know it is there, but
+        # nothing to ask, and asking anyway is refused
         EventDate.objects.create(event=self.event, date=date(2030, 7, 1))
-        self.assertNotContains(self.client.get(manage_url), request_url)
+        self.assertContains(self.client.get(manage_url), request_url)
+        self.assertEqual(list(linkable_festivals(self.club_mgr.user, self.event)), [])
         self.assertEqual(self.client.post(request_url, {'festival': self.festival.pk}).status_code, 404)
+        # No festival to come: nothing to ask, and the page says so
+        FestivalDate.objects.filter(pk=self.mdate1.pk).update(date=date(2020, 6, 1))
+        FestivalDate.objects.filter(pk=self.mdate2.pk).update(date=date(2020, 6, 2))
+        response = self.client.get(manage_url)
+        self.assertNotContains(response, request_url)
+        self.assertContains(response, italian('No festival to come right now.'))
+        self.assertContains(self.client.get(panel_url), f'href="{manage_url}"')
+        # An event with no organizing location has none: neither the entry nor the page
+        legacy = Event.objects.create(name='Legacy', status=Event.PUBLISHED, creator=self.club_mgr)
+        self.assertNotContains(self.client.get(reverse('event-manage', args=[legacy.slug])),
+                               reverse('event-manage-festival', args=[legacy.slug]))
+        self.assertEqual(self.client.get(reverse('event-manage-festival', args=[legacy.slug])).status_code, 404)
 
     def test_counterparts_are_mailed(self):
         self.club_mgr.user.email = 'club@example.com'
@@ -347,7 +402,7 @@ class FestivalLinkingTest(TestCase):
             self.client.post(reverse('festival-link', args=[self.festival.slug]), {'event': self.event.pk})
         self.assertEqual([message.to for message in mail.outbox], [['club@example.com']])
         self.assertIn(self.festival.name, mail.outbox[0].subject)
-        self.assertIn(reverse('event-manage', args=[self.event.slug]), mail.outbox[0].body)
+        self.assertIn(reverse('event-manage-festival', args=[self.event.slug]), mail.outbox[0].body)
 
         invitation = FestivalLinkRequest.objects.get()
         self.client.force_login(self.club_mgr.user)
@@ -439,7 +494,7 @@ class FestivalLinkingPersonasTest(TestCase):
         self.client.force_login(data.manager.user)
         self.assertContains(self.client.get(reverse('home')), invitations_url)
         self.assertContains(self.client.get(invitations_url), data.festival.name)
-        self.assertContains(self.client.get(reverse('event-manage', args=[invited.slug])),
+        self.assertContains(self.client.get(reverse('event-manage-festival', args=[invited.slug])),
                             reverse('event-festival-request-decision', args=[invited.slug, invited.festival_link_requests.get().pk]))
         # and waits for the organizer on the Negozio's draft
         self.assertEqual(self.client.get(manage_events).status_code, 403)

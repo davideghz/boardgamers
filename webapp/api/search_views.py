@@ -16,7 +16,7 @@ from webapp.models import (
 )
 from webapp.services.appointments import appointment_filter_locations
 from webapp.services.game_loans import active_members
-from webapp.services.festivals import linkable_events, requestable_festivals
+from webapp.services.festivals import days_off_calendar, linkable_events, open_festivals, unrequested, with_event_fit
 from webapp.services.viewer import get_viewer
 
 #: Maximum number of results returned by every search.
@@ -205,23 +205,29 @@ def creatable_location_search_view(request):
     return JsonResponse({'results': [location_result(location) for location in locations]})
 
 
-def linkable_event_result(event):
+def linkable_event_result(event, festival_dates=None):
+    """An event in a picker; with `festival_dates`, one with days outside them can't be picked and says which."""
     parts = [event.organizer_location.name] if event.organizer_location_id else []
     if event.schedule_label:
         parts.append(event.schedule_label)
     if not event.is_published:
         parts.append(str(event.get_status_display()))
-    return {
+    result = {
         'id': event.pk,
         'title': event.name,
         'subtitle': ' · '.join(parts),
         'image_url': event.cover_url,
     }
+    if festival_dates is not None and (
+            note := days_off_calendar([day.date for day in event.dates.all()], festival_dates)):
+        result.update(disabled=True, note=note)
+    return result
 
 
 def linkable_event_search_view(request, slug):
     """Events a festival's managers may link or invite, for LinkableEventPickerWidget: those with
-    every day in the festival calendar first, then those the user manages."""
+    every day in the festival calendar first, then those the user manages; last those with days
+    outside it, which can't be picked and say which. The suggestions leave out the events over."""
     if not request.user.is_authenticated:
         return JsonResponse({'results': []}, status=403)
     festival = get_object_or_404(Festival, slug=slug)
@@ -235,7 +241,9 @@ def linkable_event_search_view(request, slug):
                                        .exclude(date__in=festival.dates.values('date')))))
     if request.GET.get('suggested'):
         managed = Exists(Event.objects.managed_by(request.user.user_profile).filter(pk=OuterRef('pk')))
-        results = events.annotate(managed=managed).order_by('outside', '-managed', Lower('name'), 'pk')
+        over = (Exists(EventDate.objects.filter(event_id=OuterRef('pk')))
+                & ~Exists(EventDate.objects.filter(event_id=OuterRef('pk'), date__gte=timezone.localdate())))
+        results = events.exclude(over).annotate(managed=managed).order_by('outside', '-managed', Lower('name'), 'pk')
     else:
         query = request.GET.get('q', '').replace('\x00', '').strip()
         if len(query) < LOCATION_SEARCH_MIN_LENGTH:
@@ -245,34 +253,41 @@ def linkable_event_search_view(request, slug):
                    .annotate(rank=Case(When(name__istartswith=query, then=Value(0)), default=Value(1),
                                        output_field=IntegerField()))
                    .order_by('outside', 'rank', Lower('name'), 'pk'))
-    return JsonResponse({'results': [linkable_event_result(event) for event in results[:SEARCH_LIMIT]]})
+    festival_dates = list(festival.dates.values_list('date', flat=True))
+    return JsonResponse({'results': [linkable_event_result(event, festival_dates) for event in results[:SEARCH_LIMIT]]})
 
 
-def festival_result(festival):
+def festival_result(festival, event_dates=None):
+    """A festival in a picker; with `event_dates`, one that lacks some of them can't be picked and says which."""
     parts = [part for part in (festival.venue_label or festival.city, festival.schedule_label) if part]
     if not festival.is_published:
         parts.append(str(festival.get_status_display()))
-    return {
+    result = {
         'id': festival.pk,
         'title': festival.name,
         'subtitle': ' · '.join(parts),
         'image_url': festival.cover_url,
     }
+    if event_dates and (note := days_off_calendar(event_dates, [day.date for day in festival.dates.all()])):
+        result.update(disabled=True, note=note)
+    return result
 
 
 def linkable_festival_search_view(request, slug):
-    """Festivals an event's managers may ask to join (requestable_festivals), for FestivalPickerWidget:
-    the next ones first."""
+    """Festivals to come for FestivalPickerWidget: those an event's managers may ask to join
+    (linkable_festivals, unrequested) first, the next ones first; then those without every day of the event,
+    which can't be picked and say which days they lack."""
     if not request.user.is_authenticated:
         return JsonResponse({'results': []}, status=403)
     event = get_object_or_404(Event, slug=slug)
     if not (request.user.is_superuser or event.is_manager(request.user.user_profile)):
         return JsonResponse({'results': []}, status=403)
     next_day = FestivalDate.objects.filter(festival_id=OuterRef('pk'), date__gte=timezone.localdate())
-    festivals = (requestable_festivals(request.user, event).select_related('venue_location').prefetch_related('dates')
-               .annotate(next_day=Subquery(next_day.order_by('date').values('date')[:1])))
+    festivals = (with_event_fit(unrequested(open_festivals(request.user, event), event), event)
+                 .select_related('venue_location').prefetch_related('dates')
+                 .annotate(next_day=Subquery(next_day.order_by('date').values('date')[:1])))
     if request.GET.get('suggested'):
-        results = festivals.order_by('next_day', Lower('name'), 'pk')
+        results = festivals.order_by('-fits', 'next_day', Lower('name'), 'pk')
     else:
         query = request.GET.get('q', '').replace('\x00', '').strip()
         if len(query) < LOCATION_SEARCH_MIN_LENGTH:
@@ -281,5 +296,6 @@ def linkable_festival_search_view(request, slug):
                                   | Q(venue_name__icontains=query) | Q(venue_location__name__icontains=query))
                    .annotate(rank=Case(When(name__istartswith=query, then=Value(0)), default=Value(1),
                                        output_field=IntegerField()))
-                   .order_by('rank', 'next_day', Lower('name'), 'pk'))
-    return JsonResponse({'results': [festival_result(festival) for festival in results[:SEARCH_LIMIT]]})
+                   .order_by('-fits', 'rank', 'next_day', Lower('name'), 'pk'))
+    event_dates = list(event.dates.values_list('date', flat=True))
+    return JsonResponse({'results': [festival_result(festival, event_dates) for festival in results[:SEARCH_LIMIT]]})

@@ -126,6 +126,8 @@ class SearchPickerWidget(Widget):
     badge_text = ''
     #: Title of the quick picks listed while the search is empty (see get_defaults_url).
     defaults_title = ''
+    #: Title over the results that can't be picked (`disabled`, with a `note` saying why), listed last.
+    unavailable_title = ''
     #: Title of the search dialog; the button label when empty.
     dialog_title = ''
     #: Picking is the action: the form is sent as soon as an item is picked or cleared.
@@ -176,6 +178,7 @@ class SearchPickerWidget(Widget):
             'badge_text': self.badge_text,
             'defaults_url': self.get_defaults_url(),
             'defaults_title': self.defaults_title,
+            'unavailable_title': self.unavailable_title,
             'show_favorite': self.show_favorite,
             'exclude': ','.join(str(pk) for pk in self.exclude_ids),
         })
@@ -292,6 +295,7 @@ class LinkableEventPickerWidget(SearchPickerWidget):
     placeholder = _('Search by event or location…')
     no_results_text = _('No events found.')
     defaults_title = _('Suggested events')
+    unavailable_title = _('Dates not compatible')
 
     def __init__(self, festival, attrs=None, button_label=None):
         super().__init__(attrs, button_label)
@@ -316,6 +320,7 @@ class FestivalPickerWidget(SearchPickerWidget):
     placeholder = _('Search by name or city…')
     no_results_text = _('No festivals found.')
     defaults_title = _('Upcoming festivals')
+    unavailable_title = _('Dates not compatible')
 
     def __init__(self, event, attrs=None, button_label=None):
         super().__init__(attrs, button_label)

@@ -1,7 +1,9 @@
 /* Search picker: drives the .js-search-picker blocks rendered by forms.SearchPickerWidget
    (users, locations, members). One search modal is shared by every picker on the page;
    texts and the search URL come from the data-* attributes of the picker that opened it.
-   Results are {id, title, subtitle, image_url, badge, is_favorite}, with a slug for locations.
+   Results are {id, title, subtitle, image_url, badge, is_favorite}, with a slug for locations;
+   one with `disabled` is shown, with its `note` (why), but can't be picked: those come last,
+   under data-unavailable-title.
    While the search is empty it lists the quick picks of data-defaults-url, if any.
    data-local-items filters a json_script list instead of searching; data-submit-on-select
    submits the picker's form as soon as an item is picked. */
@@ -64,7 +66,8 @@
     input.addEventListener('keydown', function (e) {
       if (e.key === 'Enter') {
         e.preventDefault();  // never submit the page form from here
-        if (results.length && input.value.trim()) select(results[0]);
+        var first = results.find(function (item) { return !item.disabled; });
+        if (first && input.value.trim()) select(first);
       }
     });
     modal.addEventListener('cancel', function (e) {
@@ -143,27 +146,43 @@
     showingDefaults = true;
     results = defaults || [];
     if (!results.length) { message(picker.dataset.minLengthText); return; }
+    // No title over nothing: when none can be picked, the one over those that can't is enough
+    var pickable = results.some(function (item) { return !item.disabled; });
     body.innerHTML = '<p class="text-xs text-content-muted text-center mb-4">' + esc(picker.dataset.minLengthText) + '</p>'
-      + '<p class="text-[10px] font-bold uppercase tracking-widest text-content-muted px-1 mb-2">'
-      + esc(picker.dataset.defaultsTitle) + '</p>' + rows(results);
+      + (pickable ? '<p class="text-[10px] font-bold uppercase tracking-widest text-content-muted px-1 mb-2">'
+        + esc(picker.dataset.defaultsTitle) + '</p>' : '') + rows(results);
   }
 
   function rows(data) {
     var favorite = picker.querySelector('template[data-picker-favorite-icon]');
+    var separated = false;
     return '<div class="space-y-2">' + data.map(function (item, i) {
-      return '<button type="button" data-index="' + i + '" class="w-full flex items-center gap-3 p-2.5 rounded-xl border border-divider bg-surface hover:bg-surface-alt text-left transition-colors cursor-pointer">'
+      var header = '';
+      if (item.disabled && !separated) {
+        separated = true;
+        if (picker.dataset.unavailableTitle) {
+          header = '<p class="text-[10px] font-bold uppercase tracking-widest text-content-muted px-1 pt-3">'
+            + esc(picker.dataset.unavailableTitle) + '</p>';
+        }
+      }
+      // An item that can't be picked is no button: shown with the reason, never selected
+      var tag = item.disabled ? 'div' : 'button';
+      return header + '<' + tag + (item.disabled
+          ? ' class="w-full flex items-center gap-3 p-2.5 rounded-xl border border-dashed border-divider bg-surface-alt/40 text-left">'
+          : ' type="button" data-index="' + i + '" class="w-full flex items-center gap-3 p-2.5 rounded-xl border border-divider bg-surface hover:bg-surface-alt text-left transition-colors cursor-pointer">')
         + (item.image_url
           ? '<img src="' + esc(item.image_url) + '" alt="" class="w-10 h-10 ' + esc(picker.dataset.imageClass) + ' object-cover flex-shrink-0">'
           : '<div class="w-10 h-10 ' + esc(picker.dataset.imageClass) + ' bg-surface-input flex items-center justify-center flex-shrink-0 text-xs font-bold text-content-muted">'
             + esc(item.title.slice(0, 2).toUpperCase()) + '</div>')
         + '<div class="min-w-0 flex-1"><div class="flex items-center gap-1.5">'
-        + '<p class="text-sm font-semibold text-content truncate">' + esc(item.title) + '</p>'
+        + '<p class="text-sm font-semibold truncate ' + (item.disabled ? 'text-content-muted' : 'text-content') + '">' + esc(item.title) + '</p>'
         + (item.is_favorite && favorite ? favorite.innerHTML : '')
         + '</div>'
         + (item.subtitle ? '<p class="text-xs text-content-muted truncate">' + esc(item.subtitle) + '</p>' : '')
+        + (item.note ? '<p class="text-xs font-semibold text-warning">' + esc(item.note) + '</p>' : '')
         + '</div>'
         + (item.badge && picker.dataset.badgeText ? '<span class="flex-shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-primary/15 text-link">' + esc(picker.dataset.badgeText) + '</span>' : '')
-        + '</button>';
+        + '</' + tag + '>';
     }).join('') + '</div>';
   }
 
@@ -230,7 +249,7 @@
   }
 
   function select(item) {
-    if (!item || !picker) return;
+    if (!item || item.disabled || !picker) return;
     var target = picker;
     if (target.dataset.submitOnSelect) {
       // e.g. the guest picker: picking is the action, submit the form right away

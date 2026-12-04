@@ -1937,7 +1937,7 @@ class LocationFestivalInvitationDecisionView(LoginRequiredMixin, View):
             return response
         invitation.event.refresh_from_db(fields=['festival'])
         if invitation.event.festival_id:
-            return redirect('event-manage', slug=invitation.event.slug)
+            return redirect('event-manage-festival', slug=invitation.event.slug)
         return redirect('location-festival-invitations', slug=location.slug)
 
 

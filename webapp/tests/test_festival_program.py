@@ -113,7 +113,9 @@ class FestivalProgramTest(TestCase):
         self.client.force_login(UserProfileFactory().user)
         self.assertEqual(self.client.post(unlink, {'festival': self.festival.pk}).status_code, 403)
         self.client.force_login(self.organizer.user)
-        manage = reverse('event-manage', args=[self.event.slug])
+        # The panel names it on its «Festival» entry, where it is left
+        manage = reverse('event-manage-festival', args=[self.event.slug])
+        self.assertContains(self.client.get(reverse('event-manage', args=[self.event.slug])), self.festival.name)
         self.assertContains(self.client.get(manage), self.festival.name)
         self.assertContains(self.client.get(manage), unlink)
 
