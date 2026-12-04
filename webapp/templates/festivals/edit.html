@@ -16,9 +16,9 @@
     <form method="post" enctype="multipart/form-data" class="space-y-5">
       {% csrf_token %}
       {% error_summary form %}
-      {% include "events/_location_event_form_field.html" with field=form.name only %}
-      {% include "events/_location_event_form_field.html" with field=form.type only %}
-      {% include "events/_location_event_form_field.html" with field=form.description only %}
+      {% include "events/_form_field.html" with field=form.name only %}
+      {% include "events/_form_field.html" with field=form.type only %}
+      {% include "events/_form_field.html" with field=form.description only %}
       {# The same cover field as the events: landscape, cropped in the browser #}
       <div>
         <p class="text-xs font-semibold text-content-soft mb-2">{% translate "Cover image" %} <span class="font-normal text-content-muted">({% translate "optional" %})</span></p>
@@ -27,10 +27,10 @@
         {% include "partials/_cover_field.html" with field=form.cover saved_image=form.initial.cover crop_ratio="1.7777777777777777" preview_ratio="video" preview_caption=cover_preview help_text=cover_help only %}
       </div>
       {% for field in form %}
-        {% if field.name == 'participation_enabled' or field.name == 'show_participants' %}{% include "components/switch_field.html" with field=field only %}{% elif field.name not in form.venue_fields and field.name != 'name' and field.name != 'type' and field.name != 'description' and field.name != 'cover' %}{% include "events/_location_event_form_field.html" with field=field only %}{% endif %}
+        {% if field.name == 'participation_enabled' or field.name == 'show_participants' %}{% include "components/switch_field.html" with field=field only %}{% elif field.name not in form.venue_fields and field.name != 'name' and field.name != 'type' and field.name != 'description' and field.name != 'cover' %}{% include "events/_form_field.html" with field=field only %}{% endif %}
       {% endfor %}
       {% include "partials/_event_venue.html" %}
-      {% include "events/_location_event_form_actions.html" with cancel_url=cancel_url submit_label=submit_label|default:page_title only %}
+      {% include "events/_form_actions.html" with cancel_url=cancel_url submit_label=submit_label|default:page_title only %}
     </form>
   </div>
 {% endblock %}

@@ -39,12 +39,12 @@
           {% include "components/location_row.html" with location=single_location plain=True only %}
         </div>
       {% else %}
-        {% include "events/_location_event_form_field.html" with field=form.organizer_location only %}
+        {% include "events/_form_field.html" with field=form.organizer_location only %}
       {% endif %}
 
-      {% include "events/_location_event_form_field.html" with field=form.name only %}
-      {% include "events/_location_event_form_field.html" with field=form.type only %}
-      {% include "events/_location_event_form_field.html" with field=form.description only %}
+      {% include "events/_form_field.html" with field=form.name only %}
+      {% include "events/_form_field.html" with field=form.type only %}
+      {% include "events/_form_field.html" with field=form.description only %}
 
       <div>
         <p class="text-xs font-semibold text-content-soft mb-2">{% translate "Cover image" %} <span class="font-normal text-content-muted">({% translate "optional" %})</span></p>
@@ -79,7 +79,7 @@
       </fieldset>
 
       {% if can_manage_festival %}{% trans "Create initiative" as submit_label %}{% else %}{% trans "Propose initiative" as submit_label %}{% endif %}
-      {% include "events/_location_event_form_actions.html" with cancel_url=initiatives_url submit_label=submit_label only %}
+      {% include "events/_form_actions.html" with cancel_url=initiatives_url submit_label=submit_label only %}
     </form>
   </div>
 {% endblock %}

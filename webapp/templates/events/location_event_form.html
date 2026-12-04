@@ -21,9 +21,9 @@
     <form method="post" enctype="multipart/form-data" class="space-y-5">
       {% csrf_token %}
       {% error_summary form %}
-      {% include "events/_location_event_form_field.html" with field=form.name only %}
-      {% include "events/_location_event_form_field.html" with field=form.type only %}
-      {% include "events/_location_event_form_field.html" with field=form.description only %}
+      {% include "events/_form_field.html" with field=form.name only %}
+      {% include "events/_form_field.html" with field=form.type only %}
+      {% include "events/_form_field.html" with field=form.description only %}
       <div>
         <p class="text-xs font-semibold text-content-soft mb-2">{% translate "Cover image" %} <span class="font-normal text-content-muted">({% translate "optional" %})</span></p>
         {% translate "Preview" as cover_preview %}
@@ -62,7 +62,7 @@
           {% trans "Leaderboard in the event tables" as title %}{% trans "When off, the tables of this event don't show the leaderboard and nobody can fill it in." as help %}
           {% include "components/switch_field.html" with field=field title=title help=help only %}
         {% elif field.name not in form.venue_fields and field.name != 'name' and field.name != 'type' and field.name != 'description' and field.name != 'cover' %}
-          {% include "events/_location_event_form_field.html" with field=field only %}
+          {% include "events/_form_field.html" with field=field only %}
         {% endif %}
       {% endfor %}
       {% if date_form %}
@@ -71,7 +71,7 @@
           {% include "events/_location_event_schedule_fields.html" with schedule=date_form only %}
         </fieldset>
       {% endif %}
-      {% include "events/_location_event_form_actions.html" with cancel_url=cancel_url submit_label=submit_label only %}
+      {% include "events/_form_actions.html" with cancel_url=cancel_url submit_label=submit_label only %}
     </form>
   </div>
 {% endblock %}
