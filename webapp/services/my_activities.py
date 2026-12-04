@@ -28,9 +28,18 @@ def my_activities(user, *, past=False, organizer=False, activity_type='all', ven
     # event too: its row already says the event and the day
     registrations = EventParticipant.objects.filter(event_id=OuterRef('pk'), user_profile=profile)
     attending = Exists(registrations)
-    my_events = Event.objects.filter(attending)
-    if not user.is_superuser:
-        my_events = my_events.filter(Q(status=Event.PUBLISHED) | Q(pk__in=Event.objects.managed_by(profile)))
+    # The events the user runs (as their location's, or a legacy event's, manager) or proposed (a
+    # member's proposal waits as a draft for the location's managers): theirs too, drafts
+    # included, on all their days, even without registering
+    organized_events = Event.objects.filter(
+        Q(pk__in=Event.objects.managed_by(profile).values('pk'))
+        | Q(creator=profile) & ~Q(status__in=[Event.BLOCKED, Event.CANCELLED]))
+    # «Your festival» on its page keeps to the days chosen there: the initiatives one runs have their panel
+    running_events = Event.objects.none() if festival else organized_events
+    organizing = Q(pk__in=running_events.values('pk'))
+    attended_events = attending if user.is_superuser else attending & (
+        Q(status=Event.PUBLISHED) | Q(pk__in=Event.objects.managed_by(profile)))
+    my_events = Event.objects.filter(attended_events | organizing)
 
     # Festivals: the published ones the user signed up for, on their days, and the ones they run
     # (drafts too), on every day. Few people run one, unlike events: they are listed without the filter.
@@ -57,16 +66,20 @@ def my_activities(user, *, past=False, organizer=False, activity_type='all', ven
     event_days = Exists(undated.filter(event_id=OuterRef('event_id')))
     if past:
         event_days &= ~Exists(EventDate.objects.filter(event_id=OuterRef('event_id'), date__gte=today))
-    # The days the user chose, not the ones inferred from a booking
+    # The days the user chose, not the ones inferred from a booking; every day of an event they run
+    # without attending it
+    running_only = Q(event_id__in=running_events.values('pk')) & ~Exists(
+        EventParticipant.objects.filter(event_id=OuterRef('event_id'), user_profile=profile))
     dates = EventDate.objects.filter(event_id=OuterRef('pk'), **period).filter(
         Exists(EventParticipantDate.objects.filter(
             event_date_id=OuterRef('pk'), participant__user_profile=profile, chosen=True,
-        )) | event_days,
+        )) | event_days | running_only,
     )
     # Events without any day stay in the upcoming tab, after dated activities.
     events = with_matching_day(
         my_events, dates, newest_first=past,
-        undated=None if past else undated.filter(event_id=OuterRef('pk'), event__dates__isnull=True),
+        undated=None if past else Event.objects.filter(pk=OuterRef('pk'), dates__isnull=True).filter(
+            Exists(undated.filter(event_id=OuterRef('pk'))) | organizing),
     )
     festivals = with_matching_day(my_festivals, FestivalDate.objects.filter(
         festival_id=OuterRef('pk'), **period,
@@ -77,10 +90,8 @@ def my_activities(user, *, past=False, organizer=False, activity_type='all', ven
         # waits as a draft for the location's managers), the festivals I run
         tables = tables.filter(author=profile)
         # (those still without days among the upcoming ones, last)
-        proposed = Q(creator=profile) & ~Q(status__in=[Event.BLOCKED, Event.CANCELLED])
         events = with_matching_day(
-            Event.objects.filter(Q(pk__in=Event.objects.managed_by(profile).values('pk')) | proposed),
-            EventDate.objects.filter(event_id=OuterRef('pk'), **period), newest_first=past,
+            organized_events, EventDate.objects.filter(event_id=OuterRef('pk'), **period), newest_first=past,
             undated=None if past else Event.objects.filter(pk=OuterRef('pk'), dates__isnull=True),
         )
         festivals = with_matching_day(

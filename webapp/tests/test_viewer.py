@@ -122,7 +122,7 @@ class ViewerActivityTest(TestCase):
 # exceed them. The home page has its own modules since D2: HOME_MODULES_QUERIES on top.
 A1_QUERIES = {
     ('anonymous', 'home'): 17, ('newcomer', 'home'): 21, ('player', 'home'): 28, ('member', 'home'): 26,
-    ('manager', 'home'): 21, ('anonymous', 'circolo'): 16, ('newcomer', 'circolo'): 26,
+    ('manager', 'home'): 22, ('anonymous', 'circolo'): 16, ('newcomer', 'circolo'): 26,
     ('player', 'circolo'): 25, ('member', 'circolo'): 26, ('manager', 'circolo'): 23,
     ('manager', 'associazione'): 22, ('member', 'associazione'): 25,
 }
@@ -133,6 +133,8 @@ A1_QUERIES = {
 # the festival cards, prefetched once for all of them; then what the rows count, as the cards
 # do (services.appointments.with_row_counts): the tables' players and, with day_attendance, the
 # people expected on the events' day.
+# The manager's next activities have events since the ones they run count as theirs, registered or
+# not: the events' load and their people expected are in their budget too (A1_QUERIES).
 HOME_MODULES_QUERIES = 1 + 5 + 1 + 3
 
 # The people expected on the day of each event card, for all the cards of the page

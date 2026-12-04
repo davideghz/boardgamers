@@ -16,16 +16,21 @@ class AccountActivitiesTest(TestCase):
         self.club = LocationFactory(creator=self.profile)
         self.venue = LocationFactory()
         self.today = timezone.localdate()
-        self.event = Event.objects.create(name='Fiera di giochi', organizer_location=self.club,
+        # Organized by a location the user doesn't run: theirs only once they register
+        self.event = Event.objects.create(name='Fiera di giochi', organizer_location=LocationFactory(),
                                           venue_location=self.venue, status=Event.PUBLISHED)
         self.url = reverse('account-activities')
 
     def test_organized_events_without_days_are_upcoming(self):
-        # My events lived apart and listed them: My activities keeps them, after the dated ones
+        # My events lived apart and listed them: My activities keeps them, after the dated ones,
+        # with «Organized by me» and without it, registered or not
+        mine = Event.objects.create(name='Serata del club', organizer_location=self.club, status=Event.PUBLISHED)
         self.client.force_login(self.profile.user)
-        organized = {'role': 'organizer', 'type': 'events'}
-        self.assertEqual(self.client.get(self.url, organized).context['items'], [('event', self.event)])
-        self.assertEqual(self.client.get(self.url, {**organized, 'tab': 'past'}).context['items'], [])
+        for role in ({'role': 'organizer'}, {}):
+            with self.subTest(**role):
+                params = {**role, 'type': 'events'}
+                self.assertEqual(self.client.get(self.url, params).context['items'], [('event', mine)])
+                self.assertEqual(self.client.get(self.url, {**params, 'tab': 'past'}).context['items'], [])
 
     def test_activities_follow_the_selected_dates(self):
         self.assertEqual(self.client.get(self.url).status_code, 302)

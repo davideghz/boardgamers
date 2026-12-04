@@ -70,7 +70,8 @@ class HomeModulesTest(TestCase):
         response = self.get('member')
         titles = [activity.title if kind == 'table' else activity.name
                   for kind, activity in response.context['next_activities']]
-        self.assertEqual(sorted(titles), ['Serata Demo', 'Tavolo per soci'])
+        # The event they proposed too, a draft for the location's managers: theirs without registering
+        self.assertEqual(sorted(titles), ['Proposta del socio', 'Serata Demo', 'Tavolo per soci'])
         self.assertContains(response, italian('Your next activities'))
 
     def test_my_locations_show_a_pending_membership(self):
@@ -126,8 +127,8 @@ class NextActivitiesTest(TestCase):
         night = self.data.night
         first, second = night.sorted_dates[:2]
         EventParticipantDate.objects.filter(participant__user_profile=self.data.member, event_date=first).delete()
-        rows = dict(self.home('member')['next_activities'])
-        self.assertEqual(rows['event'].matching_date, second.date)
+        row = next(item for _kind, item in self.home('member')['next_activities'] if item == night)
+        self.assertEqual(row.matching_date, second.date)
 
     def next_section(self, persona):
         self.client.force_login(self.data.profile(persona).user)

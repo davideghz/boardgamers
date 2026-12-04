@@ -1,9 +1,11 @@
+from datetime import timedelta
+
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import override, pgettext
 
-from webapp.models import Event
+from webapp.models import Event, EventDate
 from webapp.services.ui_personas import seed_ui_personas
 from webapp.tests.test_location_table_access import italian
 
@@ -70,6 +72,33 @@ class OwnActivitiesTest(TestCase):
         self.assertEqual(self.client.get(draft.get_absolute_url()).status_code, 404)
         self.assertNotIn(('event', draft), self.items(role='organizer'))
 
+    def test_the_events_one_runs_or_proposed_are_ones_own_without_registering(self):
+        """The manager runs the Associazione's evenings, the member proposed a draft, an admin created
+        one for a location they don't run: in their list and on their home, without the chip, on the
+        event's next day; anyone else's list stays without them."""
+        night, draft = self.data.night, self.data.draft_event
+        self.assertFalse(night.participants.filter(user_profile=self.data.manager).exists())
+        self.login('manager')
+        self.assertIn(('event', night), self.items())
+        self.assertIn(('event', night), self.items(type='events'))
+        row = next(item for kind, item in self.items() if item == night)
+        self.assertEqual(row.matching_date, night.sorted_dates[0].date)  # every day of the event: its next one
+        self.assertContains(self.client.get(reverse('account-activities')), italian('You organize'))
+
+        self.login('member')
+        self.assertIn(('event', draft), self.items())
+        self.assertIn(('event', draft), [row for row in self.client.get(reverse('home')).context['next_activities']])
+
+        admin = self.data.admin
+        theirs = Event.objects.create(name="Creato dall'admin", organizer_location=self.data.circolo, creator=admin)
+        EventDate.objects.create(event=theirs, date=timezone.localdate() + timedelta(days=1))
+        self.login('admin')
+        self.assertIn(('event', theirs), self.items())
+
+        self.login('player')  # neither runs nor proposed them
+        for event in (night, draft, theirs):
+            self.assertNotIn(('event', event), self.items())
+
     def test_a_proposal_leads_to_its_page(self):
         self.login('member')
         location = self.data.associazione
@@ -96,7 +125,8 @@ class OwnActivitiesTest(TestCase):
             'organizer': [],
             'player': ['Negozio Demo'],
             'member': ['Associazione Demo', 'Circolo Demo'],
-            'manager': ['Negozio Demo'],
+            # The Associazione's evenings too: they run them, registered or not
+            'manager': ['Associazione Demo', 'Negozio Demo'],
         }
         for persona, names in expected.items():
             with self.subTest(persona):
