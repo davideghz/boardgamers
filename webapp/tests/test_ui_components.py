@@ -200,3 +200,17 @@ class FilterMenuChipTest(TestCase):
         self.assertIn('data-menu-lookup', html)
         self.assertIn('data-menu-option="citta"', html)
         self.assertIn('data-menu-none hidden', html)
+
+
+class SeeAllTest(TestCase):
+    def test_under_the_section_or_by_its_title(self):
+        html = render('{% see_all "/tavoli/" aria_label="Vedi tutti i tavoli" %}')
+        self.assertIn('<div class="mt-3">', html)
+        self.assertIn('href="/tavoli/" aria-label="Vedi tutti i tavoli"', html)
+        self.assertIn('Vedi tutti →', html)
+        self.assertNotIn('<div', render('{% see_all "/ludoteca/" below=False %}'))
+
+    def test_feminine_and_the_toggles_past_tab(self):
+        html = render('{% see_all "/cerca/" feminine=True tabs="home-" past_url="/cerca/?when=past" %}')
+        self.assertIn('Vedi tutte →', html)
+        self.assertIn('data-tab-link="home-" data-upcoming-href="/cerca/" data-past-href="/cerca/?when=past"', html)

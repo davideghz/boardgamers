@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 14:30+0100\n"
+"POT-Creation-Date: 2026-12-04 14:56+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3412,9 +3412,6 @@ msgstr "Invia richiesta"
 msgid "Library"
 msgstr "Ludoteca"
 
-msgid "See all"
-msgstr "Vedi tutti"
-
 msgid "The event's library is not visible to the public."
 msgstr "La ludoteca dell'evento non è visibile al pubblico."
 
@@ -6100,10 +6097,6 @@ msgstr "Ancora nessun tavolo né evento passato."
 msgid "See all activities"
 msgstr "Vedi tutte le attività"
 
-msgctxt "activities"
-msgid "See all"
-msgstr "Vedi tutte"
-
 msgid "Past"
 msgstr "Passati"
 
@@ -6731,10 +6724,6 @@ msgstr "Vedi tutti gli eventi"
 msgid "See all festivals"
 msgstr "Vedi tutte le manifestazioni"
 
-msgctxt "festivals"
-msgid "See all"
-msgstr "Vedi tutte"
-
 msgid "to see nearby locations."
 msgstr "per vedere le associazioni vicine."
 
@@ -6746,10 +6735,6 @@ msgstr "Modifica indirizzo"
 
 msgid "See all game clubs"
 msgstr "Vedi tutte le associazioni"
-
-msgctxt "locations"
-msgid "See all"
-msgstr "Vedi tutte"
 
 msgid "Get started"
 msgstr "Per iniziare"
@@ -7467,6 +7452,13 @@ msgstr "Organizzatore"
 
 msgid "Followed"
 msgstr "Seguita"
+
+msgctxt "feminine"
+msgid "See all"
+msgstr "Vedi tutte"
+
+msgid "See all"
+msgstr "Vedi tutti"
 
 msgid "Overlaps"
 msgstr "Si sovrappone"
@@ -8641,6 +8633,18 @@ msgstr ""
 
 msgid "Connect account"
 msgstr "Collega account"
+
+#~ msgctxt "activities"
+#~ msgid "See all"
+#~ msgstr "Vedi tutte"
+
+#~ msgctxt "festivals"
+#~ msgid "See all"
+#~ msgstr "Vedi tutte"
+
+#~ msgctxt "locations"
+#~ msgid "See all"
+#~ msgstr "Vedi tutte"
 
 #~ msgid "Manifestation"
 #~ msgstr "Manifestazione"

@@ -77,6 +77,7 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
 | Need | Use |
 |---|---|
 | Page title, count, main action, back link | `page_header`, `back_link` (its label names the destination) |
+| From a section's first items to all of them («Vedi tutti →») | `see_all` (under the section, or by its title with `below=False`; `feminine`, `aria_label`, the toggle's `tabs`) |
 | Buttons | `button` (primary, secondary, danger; two sizes) |
 | States, types, roles | One way each, words of the glossary. The viewer's own tie in a list (Titolare, Gestore, Socio, Adesione in attesa, Seguita, Organizzatore, Sei iscritto, Stai partecipando): a note by the title, `note` / `location_tie` (`components/note.html`), as in `appointment_body`. The state of a thing (Bozza, Attiva, In attesa, Scaduta, Rifiutata): `status_badge`. Another person's role (the team, a comment's author): `role_badge`. The type: `type_badge` (outlined). Other labels: `badge`. Never a pill written by hand |
 | A row in any list of tables, events, festivals | `appointment_row` |
@@ -301,8 +302,11 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
   All of it comes from `appointment_summary`: never a rule in one template only.
   People expected are counted as the event page does (`day_attendance`): pages of cards pass
   `day_attendance` for all of them, lists count with `with_row_counts` (`paginate_appointments`
-  calls it): never a query per card or row. Never add a line to one of the forms, or a line that
-  only some items have: it goes in a slot, or in the item's page.
+  calls it): never a query per card or row. Never add to a row a line of its own, or a line that
+  only some items have: it goes in a slot, or in the item's page. A card may lay out one of the
+  row's slots on more lines when it has the room (the place as `venue` and, on its own line,
+  `spot`), with the row's same words and nothing more: a missing part leaves no line, and the strip
+  keeps the cards as tall as each other, the time and the count at the bottom.
   An activity card has on its cover (130 px) the note in the top-right corner and the type with the
   `caption` (a table's game, unless it is its title; an event's festival once published), no gear
   (management is on the event's page); under it the date block without the time, the title on up to two lines, the rest of the

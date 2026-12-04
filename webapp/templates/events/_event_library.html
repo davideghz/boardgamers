@@ -1,4 +1,4 @@
-{% load i18n %}
+{% load i18n custom_tags %}
 {% comment %}
 «Ludoteca» on the event page, after «Tavoli»: only an event's own library (EventDetailView; an
 event that uses its location's library shows none, the location's page has it); and on a
@@ -12,7 +12,7 @@ be played, when there are some. Its managers see why there is no library instead
 <section id="event-library" aria-labelledby="event-library-title" class="scroll-mt-20">
   <div class="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
     <h2 id="event-library-title" class="text-lg font-bold text-content">{% trans "Library" %} <span class="font-semibold text-content-muted">{{ library_total }}</span></h2>
-    <a href="{{ library_url }}" class="text-sm font-semibold text-link hover:underline">{% trans "See all" %} →</a>
+    {% see_all library_url below=False %}
   </div>
   <ul class="flex gap-3 overflow-x-auto snap-x snap-mandatory pb-2 sm:grid sm:grid-cols-3 lg:grid-cols-6 sm:overflow-visible sm:pb-0"
       style="scrollbar-width: thin">

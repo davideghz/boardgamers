@@ -90,9 +90,8 @@
       {% endif %}
     </div>
 
-    <div class="mt-3">
-      <a href="{% url 'table-index' %}" aria-label="{% trans "See all tables" %}" class="text-sm text-link font-semibold hover:underline">{% trans "See all" %} →</a>
-    </div>
+    {% url 'table-index' as tables_url %}
+    {% see_all tables_url aria_label=_("See all tables") %}
 
   </section>
 
@@ -105,9 +104,8 @@
           {% event_card event today %}
         {% endfor %}
       </div>
-      <div class="mt-3">
-        <a href="{% url 'event-index' %}" aria-label="{% trans "See all events" %}" class="text-sm text-link font-semibold hover:underline">{% trans "See all" %} →</a>
-      </div>
+      {% url 'event-index' as events_url %}
+      {% see_all events_url aria_label=_("See all events") %}
     </section>
   {% endif %}
   {% endif %}{# split_tables_and_events #}
@@ -117,9 +115,8 @@
     <section class="mb-10">
       <h2 class="mb-4 text-lg font-bold text-content">{% translate "Festivals" %}</h2>
       {% include "partials/_card_strip.html" with items=festival_items wide=True %}
-      <div class="mt-3">
-        <a class="text-sm text-link font-semibold hover:underline" href="{% url 'festival-list' %}" aria-label="{% translate "See all festivals" %}">{% translate "See all" context "festivals" %} →</a>
-      </div>
+      {% url 'festival-list' as festivals_url %}
+      {% see_all festivals_url aria_label=_("See all festivals") feminine=True %}
     </section>
   {% endif %}
 
@@ -181,9 +178,8 @@
         <div id="locations-map" style="width:100%;height:420px;border-radius:0.75rem;overflow:hidden"></div>
       </div>
 
-      <div class="mt-3">
-        <a href="{% url 'locations-index' %}" aria-label="{% trans "See all game clubs" %}" class="text-sm text-link font-semibold hover:underline">{% trans "See all" context "locations" %} →</a>
-      </div>
+      {% url 'locations-index' as locations_url %}
+      {% see_all locations_url aria_label=_("See all game clubs") feminine=True %}
 
       {% if invites_to_add_location %}
         <div class="mt-5">

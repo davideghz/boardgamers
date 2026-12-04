@@ -1,4 +1,4 @@
-{% load i18n %}
+{% load i18n custom_tags %}
 {% comment %}
 An «Attività» section (the home, a location's page): the title with «In programma» / «Passati»
 (_activities_toggle.html), `intro_template` under it, the cards of `upcoming_appointments` and
@@ -30,8 +30,5 @@ under the cards to `see_all_url`, or `see_all_past_url` on «Passati». `prefix`
     {% endif %}
   </div>
 
-  <div class="mt-3">
-    <a href="{{ see_all_url }}" data-tab-link="{{ prefix }}" data-upcoming-href="{{ see_all_url }}" data-past-href="{{ see_all_past_url }}"
-       aria-label="{% trans "See all activities" %}" class="text-sm text-link font-semibold hover:underline">{% trans "See all" context "activities" %} →</a>
-  </div>
+  {% see_all see_all_url aria_label=_("See all activities") feminine=True tabs=prefix past_url=see_all_past_url %}
 </section>

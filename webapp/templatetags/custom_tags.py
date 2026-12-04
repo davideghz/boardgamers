@@ -369,6 +369,17 @@ def page_header(title, count=None, subtitle=None, action_label=None, action_url=
             "action_url": action_url, "action_icon": action_icon, "back_url": back_url, "back_label": back_label}
 
 
+@register.inclusion_tag("components/see_all.html")
+def see_all(url, aria_label="", feminine=False, below=True, tabs="", past_url=""):
+    """«Vedi tutti →», from a section's first items to the page with all of them: under the section
+    (`below`) or by its title. `feminine` says «Vedi tutte» (activities, festivals, locations);
+    `aria_label` names what, where sections sit side by side. `tabs`, the prefix of an «In
+    programma» / «Passati» toggle, leads it to `past_url` on «Passati» (showTab in base_webapp.html)."""
+    label = pgettext_lazy("feminine", "See all") if feminine else _("See all")
+    return {"url": url, "label": label, "aria_label": aria_label, "below": below, "tabs": tabs,
+            "past_url": past_url}
+
+
 #: From how many values a filter's menu gets a field to look them up (filter_menu_chip)
 FILTER_MENU_LOOKUP = 8
 

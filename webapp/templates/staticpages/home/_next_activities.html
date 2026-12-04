@@ -8,8 +8,7 @@
     {% endfor %}
   </ul>
   {% if more_activities %}
-    <div class="mt-3">
-      <a href="{% url 'account-activities' %}" class="text-sm font-semibold text-link hover:underline">{% trans "See all" %} →</a>
-    </div>
+    {% url 'account-activities' as activities_url %}
+    {% see_all activities_url feminine=True %}
   {% endif %}
 </section>
