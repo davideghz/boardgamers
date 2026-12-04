@@ -530,18 +530,6 @@ class TableForm(ModelForm, TailwindForm):
         self.fields['play_area'].required = False
         self.fields['physical_table'].required = False
 
-    def clean_title(self):
-        title = self.cleaned_data['title']
-        if title is None or len(title) < 2:
-            raise ValidationError("Title is too short")
-        return title
-
-    def clean_description(self):
-        description = self.cleaned_data['description']
-        if description is None or len(description) < 2:
-            raise ValidationError("Description is too short")
-        return description
-
     def clean_custom_cover(self):
         return validate_custom_cover_size(self.cleaned_data.get('custom_cover'))
 

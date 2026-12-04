@@ -4,7 +4,7 @@
    class="block rounded-lg border bg-surface px-2 py-1.5 hover:shadow-sm transition-all
           {% if table.has_conflict %}border-danger/30 ring-1 ring-danger/30{% else %}border-divider hover:border-divider{% endif %}">
   <p class="text-xs font-bold text-content leading-snug line-clamp-2">
-    {% if table.title %}{{ table.title }}{% elif table.game %}{{ table.game }}{% else %}{% trans "Game TBD" %}{% endif %}
+    {{ table.display_title }}
   </p>
   <div class="flex items-center justify-between gap-1 mt-1 text-[10px] text-content-muted">
     <span>{{ table.time|time:"H:i" }}–{{ table.end_time|time:"H:i" }}</span>

@@ -28,7 +28,7 @@ a location's table, the station locked by the staff) the section is not shown.
     </h1>
     {% if back_url %}
       <p class="text-sm text-content-muted mt-1">
-        <a href="{{ back_url }}" class="text-link hover:underline">← {% if table %}{{ table.title|truncatechars:30 }}{% else %}{{ event.name }}{% endif %}</a>
+        <a href="{{ back_url }}" class="text-link hover:underline">← {% if table %}{{ table.display_title|truncatechars:30 }}{% else %}{{ event.name }}{% endif %}</a>
       </p>
     {% endif %}
   </div>
@@ -160,10 +160,10 @@ a location's table, the station locked by the staff) the section is not shown.
       </div>
     {% endif %}
 
-    {# ── Title, description: optional at an event; a location's form asks for them (TableForm.clean_title) ── #}
+    {# ── Title, description: optional; without a title the table is named after its game (Table.display_title) ── #}
     <div>
       <label class="block text-xs font-semibold text-content-soft mb-1" for="{{ form.title.id_for_label }}">
-        {{ form.title.label }}{% if event %} <span class="font-normal text-content-muted">({% trans "optional" %})</span>{% endif %}
+        {{ form.title.label }} <span class="font-normal text-content-muted">({% trans "optional" %})</span>
       </label>
       {{ form.title }}
       {% field_errors form.title %}
@@ -172,7 +172,7 @@ a location's table, the station locked by the staff) the section is not shown.
     {# ── Description ─────────────────────────────────────────────────── #}
     <div>
       <label class="block text-xs font-semibold text-content-soft mb-1" for="{{ form.description.id_for_label }}">
-        {{ form.description.label }}{% if event %} <span class="font-normal text-content-muted">({% trans "optional" %})</span>{% endif %}
+        {{ form.description.label }} <span class="font-normal text-content-muted">({% trans "optional" %})</span>
       </label>
       {{ form.description }}
       {% field_errors form.description %}

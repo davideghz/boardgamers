@@ -81,8 +81,7 @@ def appointment_summary(kind, item, *, day=None, time=None, concluded=False, sta
     caption, range_label, event_count = '', '', None
     if kind == 'table':
         day, time = item.date, item.time
-        # The title is optional: else the game, else «Game TBD», as the event's agenda says it
-        title = item.title or (str(item.game) if item.game_id else _('Game TBD'))
+        title = item.display_title  # the title is optional: else the game, else «Game TBD»
         status = status or item.status
         if item.location_id:
             place = [item.location.name]

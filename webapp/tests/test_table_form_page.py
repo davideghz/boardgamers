@@ -52,13 +52,34 @@ class TableFormPageTest(TestCase):
         self.assertIn(f'href="{reverse("table-detail", args=[table.slug])}"', html)
 
         response = self.client.post(reverse('location-table-update', args=[negozio.slug, table.slug]), {
-            'location': negozio.pk, 'title': table.title, 'description': 'Si gioca', 'date': table.date.isoformat(),
-            'time': '21:00', 'duration': 180,
+            'location': negozio.pk, 'date': table.date.isoformat(), 'time': '21:00', 'duration': 180,
             'min_players': 2, 'max_players': 5, 'links-TOTAL_FORMS': 0, 'links-INITIAL_FORMS': 0,
         })
         self.assertEqual(response.status_code, 302)
         table.refresh_from_db()
         self.assertEqual(table.duration, 180)
+
+    def test_title_and_description_are_optional_at_a_location_too(self):
+        """Without a title a table is named after its game, else «Game TBD» (Table.display_title):
+        on its page, in its form, in the lists."""
+        negozio, table = self.data.negozio, self.data.tables['upcoming']
+        html = self.page(reverse('location-table-create', args=[negozio.slug]))
+        self.assertIn(f'{italian("Title")} <span class="font-normal text-content-muted">({italian("optional")})</span>', html)
+        response = self.client.post(reverse('location-table-update', args=[negozio.slug, table.slug]), {
+            'location': negozio.pk, 'title': '', 'description': '', 'date': table.date.isoformat(),
+            'time': '21:00', 'min_players': 2, 'max_players': 5, 'links-TOTAL_FORMS': 0, 'links-INITIAL_FORMS': 0,
+        })
+        self.assertEqual(response.status_code, 302)
+        table.refresh_from_db()
+        self.assertEqual((table.title, table.description), ('', ''))
+        self.assertEqual(str(table), italian('Game TBD'))
+        page = self.client.get(reverse('table-detail', args=[table.slug])).content.decode()
+        self.assertIn(f'>{italian("Game TBD")}</h1>', page)
+
+        game = self.data.tables['fair'].game
+        type(table).objects.filter(pk=table.pk).update(game=game)
+        page = self.client.get(reverse('table-detail', args=[table.slug])).content.decode()
+        self.assertIn(f'>{game.name}</h1>', page)
 
     def test_duplicating_keeps_its_own_dates(self):
         table = self.data.tables['upcoming']

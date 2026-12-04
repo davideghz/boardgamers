@@ -1108,8 +1108,13 @@ class Table(DateTimeModel, ModelMeta, SlugModel):
             params['location'] = self.location.address
         return 'https://www.google.com/calendar/render?' + urllib.parse.urlencode(params)
 
+    @property
+    def display_title(self):
+        """What names the table: its title, optional, else its game, else «Game TBD»."""
+        return self.title or (str(self.game) if self.game_id else str(_('Game TBD')))
+
     def __str__(self):
-        return self.title
+        return self.display_title
 
     _metadata = {
         'title': 'get_meta_title',

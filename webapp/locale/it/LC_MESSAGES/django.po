@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 09:14+0100\n"
+"POT-Creation-Date: 2026-12-04 09:19+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -968,6 +968,9 @@ msgstr ""
 
 msgid "The selected station changed. Choose the station again."
 msgstr "La postazione selezionata è cambiata. Scegli di nuovo la postazione."
+
+msgid "Game TBD"
+msgstr "Gioco da decidere"
 
 #, python-format
 msgid "%(game)s – %(date)s"
@@ -6302,9 +6305,6 @@ msgstr "Dove"
 msgctxt "event venue"
 msgid "At the organizing location"
 msgstr "Nella sede dell’associazione"
-
-msgid "Game TBD"
-msgstr "Gioco da decidere"
 
 #, python-format
 msgid "Remove %(name)s from the table staff?"

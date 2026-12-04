@@ -35,7 +35,7 @@ side column; the location's, the location's card and «Duplica».
       {% status_badge table.status %}
       {% if table.category %}{% badge table.category.name "info" %}{% endif %}
     </div>
-    <h1 class="text-2xl lg:text-3xl font-extrabold text-content mb-1">{{ table.title }}</h1>
+    <h1 class="text-2xl lg:text-3xl font-extrabold text-content mb-1">{{ table.display_title }}</h1>
     {% if table.game %}
       <a href="{% url 'game-detail' table.game.slug %}" target="_blank"
          class="text-primary font-bold text-base hover:underline text-decoration-none">{{ table.game }}</a>
@@ -53,7 +53,7 @@ side column; the location's, the location's card and «Duplica».
         {% endif %}
         {% url 'table-players' table.slug as manage_url %}
       {% endif %}
-      {% action_bar table.title edit_url=edit_url manage_url=manage_url duplicate_url=duplicate_url %}
+      {% action_bar table.display_title edit_url=edit_url manage_url=manage_url duplicate_url=duplicate_url %}
     </div>
   </div>
 
@@ -266,7 +266,7 @@ side column; the location's, the location's card and «Duplica».
   {% if is_player %}{% include "tables/_leave_dialog.html" %}{% endif %}
   {% if just_joined and is_player %}
     {% trans "Games are better with friends: invite them to the table!" as joined_message %}
-    {% joined_dialog table.title joined_message %}
+    {% joined_dialog table.display_title joined_message %}
   {% endif %}
 
 {% endblock content %}
