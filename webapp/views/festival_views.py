@@ -231,7 +231,7 @@ def edit(request, slug=None):
             festival.managers.add(request.user.user_profile)
         return redirect('festival-manage', slug=festival.slug)
     return render(request, 'festivals/edit.html', {
-        'festival': festival, 'form': form, 'meta': Meta(title=festival.name or _('Create festival')),
+        'festival': festival, 'form': form, 'meta': Meta(title=_('Festival info') if slug else _('Create festival')),
     })
 
 

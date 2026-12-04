@@ -2,17 +2,18 @@
 {% load i18n custom_tags static %}
 
 {% block content %}
-  {% if festival.pk %}{% back_link 'festival-manage' festival.slug label=_("Manage") %}
-  {% else %}{% back_link 'festival-list' label=_("Festivals") %}{% endif %}
-  <header class="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-    <h1 class="break-words text-2xl font-extrabold text-content">{% if festival.pk %}{{ festival.name }}{% else %}{% translate "Create festival" %}{% endif %}</h1>
+  <div class="max-w-xl">
     {% if festival.pk %}
-      <a class="text-sm font-semibold text-link hover:underline " href="{{ festival.get_absolute_url }}">{% translate "View festival" %}</a>
+      {% url 'festival-manage' festival.slug as cancel_url %}
+      {% trans "Festival info" as page_title %}{% trans "Save changes" as submit_label %}{% trans "Manage" as back_label %}
+      {% page_header page_title subtitle=festival.name back_url=cancel_url back_label=back_label %}
+    {% else %}
+      {% url 'festival-list' as cancel_url %}
+      {% trans "Create festival" as page_title %}{% trans "Festivals" as back_label %}
+      {% page_header page_title back_url=cancel_url back_label=back_label %}
     {% endif %}
-  </header>
 
-  <div class="max-w-2xl space-y-5">
-    <form method="post" enctype="multipart/form-data" class="space-y-3 rounded-xl border border-divider bg-surface p-4 sm:p-5">
+    <form method="post" enctype="multipart/form-data" class="space-y-5">
       {% csrf_token %}
       {% error_summary form %}
       {% include "events/_location_event_form_field.html" with field=form.name only %}
@@ -29,7 +30,7 @@
         {% if field.name == 'participation_enabled' or field.name == 'show_participants' %}{% include "components/switch_field.html" with field=field only %}{% elif field.name not in form.venue_fields and field.name != 'name' and field.name != 'type' and field.name != 'description' and field.name != 'cover' %}{% include "events/_location_event_form_field.html" with field=field only %}{% endif %}
       {% endfor %}
       {% include "partials/_event_venue.html" %}
-      <button type="submit" class="rounded-full bg-primary px-4 py-2 text-sm font-bold text-white hover:bg-primary/90">{% translate "Save" %}</button>
+      {% include "events/_location_event_form_actions.html" with cancel_url=cancel_url submit_label=submit_label|default:page_title only %}
     </form>
   </div>
 {% endblock %}

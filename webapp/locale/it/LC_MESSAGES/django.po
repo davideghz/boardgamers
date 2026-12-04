@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-03 18:05+0100\n"
+"POT-Creation-Date: 2026-12-04 07:42+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4309,11 +4309,11 @@ msgstr "In collaborazione con"
 msgid "Links"
 msgstr "Link"
 
+msgid "Festival info"
+msgstr "Dati della manifestazione"
+
 msgid "Create festival"
 msgstr "Crea manifestazione"
-
-msgid "View festival"
-msgstr "Vedi manifestazione"
 
 msgid ""
 "Choose a landscape image. Without a cover, the festival uses the default "
@@ -4433,9 +4433,6 @@ msgstr "Persone uniche previste"
 
 msgid "Expected daily attendances"
 msgstr "Presenze giornaliere previste"
-
-msgid "Festival info"
-msgstr "Dati della manifestazione"
 
 msgid "Name, description, venue and cover image"
 msgstr "Nome, descrizione, luogo e immagine di copertina"
@@ -8570,6 +8567,9 @@ msgstr ""
 
 msgid "Connect account"
 msgstr "Collega account"
+
+#~ msgid "View festival"
+#~ msgstr "Vedi manifestazione"
 
 #~ msgid "Enable or disable notifications for the following activities."
 #~ msgstr "Attiva o disattiva le notifiche per le seguenti attività."
