@@ -87,7 +87,7 @@ def _organized_that_day(organizer):
     ))
 
 
-def _search_manifestations(query, venue, organizer, at, date_filters, newest_first):
+def _search_festivals(query, venue, organizer, at, date_filters, newest_first):
     festivals = Festival.objects.filter(status=Event.PUBLISHED)
     if query:
         festivals = festivals.filter(
@@ -200,7 +200,7 @@ class AppointmentSearchView(View):
             if search_type in ('all', 'events'):
                 sources['event'] = _search_events(query, *places.values(), date_filters, newest_first)
             if search_type in ('all', 'festivals'):
-                sources['manifestation'] = _search_manifestations(query, *places.values(), date_filters, newest_first)
+                sources['manifestation'] = _search_festivals(query, *places.values(), date_filters, newest_first)
             page, items = paginate_appointments(sources, request.GET.get('page'), newest_first=newest_first)
             context.update(items=items, page_obj=page, paginator=page.paginator, is_paginated=page.has_other_pages())
             if page.number == 1:

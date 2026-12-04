@@ -4,7 +4,7 @@ from django.urls import reverse
 from webapp.models import (
     Event, EventParticipant, EventParticipantDate, GuestProfile, FestivalDateParticipant, Player, Table,
 )
-from webapp.services.event_attendance import attendance_by_day, manifestation_attendance
+from webapp.services.event_attendance import attendance_by_day, festival_attendance
 from webapp.services.ui_personas import seed_ui_personas
 from webapp.tests.test_location_table_access import italian
 
@@ -132,7 +132,7 @@ class PresenceTest(TestCase):
         day_people = attendance_by_day([self.fair], public=True)[self.day]
         self.assertIn(('profile', self.newcomer.pk), day_people)
         self.assertIn(('guest', guest.pk), day_people)
-        festival_people = manifestation_attendance(self.festival, list(self.festival.dates.all()))[self.day]
+        festival_people = festival_attendance(self.festival, list(self.festival.dates.all()))[self.day]
         self.assertIn(('profile', self.newcomer.pk), festival_people)
         self.assertIn(('guest', guest.pk), festival_people)
 

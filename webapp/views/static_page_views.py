@@ -142,7 +142,7 @@ def homepage_view(request):
     if not ended_events:
         ended_events = past_events()
 
-    upcoming_manifestations = list(festival_cards(today)[:FESTIVAL_CARDS])
+    upcoming_festivals = list(festival_cards(today)[:FESTIVAL_CARDS])
 
     context = {
         'future_tables': future_tables,
@@ -153,9 +153,9 @@ def homepage_view(request):
         'split_tables_and_events': HOME_SPLIT_TABLES_AND_EVENTS,
         'upcoming_appointments': by_day(future_tables[:ACTIVITY_CARDS], upcoming_events, today)[:ACTIVITY_CARDS],
         'past_appointments': by_day(past_tables[:ACTIVITY_CARDS], ended_events, today, past=True)[:ACTIVITY_CARDS],
-        'festival_items': [('manifestation', festival) for festival in upcoming_manifestations],
+        'festival_items': [('manifestation', festival) for festival in upcoming_festivals],
         'shows_my_appointments': shows_my_tables and shows_my_events,
-        'upcoming_manifestations': upcoming_manifestations,
+        'upcoming_festivals': upcoming_festivals,
         'attended_festival_ids': viewer.attended_festival_ids,
         # The people expected on the day each event card shows
         'day_attendance': day_attendance([*upcoming_events, *ended_events]),

@@ -19,7 +19,7 @@ from webapp.forms import (
 )
 from webapp.models import Event, EventDate, Location, Festival, FestivalDate, FestivalLinkRequest, Table
 from webapp.services.attend import festival_attend, with_gaps
-from webapp.services.event_attendance import manifestation_attendance, select_festival_days
+from webapp.services.event_attendance import festival_attendance, select_festival_days
 from webapp.services.presence import festival_locks
 from webapp.services.new_events import notify_new_festival
 from webapp.services.festival_catalog import FestivalCatalog, festival_nav
@@ -77,7 +77,7 @@ def festival_context(request, festival, tab):
     overview and reduced on the others, the bar with `tab` current, and «Partecipa» (`attend`): its
     days, the ones the user chose, the panel to choose them, with the people expected."""
     days = with_gaps(festival.dates.all())
-    attendance = manifestation_attendance(festival, days)
+    attendance = festival_attendance(festival, days)
     today = timezone.localdate()
     selected, locks = set(), {}
     if request.user.is_authenticated:
@@ -244,7 +244,7 @@ def manage_index(request, slug):
     date_count = festival.dates.count()
     # The attendance figures, for its managers only (the public page has the people expected)
     days = list(festival.dates.all())
-    attendance = manifestation_attendance(festival, days)
+    attendance = festival_attendance(festival, days)
     link_requests = festival.link_requests.awaiting_answer()
     incoming_request_count = link_requests.filter(initiated_by=FestivalLinkRequest.EVENT).count()
     outgoing_invitation_count = link_requests.filter(initiated_by=FestivalLinkRequest.FESTIVAL).count()

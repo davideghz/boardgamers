@@ -111,7 +111,7 @@ def _players(players, public):
         'table__date', 'user_profile_id', 'guest_profile_id').distinct()
 
 
-def manifestation_attendance(festival, calendar):
+def festival_attendance(festival, calendar):
     """Who is at the festival on each of its days: its presences (chosen, or held by its published
     initiatives) and the guests at their tables open to the public."""
     if not calendar:

@@ -30,7 +30,7 @@ def protect_event_program(sender, instance, origin, **kwargs):
 
 
 @receiver(pre_delete, sender=FestivalDate)
-def protect_manifestation_calendar(sender, instance, origin, **kwargs):
+def protect_festival_calendar(sender, instance, origin, **kwargs):
     direct = isinstance(origin, FestivalDate)
     bulk = getattr(origin, 'model', None) is FestivalDate
     if direct or bulk:
