@@ -126,8 +126,8 @@ class NewEventNotificationTest(TestCase):
 
     def test_a_festival_tells_the_followers_of_its_locations(self):
         data = self.data
-        notify_new_festival(data.manifestation, data.organizer)
-        recipients = set(self.new_events(festival=data.manifestation, event__isnull=True)
+        notify_new_festival(data.festival, data.organizer)
+        recipients = set(self.new_events(festival=data.festival, event__isnull=True)
                          .values_list('recipient', flat=True))
         self.assertIn(data.player.pk, recipients)  # follows the Negozio, at the fair
         notification = self.new_events(recipient=data.player).get()
@@ -137,7 +137,7 @@ class NewEventNotificationTest(TestCase):
         data = self.data
         invitation = FestivalLinkRequest.objects.get(event=data.invited_event)
         decide_link_request(invitation, data.manager.user, ACCEPT, side=FestivalLinkRequest.EVENT)
-        self.assertTrue(self.new_events(recipient=data.member, festival=data.manifestation).exists())
+        self.assertTrue(self.new_events(recipient=data.member, festival=data.festival).exists())
 
 
 class FestivalLinkNotificationTest(TestCase):
@@ -157,7 +157,7 @@ class FestivalLinkNotificationTest(TestCase):
         self.assertEqual(notification.recipient, data.organizer)
         self.assertEqual(notification.message, Notification.LINK_INVITATION_ACCEPTED)
         self.assertEqual(notification.festival_link_url,
-                         reverse('festival-manage-events', args=[data.manifestation.slug]))
+                         reverse('festival-manage-events', args=[data.festival.slug]))
         self.assertEqual([message.to for message in mail.outbox], [[data.organizer.user.email]])
 
         request = FestivalLinkRequest.objects.get(event=data.proposed_event)

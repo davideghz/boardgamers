@@ -4,8 +4,8 @@ Used by the ``seed_ui_personas`` command, to look at the pages as each audience,
 ``test_ui_smoke``, which renders the main pages for each of them.
 
 Audiences: the anonymous visitor (no user), the newcomer with no ties, the active player
-(tables, events and a manifestation day), the member of two associations, the manager of the
-three locations, the organizer of a manifestation, who manages no location, and the site
+(tables, events and a festival day), the member of two associations, the manager of the
+three locations, the organizer of a festival, who manages no location, and the site
 administrator (staff and superuser, with no ties either).
 """
 from dataclasses import dataclass
@@ -31,7 +31,7 @@ EMAIL_DOMAIN = 'ui-demo.example.com'
 PERSONAS = ('newcomer', 'player', 'member', 'manager', 'organizer', 'admin')
 
 LOCATION_NAMES = ('Negozio Demo', 'Circolo Demo', 'Associazione Demo')
-MANIFESTATION_NAME = 'Manifestazione Demo'
+FESTIVAL_NAME = 'Manifestazione Demo'
 # National networks: the shop in one, the two associations in the other.
 NETWORK_NAMES = ('Federazione Demo', 'Rete Ludica Demo')
 
@@ -66,7 +66,7 @@ class UiPersonas:
     player: UserProfile
     member: UserProfile
     manager: UserProfile
-    # Manages the manifestation only: no location, membership or table.
+    # Manages the festival only: no location, membership or table.
     organizer: UserProfile
     # Staff and superuser: the Django admin, approves festivals, may manage any event or table.
     admin: UserProfile
@@ -77,7 +77,7 @@ class UiPersonas:
     # Association that runs its nights as events, without opening tables: members
     # propose events and join them, only the manager opens tables.
     associazione: Location
-    manifestation: Festival
+    festival: Festival
     # The three usual events, all one day at the organizer's own place, with the defaults of a new
     # location's event (its play areas and stations): open_day without bookable tables, event with
     # them and the shop's game library, library_event with them and a library of its own.
@@ -117,7 +117,7 @@ def delete_ui_personas():
     Player.objects.filter(table__author__in=profiles).delete()
     Table.objects.filter(author__in=profiles).delete()
     Event.objects.filter(creator__in=profiles).delete()
-    Festival.objects.filter(managers__in=profiles, name=MANIFESTATION_NAME).delete()
+    Festival.objects.filter(managers__in=profiles, name=FESTIVAL_NAME).delete()
     Sponsor.objects.filter(name__in=SPONSOR_LOGO_COLORS, festivals__isnull=True).delete()
     Location.objects.filter(
         Q(creator__in=profiles) | Q(managers__in=profiles), name__in=LOCATION_NAMES).delete()
@@ -388,13 +388,13 @@ def seed_ui_personas(images=False):
     draft_event = _event('Proposta del socio', associazione, member, [today + timedelta(days=23)],
                          status=Event.DRAFT, venue_location=associazione)
 
-    # A two-day manifestation in a venue that is not a location, run by the organizer, with
+    # A two-day festival in a venue that is not a location, run by the organizer, with
     # an event of the shop and one of the association.
-    manifestation_days = [today + timedelta(days=days) for days in (30, 31)]
+    festival_days = [today + timedelta(days=days) for days in (30, 31)]
     lat, lng = MILAN
     venue = {'venue_name': 'Fiera Demo', 'address': 'Viale Fiera 1', 'city': 'Milano'}
-    manifestation = Festival.objects.create(
-        name=MANIFESTATION_NAME, status=Event.PUBLISHED, latitude=lat, longitude=lng, type=Festival.Type.FAIR,
+    festival = Festival.objects.create(
+        name=FESTIVAL_NAME, status=Event.PUBLISHED, latitude=lat, longitude=lng, type=Festival.Type.FAIR,
         description=demo_description('Manifestazione dei dati dimostrativi.'),
         website='https://example.com/manifestazione-demo',
         facebook_url='https://www.facebook.com/manifestazionedemo',
@@ -402,31 +402,31 @@ def seed_ui_personas(images=False):
         phone='+390200000000', email='info@manifestazione-demo.example.com', creator=organizer, **venue)
     sponsors = [Sponsor.objects.create(name=name, website=f'https://example.com/{slug}')
                 for name, slug in zip(SPONSOR_LOGO_COLORS, ('editore-demo', 'caffe-demo'))]
-    manifestation.sponsors.add(*sponsors)
-    manifestation.managers.add(organizer)
-    for day in manifestation_days:
-        FestivalDate.objects.create(festival=manifestation, date=day,
+    festival.sponsors.add(*sponsors)
+    festival.managers.add(organizer)
+    for day in festival_days:
+        FestivalDate.objects.create(festival=festival, date=day,
                                        opening_time=FAIR_HOURS[0], closing_time=FAIR_HOURS[1])
     FestivalDateParticipant.objects.create(
-        festival_date=manifestation.dates.first(), user_profile=player)
+        festival_date=festival.dates.first(), user_profile=player)
     # The two kinds side by side: the shop with tables open to the public and the games it brings,
     # the association with neither (people just come and play)
-    fair = {'festival': manifestation, 'hours': FAIR_HOURS, 'latitude': str(lat), 'longitude': str(lng), **venue}
-    shop_at_fair = _event('Negozio Demo in fiera', negozio, manager, manifestation_days,
+    fair = {'festival': festival, 'hours': FAIR_HOURS, 'latitude': str(lat), 'longitude': str(lng), **venue}
+    shop_at_fair = _event('Negozio Demo in fiera', negozio, manager, festival_days,
                           catalog_mode=Event.CATALOG_SELECTED, enable_public_games=True, **fair)
     for game in _games(EVENT_GAMES[:2]):
         EventGame.objects.create(event=shop_at_fair, game=game)
-    _event('Associazione Demo in fiera', associazione, manager, manifestation_days, table_booking_enabled=False,
+    _event('Associazione Demo in fiera', associazione, manager, festival_days, table_booking_enabled=False,
            **fair)
     at_fair = {key: value for key, value in fair.items() if key != 'festival'}
     # On the festival's second day: the home's six upcoming events stay the usual ones
-    invited_event = _event('Circolo Demo in fiera', circolo, manager, manifestation_days[1:],
+    invited_event = _event('Circolo Demo in fiera', circolo, manager, festival_days[1:],
                            table_booking_enabled=False, **at_fair)
-    FestivalLinkRequest.objects.create(festival=manifestation, event=invited_event,
+    FestivalLinkRequest.objects.create(festival=festival, event=invited_event,
                                           initiated_by=FestivalLinkRequest.FESTIVAL, created_by=organizer)
-    proposed_event = _event('Laboratorio Demo in fiera', negozio, manager, manifestation_days[:1],
+    proposed_event = _event('Laboratorio Demo in fiera', negozio, manager, festival_days[:1],
                             status=Event.DRAFT, table_booking_enabled=False, **at_fair)
-    FestivalLinkRequest.objects.create(festival=manifestation, event=proposed_event,
+    FestivalLinkRequest.objects.create(festival=festival, event=proposed_event,
                                           initiated_by=FestivalLinkRequest.EVENT, created_by=manager)
 
     # Tables first: following a location before would notify its new tables.
@@ -447,7 +447,7 @@ def seed_ui_personas(images=False):
         'fair': Table.objects.create(
             title='Tavolo in fiera', author=manager, event=shop_at_fair,
             game=shop_at_fair.games.order_by('pk').first().game,
-            date=manifestation_days[0], time=time(11, 0)),
+            date=festival_days[0], time=time(11, 0)),
         # With one of the games the event picked for itself
         'library': Table.objects.create(
             title='Tavolo della ludoteca', author=manager, event=library_event,
@@ -456,7 +456,7 @@ def seed_ui_personas(images=False):
     }
     for key in ('library', 'fair'):
         Player.objects.create(table=tables[key], user_profile=manager)
-    _fair_tables(shop_at_fair, manager, manifestation_days, tables['fair'])
+    _fair_tables(shop_at_fair, manager, festival_days, tables['fair'])
     _event_tables(event, manager, stations)
     for key, author in (('upcoming', manager), ('past', manager), ('members', member), ('event', manager)):
         Player.objects.create(table=tables[key], user_profile=author)
@@ -483,7 +483,7 @@ def seed_ui_personas(images=False):
 
     return UiPersonas(
         newcomer=newcomer, player=player, member=member, manager=manager, organizer=organizer, admin=admin,
-        negozio=negozio, circolo=circolo, associazione=associazione, manifestation=manifestation,
+        negozio=negozio, circolo=circolo, associazione=associazione, festival=festival,
         event=event, library_event=library_event, night=night, open_day=open_day, draft_event=draft_event, tables=tables,
         invited_event=invited_event, proposed_event=proposed_event,
     )

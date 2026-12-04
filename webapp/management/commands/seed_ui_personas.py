@@ -28,4 +28,4 @@ class Command(BaseCommand):
         self.stdout.write('Pages:')
         for location in (personas.negozio, personas.circolo, personas.associazione):
             self.stdout.write(f"  {reverse('location-detail', kwargs={'slug': location.slug})}")
-        self.stdout.write(f'  {personas.manifestation.get_absolute_url()}')
+        self.stdout.write(f'  {personas.festival.get_absolute_url()}')

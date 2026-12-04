@@ -156,7 +156,7 @@ class FestivalManagePanelTest(TestCase):
         cls.data = seed_ui_personas()
 
     def test_panel_with_its_pages(self):
-        festival = self.data.manifestation
+        festival = self.data.festival
         self.client.force_login(self.data.organizer.user)
         response = self.client.get(reverse('festival-manage', args=[festival.slug]))
         self.assertContains(response, 'Pubblicata')
@@ -186,7 +186,7 @@ class FestivalManagePanelTest(TestCase):
         self.assertContains(response, 'disabled')
 
     def test_managers_are_a_team_with_its_owner_as_a_location_s(self):
-        festival = self.data.manifestation
+        festival = self.data.festival
         page = reverse('festival-manage-managers', args=[festival.slug])
         transfer = reverse('festival-transfer-ownership', args=[festival.slug])
         self.client.force_login(self.data.organizer.user)
@@ -216,7 +216,7 @@ class FestivalManagePanelTest(TestCase):
                          403)
 
     def test_the_owner_hands_the_festival_over(self):
-        festival = self.data.manifestation
+        festival = self.data.festival
         transfer = reverse('festival-transfer-ownership', args=[festival.slug])
         self.client.force_login(self.data.organizer.user)
         # Staying a manager

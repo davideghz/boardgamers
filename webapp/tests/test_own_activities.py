@@ -25,7 +25,7 @@ class OwnActivitiesTest(TestCase):
         return self.client.get(reverse('account-activities'), params).context['items']
 
     def test_the_organizer_finds_their_festival(self):
-        festival = self.data.manifestation
+        festival = self.data.festival
         self.login('organizer')
         home = self.client.get(reverse('home')).context
         self.assertEqual(home['next_activities'], [('festival', festival)])
@@ -42,7 +42,7 @@ class OwnActivitiesTest(TestCase):
         self.assertContains(self.client.get(reverse('account-activities')), draft)
 
     def test_the_player_finds_the_festival_day_they_signed_up_for(self):
-        festival = self.data.manifestation
+        festival = self.data.festival
         self.login('player')
         self.assertIn(('festival', festival), self.items())
         self.assertEqual(self.items(role='organizer'), [])  # they attend, they don't run it

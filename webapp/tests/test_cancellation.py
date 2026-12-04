@@ -124,7 +124,7 @@ class FestivalCancellationTest(TestCase):
         cls.data = seed_ui_personas()
 
     def test_the_owner_cancels_it(self):
-        festival = self.data.manifestation
+        festival = self.data.festival
         initiatives = list(festival.events.all())
         self.assertTrue(initiatives)
         audience = festival_audience(festival)
@@ -154,7 +154,7 @@ class FestivalCancellationTest(TestCase):
         self.assertEqual(festival.status, Event.DRAFT)
 
     def test_its_other_managers_cannot(self):
-        festival = self.data.manifestation
+        festival = self.data.festival
         festival.managers.add(self.data.manager)
         self.client.force_login(self.data.manager.user)
         panel = self.client.get(reverse('festival-manage', args=[festival.slug]))

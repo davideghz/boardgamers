@@ -30,7 +30,7 @@ class AttendTest(TestCase):
         cls.data = seed_ui_personas()
         cls.event = cls.data.event  # one day; the player attends it
         cls.night = cls.data.night  # three evenings, members only; the member attends two
-        cls.festival = cls.data.manifestation  # two days; the player comes on the first
+        cls.festival = cls.data.festival  # two days; the player comes on the first
 
     def page(self, item, persona=None):
         self.client.logout()

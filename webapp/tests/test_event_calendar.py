@@ -121,7 +121,7 @@ class DatesPagesTest(TestCase):
         cls.data = seed_ui_personas()
 
     def test_the_same_page_for_both(self):
-        festival = self.data.manifestation
+        festival = self.data.festival
         pages = (
             ('organizer', reverse('festival-manage-dates', args=[festival.slug]),
              reverse('festival-calendar', args=[festival.slug])),

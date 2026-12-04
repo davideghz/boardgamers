@@ -281,7 +281,7 @@ class HomeDiscoverCardsTest(TestCase):
 
     def test_festivals_as_their_pages_band(self):
         """Festivals stand out: under «Attività», as the band their pages open with, twice as wide."""
-        festival = self.data.manifestation
+        festival = self.data.festival
         initiatives = festival.events.filter(status=Event.PUBLISHED).count()
         with override('it'):
             joint, festivals = pgettext('navigation', 'Activities'), italian('Festivals')

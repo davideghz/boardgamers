@@ -62,7 +62,7 @@ class ShowParticipantsTest(TestCase):
         self.assertNotIn(EXPECTED, panel)
 
     def test_a_festival_without_them(self):
-        festival = self.data.manifestation
+        festival = self.data.festival
         self.assertContains(self.get(festival.get_absolute_url(), 'newcomer'), EXPECTED)
         self.hide(festival)
         page = self.get(festival.get_absolute_url(), 'newcomer')
@@ -79,7 +79,7 @@ class ShowParticipantsTest(TestCase):
         self.assertContains(page, 'name="show_participants"')
         self.assertContains(page, help_event.replace("'", '&#x27;'))
 
-        festival = self.data.manifestation
+        festival = self.data.festival
         url = reverse('festival-manage-data', args=[festival.slug])
         page = self.get(url, 'organizer')
         self.assertContains(page, 'name="show_participants"')

@@ -64,7 +64,7 @@ class ActionBarTest(TestCase):
         self.assert_actions(url, 'member')
 
     def test_festival(self):
-        festival = self.data.manifestation
+        festival = self.data.festival
         url = reverse('festival-detail', args=[festival.slug])
         self.assert_actions(url, 'organizer', edit=reverse('festival-manage-data', args=[festival.slug]),
                             manage=reverse('festival-manage', args=[festival.slug]), share=False)

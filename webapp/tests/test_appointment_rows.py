@@ -147,7 +147,7 @@ class CardsAndRowsTest(TestCase):
                              f'{day.opening_time:%H:%M}')
 
     def test_a_festival_is_marked_with_its_violet_in_rows(self):
-        festival = self.data.manifestation
+        festival = self.data.festival
         festival.matching_date, festival.matching_time = festival.start_date, None
         row = self.render('{% appointment_row "festival" festival %}', festival=festival)
         self.assertIn('border-l-4 border-l-festival', row)

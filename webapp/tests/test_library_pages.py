@@ -27,7 +27,7 @@ class LibraryPagesTest(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.data = seed_ui_personas()
-        cls.festival = cls.data.manifestation
+        cls.festival = cls.data.festival
         cls.fair = Event.objects.get(name='Negozio Demo in fiera')  # brings Catan and Dixit
         cls.url = reverse('festival-games', args=[cls.festival.slug])
 

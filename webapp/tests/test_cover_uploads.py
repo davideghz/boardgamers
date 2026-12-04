@@ -301,12 +301,12 @@ class FestivalCoverTest(TestCase):
         cls.data = seed_ui_personas()
 
     def pages(self):
-        festival = self.data.manifestation
+        festival = self.data.festival
         return [reverse('home'), reverse('festival-list'), reverse('appointment-search'),
                 festival.get_absolute_url()]
 
     def test_the_default_image_then_its_own_cover(self):
-        festival = self.data.manifestation
+        festival = self.data.festival
         default = settings.STATIC_URL + settings.DEFAULT_FESTIVAL_COVER_URL
         self.assertTrue((Path(settings.BASE_DIR) / 'boardGames' / 'static' / settings.DEFAULT_FESTIVAL_COVER_URL).exists())
         self.assertEqual(festival.cover_url, default)

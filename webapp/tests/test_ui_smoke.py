@@ -36,7 +36,7 @@ class UiSmokeTest(TestCase):
             'members_table': reverse('table-detail', kwargs={'slug': data.tables['members'].slug}),
             'event': reverse('event_detail', kwargs={'slug': data.event.slug}),
             'night': reverse('event_detail', kwargs={'slug': data.night.slug}),
-            'festival': reverse('festival-detail', kwargs={'slug': data.manifestation.slug}),
+            'festival': reverse('festival-detail', kwargs={'slug': data.festival.slug}),
             'search': reverse('appointment-search'),
             'tables': reverse('table-index'),
             'events': reverse('event-index'),
@@ -72,15 +72,15 @@ class UiSmokeTest(TestCase):
             'manage_event': ('manager', reverse('event-manage', kwargs={'slug': data.event.slug})),
             'manage_draft_event': ('manager', reverse('event-manage', kwargs={'slug': data.draft_event.slug})),
             'manage_manifestation': (
-                'organizer', reverse('festival-manage', kwargs={'slug': data.manifestation.slug})),
+                'organizer', reverse('festival-manage', kwargs={'slug': data.festival.slug})),
             'create_initiative': (
-                'manager', reverse('festival-create-initiative', kwargs={'slug': data.manifestation.slug})),
+                'manager', reverse('festival-create-initiative', kwargs={'slug': data.festival.slug})),
             'manifestation_events': (
-                'organizer', reverse('festival-manage-events', kwargs={'slug': data.manifestation.slug})),
+                'organizer', reverse('festival-manage-events', kwargs={'slug': data.festival.slug})),
             'manifestation_sponsors': (
-                'organizer', reverse('festival-manage-sponsors', kwargs={'slug': data.manifestation.slug})),
+                'organizer', reverse('festival-manage-sponsors', kwargs={'slug': data.festival.slug})),
             'manifestation_managers': (
-                'organizer', reverse('festival-manage-managers', kwargs={'slug': data.manifestation.slug})),
+                'organizer', reverse('festival-manage-managers', kwargs={'slug': data.festival.slug})),
         }
 
     #: The management pages the administrator opens too: events and festivals, not locations.

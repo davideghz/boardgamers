@@ -376,25 +376,25 @@ class FestivalLinkingPersonasTest(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.data = seed_ui_personas()
-        cls.initiatives_url = reverse('festival-initiatives', args=[cls.data.manifestation.slug])
-        cls.create_url = reverse('festival-create-initiative', args=[cls.data.manifestation.slug])
+        cls.initiatives_url = reverse('festival-initiatives', args=[cls.data.festival.slug])
+        cls.create_url = reverse('festival-create-initiative', args=[cls.data.festival.slug])
 
     def test_pending_links_by_persona(self):
         data = self.data
         invited, proposed = data.invited_event, data.proposed_event
         invitations_url = reverse('location-festival-invitations', args=[data.circolo.slug])
-        manage_events = reverse('festival-manage-events', args=[data.manifestation.slug])
+        manage_events = reverse('festival-manage-events', args=[data.festival.slug])
         # The manager answers for the Circolo: its to-do on the home, the page, the event's panel
         self.client.force_login(data.manager.user)
         self.assertContains(self.client.get(reverse('home')), invitations_url)
-        self.assertContains(self.client.get(invitations_url), data.manifestation.name)
+        self.assertContains(self.client.get(invitations_url), data.festival.name)
         self.assertContains(self.client.get(reverse('event-manage', args=[invited.slug])),
                             reverse('event-festival-request-decision', args=[invited.slug, invited.festival_link_requests.get().pk]))
         # and waits for the organizer on the Negozio's draft
         self.assertEqual(self.client.get(manage_events).status_code, 403)
         # The organizer answers the Negozio and waits for the Circolo
         self.client.force_login(data.organizer.user)
-        index = self.client.get(reverse('festival-manage', args=[data.manifestation.slug]))
+        index = self.client.get(reverse('festival-manage', args=[data.festival.slug]))
         self.assertEqual(index.context['incoming_request_count'], 1)
         response = self.client.get(manage_events)
         self.assertContains(response, proposed.name)

@@ -49,13 +49,13 @@ class FormPagesTest(TestCase):
     def test_festival_create_and_data(self):
         html = self.page(reverse('festival-create'), 'organizer')
         self.assert_form_page(html, 'Create festival', reverse('festival-list'), 'Create festival')
-        festival = self.data.manifestation
+        festival = self.data.festival
         html = self.page(reverse('festival-manage-data', args=[festival.slug]), 'organizer')
         self.assert_form_page(html, 'Festival info', reverse('festival-manage', args=[festival.slug]), 'Save changes')
         self.assertNotIn('bg-surface p-4 sm:p-5', html)  # no card around the form
 
     def test_festival_initiative(self):
-        festival = self.data.manifestation
+        festival = self.data.festival
         html = self.page(reverse('festival-create-initiative', args=[festival.slug]), 'manager')
         self.assert_form_page(html, 'Propose an initiative', reverse('festival-initiatives', args=[festival.slug]),
                               'Propose initiative')

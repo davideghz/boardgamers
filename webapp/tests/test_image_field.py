@@ -35,7 +35,7 @@ class ImageFieldTest(TestCase):
         self.assertEqual('data-crop-max-side' in html, cropped)
 
     def test_the_festival_cover_can_be_removed(self):
-        festival = self.data.manifestation
+        festival = self.data.festival
         festival.cover.save('festival.png', cover_upload())
         self.login('organizer')
         url = reverse('festival-manage-data', args=[festival.slug])
@@ -54,15 +54,15 @@ class ImageFieldTest(TestCase):
         event.cover.save('event.png', cover_upload())
         sponsor = Sponsor.objects.create(name='Sponsor')
         sponsor.logo.save('logo.png', cover_upload())
-        self.data.manifestation.managers.add(self.data.manager)
-        self.data.manifestation.sponsors.add(sponsor)
+        self.data.festival.managers.add(self.data.manager)
+        self.data.festival.sponsors.add(sponsor)
         affiliation = LocationNetwork.objects.create(location=self.data.circolo,
                                                      network=Network.objects.create(name='Rete'))
         affiliation.custom_logo.save('logo.png', cover_upload())
         cases = [
             (reverse('location-manage-data', args=[location.slug]), 'cover', True),
             (reverse('event-manage-data', args=[event.slug]), 'cover', True),
-            (reverse('festival-sponsor-edit', args=[self.data.manifestation.slug, sponsor.pk]), 'logo', False),
+            (reverse('festival-sponsor-edit', args=[self.data.festival.slug, sponsor.pk]), 'logo', False),
         ]
         for url, name, cropped in cases:
             with self.subTest(url):

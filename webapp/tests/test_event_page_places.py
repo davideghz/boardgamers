@@ -46,7 +46,7 @@ class EventPagePlacesTest(TestCase):
         hero = self.hero(html)
         self.assertIn('Fiera Demo · Viale Fiera 1, Milano', hero)
         # The festival's band and bar on top, the event's head in the page
-        self.assertIn(f'aria-label="{self.data.manifestation.name}"', html)
+        self.assertIn(f'aria-label="{self.data.festival.name}"', html)
         self.assertNotIn('Fa parte di', html)
         with override('it'):
             at_location = pgettext('event venue', 'At the organizing location')

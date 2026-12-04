@@ -16,7 +16,7 @@ class FestivalPageTest(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.data = seed_ui_personas()
-        cls.festival = cls.data.manifestation
+        cls.festival = cls.data.festival
         cls.url = cls.festival.get_absolute_url()
 
     def get(self, persona=None, url=None):
@@ -149,7 +149,7 @@ class FestivalProgramTest(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.data = seed_ui_personas()
-        cls.festival = cls.data.manifestation
+        cls.festival = cls.data.festival
         cls.program = reverse('festival-program', args=[cls.festival.slug])
 
     def titles(self, response):
@@ -219,7 +219,7 @@ class FestivalEventPageTest(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.data = seed_ui_personas()
-        cls.festival = cls.data.manifestation
+        cls.festival = cls.data.festival
         cls.event = Event.objects.get(name='Negozio Demo in fiera')
 
     def hero(self, html):
@@ -270,7 +270,7 @@ class FestivalNavTest(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.data = seed_ui_personas()
-        cls.festival = cls.data.manifestation
+        cls.festival = cls.data.festival
         cls.event = Event.objects.get(name='Negozio Demo in fiera')
 
     def bar(self, url):
@@ -317,7 +317,7 @@ class FestivalPartnersAndProgramTest(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.data = seed_ui_personas()
-        cls.festival = cls.data.manifestation
+        cls.festival = cls.data.festival
 
     def test_the_locations_of_its_initiatives(self):
         html = self.client.get(self.festival.get_absolute_url()).content.decode()

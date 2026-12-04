@@ -47,13 +47,13 @@ class AppointmentTypesTest(TestCase):
         self.assertIn('Passata', row)
         meetup = Event.objects.get(name='Pomeriggio Demo')  # «Ritrovo»: masculine
         self.assertIn('Passato', self.render('{% appointment_row "event" event past=True %}', event=meetup))
-        Festival.objects.filter(pk=self.data.manifestation.pk).update(status='cancelled')
-        festival = Festival.objects.get(pk=self.data.manifestation.pk)
+        Festival.objects.filter(pk=self.data.festival.pk).update(status='cancelled')
+        festival = Festival.objects.get(pk=self.data.festival.pk)
         festival.matching_date = festival.start_date
         self.assertIn('Annullata', self.render('{% appointment_row "festival" festival %}', festival=festival))
 
     def test_a_festivals_type_on_its_card_and_its_pages(self):
-        festival = self.data.manifestation
+        festival = self.data.festival
         self.assertEqual(festival.type, Festival.Type.FAIR)
         card = self.render('{% festival_card festival %}', festival=festival)
         self.assertIn('uppercase tracking-widest text-violet-300">Fiera</p>', card)
@@ -79,10 +79,10 @@ class AppointmentTypesTest(TestCase):
         self.assertEqual(page.count('name="type"'), 1)
         self.assertIn('<option value="game_night" selected>Serata giochi</option>', page)
         initiative_page = self.client.get(
-            reverse('festival-create-initiative', args=[self.data.manifestation.slug]),
+            reverse('festival-create-initiative', args=[self.data.festival.slug]),
         ).content.decode()
         self.assertEqual(initiative_page.count('name="type"'), 1)
         self.client.force_login(self.data.organizer.user)
-        page = self.client.get(reverse('festival-manage-data', args=[self.data.manifestation.slug])).content.decode()
+        page = self.client.get(reverse('festival-manage-data', args=[self.data.festival.slug])).content.decode()
         self.assertEqual(page.count('name="type"'), 1)
         self.assertIn('<option value="fair" selected>Fiera</option>', page)
