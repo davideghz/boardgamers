@@ -210,11 +210,7 @@ side column; the location's, the location's card and «Duplica».
           {% include "tables/_join_actions.html" with bar=False %}
 
           {% if not is_player %}{# players get it as their main action above #}
-            <a href="{{ table.google_calendar_url }}" target="_blank" rel="noopener noreferrer"
-               class="inline-flex items-center justify-center gap-1.5 w-full border border-divider text-content-soft text-sm font-semibold py-2.5 rounded-full hover:bg-surface-alt transition-colors text-decoration-none">
-              {% include "components/icon.html" with name="calendar" class="w-4 h-4" only %}
-              {% trans "Add to Calendar" %}
-            </a>
+            {% button _("Add to Calendar") url=table.google_calendar_url target="_blank" variant="secondary" icon="calendar" full=True %}
           {% endif %}
 
         </div>

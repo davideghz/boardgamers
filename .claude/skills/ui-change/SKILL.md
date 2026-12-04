@@ -78,7 +78,7 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
 |---|---|
 | Page title, count, main action, back link | `page_header`, `back_link` (its label names the destination) |
 | From a section's first items to all of them («Vedi tutti →») | `see_all` (under the section, or by its title with `below=False`; `feminine`, `aria_label`, the toggle's `tabs`) |
-| Buttons | `button` (primary, secondary, danger; two sizes) |
+| Buttons | `button` (primary, secondary, danger, on_dark for a banner; two sizes; `tone` danger or link for a secondary one; `target` for a new tab, `dialog` to open one): never a button's classes by hand |
 | States, types, roles | One way each, words of the glossary. The viewer's own tie in a list (Titolare, Gestore, Socio, Adesione in attesa, Seguita, Organizzatore, Sei iscritto, Stai partecipando): a note by the title, `note` / `location_tie` (`components/note.html`), as in `appointment_body`. The state of a thing (Bozza, Attiva, In attesa, Scaduta, Rifiutata): `status_badge`. Another person's role (the team, a comment's author): `role_badge`. The type: `type_badge` (outlined). Other labels: `badge`. Never a pill written by hand |
 | A row in any list of tables, events, festivals | `appointment_row` |
 | A card with a cover (home, location page) | `table_card`, `event_card` (`tags/activity_card.html`); `festival_card` (`tags/festival_feature_card.html`, its page's band) |

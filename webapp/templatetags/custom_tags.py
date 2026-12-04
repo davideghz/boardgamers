@@ -259,9 +259,10 @@ def social_auth_url(context, backend):
 
 @register.inclusion_tag("components/button.html")
 def button(label, url=None, variant="primary", size="md", type="submit", icon=None, full=False,
-           disabled=False, extra_class=""):
+           disabled=False, extra_class="", target=None, dialog=None, tone=None):
     return {"label": label, "url": url, "variant": variant, "size": size, "type": type, "icon": icon,
-            "full": full, "disabled": disabled, "extra_class": extra_class}
+            "full": full, "disabled": disabled, "extra_class": extra_class, "target": target,
+            "dialog": dialog, "tone": tone}
 
 
 @register.inclusion_tag("components/icon.html")
@@ -442,8 +443,9 @@ def todo_card(url, title, count, description=None, tone="warning"):
 @register.inclusion_tag("components/participation_status.html")
 def participation_status(kind="table", leave_dialog=None, compact=False, change_dialog=None, actions_class="",
                          full=False, on_dark=False):
-    return {"kind": kind, "leave_dialog": leave_dialog, "compact": compact, "change_dialog": change_dialog,
-            "actions_class": actions_class, "full": full, "on_dark": on_dark}
+    return {"kind": kind, "compact": compact, "change_dialog": change_dialog, "actions_class": actions_class,
+            "full": full, "action_dialog": change_dialog or leave_dialog,
+            "action_variant": "on_dark" if on_dark else "secondary", "action_tone": "link" if change_dialog else "danger"}
 
 
 @register.inclusion_tag("components/confirm_dialog.html", takes_context=True)

@@ -1,4 +1,4 @@
-{% load i18n %}
+{% load i18n custom_tags %}
 {% comment %}
 "You're in" for a table, "You're attending" for an event or a festival. With `leave_dialog` a leave
 button next to it opens that confirm_dialog; with `change_dialog` a «Modifica partecipazione» button
@@ -12,14 +12,8 @@ on phones (stacked with its action), to sit with the buttons of a side column or
     {% if compact %}{% include "components/icon.html" with name="check" class="w-3 h-3" only %}{% else %}{% include "components/icon.html" with name="check" class="w-4 h-4" only %}{% endif %}
     {% if kind == 'table' %}{% trans "You're in" %}{% else %}{% trans "You're attending" %}{% endif %}
   </span>
-  {% if change_dialog or leave_dialog %}
-    <button type="button" onclick="document.getElementById('{{ change_dialog|default:leave_dialog }}').showModal()"
-            class="{{ actions_class }} inline-flex items-center justify-center rounded-full border font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus
-                   {% if full %}px-5 py-2.5 text-sm{% else %}px-3 py-1.5 text-sm{% endif %}
-                   {% if on_dark %}border-white/30 text-white hover:bg-white/10
-                   {% elif change_dialog %}border-divider bg-surface text-link hover:bg-surface-alt
-                   {% else %}border-divider bg-surface text-danger hover:bg-surface-alt{% endif %}">
-      {% if change_dialog %}{% trans "Edit participation" %}{% elif kind == 'table' %}{% trans "Leave the table" %}{% else %}{% trans "Cancel participation" %}{% endif %}
-    </button>
+  {% if action_dialog %}
+    {% if change_dialog %}{% trans "Edit participation" as action %}{% elif kind == 'table' %}{% trans "Leave the table" as action %}{% else %}{% trans "Cancel participation" as action %}{% endif %}
+    {% if full %}{% button action variant=action_variant tone=action_tone dialog=action_dialog extra_class=actions_class %}{% else %}{% button action variant=action_variant tone=action_tone size="sm" dialog=action_dialog extra_class=actions_class %}{% endif %}
   {% endif %}
 </span>

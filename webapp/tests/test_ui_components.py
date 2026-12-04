@@ -35,6 +35,16 @@ class ButtonTest(TestCase):
     def test_icon(self):
         self.assertIn('<svg', render('{% button "Nuovo" url="/x/" icon="plus" %}'))
 
+    def test_a_new_tab_a_dialog_and_the_tones(self):
+        self.assertIn('<a href="/cal/" target="_blank" rel="noopener noreferrer"',
+                      render('{% button "Calendario" url="/cal/" target="_blank" %}'))
+        leave = render('{% button "Lascia" variant="secondary" tone="danger" dialog="leave" %}')
+        self.assertIn('<button type="button" onclick="document.getElementById(\'leave\').showModal()"', leave)
+        self.assertIn('text-danger', leave)
+        self.assertNotIn('text-content-soft', leave)
+        self.assertIn('text-link', render('{% button "Modifica" variant="secondary" tone="link" dialog="d" %}'))
+        self.assertIn('border-white/30', render('{% button "Modifica" variant="on_dark" dialog="d" %}'))
+
 
 class BadgeTest(TestCase):
     def test_states_are_filled_and_translated(self):
