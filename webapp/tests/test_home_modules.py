@@ -306,13 +306,13 @@ class HomeDiscoverCardsTest(TestCase):
         html = self.get().content.decode()
         with override('it'):
             joint = self.section(html, pgettext('navigation', 'Activities'))
-        card = 'class="group flex h-full w-full flex-col overflow-hidden rounded-xl border border-divider'
+        card = 'class="group relative flex h-full w-full flex-col overflow-hidden rounded-xl border border-divider'
         date_badge = 'class="flex min-w-[48px] flex-shrink-0 flex-col items-center justify-center rounded-md bg-surface-input'
         count = len(self.get().context['upcoming_appointments'])
         # «In programma» and «Passati» are both in the section
         self.assertGreaterEqual(joint.count(card), count)
         self.assertEqual(joint.count(date_badge), joint.count(card))  # the same date block on both kinds
-        self.assertIn('lg:grid-cols-3', joint)
+        self.assertIn('md:grid-cols-[repeat(auto-fill,minmax(15rem,1fr))]', joint)  # columns by its own width
 
     def test_cards_count_the_people_expected_that_day(self):
         from webapp.services.event_attendance import attendance_by_day, day_attendance

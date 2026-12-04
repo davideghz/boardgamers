@@ -122,59 +122,15 @@
       {# ── Attività ─────────────────────────────────────── #}
       {% comment %}
       The location's tables and the events it organizes, hosts or sponsors, together and by day, as
-      the home's «Attività» (partials/_activities_toggle.html, _card_strip.html, services/appointments).
+      the home's «Attività»: the same section (partials/_activities_section.html, services/appointments).
       Creating is the page's main action (locations/_create_here.html: side column, phone bar).
       {% endcomment %}
-      <section aria-labelledby="location-activities-title">
-        <div class="flex items-center justify-between mb-1 gap-3 flex-wrap">
-          <div class="flex items-center gap-3">
-            <h2 id="location-activities-title" class="text-lg font-bold text-content">{% trans "Activities" context "navigation" %}</h2>
-            {% url 'appointment-search' as search_url %}
-            {% with at=location.slug|urlencode %}
-              <a href="{{ search_url }}?at={{ at }}" data-tab-link="location-" data-upcoming-href="{{ search_url }}?at={{ at }}"
-                 data-past-href="{{ search_url }}?when=past&amp;at={{ at }}"
-                 aria-label="{% trans "See all activities" %}" class="text-sm text-link font-semibold hover:underline">{% trans "See all" context "activities" %} →</a>
-            {% endwith %}
-          </div>
-          {% include "partials/_activities_toggle.html" with prefix="location-" only %}
-        </div>
-        <div class="mb-4 space-y-1 text-xs text-content-muted">
-          {% if table_join.needs_membership %}<p>{% trans "Only members of this location can join its tables." %}</p>{% endif %}
-          {% if event_creation.needs_membership %}
-            <p>
-              {% trans "Only members can propose events here." %}
-              {% if event_creation.membership_pending %}{% trans "Your membership request is pending." %}{% endif %}
-            </p>
-          {% endif %}
-        </div>
-
-        <div id="location-tab-upcoming">
-          {% if upcoming_appointments %}
-            {% include "partials/_card_strip.html" with items=upcoming_appointments %}
-          {% else %}
-            <div class="rounded-xl border border-dashed border-divider px-4 py-6 text-center">
-              <p class="text-sm text-content-muted">{% trans "No upcoming tables or events right now." %}</p>
-              {% if table_creation.allowed %}
-                <a href="{{ create_table_url }}" class="mt-2 inline-block text-sm font-semibold text-link hover:underline">{% trans "Create the first table" %} →</a>
-              {% elif table_creation.needs_membership and table_creation.membership_pending %}
-                <p class="mt-1 text-xs text-content-muted">{% trans "Your membership request is pending: once it is approved you can propose tables here." %}</p>
-              {% elif table_creation.needs_membership and location.enable_membership %}
-                <a href="{% url 'location-request-membership' location.slug %}" class="mt-2 inline-block text-sm font-semibold text-link hover:underline">{% trans "Become a member to propose tables" %} →</a>
-              {% elif table_creation.needs_membership %}
-                <p class="mt-1 text-xs text-content-muted">{% trans "Only members can create tables here." %}</p>
-              {% endif %}
-            </div>
-          {% endif %}
-        </div>
-
-        <div id="location-tab-past" style="display:none">
-          {% if past_appointments %}
-            {% include "partials/_card_strip.html" with items=past_appointments %}
-          {% else %}
-            <p class="text-sm text-content-muted italic">{% trans "No past tables or events yet." %}</p>
-          {% endif %}
-        </div>
-      </section>
+      {% url 'appointment-search' as search_url %}
+      {% with at=location.slug|urlencode %}
+        {% with upcoming_url=search_url|add:"?at="|add:at past_url=search_url|add:"?when=past&at="|add:at %}
+          {% include "partials/_activities_section.html" with prefix="location-" title_id="location-activities-title" intro_template="locations/_activities_intro.html" empty_template="locations/_activities_empty.html" see_all_url=upcoming_url see_all_past_url=past_url %}
+        {% endwith %}
+      {% endwith %}
 
       {# ── Giochi più giocati ──────────────────────────── #}
       {# Se i giochi più giocati sono nascosti, la sezione resta solo per i link alla libreria #}

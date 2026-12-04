@@ -59,6 +59,14 @@ class LocationActivitiesTest(TestCase):
         self.assertIn(f'href="{search}?at={self.data.circolo.slug}"', html)
         self.assertIn(f'data-past-href="{search}?when=past&amp;at={self.data.circolo.slug}"', html)
 
+    def test_see_all_comes_after_the_cards_as_on_the_home(self):
+        # One section for the home and a location (partials/_activities_section.html)
+        pages = [self.get(self.data.negozio).content.decode(), self.client.get('/').content.decode()]
+        for html, prefix in zip(pages, ('location-', 'appointments-')):
+            link = html.index(f'data-tab-link="{prefix}"')
+            self.assertGreater(link, html.index(f'id="{prefix}tab-past"'))
+            self.assertGreater(link, html.index('class="group relative flex h-full'))
+
     def test_create_event_only_for_who_may(self):
         create = reverse('location-event-create', args=[self.data.associazione.slug])
         self.assertContains(self.get(self.data.associazione, 'member'), create)  # members propose events there

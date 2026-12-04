@@ -15,7 +15,7 @@ from django.shortcuts import render, redirect
 from django.urls import reverse, translate_url
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
-from django.utils.translation import get_language_info, gettext, gettext_lazy as _
+from django.utils.translation import get_language_info, gettext, gettext_lazy as _, ngettext
 
 from geoip2.errors import AddressNotFoundError
 from meta.views import Meta
@@ -718,7 +718,8 @@ def ui_gallery(request):
         'row_samples': [
             {'kind': 'table', 'url': '#', 'title': 'Serata Terraforming', 'type_label': TYPE_BADGES['table'],
              'detail': 'Terraforming Mars · Serata Demo', 'caption': 'Terraforming Mars', 'card_detail': 'Serata Demo',
-             'day': timezone.localdate(), 'time': datetime_time(21, 0), 'place': 'Circolo Demo · Sala grande',
+             'day': timezone.localdate(), 'time': datetime_time(21, 0),
+             'place': 'Circolo Demo · Sala grande · Tavolo 3', 'venue': 'Circolo Demo', 'spot': 'Sala grande · Tavolo 3',
              'count': '4/4', 'count_label': _('players'), 'note_label': STATUS_BADGES['full'][0],
              'note_tone': STATUS_BADGES['full'][1], 'image_url': settings.STATIC_URL + settings.DEFAULT_GAME_COVER_URL},
             {'kind': 'festival', 'url': '#', 'title': 'Manifestazione Demo',
@@ -727,6 +728,13 @@ def ui_gallery(request):
              'note_label': _('You organize'), 'note_tone': 'neutral',
              'image_url': settings.STATIC_URL + settings.DEFAULT_FESTIVAL_COVER_URL},
         ],
+        # An event's card: its type and festival on the cover, no game, no play area or station
+        'event_card_sample': {
+            'kind': 'event', 'url': '#', 'title': 'Pomeriggio Demo', 'type_label': Event.Type.MEETUP.label,
+            'detail': 'Manifestazione Demo', 'caption': 'Manifestazione Demo', 'card_detail': '', 'day': timezone.localdate(), 'time': datetime_time(15, 0),
+            'place': 'Negozio Demo', 'venue': 'Negozio Demo', 'spot': '', 'count': 12,
+            'count_label': ngettext('person expected', 'people expected', 12), 'note_label': _("You're attending"), 'note_tone': 'success',
+            'image_url': settings.STATIC_URL + settings.DEFAULT_LOCATION_COVER_URL},
         'icon_names': ['chevron-right', 'chevron-down', 'plus', 'check', 'x-mark', 'bolt', 'clock', 'exclamation',
                        'map-pin', 'calendar', 'lock', 'user-plus', 'users', 'cog', 'building', 'envelope'],
         # A yes/no setting (components/switch_field.html), one per theme so their ids differ

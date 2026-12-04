@@ -73,12 +73,13 @@ def appointment_summary(kind, item, *, day=None, time=None, concluded=False, sta
     people expected that day (`count`).
 
     The cards say the same in their own places (tags/activity_card.html, tags/festival_feature_card.html):
-    the `caption` on an activity card's cover (a table's game, unless it is its title; an event's
-    festival, once public) and the rest of the detail under the title (`card_detail`); a festival's
-    span of days (`range`) and its public initiatives (`event_count`, the `initiative_count` the
-    page annotates)."""
+    on an activity card's cover the type with the `caption` (a table's game, unless it is its title;
+    an event's festival, once public), under the title the rest of the detail (`card_detail`), the
+    place without its play area and station (`venue`) and those on a line of their own (`spot`); a
+    festival's span of days
+    (`range`) and its public initiatives (`event_count`, the `initiative_count` the page annotates)."""
     count_label = None
-    caption, range_label, event_count = '', '', None
+    caption, range_label, event_count, spot = '', '', None, []
     if kind == 'table':
         day, time = item.date, item.time
         title = item.display_title  # the title is optional: else the game, else «Game TBD»
@@ -87,7 +88,7 @@ def appointment_summary(kind, item, *, day=None, time=None, concluded=False, sta
             place = [item.location.name]
         else:
             place = [item.event.venue_label] if item.event_id and not within_event else []
-        place += [area.name for area in (item.play_area, item.physical_table) if area]
+        spot = [area.name for area in (item.play_area, item.physical_table) if area]
         # A table named after its game says it once
         game = str(item.game) if item.game_id else ''
         caption = game if game != title else ''
@@ -130,7 +131,8 @@ def appointment_summary(kind, item, *, day=None, time=None, concluded=False, sta
         'day': day, 'time': time, 'other_year': bool(day) and day.year != timezone.localdate().year,
         'status': status, 'status_label': status_label, 'status_tone': status_tone,
         'note_label': note[0], 'note_tone': note[1],
-        'detail': ' · '.join(part for part in detail if part), 'place': ' · '.join(part for part in place if part),
+        'detail': ' · '.join(part for part in detail if part), 'place': ' · '.join(part for part in place + spot if part),
+        'venue': ' · '.join(part for part in place if part), 'spot': ' · '.join(part for part in spot if part),
         'count': count, 'count_label': count_label, 'participation': participation, 'image_url': item.cover_url,
         'caption': caption, 'card_detail': ' · '.join(part for part in detail if part and part != caption),
         'range': range_label, 'event_count': event_count,
@@ -157,8 +159,8 @@ def _card_attendance(context, event, day):
     return counts.get((event.pk, day.date), 0)
 
 
-def _card(summary, manage_url=None):
-    return {'s': summary, 'manage_url': manage_url}
+def _card(summary):
+    return {'s': summary}
 
 
 @register.inclusion_tag("tags/activity_card.html", takes_context=True)
@@ -171,13 +173,12 @@ def table_card(context, table):
 @register.inclusion_tag("tags/activity_card.html", takes_context=True)
 def event_card(context, event, today=None):
     """An event's card: its next day (else the last) with that day's opening time, and the people
-    expected that day. Pages that pass `managed_event_ids` get a gear to the event's management."""
+    expected that day."""
     day = _card_day(event, today)
     summary = appointment_summary(
         'event', event, day=day.date if day else None, time=day.opening_time if day else None,
         concluded=event.is_concluded(today), count=_card_attendance(context, event, day))
-    return _card(summary, reverse('event-manage', args=[event.slug])
-                 if event.pk in context.get('managed_event_ids', ()) else None)
+    return _card(summary)
 
 
 @register.inclusion_tag("tags/festival_feature_card.html", takes_context=True)

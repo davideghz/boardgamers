@@ -132,10 +132,22 @@ class CardsAndRowsTest(TestCase):
         row = self.render('{% appointment_row "table" table %}', table=table)
         self.assert_both_say(card, row, table.title, 'tracking-wide">Tavolo</span>', table.category.name,
                              table.physical_table.name, f'{table.total_players}/{table.max_players}')
-        # The game on the card's cover, out of its detail line; in the row, on the detail line
-        self.assertIn(f'text-white">{table.game}</span>', card)
+        # On the card's cover the type, then the game; the rest of the detail under the title
+        self.assertIn(f'tracking-wide">Tavolo</span> · {table.game}</span>', card)
+        self.assertIn(f'text-content-muted">{table.category.name} · {table.event.name}</p>', card)
         self.assertIn(f'</span> · {table.game} · {table.category.name}', self.body(row))
-        self.assertIn(f'</span> · {table.category.name} · {table.event.name}</p>', card)
+        # The card: the place, then the play area and the station on a line of their own
+        spot = ' · '.join(a.name for a in (table.play_area, table.physical_table) if a)
+        self.assertIn(f'<span class="truncate">{spot}</span>', card)
+        self.assertEqual(card.count('<span class="truncate">'), 2)
+        self.assertEqual(card.count(table.physical_table.name), 1)
+
+    def test_an_event_card_has_no_game_nor_spot(self):
+        event = self.data.event
+        event.matching_date = event.dates.get().date
+        card = self.render('{% event_card event %}', event=event)
+        self.assertIn('tracking-wide">Evento</span></span>', card)  # on the cover, no festival nor game: the type alone
+        self.assertEqual(card.count('<span class="truncate">'), 1)  # the place only
 
     def test_an_event(self):
         event = self.data.event

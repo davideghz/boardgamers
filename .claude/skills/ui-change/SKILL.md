@@ -255,9 +255,10 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
 - **A location's page** has the same «Attività»: its tables and the events it organizes, hosts
   or sponsors, by day, In programma / Passati, at most `ACTIVITY_CARDS` cards, «Vedi tutte»
   to the search at the location. The home and the location page share
-  `services/appointments.py` (`by_day`, `events_at`, `past_events`) and
-  `partials/_activities_toggle.html` / `_card_strip.html`, with `showTab(tab, prefix)` in
-  `base_webapp.html`: a third list of activities uses them too. Creating a table stays the page's
+  `services/appointments.py` (`by_day`, `events_at`, `past_events`) and the whole section,
+  `partials/_activities_section.html` (title, toggle, cards, «Vedi tutte» under them; only the
+  intro and the empty state are the page's own), with `showTab(tab, prefix)` in
+  `base_webapp.html`: a third list of activities uses it too. Creating a table stays the page's
   main action, not the section's.
 - **Creating on a location's page** happens in one place, its main action
   (`locations/_create_here.html`, side column on desktop, fixed bar on phones): «+ Crea qui»
@@ -277,7 +278,7 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
   links and calls to action): the kicker of its band (on its pages and its events') and of its
   overview's banner, its type and the left edge of its row. Cards and rows take their contents from
   `appointment_summary` (custom_tags.py), so they can't drift apart: a card puts the same words in
-  its own places (`caption`, `card_detail`, a festival's `range` and `event_count`), never words of
+  its own places (`caption`, `card_detail`, `venue` and `spot`, a festival's `range` and `event_count`), never words of
   its own. The type word is the item's own (`Event.type`, `Festival.type`: «Torneo», «Fiera»,
   through `get_type_display`), «Tavolo» for a table, and its gender sets the state's word
   (`FEMININE_TYPES`, `FEMININE_STATES`: «Serata giochi · Annullata»); the festival's pages open with
@@ -302,9 +303,11 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
   `day_attendance` for all of them, lists count with `with_row_counts` (`paginate_appointments`
   calls it): never a query per card or row. Never add a line to one of the forms, or a line that
   only some items have: it goes in a slot, or in the item's page.
-  An activity card has on its cover (130 px) the note and the `caption` (a table's game, unless it is
-  its title; an event's festival once published) and, for who manages the event, a gear; under it the
-  date block without the time, the title on up to two lines, the type with `card_detail`, the place;
+  An activity card has on its cover (130 px) the note in the top-right corner and the type with the
+  `caption` (a table's game, unless it is its title; an event's festival once published), no gear
+  (management is on the event's page); under it the date block without the time, the title on up to two lines, the rest of the
+  detail (`card_detail`), the place (`venue`) and, on a line of its own, the play area and the
+  station (`spot`);
   at the bottom the time and the count. On phones, where the strip makes every card as tall as the
   tallest, a lower cover and the title on one line keep them short and alike. A festival's card has its kicker, title, span of days, where,
   its public initiatives (`initiative_count`, `services.appointments.festival_cards`) and, for who
@@ -322,9 +325,10 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
   Sections side by side use the same form: never rows for one kind and cards for another.
   Cards in a section go in `partials/_card_strip.html` (the home's «Attività» and festivals, a
   location's «Attività»): a strip that scrolls sideways on phones, the next card peeking, and a
-  grid of 2, then 3 columns from tablets (`wide`, the festivals: 2), never a carousel hiding cards
-  on a desktop. At most `ACTIVITY_CARDS` (6: two rows of three) or `FESTIVAL_CARDS` (4), then
-  «Vedi tutte».
+  grid from tablets with as many columns as the strip's own width holds (15rem each: 3 on the home,
+  2 beside a location page's side column), never columns chosen by the screen's width, which
+  squeeze the cards in a narrower column (`wide`, the festivals: 2), never a carousel hiding cards
+  on a desktop. At most `ACTIVITY_CARDS` (6) or `FESTIVAL_CARDS` (4), then «Vedi tutte».
 - **Covers.** Everything listed with an image (locations, tables, events, festivals) has a
   `cover_url` that never comes back empty: its own image, else a fallback (an event uses its
   organizer location's cover, a table its game's), else the static default named in

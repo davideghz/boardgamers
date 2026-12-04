@@ -1,34 +1,37 @@
 {% load i18n %}
 {% comment %}
 The card of a table or an event (table_card, event_card), from appointment_summary (`s`), as the row
-says it in its own places: on the cover the note (participation, a state worth knowing) and
-`s.caption` (a table's game, an event's festival); under it the date block, the title on up to two
-lines, the type with the rest of the detail, the place; at the bottom the time and the players or the
+says it in its own places: on the cover's top-right corner the note (participation, a state worth knowing) and the type
+with `s.caption` (a table's game, an event's festival); under it the date block, the title on up to
+two lines, the rest of the detail, the place and, on a line of its own, the play area and the
+station; at the bottom the time and the players or the
 people expected. On phones, where the strip scrolls sideways and every card takes the tallest one's
-height, a lower cover and the title on one line: the cards stay short and alike. `manage_url` adds
-the gear. The card fills its container: a strip gives it its width.
+height, a lower cover and the title on one line: the cards stay short and alike. The card fills its
+container: a strip gives it its width.
 {% endcomment %}
-<div class="relative h-full">
 <a href="{{ s.url }}"
-   class="group flex h-full w-full flex-col overflow-hidden rounded-xl border border-divider bg-surface transition-shadow hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
+   class="group relative flex h-full w-full flex-col overflow-hidden rounded-xl border border-divider bg-surface transition-shadow hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
   <div class="relative h-24 w-full flex-shrink-0 overflow-hidden bg-surface-input md:h-[130px]">
     <img loading="lazy" decoding="async" src="{{ s.image_url }}" alt=""
          class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105">
     {% if s.note_label %}
-      <span class="absolute left-2 top-2 rounded-full bg-surface px-2 py-0.5 shadow-sm">{% include "components/note.html" with label=s.note_label tone=s.note_tone only %}</span>
+      <span class="absolute right-2 top-2 flex items-center rounded-full bg-surface px-2 py-0.5 shadow-sm">{% include "components/note.html" with label=s.note_label tone=s.note_tone only %}</span>
     {% endif %}
-    {% if s.caption %}
-      <span class="absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-black/70 to-transparent px-2.5 pb-1.5 pt-4 text-[11px] font-semibold text-white">{{ s.caption }}</span>
-    {% endif %}
+    <span class="absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-black/70 to-transparent px-2.5 pb-1.5 pt-4 text-[11px] font-semibold text-white"><span class="text-[10px] uppercase tracking-wide">{{ s.type_label }}</span>{% if s.caption %} · {{ s.caption }}{% endif %}</span>
   </div>
-  <div class="flex flex-1 items-start gap-2.5 p-3">
-    {% if s.day %}{% include "components/date_block.html" with day=s.day other_year=s.other_year only %}{% endif %}
-    <div class="flex min-w-0 flex-1 flex-col gap-1">
-      <p class="line-clamp-1 text-sm font-bold leading-snug text-content md:line-clamp-2">{{ s.title }}</p>
-      <p class="truncate text-xs text-content-muted"><span class="text-[10px] font-semibold uppercase tracking-wide">{{ s.type_label }}</span>{% if s.card_detail %} · {{ s.card_detail }}{% endif %}</p>
-      {% if s.place %}
-        <p class="flex min-w-0 items-center gap-1 text-xs text-content-muted">{% include "components/icon.html" with name="map-pin" class="w-3 h-3 flex-shrink-0" only %}<span class="truncate">{{ s.place }}</span></p>
-      {% endif %}
+  <div class="flex-1 p-3">
+    <div class="flex items-start gap-2.5">
+      {% if s.day %}{% include "components/date_block.html" with day=s.day other_year=s.other_year only %}{% endif %}
+      <div class="flex min-w-0 flex-1 flex-col gap-1">
+        <p class="line-clamp-1 text-sm font-bold leading-snug text-content md:line-clamp-2">{{ s.title }}</p>
+        {% if s.card_detail %}<p class="truncate text-xs text-content-muted">{{ s.card_detail }}</p>{% endif %}
+        {% if s.venue %}
+          <p class="flex min-w-0 items-center gap-1 text-xs text-content-muted">{% include "components/icon.html" with name="map-pin" class="w-3 h-3 flex-shrink-0" only %}<span class="truncate">{{ s.venue }}</span></p>
+        {% endif %}
+        {% if s.spot %}
+          <p class="flex min-w-0 items-center gap-1 text-xs text-content-muted">{% include "components/icon.html" with name="squares" class="w-3 h-3 flex-shrink-0" only %}<span class="truncate">{{ s.spot }}</span></p>
+        {% endif %}
+      </div>
     </div>
   </div>
   <div class="flex items-center justify-between gap-2 border-t border-divider-soft bg-surface-alt px-3 py-2 text-xs text-content-muted">
@@ -38,11 +41,3 @@ the gear. The card fills its container: a strip gives it its width.
     {% endif %}
   </div>
 </a>
-{% if manage_url %}
-  {# Sibling of the card link (links can't nest), on the cover's top-right corner #}
-  <a href="{{ manage_url }}" title="{% trans "Manage event" %}" aria-label="{% trans "Manage event" %}"
-     class="absolute right-2 top-2 rounded-lg bg-surface p-2 text-content-muted shadow-sm transition-colors hover:text-content focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
-    {% include "components/icon.html" with name="cog" class="w-4 h-4" only %}
-  </a>
-{% endif %}
-</div>
