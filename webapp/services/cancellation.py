@@ -6,7 +6,7 @@ draft, to be published again) loses nothing. One cancelled after it was publishe
 which says so to whoever opens the link. Its people hear it once each, in the app, by email and by
 push, whatever their preferences: who attends a day still to come and who plays at a table still to
 come. A festival's initiatives belong to their locations: cancelling it unlinks them, and their
-managers hear it.
+managers hear it; cancelling one of them, the festival's managers hear it. Who cancels is not told.
 """
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
@@ -83,6 +83,15 @@ def _initiative_managers(event):
     return {location.creator_id, *location.managers.values_list('pk', flat=True)} - {None}
 
 
+def _festival_managers(event, user):
+    """Who hears that one of the festival's initiatives is cancelled: its managers, its owner
+    among them, but who cancels it."""
+    festival = event.festival
+    if festival is None:
+        return set()
+    return {festival.creator_id, *festival.managers.values_list('pk', flat=True)} - {None, user.user_profile.pk}
+
+
 def _cancel(item, user):
     item.status_before_cancellation = item.status
     item.status = item.CANCELLED
@@ -110,19 +119,23 @@ def _notify(recipient_ids, notification_type, *, message, event=None, festival=N
 
 @transaction.atomic
 def cancel_event(event, user):
-    """Cancel the event and tell its people; returns how many were told."""
+    """Cancel the event and tell its people, and its festival's managers when it is an initiative;
+    returns how many were told. One who is both hears it once, as a manager."""
     event = Event.objects.select_for_update().get(pk=event.pk)
     if not can_cancel_event(user, event):
         raise PermissionDenied
     if blocker := event_cancel_blocker(event):
         raise ValidationError(blocker)
     # Read before the status changes: the days held by the tables go with it (signals.py)
-    audience = event_audience(event) - {user.user_profile.pk}
+    festival_managers = _festival_managers(event, user)
+    audience = event_audience(event) - {user.user_profile.pk} - festival_managers
     event.festival_link_requests.all().delete()
     _cancel(event, user)
     _notify(audience, NotificationType.EVENT_CANCELLED, message=event.name, event=event,
             location=event.organizer_location)
-    return len(audience)
+    _notify(festival_managers, NotificationType.EVENT_CANCELLED, message=event.name, event=event,
+            festival=event.festival, location=event.organizer_location)
+    return len(audience | festival_managers)
 
 
 @transaction.atomic
@@ -178,11 +191,14 @@ def restore_festival(festival, user):
 def event_cancel_summary(event, user):
     """What cancelling does, for its confirmation page: `user` is not told."""
     lines = []
-    told = len(event_audience(event) - {user.user_profile.pk})
+    festival_managers = _festival_managers(event, user)
+    told = len(event_audience(event) - {user.user_profile.pk} - festival_managers)
     if told:
         lines.append(ngettext(
             '%(n)s person attending or playing at a table still to come will be notified.',
             '%(n)s people attending or playing at a table still to come will be notified.', told) % {'n': told})
+    if festival_managers:
+        lines.append(_('The managers of the festival %(name)s will be notified.') % {'name': event.festival.name})
     if event.is_published:
         lines.append(_('Whoever opens its link will see that it was cancelled.'))
     lines.append(_('It disappears from the lists and the search, and its tables can no longer be booked.'))

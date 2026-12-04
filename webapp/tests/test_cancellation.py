@@ -1,10 +1,16 @@
 import datetime
 
-from django.test import TestCase
+from django.contrib.admin import site
+from django.core import mail
+from django.forms import modelform_factory
+from django.test import RequestFactory, TestCase
 from django.urls import reverse
-from django.utils import timezone
+from django.utils import timezone, translation
+from django.utils.translation import gettext
 
-from webapp.models import Event, EventDate, Festival, Notification, NotificationType, Table
+from webapp.admin import EventAdmin, EventStatusForm
+from webapp.management.commands.send_push_notifications import _build_payload
+from webapp.models import Event, EventDate, Festival, Notification, NotificationType, Player, Table
 from webapp.services.cancellation import event_audience, festival_audience
 from webapp.services.ui_personas import seed_ui_personas
 from webapp.tests.test_location_table_access import italian
@@ -163,3 +169,76 @@ class FestivalCancellationTest(TestCase):
         self.assertEqual(self.client.post(reverse('festival-cancel', args=[festival.slug])).status_code, 403)
         festival.refresh_from_db()
         self.assertEqual(festival.status, Event.PUBLISHED)
+
+
+class InitiativeCancellationTest(TestCase):
+    """Cancelling one of a festival's initiatives tells the festival's managers (its owner among them)
+    in the app, by email and by push, with a link to the festival's initiatives; who cancels is not
+    told, and who is also among its people hears it once, as a manager. The admin cancels through the
+    same service: its status field no longer does it."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.data = seed_ui_personas()
+        cls.stand = cls.data.tables['fair'].event  # Negozio Demo in fiera, run by the manager
+        cls.festival = cls.data.festival  # run by the organizer
+
+    def notices(self, profile):
+        return Notification.objects.filter(recipient=profile, notification_type=NotificationType.EVENT_CANCELLED,
+                                           event=self.stand)
+
+    def cancel(self):
+        self.client.force_login(self.data.manager.user)
+        with self.captureOnCommitCallbacks(execute=True):
+            self.client.post(reverse('event-manage-cancel', args=[self.stand.slug]))
+
+    def test_the_festivals_managers_hear_it_once_and_where_to_look(self):
+        organizer = self.data.organizer
+        Player.objects.create(table=self.data.tables['fair'], user_profile=organizer)  # also among its people
+        self.assertIn(organizer.pk, event_audience(self.stand))
+        self.client.force_login(self.data.manager.user)
+        confirm = self.client.get(reverse('event-manage-cancel', args=[self.stand.slug]))
+        self.assertContains(confirm, italian('The managers of the festival %(name)s will be notified.')
+                            % {'name': self.festival.name})
+        mail.outbox.clear()
+        self.cancel()
+
+        notice = self.notices(organizer).get()  # one, as a manager
+        self.assertTrue(notice.is_initiative_cancelled)
+        initiatives = reverse('festival-manage-events', args=[self.festival.slug])
+        self.assertEqual(notice.link_path, initiatives)
+        self.assertFalse(self.notices(self.data.manager).exists())  # who cancels
+        self.assertEqual(_build_payload(notice)['url'].split('://', 1)[1].split('/', 1)[1], initiatives.lstrip('/'))
+
+        self.client.force_login(organizer.user)
+        page = self.client.get(reverse('account-notifications'))
+        self.assertContains(page, f'href="{initiatives}"')
+        self.assertContains(page, italian('Initiative cancelled'))
+        email = next(message for message in mail.outbox if organizer.user.email in message.to)
+        with translation.override('it'):
+            self.assertEqual(email.subject, gettext('Initiative cancelled: %(name)s') % {'name': self.stand.name})
+        self.assertIn(initiatives, email.body)
+
+    def test_who_cancels_is_not_told_even_as_a_festival_manager(self):
+        self.festival.managers.add(self.data.manager)
+        self.cancel()
+        self.assertFalse(self.notices(self.data.manager).exists())
+        self.assertTrue(self.notices(self.data.organizer).exists())
+
+    def test_the_admin_cancels_with_the_action_not_the_status(self):
+        stand, admin_user = self.stand, self.data.admin.user
+        status_form = modelform_factory(Event, form=EventStatusForm, fields=['status'])
+        self.assertFalse(status_form({'status': Event.CANCELLED}, instance=stand).is_valid())
+        self.assertTrue(status_form({'status': Event.DRAFT}, instance=stand).is_valid())
+        request = RequestFactory().get('/')
+        request.user = admin_user
+        self.assertTrue(issubclass(EventAdmin(Event, site).get_changelist_form(request), EventStatusForm))
+
+        self.client.force_login(admin_user)
+        with self.captureOnCommitCallbacks(execute=True):
+            self.client.post(reverse('admin:webapp_event_changelist'),
+                             {'action': 'cancel', '_selected_action': [stand.pk]})
+        stand.refresh_from_db()
+        self.assertEqual(stand.status, Event.CANCELLED)
+        self.assertTrue(self.notices(self.data.organizer).exists())
+        self.assertFalse(status_form({'status': Event.DRAFT}, instance=stand).is_valid())  # restored by the action

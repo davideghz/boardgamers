@@ -49,7 +49,7 @@ def _build_payload(notification):
     if table:
         url = settings.SITE_PROTOCOL + '://' + settings.SITE_DOMAIN + reverse('table-detail', kwargs={'slug': table.slug})
     elif item:
-        url = settings.SITE_PROTOCOL + '://' + settings.SITE_DOMAIN + item.get_absolute_url()
+        url = settings.SITE_PROTOCOL + '://' + settings.SITE_DOMAIN + notification.link_path
     else:
         url = settings.SITE_PROTOCOL + '://' + settings.SITE_DOMAIN + '/'
 

@@ -26,11 +26,8 @@
         {% if notification.table %}
           <a href="{% url 'table-detail' slug=notification.table.slug %}"
              class="flex items-start gap-3 p-4 rounded-xl border border-divider bg-surface hover:shadow-md hover:border-divider transition-all text-decoration-none">
-        {% elif notification.notification_type == 'festival_link' %}
-          <a href="{{ notification.festival_link_url }}"
-             class="flex items-start gap-3 p-4 rounded-xl border border-divider bg-surface hover:shadow-md hover:border-divider transition-all text-decoration-none">
         {% elif notification.event or notification.festival %}
-          <a href="{% firstof notification.event.get_absolute_url notification.festival.get_absolute_url %}"
+          <a href="{{ notification.link_path }}"
              class="flex items-start gap-3 p-4 rounded-xl border border-divider bg-surface hover:shadow-md hover:border-divider transition-all text-decoration-none">
         {% else %}
           <div class="flex items-start gap-3 p-4 rounded-xl border border-divider bg-surface">
@@ -87,6 +84,8 @@
               </p>
             {% elif notification.notification_type == 'festival_link' %}
               <p class="text-xs text-content-muted mt-1.5 truncate">{{ notification.event.name }} · {{ notification.festival.name }}</p>
+            {% elif notification.is_initiative_cancelled %}
+              <p class="text-xs text-content-muted mt-1.5 truncate">{% blocktrans with name=notification.festival.name %}An initiative of {{ name }}.{% endblocktrans %}</p>
             {% elif notification.event and notification.festival %}
               <p class="text-xs text-content-muted mt-1.5 truncate">{% blocktrans with name=notification.event.name %}Your initiative {{ name }} is no longer part of it.{% endblocktrans %}</p>
             {% elif notification.location %}

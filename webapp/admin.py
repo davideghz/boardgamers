@@ -574,7 +574,19 @@ class PhysicalTableInline(admin.TabularInline):
         return super().formfield_for_foreignkey(db_field, request, **kwargs)
 
 
-class EventAdminForm(ModelForm):
+class EventStatusForm(ModelForm):
+    """Cancelling or restoring goes through the list's actions (services/cancellation.py), which tell
+    the people attending and the festival's managers and drop the link requests: not the status field."""
+
+    def clean_status(self):
+        status = self.cleaned_data['status']
+        before = self.instance.status if self.instance.pk else None
+        if status != before and Event.CANCELLED in (status, before):
+            raise ValidationError(_('Cancel or restore it with the actions of the list: they notify its people.'))
+        return status
+
+
+class EventAdminForm(EventStatusForm):
     class Meta:
         model = Event
         fields = '__all__'
@@ -616,6 +628,9 @@ class EventAdmin(admin.ModelAdmin):
     def has_delete_permission(self, request, obj=None):
         # Deleting takes its tables and the players' history with it: cancel it instead
         return request.user.is_superuser
+
+    def get_changelist_form(self, request, **kwargs):
+        return super().get_changelist_form(request, form=EventStatusForm, **kwargs)
 
     @admin.action(description=_('Cancel'), permissions=['change'])
     def cancel(self, request, queryset):

@@ -73,6 +73,10 @@ def email_values(notification):
     elif kind == NotificationType.NEW_EVENT:
         subject = _('New festival: %(name)s') % {'name': festival.name}
         intro = _('A location you follow takes part in a festival.')
+    elif notification.is_initiative_cancelled:  # EVENT_CANCELLED, to its festival's managers
+        subject = _('Initiative cancelled: %(name)s') % {'name': event.name}
+        intro = _('An initiative of your festival %(festival)s has been cancelled by its organizers.') % {
+            'festival': festival.name}
     elif kind == NotificationType.EVENT_CANCELLED:
         subject = _('Event cancelled: %(name)s') % {'name': event.name}
         intro = _('An event you attend or play at has been cancelled.')
@@ -92,8 +96,9 @@ def email_values(notification):
         'title': item.name,
         'when': item.schedule_label,
         'place': item.place_label if is_event else item.venue_label,
-        'cta': _('See the event') if is_event else _('See the festival'),
-        'button_href': settings.DOMAIN_URL + item.get_absolute_url(),
+        'cta': (_('See the initiatives') if notification.is_initiative_cancelled
+                else _('See the event') if is_event else _('See the festival')),
+        'button_href': settings.DOMAIN_URL + notification.link_path,
     }
 
 

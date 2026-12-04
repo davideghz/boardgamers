@@ -1430,7 +1430,29 @@ class Notification(DateTimeModel):
             }.get(self.message, self.get_notification_type_display())
         if self.notification_type == NotificationType.NEW_EVENT and not self.event_id:
             return _('New festival')
+        if self.is_initiative_cancelled:
+            return _('Initiative cancelled')
         return self.get_notification_type_display()
+
+    @property
+    def is_initiative_cancelled(self):
+        """EVENT_CANCELLED to a festival's managers: one of its initiatives was cancelled
+        (services/cancellation.cancel_event)."""
+        return self.notification_type == NotificationType.EVENT_CANCELLED and self.festival_id is not None
+
+    @property
+    def link_path(self):
+        """Where a notification about an event or a festival leads, the same in the list, its email and
+        its push: a cancelled festival's page (also for its initiatives' managers), a cancelled
+        initiative's festival's initiatives for that festival's managers, else the event or festival."""
+        if self.notification_type == NotificationType.FESTIVAL_LINK:
+            return self.festival_link_url
+        if self.is_initiative_cancelled:
+            return reverse('festival-manage-events', kwargs={'slug': self.festival.slug})
+        if self.notification_type == NotificationType.FESTIVAL_CANCELLED:
+            return self.festival.get_absolute_url()
+        item = self.event or self.festival
+        return item.get_absolute_url() if item else ''
 
     @property
     def festival_link_url(self):

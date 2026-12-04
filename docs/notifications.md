@@ -37,12 +37,12 @@ The two layers share the same database records. The `sent` field on `Notificatio
 | `leaderboard_closed` | Leaderboard locks | All players at the table |
 | `table_closed` | Table transitions to CLOSED | All players at the table |
 | `table_deleted` | Table is deleted | All players at the table |
-| `event_cancelled` | An event's managers cancel it (`services/cancellation.py`) | Who attends a day still to come or plays at one of its tables still to come; links to the event |
+| `event_cancelled` | An event's managers cancel it, from its panel or the admin's «Annulla» action (`services/cancellation.py`; the admin's status field can't set or lift «Annullato») | Who attends a day still to come or plays at one of its tables still to come, linking to the event; for an initiative, also the festival's managers, its owner among them (with `festival` set: `Notification.is_initiative_cancelled`, «Iniziativa annullata», linking to the festival's initiatives). Never to who cancels; who is both hears it once, as a manager |
 | `festival_cancelled` | A festival's owner cancels it | Who attends one of its days still to come (links to the festival); the managers of each initiative it unlinks (with `event` set) |
 | `new_event` | An event is published (`EventPublishView`); a festival is published, or a published location's initiative joins a published festival (`services/festivals._link_locked`) | The followers of the event's organizer, venue and sponsor locations; for a festival (`event` empty), the followers of the locations taking part. Once per person and event or festival, never to who published it (`services/new_events.py`) |
 | `festival_link` | An invitation or a request between a festival and an event, or its acceptance (`services/festivals.notify_link_request`) | The managers of the side that has to answer, or that asked; `message` says which (`invitation`, `request`, `invitation_accepted`, `request_accepted`), `Notification.title` and `festival_link_url` read it |
 
-Most types are created by Django signals in `webapp/signals.py`; `tables_added` by `services/tables.py`, the two cancellations by `services/cancellation.py`, `new_event` by `services/new_events.py`, `festival_link` by `services/festivals.py`. `event` and `festival` link a notification to an event or a festival.
+Most types are created by Django signals in `webapp/signals.py`; `tables_added` by `services/tables.py`, the two cancellations by `services/cancellation.py`, `new_event` by `services/new_events.py`, `festival_link` by `services/festivals.py`. `event` and `festival` link a notification to an event or a festival; `Notification.link_path` is where it leads, the same in the list, the email and the push.
 
 The cancellations always reach their people, in the app, by email and by push: no preference turns them off.
 

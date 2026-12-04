@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 09:48+0100\n"
+"POT-Creation-Date: 2026-12-04 10:05+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -89,6 +89,12 @@ msgstr "Anteprima della copertina"
 
 msgid "A published event needs at least one date."
 msgstr "Un evento pubblicato deve avere almeno una giornata."
+
+msgid ""
+"Cancel or restore it with the actions of the list: they notify its people."
+msgstr ""
+"Annullalo o ripristinalo con le azioni dell’elenco: avvisano le persone "
+"coinvolte."
 
 msgid "Not allowed."
 msgstr "Non consentito."
@@ -1073,6 +1079,9 @@ msgstr "Notifiche"
 msgid "New festival"
 msgstr "Nuova manifestazione"
 
+msgid "Initiative cancelled"
+msgstr "Iniziativa annullata"
+
 msgid "Enter a valid fiscal code (16 characters), or leave the field empty."
 msgstr ""
 "Inserisci un codice fiscale valido (16 caratteri), oppure lascia il campo "
@@ -1785,6 +1794,10 @@ msgstr[1] ""
 "%(n)s persone che partecipano o giocano a un tavolo in programma riceveranno "
 "una notifica."
 
+#, python-format
+msgid "The managers of the festival %(name)s will be notified."
+msgstr "I gestori della manifestazione %(name)s riceveranno una notifica."
+
 msgid "Whoever opens its link will see that it was cancelled."
 msgstr "Chi apre il link vedrà che è stato annullato."
 
@@ -2035,6 +2048,18 @@ msgid "A location you follow takes part in a festival."
 msgstr "Un'associazione che segui collabora a una manifestazione."
 
 #, python-format
+msgid "Initiative cancelled: %(name)s"
+msgstr "Iniziativa annullata: %(name)s"
+
+#, python-format
+msgid ""
+"An initiative of your festival %(festival)s has been cancelled by its "
+"organizers."
+msgstr ""
+"Un’iniziativa della tua manifestazione %(festival)s è stata annullata dai "
+"suoi organizzatori."
+
+#, python-format
 msgid "Event cancelled: %(name)s"
 msgstr "Evento annullato: %(name)s"
 
@@ -2056,6 +2081,9 @@ msgstr ""
 
 msgid "A festival you attend has been cancelled."
 msgstr "Una manifestazione a cui partecipi è stata annullata."
+
+msgid "See the initiatives"
+msgstr "Vedi le iniziative"
 
 msgid "See the event"
 msgstr "Vedi l'evento"
@@ -2535,6 +2563,10 @@ msgstr "Fino a"
 
 msgid "Preferences"
 msgstr "Preferenze"
+
+#, python-format
+msgid "An initiative of %(name)s."
+msgstr "Un’iniziativa di %(name)s."
 
 #, python-format
 msgid "Your initiative %(name)s is no longer part of it."
@@ -4157,9 +4189,6 @@ msgid "%(counter)s game to play"
 msgid_plural "%(counter)s games to play"
 msgstr[0] "%(counter)s gioco da provare"
 msgstr[1] "%(counter)s giochi da provare"
-
-msgid "See the initiatives"
-msgstr "Vedi le iniziative"
 
 #, python-format
 msgid "%(counter)s initiative at the festival"
