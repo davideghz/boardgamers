@@ -114,6 +114,15 @@ class FestivalTest(TestCase):
         self.assertNotEqual(festival.slug, 'new')
         self.assertContains(self.client.get(festival.get_absolute_url()), 'New')
 
+    def test_hero_names_the_city_once_whatever_its_case_in_the_address(self):
+        festival = Festival.objects.create(
+            name='Fiera', status=Event.PUBLISHED, venue_name='Padiglione', address='viale fiera 1, milano', city='Milano',
+        )
+        FestivalDate.objects.create(festival=festival, date=date(2030, 5, 3))
+        response = self.client.get(festival.get_absolute_url())
+        self.assertContains(response, 'Padiglione · viale fiera 1, milano</span>', html=False)
+        self.assertNotContains(response, 'milano, Milano')
+
     def test_staff_permission_controls_draft_review_and_approval(self):
         festival = Festival.objects.create(
             name='Festival da approvare', description='Due giornate', venue_location=LocationFactory(),
