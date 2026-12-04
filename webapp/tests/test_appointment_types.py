@@ -72,10 +72,17 @@ class AppointmentTypesTest(TestCase):
 
     def test_the_management_pages_show_the_select(self):
         self.client.force_login(self.data.manager.user)
+        create_page = self.client.get(reverse('location-event-create', args=[self.data.associazione.slug])).content.decode()
+        self.assertEqual(create_page.count('name="type"'), 1)
         night = Event.objects.get(name='Serata Demo')
         page = self.client.get(reverse('event-manage-data', args=[night.slug])).content.decode()
-        self.assertIn('name="type"', page)
+        self.assertEqual(page.count('name="type"'), 1)
         self.assertIn('<option value="game_night" selected>Serata giochi</option>', page)
+        initiative_page = self.client.get(
+            reverse('festival-create-initiative', args=[self.data.manifestation.slug]),
+        ).content.decode()
+        self.assertEqual(initiative_page.count('name="type"'), 1)
         self.client.force_login(self.data.organizer.user)
         page = self.client.get(reverse('festival-manage-data', args=[self.data.manifestation.slug])).content.decode()
+        self.assertEqual(page.count('name="type"'), 1)
         self.assertIn('<option value="fair" selected>Fiera</option>', page)
