@@ -2279,7 +2279,7 @@ class Event(VenueMixin, ScheduleMixin, CancellableModel, DateTimeModel, ModelMet
 
     festival = models.ForeignKey(
         'Festival', on_delete=models.SET_NULL, related_name='events', null=True, blank=True,
-        editable=False, verbose_name=_('Manifestation'),
+        editable=False, verbose_name=_('Festival'),
     )
 
     # PROTECT also stops the deletion of the profile that created the location
@@ -2781,8 +2781,8 @@ class Festival(VenueMixin, ScheduleMixin, CancellableModel, DateTimeModel, SlugM
     approved_at = models.DateTimeField(null=True, blank=True, editable=False)
 
     class Meta:
-        verbose_name = _('Manifestation')
-        verbose_name_plural = _('Manifestations')
+        verbose_name = _('Festival')
+        verbose_name_plural = _('Festivals')
         ordering = ['name', 'pk']
 
     def __str__(self):
@@ -2970,7 +2970,7 @@ class FestivalLinkRequest(DateTimeModel):
     FESTIVAL = 'festival'
     EVENT = 'event'
     INITIATOR_CHOICES = [
-        (FESTIVAL, _('Manifestation')),
+        (FESTIVAL, _('Festival')),
         (EVENT, _('Event')),
     ]
 

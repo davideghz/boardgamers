@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 09:27+0100\n"
+"POT-Creation-Date: 2026-12-04 09:48+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1481,9 +1481,6 @@ msgstr "Tipo"
 msgid "Play areas and stations"
 msgstr "Aree di gioco e postazioni"
 
-msgid "Manifestation"
-msgstr "Manifestazione"
-
 msgid "Venue location"
 msgstr "Associazione ospitante"
 
@@ -1641,7 +1638,7 @@ msgstr ""
 "quante ne sono previste ogni giorno. Disattiva: le vedono solo i gestori, "
 "nel pannello di gestione."
 
-msgid "Manifestations"
+msgid "Festivals"
 msgstr "Manifestazioni"
 
 msgid "This date has registrations."
@@ -4055,9 +4052,6 @@ msgstr "Panoramica"
 
 msgid "Initiatives"
 msgstr "Iniziative"
-
-msgid "Festivals"
-msgstr "Manifestazioni"
 
 msgid ""
 "Games are better with friends: invite them to come with you to the festival!"
@@ -8582,6 +8576,12 @@ msgstr ""
 
 msgid "Connect account"
 msgstr "Collega account"
+
+#~ msgid "Manifestation"
+#~ msgstr "Manifestazione"
+
+#~ msgid "Manifestations"
+#~ msgstr "Manifestazioni"
 
 #~ msgid "Details"
 #~ msgstr "Dettagli"
