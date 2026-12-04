@@ -43,7 +43,7 @@
         {% elif item.status == 'known' %}
           <span data-status class="flex-shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-primary/15 text-link">{% trans "On Board Gamers" %}</span>
         {% else %}
-          <span data-status class="flex-shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">{% translate "New" context "game imported from BGG" %}</span>
+          <span data-status class="flex-shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-warning-soft text-warning">{% translate "New" context "game imported from BGG" %}</span>
         {% endif %}
       </label>
     {% endfor %}

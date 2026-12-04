@@ -1,4 +1,4 @@
-{% load i18n %}
+{% load i18n custom_tags %}
 {% comment %}
   Tag manager for a game library (event or location): rename, delete, reorder, add.
   Context: tags, tag_form, slug (of the event or location) and the URL names
@@ -30,7 +30,7 @@
           <form method="post" action="{% url delete_url_name slug tag.pk %}" class="flex-shrink-0">
             {% csrf_token %}
             <button type="submit" aria-label="{% trans 'Remove' %}" title="{% trans 'Remove' %}"
-                    class="p-1.5 rounded-lg text-content-muted hover:text-red-500 hover:bg-surface-alt transition-colors"
+                    class="p-1.5 rounded-lg text-content-muted hover:text-danger hover:bg-surface-alt transition-colors"
                     data-confirm="{% trans "Remove this tag from all the games?" %}" data-confirm-label="{% trans "Remove" %}">
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
             </button>
@@ -59,10 +59,7 @@
         {% trans "Show on the event page" %}
       </label>
     {% endif %}
-    <button type="submit"
-            class="w-full rounded-full bg-elevated px-4 py-2 text-sm font-bold text-white hover:bg-slate-700 transition-colors">
-      {% trans "Add tag" %}
-    </button>
+    {% trans "Add tag" as button_label %}{% button button_label full=True %}
   </form>
 </aside>
 

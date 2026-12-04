@@ -90,9 +90,9 @@ _TW_INPUT = (
     'focus:ring-focus/20 focus:border-focus bg-surface transition-colors'
 )
 _TW_INPUT_ERR = (
-    'w-full rounded-xl border border-red-400 px-4 py-3 text-sm text-content '
+    'w-full rounded-xl border border-danger px-4 py-3 text-sm text-content '
     'placeholder:text-content-muted focus:outline-none focus:ring-2 '
-    'focus:ring-red-400/20 focus:border-red-400 bg-surface transition-colors'
+    'focus:ring-danger/20 focus:border-danger bg-surface transition-colors'
 )
 
 
