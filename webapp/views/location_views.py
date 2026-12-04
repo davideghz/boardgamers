@@ -28,11 +28,11 @@ from django.views.generic import DetailView, CreateView
 from meta.views import Meta
 
 from webapp.forms import LocationForm, LocationManageDataForm, AddLocationManagerForm, TransferOwnershipForm, MemberForm, ApproveMembershipForm, \
-    MembershipRequestForm, MembershipEditForm, MembershipDocumentForm, LocationGameForm, LocationPermissionsForm, PlayAreaForm, \
+    MembershipRequestForm, MembershipEditForm, MembershipDocumentForm, LocationGameForm, LocationPermissionsForm, \
     PhysicalTableForm, LocationGameTagForm, LocationGameWithdrawalForm, BGGCollectionImportForm, AddLocationNetworkForm, \
     LocationNetworkForm, LocationGamesCSVImportForm
 from webapp.models import Location, Table, UserProfile, Comment, Game, LocationFollower, Member, Membership, \
-    MembershipDocument, LocationGame, LocationGameTag, TelegramGroupConfig, Player, Event, PlayArea, \
+    MembershipDocument, LocationGame, LocationGameTag, TelegramGroupConfig, Player, Event, \
     PhysicalTable, LocationNetwork, Network, GuestProfile, ResultMode, FestivalLinkRequest
 from webapp.services.bgg import BGGCollectionError, fetch_bgg_collection, import_games_from_bgg, normalize_bgg_id
 from webapp.services import game_loans, member_documents
@@ -43,7 +43,10 @@ from webapp.services.viewer import get_viewer
 from webapp.services.station_conflicts import station_conflict_ids
 from webapp.services.tables import reopen_location_leaderboards
 from webapp.views.event_views import answer_link_request, upcoming_events_queryset
-from webapp.views.table_views import remove_layout_resource, warn_station_conflict
+from webapp.views.ordered_items import (
+    AREAS, STATIONS, OrderedItemDeleteView, OrderedItemsReorderView, OrderedItemsView, reorder,
+)
+from webapp.views.table_views import warn_station_conflict
 
 logger = logging.getLogger(__name__)
 
@@ -1732,13 +1735,7 @@ class LocationGameTagsReorderView(LoginRequiredMixin, View):
     def post(self, request, slug):
         location = get_object_or_404(Location, slug=slug)
         _check_location_manager(request, location)
-        try:
-            data = json.loads(request.body)
-            for item in data.get('tags', []):
-                LocationGameTag.objects.filter(pk=item['id'], location=location).update(order=item['order'])
-            return JsonResponse({'success': True})
-        except Exception:
-            return JsonResponse({'success': False}, status=400)
+        return reorder(request, location.game_tags.all(), key='tags')
 
 
 @method_decorator(never_cache, name='dispatch')
@@ -1832,57 +1829,30 @@ class DeleteLocationGameView(LoginRequiredMixin, View):
 
 # ---- Play Area Management Views ----
 
-class LocationManageAreasView(LoginRequiredMixin, View):
+class LocationLayoutOwner(LoginRequiredMixin):
+    """A location's areas and stations: for its managers, and superusers (_check_layout_manager)."""
+    owner_field = 'location'
+
+    def get_owner(self):
+        location = get_object_or_404(Location, slug=self.kwargs['slug'])
+        _check_layout_manager(self.request, location)
+        return location
+
+
+class LocationAreas(LocationLayoutOwner):
+    kind = AREAS
+
+
+class LocationManageAreasView(LocationAreas, OrderedItemsView):
     """List, add and reorder the location's play areas (rooms, zones)."""
-    template_name = 'locations/location_manage_areas.html'
-
-    def _render(self, request, location, form):
-        return render(request, self.template_name, {
-            'location': location,
-            'areas': location.play_areas.all(),
-            'form': form,
-            'meta': Meta(title=_("Play areas – %(name)s") % {'name': location.name}),
-        })
-
-    def get(self, request, slug):
-        location = get_object_or_404(Location, slug=slug)
-        _check_layout_manager(request, location)
-        return self._render(request, location, PlayAreaForm(location=location))
-
-    def post(self, request, slug):
-        location = get_object_or_404(Location, slug=slug)
-        _check_layout_manager(request, location)
-        form = PlayAreaForm(request.POST, location=location)
-        if form.is_valid():
-            area = form.save(commit=False)
-            area.location = location
-            max_order = location.play_areas.aggregate(m=Max('order'))['m'] or 0
-            area.order = max_order + 1
-            area.save()
-            messages.success(request, _("Play area added."))
-            return redirect('location-manage-areas', slug=location.slug)
-        return self._render(request, location, form)
 
 
-class LocationManageAreaDeleteView(LoginRequiredMixin, View):
-    def post(self, request, slug, pk):
-        location = get_object_or_404(Location, slug=slug)
-        _check_layout_manager(request, location)
-        remove_layout_resource(request, location.play_areas.filter(pk=pk), _("Play area removed."))
-        return redirect('location-manage-areas', slug=location.slug)
+class LocationManageAreaDeleteView(LocationAreas, OrderedItemDeleteView):
+    pass
 
 
-class LocationManageAreasReorderView(LoginRequiredMixin, View):
-    def post(self, request, slug):
-        location = get_object_or_404(Location, slug=slug)
-        _check_layout_manager(request, location)
-        try:
-            data = json.loads(request.body)
-            for item in data.get('areas', []):
-                PlayArea.objects.filter(pk=item['id'], location=location).update(order=item['order'])
-            return JsonResponse({'success': True})
-        except (ValueError, KeyError, TypeError):
-            return JsonResponse({'success': False}, status=400)
+class LocationManageAreasReorderView(LocationAreas, OrderedItemsReorderView):
+    pass
 
 
 # ---- Station Management Views ----
@@ -1971,36 +1941,14 @@ class LocationFestivalInvitationDecisionView(LoginRequiredMixin, View):
         return redirect('location-festival-invitations', slug=location.slug)
 
 
-class LocationManageStationsView(LoginRequiredMixin, View):
+class LocationStations(LocationLayoutOwner):
+    kind = STATIONS
+
+
+class LocationManageStationsView(LocationStations, OrderedItemsView):
     """List, add and reorder the location's physical stations (Table 1, 2, ...)."""
-    template_name = 'locations/location_manage_stations.html'
-
-    def _render(self, request, location, form):
-        return render(request, self.template_name, {
-            'location': location,
-            'stations': location.physical_tables.select_related('play_area'),
-            'form': form,
-            'meta': Meta(title=_("Stations – %(name)s") % {'name': location.name}),
-        })
-
-    def get(self, request, slug):
-        location = get_object_or_404(Location, slug=slug)
-        _check_layout_manager(request, location)
-        return self._render(request, location, PhysicalTableForm(location=location))
-
-    def post(self, request, slug):
-        location = get_object_or_404(Location, slug=slug)
-        _check_layout_manager(request, location)
-        form = PhysicalTableForm(request.POST, location=location)
-        if form.is_valid():
-            station = form.save(commit=False)
-            station.location = location
-            max_order = location.physical_tables.aggregate(m=Max('order'))['m'] or 0
-            station.order = max_order + 1
-            station.save()
-            messages.success(request, _("Station added."))
-            return redirect('location-manage-stations', slug=location.slug)
-        return self._render(request, location, form)
+    can_hide = True
+    edit_url, assign_url = 'location-manage-station-edit', 'location-manage-station-assignment'
 
 
 class LocationManageStationEditView(LoginRequiredMixin, View):
@@ -2033,25 +1981,12 @@ class LocationManageStationEditView(LoginRequiredMixin, View):
         return self._render(request, location, station, form)
 
 
-class LocationManageStationDeleteView(LoginRequiredMixin, View):
-    def post(self, request, slug, pk):
-        location = get_object_or_404(Location, slug=slug)
-        _check_layout_manager(request, location)
-        remove_layout_resource(request, location.physical_tables.filter(pk=pk), _("Station removed."))
-        return redirect('location-manage-stations', slug=location.slug)
+class LocationManageStationDeleteView(LocationStations, OrderedItemDeleteView):
+    pass
 
 
-class LocationManageStationsReorderView(LoginRequiredMixin, View):
-    def post(self, request, slug):
-        location = get_object_or_404(Location, slug=slug)
-        _check_layout_manager(request, location)
-        try:
-            data = json.loads(request.body)
-            for item in data.get('stations', []):
-                PhysicalTable.objects.filter(pk=item['id'], location=location).update(order=item['order'])
-            return JsonResponse({'success': True})
-        except (ValueError, KeyError, TypeError):
-            return JsonResponse({'success': False}, status=400)
+class LocationManageStationsReorderView(LocationStations, OrderedItemsReorderView):
+    pass
 
 
 class LocationManageStationAssignmentView(LoginRequiredMixin, View):

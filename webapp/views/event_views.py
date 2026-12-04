@@ -13,7 +13,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.db.models import Count, Exists, F, Max, Min, OuterRef, Prefetch, Q, Subquery
 from django.core.paginator import Paginator
-from django.http import Http404, HttpResponseBadRequest, JsonResponse
+from django.http import Http404, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -24,15 +24,15 @@ from django.views.generic import DetailView, UpdateView
 
 from webapp import emails
 from webapp.forms import (
-    EventTableForm, EventManageDataForm, OrganizedEventCreateForm, OrganizedEventForm, EventDateForm, EventDateTimesForm, PlayAreaForm, PhysicalTableForm,
+    EventTableForm, EventManageDataForm, OrganizedEventCreateForm, OrganizedEventForm, EventDateForm, EventDateTimesForm,
     AddEventManagerForm, AddSponsorLocationForm, AddTableCreatorForm, EventTableCreationForm, RequestFestivalLinkForm, TableLinkFormSet,
-    EventTableCategoryForm, EventGameForm, EventGameTagForm,
+    EventGameForm, EventGameTagForm,
 )
 from webapp.views.table_views import _links_formset_open
 from meta.views import Meta
 from phonenumber_field.phonenumber import to_python
 
-from webapp.models import Event, Table, Player, Game, PlayArea, EventDate, Location, PhysicalTable, EventParticipant, EventParticipantDate, EventTableCategory, EventGame, EventGameTag, LocationAccess, Festival, FestivalLinkRequest, UserProfile, GuestProfile
+from webapp.models import Event, Table, Player, Game, PlayArea, EventDate, Location, EventParticipant, EventParticipantDate, EventGame, EventGameTag, LocationAccess, Festival, FestivalLinkRequest, UserProfile, GuestProfile
 from webapp.services.appointments import with_matching_day, with_row_counts
 from webapp.services.attend import event_attend, with_gaps
 from webapp.services.event_attendance import attendance_by_day, leave_event, select_event_days
@@ -47,7 +47,10 @@ from webapp.services.station_conflicts import station_conflict_ids
 from webapp.services.tables import can_manage_roster
 from webapp.services.cancellation import event_cancel_blocker
 from webapp.views.cancellation_views import Cancelled, cancelled_response
-from webapp.views.table_views import TABLE_BACK_PAGES, BaseTableDetailView, remove_layout_resource, warn_station_conflict
+from webapp.views.ordered_items import (
+    AREAS, CATEGORIES, STATIONS, OrderedItemDeleteView, OrderedItemsReorderView, OrderedItemsView, reorder,
+)
+from webapp.views.table_views import TABLE_BACK_PAGES, BaseTableDetailView, warn_station_conflict
 
 logger = logging.getLogger(__name__)
 
@@ -1293,105 +1296,42 @@ class EventManageDateDeleteView(EventManagerMixin, View):
         return redirect('event-manage-dates', slug=slug)
 
 
-class EventManageAreasView(EventAreaManagerMixin, View):
-    template_name = 'events/event_manage_areas.html'
+class EventAreas(EventAreaManagerMixin):
+    kind, owner_field = AREAS, 'event'
 
-    def get(self, request, slug):
-        event = self._get_event()
-        return render(request, self.template_name, {
-            'event': event,
-            'areas': event.play_areas.all(),
-            'form': PlayAreaForm(event=event),
-        })
-
-    def post(self, request, slug):
-        event = self._get_event()
-        form = PlayAreaForm(request.POST, event=event)
-        if form.is_valid():
-            area = form.save(commit=False)
-            area.event = event
-            max_order = event.play_areas.aggregate(m=Max('order'))['m'] or 0
-            area.order = max_order + 1
-            area.save()
-            messages.success(request, _("Play area added."))
-            return redirect('event-manage-areas', slug=slug)
-        return render(request, self.template_name, {
-            'event': event,
-            'areas': event.play_areas.all(),
-            'form': form,
-        })
+    def get_owner(self):
+        return self._get_event()
 
 
-class EventManageAreaDeleteView(EventAreaManagerMixin, View):
-    def post(self, request, slug, pk):
-        event = self._get_event()
-        remove_layout_resource(request, event.play_areas.filter(pk=pk), _("Play area removed."))
-        return redirect('event-manage-areas', slug=slug)
+class EventManageAreasView(EventAreas, OrderedItemsView):
+    pass
 
 
-class EventManageAreasReorderView(EventAreaManagerMixin, View):
-    def post(self, request, slug):
-        import json
-        from django.http import JsonResponse
-        event = self._get_event()
-        try:
-            data = json.loads(request.body)
-            for item in data.get('areas', []):
-                PlayArea.objects.filter(pk=item['id'], event=event).update(order=item['order'])
-            return JsonResponse({'success': True})
-        except Exception:
-            return JsonResponse({'success': False}, status=400)
+class EventManageAreaDeleteView(EventAreas, OrderedItemDeleteView):
+    pass
 
 
-class EventManageCategoriesView(EventManagerMixin, View):
-    template_name = 'events/event_manage_categories.html'
-
-    def get(self, request, slug):
-        event = self._get_event()
-        return render(request, self.template_name, {
-            'event': event,
-            'categories': event.table_categories.all(),
-            'form': EventTableCategoryForm(),
-        })
-
-    def post(self, request, slug):
-        event = self._get_event()
-        form = EventTableCategoryForm(request.POST)
-        if form.is_valid():
-            category = form.save(commit=False)
-            category.event = event
-            max_order = event.table_categories.aggregate(m=Max('order'))['m'] or 0
-            category.order = max_order + 1
-            category.save()
-            messages.success(request, _("Category added."))
-            return redirect('event-manage-categories', slug=slug)
-        return render(request, self.template_name, {
-            'event': event,
-            'categories': event.table_categories.all(),
-            'form': form,
-        })
+class EventManageAreasReorderView(EventAreas, OrderedItemsReorderView):
+    pass
 
 
-class EventManageCategoryDeleteView(EventManagerMixin, View):
-    def post(self, request, slug, pk):
-        event = self._get_event()
-        EventTableCategory.objects.filter(pk=pk, event=event).delete()
-        messages.success(request, _("Category removed."))
-        return redirect('event-manage-categories', slug=slug)
+class EventCategories(EventManagerMixin):
+    kind, owner_field = CATEGORIES, 'event'
+
+    def get_owner(self):
+        return self._get_event()
 
 
-class EventManageCategoriesReorderView(EventManagerMixin, View):
-    def post(self, request, slug):
-        import json
-        from django.http import JsonResponse
-        event = self._get_event()
-        try:
-            data = json.loads(request.body)
-            for item in data.get('categories', []):
-                EventTableCategory.objects.filter(pk=item['id'], event=event).update(order=item['order'])
-            return JsonResponse({'success': True})
-        except Exception:
-            return JsonResponse({'success': False}, status=400)
+class EventManageCategoriesView(EventCategories, OrderedItemsView):
+    pass
+
+
+class EventManageCategoryDeleteView(EventCategories, OrderedItemDeleteView):
+    pass
+
+
+class EventManageCategoriesReorderView(EventCategories, OrderedItemsReorderView):
+    pass
 
 
 class EventManageGamesView(EventManagerMixin, View):
@@ -1520,14 +1460,7 @@ class EventManageGameTagDeleteView(EventManagerMixin, View):
 
 class EventManageGameTagsReorderView(EventManagerMixin, View):
     def post(self, request, slug):
-        event = self._get_event()
-        try:
-            data = json.loads(request.body)
-            for item in data.get('tags', []):
-                EventGameTag.objects.filter(pk=item['id'], event=event).update(order=item['order'])
-            return JsonResponse({'success': True})
-        except Exception:
-            return JsonResponse({'success': False}, status=400)
+        return reorder(request, self._get_event().game_tags.all(), key='tags')
 
 
 class EventManageParticipantsView(EventManagerMixin, View):
@@ -1550,54 +1483,23 @@ class EventManageParticipantsView(EventManagerMixin, View):
         })
 
 
-class EventManagePhysicalTablesView(EventStationManagerMixin, View):
-    template_name = 'events/event_manage_physical_tables.html'
+class EventStations(EventStationManagerMixin):
+    kind, owner_field = STATIONS, 'event'
 
-    def get(self, request, slug):
-        event = self._get_event()
-        return render(request, self.template_name, {
-            'event': event,
-            'physical_tables': event.physical_tables.select_related('play_area'),
-            'form': PhysicalTableForm(event=event),
-        })
-
-    def post(self, request, slug):
-        event = self._get_event()
-        form = PhysicalTableForm(request.POST, event=event)
-        if form.is_valid():
-            station = form.save(commit=False)
-            station.event = event
-            max_order = event.physical_tables.aggregate(m=Max('order'))['m'] or 0
-            station.order = max_order + 1
-            station.save()
-            messages.success(request, _("Station added."))
-            return redirect('event-manage-stations', slug=slug)
-        return render(request, self.template_name, {
-            'event': event,
-            'physical_tables': event.physical_tables.select_related('play_area'),
-            'form': form,
-        })
+    def get_owner(self):
+        return self._get_event()
 
 
-class EventManagePhysicalTableDeleteView(EventStationManagerMixin, View):
-    def post(self, request, slug, pk):
-        event = self._get_event()
-        remove_layout_resource(request, event.physical_tables.filter(pk=pk), _("Station removed."))
-        return redirect('event-manage-stations', slug=slug)
+class EventManagePhysicalTablesView(EventStations, OrderedItemsView):
+    pass
 
 
-class EventManagePhysicalTablesReorderView(EventStationManagerMixin, View):
-    def post(self, request, slug):
-        import json
-        from django.http import JsonResponse
-        event = self._get_event()
-        try:
-            data = json.loads(request.body)
-            for item in data.get('stations', []):
-                PhysicalTable.objects.filter(pk=item['id'], event=event).update(order=item['order'])
-            return JsonResponse({'success': True})
-        except Exception:
-            return JsonResponse({'success': False}, status=400)
+class EventManagePhysicalTableDeleteView(EventStations, OrderedItemDeleteView):
+    pass
+
+
+class EventManagePhysicalTablesReorderView(EventStations, OrderedItemsReorderView):
+    pass
 
 
 class LegacyEventStaffMixin(EventManagerMixin):

@@ -65,7 +65,7 @@ class LocationPlayAreaManagementTest(TestCase):
 
         self.client.post(
             reverse('location-manage-areas-reorder', kwargs={'slug': self.location.slug}),
-            data=json.dumps({'areas': [{'id': own.pk, 'order': 5}, {'id': foreign.pk, 'order': 9}]}),
+            data=json.dumps({'items': [{'id': own.pk, 'order': 5}, {'id': foreign.pk, 'order': 9}]}),
             content_type='application/json',
         )
         self.client.post(reverse('location-manage-area-delete',

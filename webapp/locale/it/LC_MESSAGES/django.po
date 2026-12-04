@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 09:19+0100\n"
+"POT-Creation-Date: 2026-12-04 09:27+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3651,47 +3651,6 @@ msgstr ""
 msgid "Share event"
 msgstr "Condividi evento"
 
-msgid "Play areas"
-msgstr "Aree di gioco"
-
-msgid "Drag to reorder. The order will be reflected on the event page."
-msgstr ""
-"Trascina per riordinare. L’ordine sarà riflesso nella pagina dell’evento."
-
-msgid "Areas"
-msgstr "Aree"
-
-msgid "Remove this area?"
-msgstr "Rimuovere questa area?"
-
-msgid "No areas added yet."
-msgstr "Ancora nessuna area aggiunta."
-
-msgid "Add area"
-msgstr "Aggiungi area"
-
-msgid "Table categories"
-msgstr "Categorie tavoli"
-
-msgid ""
-"Categories you can assign to the event's tables (e.g. wargames, RPG, "
-"retrogaming). Drag to reorder."
-msgstr ""
-"Categorie che puoi assegnare ai tavoli dell'evento (es. wargames, giochi di "
-"ruolo, retrogaming). Trascina per riordinare."
-
-msgid "Categories"
-msgstr "Categorie"
-
-msgid "Remove this category?"
-msgstr "Rimuovere questa categoria?"
-
-msgid "No categories added yet."
-msgstr "Nessuna categoria ancora aggiunta."
-
-msgid "Add category"
-msgstr "Aggiungi categoria"
-
 msgid "General info"
 msgstr "Info generali"
 
@@ -3926,6 +3885,12 @@ msgid_plural "%(n)s stations configured"
 msgstr[0] "%(n)s postazione configurata"
 msgstr[1] "%(n)s postazioni configurate"
 
+msgid "Play areas"
+msgstr "Aree di gioco"
+
+msgid "Table categories"
+msgstr "Categorie tavoli"
+
 #, python-format
 msgid "%(n)s category configured"
 msgid_plural "%(n)s categories configured"
@@ -4001,22 +3966,6 @@ msgstr "Nessuna giornata indicata"
 
 msgid "No participants yet."
 msgstr "Ancora nessun partecipante."
-
-msgid "Physical playing stations (e.g. Table 1, 2, 3). Drag to reorder."
-msgstr ""
-"Postazioni di gioco fisiche (es. Tavolo 1, 2, 3). Trascina per riordinare."
-
-msgid "No area"
-msgstr "Nessuna area"
-
-msgid "Remove this station?"
-msgstr "Rimuovere questa postazione?"
-
-msgid "No stations added yet."
-msgstr "Nessuna postazione aggiunta."
-
-msgid "Add station"
-msgstr "Aggiungi postazione"
 
 msgid "Who can create tables?"
 msgstr "Chi può creare i tavoli?"
@@ -4992,11 +4941,6 @@ msgstr ""
 msgid "No locations to show on the map."
 msgstr "Nessuna associazione da mostrare sulla mappa."
 
-msgid "Drag to reorder. Areas can be assigned to the tables of this location."
-msgstr ""
-"Trascina per riordinare. Le aree si possono assegnare ai tavoli di questa "
-"associazione."
-
 msgid "Location info"
 msgstr "Info sull'associazione"
 
@@ -5849,13 +5793,6 @@ msgstr ""
 "dell'associazione quando si crea o modifica una partita; restano visibili "
 "sulla partita."
 
-msgid "Assign the upcoming games to the stations"
-msgstr "Assegna le prossime partite alle postazioni"
-
-msgctxt "station"
-msgid "Hidden"
-msgstr "Nascosta"
-
 msgid "Generate a message to share table status on WhatsApp or other chats."
 msgstr ""
 "Genera un messaggio per condividere lo status dei tavoli su WhatsApp o altre "
@@ -6091,6 +6028,16 @@ msgstr "Rifiuta richiesta"
 
 msgid "No venue layout requests."
 msgstr "Nessuna richiesta di uso degli spazi."
+
+msgid "Assign the upcoming games to the stations"
+msgstr "Assegna le prossime partite alle postazioni"
+
+msgctxt "station"
+msgid "Hidden"
+msgstr "Nascosta"
+
+msgid "No area"
+msgstr "Nessuna area"
 
 msgid "Read more"
 msgstr "Espandi"
@@ -7828,18 +7775,6 @@ msgstr "Orario non valido."
 msgid "Date removed."
 msgstr "Data rimossa."
 
-msgid "Play area added."
-msgstr "Area di gioco aggiunta."
-
-msgid "Play area removed."
-msgstr "Area di gioco rimossa."
-
-msgid "Category added."
-msgstr "Categoria aggiunta."
-
-msgid "Category removed."
-msgstr "Categoria rimossa."
-
 msgid "The game library is now visible on the event page."
 msgstr "La ludoteca ora è visibile nella pagina evento."
 
@@ -7865,12 +7800,6 @@ msgstr "Tag aggiornato."
 
 msgid "Tag removed."
 msgstr "Tag rimosso."
-
-msgid "Station added."
-msgstr "Postazione aggiunta."
-
-msgid "Station removed."
-msgstr "Postazione rimossa."
 
 msgid "Manager added."
 msgstr "Gestore aggiunto."
@@ -8213,10 +8142,6 @@ msgid "This game cannot be removed because it has loan history."
 msgstr ""
 "Questo gioco non può essere rimosso perché ha uno storico dei prestiti."
 
-#, python-format
-msgid "Play areas – %(name)s"
-msgstr "Aree di gioco – %(name)s"
-
 msgid "Venue layout approved for this event."
 msgstr "Uso degli spazi autorizzato per questo evento."
 
@@ -8327,6 +8252,85 @@ msgstr ""
 
 msgid "Signed document deleted."
 msgstr "Documento firmato eliminato."
+
+msgid "Drag to reorder. The order will be reflected on the event page."
+msgstr ""
+"Trascina per riordinare. L’ordine sarà riflesso nella pagina dell’evento."
+
+msgid "Drag to reorder. Areas can be assigned to the tables of this location."
+msgstr ""
+"Trascina per riordinare. Le aree si possono assegnare ai tavoli di questa "
+"associazione."
+
+msgid "Areas"
+msgstr "Aree"
+
+msgid "No areas added yet."
+msgstr "Ancora nessuna area aggiunta."
+
+msgid "Add area"
+msgstr "Aggiungi area"
+
+msgid "Remove this area?"
+msgstr "Rimuovere questa area?"
+
+msgid "Play area added."
+msgstr "Area di gioco aggiunta."
+
+msgid "Play area removed."
+msgstr "Area di gioco rimossa."
+
+#, python-format
+msgid "Play areas – %(name)s"
+msgstr "Aree di gioco – %(name)s"
+
+msgid "Physical playing stations (e.g. Table 1, 2, 3). Drag to reorder."
+msgstr ""
+"Postazioni di gioco fisiche (es. Tavolo 1, 2, 3). Trascina per riordinare."
+
+msgid "No stations added yet."
+msgstr "Nessuna postazione aggiunta."
+
+msgid "Add station"
+msgstr "Aggiungi postazione"
+
+msgid "Remove this station?"
+msgstr "Rimuovere questa postazione?"
+
+msgid "Station added."
+msgstr "Postazione aggiunta."
+
+msgid "Station removed."
+msgstr "Postazione rimossa."
+
+msgid ""
+"Categories you can assign to the event's tables (e.g. wargames, RPG, "
+"retrogaming). Drag to reorder."
+msgstr ""
+"Categorie che puoi assegnare ai tavoli dell'evento (es. wargames, giochi di "
+"ruolo, retrogaming). Trascina per riordinare."
+
+msgid "Categories"
+msgstr "Categorie"
+
+msgid "No categories added yet."
+msgstr "Nessuna categoria ancora aggiunta."
+
+msgid "Add category"
+msgstr "Aggiungi categoria"
+
+msgid "Remove this category?"
+msgstr "Rimuovere questa categoria?"
+
+msgid "Category added."
+msgstr "Categoria aggiunta."
+
+msgid "Category removed."
+msgstr "Categoria rimossa."
+
+#, python-format
+msgid "Table categories – %(name)s"
+msgstr "Categorie tavoli – %(name)s"
 
 #, python-format
 msgid "%(nickname)s removed from your favorites."
