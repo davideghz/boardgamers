@@ -20,7 +20,7 @@
   <div>
     <h2 class="mb-3 text-xs font-bold uppercase tracking-wide text-content-muted">status_badge · type_badge · role_badge · badge</h2>
     <div class="flex flex-wrap gap-1.5">{% for status in statuses %}{% status_badge status %}{% endfor %}</div>
-    <div class="mt-2 flex flex-wrap gap-1.5">{% type_badge "table" %}{% type_badge "event" %}{% type_badge "manifestation" %}</div>
+    <div class="mt-2 flex flex-wrap gap-1.5">{% type_badge "table" %}{% type_badge "event" %}{% type_badge "festival" %}</div>
     <div class="mt-2 flex flex-wrap gap-1.5">{% role_badge "creator" %}{% role_badge "manager" %}{% role_badge "member" %}{% role_badge "organizer" %}</div>
     <div class="mt-2 flex flex-wrap gap-1.5">{% badge "neutral" %}{% badge "info" "info" %}{% badge "success" "success" %}{% badge "warning" "warning" %}{% badge "danger" "danger" %}{% badge "outline" "outline" %}</div>
   </div>

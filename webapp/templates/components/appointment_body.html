@@ -15,7 +15,7 @@ on its left edge).
       <p class="min-w-0 flex-1 truncate text-sm font-bold leading-tight text-content">{{ s.title }}</p>
       {% if s.note_label %}{% include "components/note.html" with label=s.note_label tone=s.note_tone only %}{% endif %}
     </div>
-    <p class="truncate text-xs text-content-muted"><span class="text-[10px] font-semibold uppercase tracking-wide{% if s.kind == 'manifestation' %} text-festival{% endif %}">{{ s.type_label }}</span>{% if s.detail %} · {{ s.detail }}{% endif %}</p>
+    <p class="truncate text-xs text-content-muted"><span class="text-[10px] font-semibold uppercase tracking-wide{% if s.kind == 'festival' %} text-festival{% endif %}">{{ s.type_label }}</span>{% if s.detail %} · {{ s.detail }}{% endif %}</p>
     {% include "components/place_line.html" with place=s.place count=s.count count_label=s.count_label only %}
   </div>
 </div>

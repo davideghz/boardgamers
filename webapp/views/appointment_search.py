@@ -132,7 +132,7 @@ def _drafts(user, search_type):
         drafts = Festival.objects.exclude(status=Event.PUBLISHED).select_related('venue_location')
         if not Festival.can_approve(user):
             drafts = drafts.filter(managers__user=user).distinct()
-        return [('manifestation', festival) for festival in drafts]
+        return [('festival', festival) for festival in drafts]
     return []
 
 
@@ -200,7 +200,7 @@ class AppointmentSearchView(View):
             if search_type in ('all', 'events'):
                 sources['event'] = _search_events(query, *places.values(), date_filters, newest_first)
             if search_type in ('all', 'festivals'):
-                sources['manifestation'] = _search_festivals(query, *places.values(), date_filters, newest_first)
+                sources['festival'] = _search_festivals(query, *places.values(), date_filters, newest_first)
             page, items = paginate_appointments(sources, request.GET.get('page'), newest_first=newest_first)
             context.update(items=items, page_obj=page, paginator=page.paginator, is_paginated=page.has_other_pages())
             if page.number == 1:

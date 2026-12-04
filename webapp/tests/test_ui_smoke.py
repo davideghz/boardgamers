@@ -36,7 +36,7 @@ class UiSmokeTest(TestCase):
             'members_table': reverse('table-detail', kwargs={'slug': data.tables['members'].slug}),
             'event': reverse('event_detail', kwargs={'slug': data.event.slug}),
             'night': reverse('event_detail', kwargs={'slug': data.night.slug}),
-            'manifestation': reverse('festival-detail', kwargs={'slug': data.manifestation.slug}),
+            'festival': reverse('festival-detail', kwargs={'slug': data.manifestation.slug}),
             'search': reverse('appointment-search'),
             'tables': reverse('table-index'),
             'events': reverse('event-index'),

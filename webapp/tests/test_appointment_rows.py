@@ -149,11 +149,11 @@ class CardsAndRowsTest(TestCase):
     def test_a_festival_is_marked_with_its_violet_in_rows(self):
         festival = self.data.manifestation
         festival.matching_date, festival.matching_time = festival.start_date, None
-        row = self.render('{% appointment_row "manifestation" festival %}', festival=festival)
+        row = self.render('{% appointment_row "festival" festival %}', festival=festival)
         self.assertIn('border-l-4 border-l-festival', row)
         self.assertIn('tracking-wide text-festival">Fiera</span>', row)  # its type, Festival.type
         festival.status = 'cancelled'  # «Annullata», its gender in Italian
-        self.assertIn('Annullata', self.render('{% appointment_row "manifestation" festival %}', festival=festival))
+        self.assertIn('Annullata', self.render('{% appointment_row "festival" festival %}', festival=festival))
         event_row = self.render('{% appointment_row "event" event %}', event=self.data.event)
         self.assertNotIn('border-l-festival', event_row)
         self.assertNotIn('tracking-wide text-festival', event_row)

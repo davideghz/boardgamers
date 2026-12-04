@@ -36,22 +36,22 @@ class AppointmentSearchTest(TestCase):
     def test_distinguishes_organizer_from_venue_and_preserves_provenance(self):
         params = {'q': 'Festival', 'location': self.venue.slug, 'organizer': self.club.slug}
         self.assertEqual(self.results(params), [
-            ('manifestation', self.festival), ('event', self.event), ('table', self.table),
+            ('festival', self.festival), ('event', self.event), ('table', self.table),
         ])
         self.assertEqual(self.results({**params, 'location': self.club.slug}), [])
         self.assertContains(self.client.get(self.url, params), self.table.get_absolute_url())
-        self.assertEqual(self.results({**params, 'type': 'festivals'}), [('manifestation', self.festival)])
+        self.assertEqual(self.results({**params, 'type': 'festivals'}), [('festival', self.festival)])
 
     def test_filters_actual_days_and_hides_drafts_and_disabled_program(self):
         items = dict((kind, item) for kind, item in self.results())
-        self.assertEqual([items['manifestation'].matching_date, items['event'].matching_date,
+        self.assertEqual([items['festival'].matching_date, items['event'].matching_date,
                           items['table'].date], [self.first, self.first, self.last])
         self.event.table_booking_enabled = False
         self.event.save()
         self.assertNotIn(('table', self.table), self.results())
         self.event.status = Event.DRAFT
         self.event.save()
-        self.assertEqual(self.results(), [('manifestation', self.festival)])
+        self.assertEqual(self.results(), [('festival', self.festival)])
 
     def test_combined_results_page(self):
         for i in range(16):
@@ -75,7 +75,7 @@ class AppointmentSearchTest(TestCase):
         self.event.dates.filter(date=self.first).delete()
         filters = {'type': 'festivals', 'organizer': self.club.slug}
         (kind, festival), = self.results(filters)
-        self.assertEqual((kind, festival, festival.matching_date), ('manifestation', self.festival, self.last))
+        self.assertEqual((kind, festival, festival.matching_date), ('festival', self.festival, self.last))
 
     def test_public_child_does_not_disclose_its_draft_manifestation(self):
         self.festival.status = Event.DRAFT
@@ -234,7 +234,7 @@ class PresetListsTest(TestCase):
         for name, search_type, kind, item in (
             ('table-index', 'tables', 'table', self.table),
             ('event-index', 'events', 'event', self.event),
-            ('festival-list', 'festivals', 'manifestation', self.festival),
+            ('festival-list', 'festivals', 'festival', self.festival),
         ):
             with self.subTest(name):
                 response = self.get(name, {'type': 'all'})  # the preset wins
@@ -268,7 +268,7 @@ class PresetListsTest(TestCase):
         tables = {item for _, item in self.get('table-index', {'at': self.club.slug}).context['items']}
         self.assertEqual(tables, {self.table, standalone})  # the event's table: organized here
         festivals = self.get('festival-list', {'at': self.club.slug}).context['items']
-        self.assertEqual(festivals, [('manifestation', self.festival)])  # the event is part of it
+        self.assertEqual(festivals, [('festival', self.festival)])  # the event is part of it
         self.assertEqual(self.get('festival-list', {'at': other.slug}).context['items'], [])
 
     def test_manifestation_drafts_for_their_managers_and_the_approvers(self):
@@ -282,7 +282,7 @@ class PresetListsTest(TestCase):
 
         self.client.force_login(manager.user)
         response = self.get('festival-list')
-        self.assertEqual(response.context['drafts'], [('manifestation', draft)])
+        self.assertEqual(response.context['drafts'], [('festival', draft)])
         self.assertContains(response, draft.get_absolute_url())
         # Creating goes through «+ Crea», not through the lists of festivals and events
         main = response.content.decode().split('<main', 1)[1]

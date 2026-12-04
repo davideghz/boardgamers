@@ -1,7 +1,7 @@
 {% load custom_tags %}
 {% comment %}
 A strip of cards (the «Attività» of the home and of a location's page, the home's festivals):
-`items` is a list of (kind, item), kind 'table', 'event' or 'manifestation': tables and events as
+`items` is a list of (kind, item), kind 'table', 'event' or 'festival': tables and events as
 activity cards, festivals as their page's band. On phones it scrolls sideways, the next card peeking
 (the page stays short); from tablets it is a grid of 2, then 3 columns, everything in view. `wide`
 (the festivals): 2 columns from tablets, each card twice as wide. Keep it short (ACTIVITY_CARDS,
@@ -13,7 +13,7 @@ FESTIVAL_CARDS): «Vedi tutte» has the rest.
     <li class="{% if wide %}w-[85%]{% else %}w-[270px]{% endif %} flex-shrink-0 snap-start md:w-auto">
       {% if kind == 'table' %}
         {% table_card item %}
-      {% elif kind == 'manifestation' %}
+      {% elif kind == 'festival' %}
         {% festival_card item today %}
       {% else %}
         {% event_card item today %}

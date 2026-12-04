@@ -7,9 +7,9 @@ its type (its card is its page's band). The whole row is the link; `actions` (la
 under it as links of their own, `post_actions` (PostAction) as buttons, each in a form of its own,
 after a `caption`.
 {% endcomment %}
-{% if actions or post_actions %}<div class="rounded-xl border border-divider bg-surface transition-shadow hover:shadow-md{% if s.kind == 'manifestation' %} border-l-4 border-l-festival{% endif %}">{% endif %}
+{% if actions or post_actions %}<div class="rounded-xl border border-divider bg-surface transition-shadow hover:shadow-md{% if s.kind == 'festival' %} border-l-4 border-l-festival{% endif %}">{% endif %}
 <a href="{{ url }}"
-   class="group relative flex items-stretch overflow-hidden {% if actions or post_actions %}rounded-t-xl{% else %}rounded-xl border border-divider bg-surface transition-shadow hover:shadow-md{% if s.kind == 'manifestation' %} border-l-4 border-l-festival{% endif %}{% endif %} text-decoration-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus">
+   class="group relative flex items-stretch overflow-hidden {% if actions or post_actions %}rounded-t-xl{% else %}rounded-xl border border-divider bg-surface transition-shadow hover:shadow-md{% if s.kind == 'festival' %} border-l-4 border-l-festival{% endif %}{% endif %} text-decoration-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus">
   {% if compact %}
     {% if s.day %}
       <div class="flex [&>div]:rounded-none [&>div]:border-r [&>div]:border-divider">

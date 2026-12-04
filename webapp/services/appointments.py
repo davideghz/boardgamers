@@ -10,7 +10,7 @@ from webapp.models import Event, Festival, FestivalDate, Location, Table
 SCHEDULE_FIELDS = {
     'table': ('date', 'time'),
     'event': ('matching_date', 'matching_time'),
-    'manifestation': ('matching_date', 'matching_time'),
+    'festival': ('matching_date', 'matching_time'),
 }
 
 

@@ -15,7 +15,7 @@ MyActivities = namedtuple('MyActivities', 'sources locations')
 
 
 def my_activities(user, *, past=False, organizer=False, activity_type='all', venue='', query='', festival=None):
-    """The sources for paginate_appointments ('table', 'event', 'manifestation' querysets) and
+    """The sources for paginate_appointments ('table', 'event', 'festival' querysets) and
     the locations they happen at, for the venue filter. With `festival`, only its tables and events."""
     profile = user.user_profile
     today = timezone.localdate()
@@ -123,7 +123,7 @@ def my_activities(user, *, past=False, organizer=False, activity_type='all', ven
             'organizer_location', 'venue_location', 'festival')
         # Festivals go with the events: My activities has no tab of their own for them
         if not festival:
-            sources['manifestation'] = festivals.annotate(attending=attending_festival).select_related('venue_location')
+            sources['festival'] = festivals.annotate(attending=attending_festival).select_related('venue_location')
     return MyActivities(sources, locations)
 
 

@@ -50,7 +50,7 @@ class AppointmentTypesTest(TestCase):
         Festival.objects.filter(pk=self.data.manifestation.pk).update(status='cancelled')
         festival = Festival.objects.get(pk=self.data.manifestation.pk)
         festival.matching_date = festival.start_date
-        self.assertIn('Annullata', self.render('{% appointment_row "manifestation" festival %}', festival=festival))
+        self.assertIn('Annullata', self.render('{% appointment_row "festival" festival %}', festival=festival))
 
     def test_a_festivals_type_on_its_card_and_its_pages(self):
         festival = self.data.manifestation

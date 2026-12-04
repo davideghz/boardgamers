@@ -56,7 +56,7 @@ def location_card(context, location):
 def appointment_summary(kind, item, *, day=None, time=None, concluded=False, status=None, count=None,
                         participation=None, organizer=False, alert=None, within_event=False, show_event=True):
     """What a card and a row say about a table, an event or a festival (kind 'table', 'event',
-    'manifestation'), in the same words and the same slots, so they can't drift apart
+    'festival'), in the same words and the same slots, so they can't drift apart
     (components/appointment_body.html): the date block (`day`, `time`; a table's own) and, next to
     it, always three lines: the title with a `note` worth knowing; the type and one `detail` (a
     table's game, unless it is its title, its category and its event; an event's festival; a
@@ -188,7 +188,7 @@ def festival_card(context, festival, today=None):
     day = _card_day(festival, today)
     attending = festival.pk in context.get('attended_festival_ids', ())
     return _card(appointment_summary(
-        'manifestation', festival, day=day.date if day else None, time=day.opening_time if day else None,
+        'festival', festival, day=day.date if day else None, time=day.opening_time if day else None,
         concluded=festival.is_concluded(today), participation='event' if attending else None))
 
 
@@ -302,7 +302,7 @@ QUIET_STATES = {'open', 'published', 'upcoming'}
 TYPE_BADGES = {
     "table": pgettext_lazy("appointment type", "Table"),
     "event": pgettext_lazy("appointment type", "Event"),
-    "manifestation": pgettext_lazy("appointment type", "Festival"),
+    "festival": pgettext_lazy("appointment type", "Festival"),
 }
 ROLE_BADGES = {
     "creator": (pgettext_lazy("location role", "Owner"), "info"),
@@ -469,7 +469,7 @@ def in_list(value, names):
 def appointment_row(context, kind, item, past=False, status=None, mine=False, url=None, compact=False, edit=True,
                     joined=False, overlaps=False, conflict=False, back='', within_event=False, show_event=False,
                     post_actions=(), caption='', day=None):
-    """A table, event or manifestation (kind 'table', 'event', 'manifestation') in a list: the
+    """A table, event or manifestation (kind 'table', 'event', 'festival') in a list: the
     body of its card (appointment_summary), with the cover on the left edge.
 
     An event is dated by the day the list matched (`matching_date`, `matching_time`), and `past`
@@ -557,7 +557,7 @@ def link_request_row(context, link_request, side, location=None):
     if location is not None:
         # The location's page lists the invitations of all its events: say which
         caption = ' · '.join(part for part in (link_request.event.name, str(caption)) if part)
-    return appointment_row(context, 'event' if for_festival else 'manifestation', item,
+    return appointment_row(context, 'event' if for_festival else 'festival', item,
                            status=None if received else 'pending', post_actions=post_actions, caption=caption,
                            day=_row_day(item))
 

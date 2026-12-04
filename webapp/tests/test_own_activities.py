@@ -28,11 +28,11 @@ class OwnActivitiesTest(TestCase):
         festival = self.data.manifestation
         self.login('organizer')
         home = self.client.get(reverse('home')).context
-        self.assertEqual(home['next_activities'], [('manifestation', festival)])
+        self.assertEqual(home['next_activities'], [('festival', festival)])
         self.assertIsNone(home['getting_started'])  # first steps are for players
 
-        self.assertEqual(self.items(), [('manifestation', festival)])
-        self.assertEqual(self.items(role='organizer'), [('manifestation', festival)])
+        self.assertEqual(self.items(), [('festival', festival)])
+        self.assertEqual(self.items(role='organizer'), [('festival', festival)])
         self.assertEqual(self.items(type='tables'), [])
 
         festival.status = Event.DRAFT
@@ -44,7 +44,7 @@ class OwnActivitiesTest(TestCase):
     def test_the_player_finds_the_festival_day_they_signed_up_for(self):
         festival = self.data.manifestation
         self.login('player')
-        self.assertIn(('manifestation', festival), self.items())
+        self.assertIn(('festival', festival), self.items())
         self.assertEqual(self.items(role='organizer'), [])  # they attend, they don't run it
         self.assertTrue(self.client.get(reverse('home')).context['more_activities'])
         self.assertContains(self.client.get(reverse('account-activities'), {'q': festival.name}), festival.name)
@@ -52,7 +52,7 @@ class OwnActivitiesTest(TestCase):
         # Not published (any more): gone for who only attends
         festival.status = Event.DRAFT
         festival.save(update_fields=['status'])
-        self.assertNotIn(('manifestation', festival), self.items())
+        self.assertNotIn(('festival', festival), self.items())
 
     def test_the_member_finds_the_event_they_proposed(self):
         draft = self.data.draft_event
