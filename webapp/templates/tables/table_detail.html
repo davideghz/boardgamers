@@ -91,33 +91,33 @@ side column; the location's, the location's card and «Duplica».
 
       {# Info grid #}
       <section class="grid grid-cols-2 gap-3">
-        <div class="flex items-start gap-3 rounded-xl border border-divider bg-surface p-3.5">
-          {% include "components/icon.html" with name="calendar" class="mt-0.5 w-4 h-4 text-link" only %}
+        <div class="flex items-start gap-3 p-3.5 rounded-xl bg-brand-gradient">
+          {% include "components/icon.html" with name="calendar" class="mt-0.5 w-4 h-4 text-blue-300" only %}
           <div>
-            <p class="text-xs text-content-muted">{% trans "Date" %}</p>
-            <p class="text-sm font-semibold text-content">{{ table.date|date:"l j F Y" }}</p>
+            <p class="text-xs text-blue-200">{% trans "Date" %}</p>
+            <p class="text-sm font-semibold text-white">{{ table.date|date:"l j F Y" }}</p>
           </div>
         </div>
 
-        <div class="flex items-start gap-3 rounded-xl border border-divider bg-surface p-3.5">
-          {% include "components/icon.html" with name="clock" class="mt-0.5 w-4 h-4 text-link" only %}
+        <div class="flex items-start gap-3 p-3.5 rounded-xl bg-brand-gradient">
+          {% include "components/icon.html" with name="clock" class="mt-0.5 w-4 h-4 text-blue-300" only %}
           <div>
-            <p class="text-xs text-content-muted">{% trans "Time" %}</p>
-            <p class="text-sm font-semibold text-content">{{ table.time|time:"H:i" }}</p>
+            <p class="text-xs text-blue-200">{% trans "Time" %}</p>
+            <p class="text-sm font-semibold text-white">{{ table.time|time:"H:i" }}</p>
           </div>
         </div>
 
-        <div class="flex items-start gap-3 rounded-xl border border-divider bg-surface p-3.5">
-          {% include "components/icon.html" with name="users" class="mt-0.5 w-4 h-4 text-link" only %}
+        <div class="flex items-start gap-3 p-3.5 rounded-xl bg-brand-gradient">
+          {% include "components/icon.html" with name="users" class="mt-0.5 w-4 h-4 text-blue-300" only %}
           <div>
-            <p class="text-xs text-content-muted">{% trans "Seats" %}</p>
-            <p class="text-sm font-semibold text-content">
+            <p class="text-xs text-blue-200">{% trans "Seats" %}</p>
+            <p class="text-sm font-semibold text-white">
               {% if table.unlimited_seats %}
-                {{ current_players }} <span class="font-normal text-content-muted">· {% trans "Unlimited seats" %}</span>
+                {{ current_players }} <span class="font-normal text-blue-200">· {% trans "Unlimited seats" %}</span>
               {% else %}
                 {{ current_players }}/{{ table.max_players }}
                 {% if available_seats > 0 %}
-                  <span class="font-normal text-content-muted">({{ available_seats }} {% trans "free" %})</span>
+                  <span class="font-normal text-blue-200">({{ available_seats }} {% trans "free" %})</span>
                 {% endif %}
               {% endif %}
             </p>
@@ -125,31 +125,31 @@ side column; the location's, the location's card and «Duplica».
         </div>
 
         {% if table.location %}
-          <div class="flex items-start gap-3 rounded-xl border border-divider bg-surface p-3.5">
-            {% include "components/icon.html" with name="map-pin" class="mt-0.5 w-4 h-4 text-link" only %}
+          <div class="flex items-start gap-3 p-3.5 rounded-xl bg-brand-gradient">
+            {% include "components/icon.html" with name="map-pin" class="mt-0.5 w-4 h-4 text-blue-300" only %}
             <div class="min-w-0">
-              <p class="text-xs text-content-muted">{% trans "Location" %}</p>
-              <p class="text-sm font-semibold text-content truncate">{{ table.location }}</p>
+              <p class="text-xs text-blue-200">{% trans "Location" %}</p>
+              <p class="text-sm font-semibold text-white truncate">{{ table.location }}</p>
             </div>
           </div>
         {% endif %}
 
         {% if table.play_area %}
-          <div class="flex items-start gap-3 rounded-xl border border-divider bg-surface p-3.5">
-            {% include "components/icon.html" with name="squares" class="mt-0.5 w-4 h-4 text-link" only %}
+          <div class="flex items-start gap-3 p-3.5 rounded-xl bg-brand-gradient">
+            {% include "components/icon.html" with name="squares" class="mt-0.5 w-4 h-4 text-blue-300" only %}
             <div class="min-w-0">
-              <p class="text-xs text-content-muted">{% trans "Play area" %}</p>
-              <p class="text-sm font-semibold text-content truncate">{{ table.play_area.name }}</p>
+              <p class="text-xs text-blue-200">{% trans "Play area" %}</p>
+              <p class="text-sm font-semibold text-white truncate">{{ table.play_area.name }}</p>
             </div>
           </div>
         {% endif %}
 
         {% if table.physical_table %}
-          <div class="flex items-start gap-3 rounded-xl border border-divider bg-surface p-3.5">
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4 text-link mt-0.5 flex-shrink-0" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3.375 19.5h17.25m-17.25 0a1.125 1.125 0 0 1-1.125-1.125M3.375 19.5h7.5c.621 0 1.125-.504 1.125-1.125m-9.75 0V5.625m0 12.75v-1.5c0-.621.504-1.125 1.125-1.125m18.375 2.625V5.625m0 12.75c0 .621-.504 1.125-1.125 1.125m1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125m0 3.75h-7.5A1.125 1.125 0 0 1 12 18.375m9.75-12.75c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125m19.5 0v1.5c0 .621-.504 1.125-1.125 1.125M2.25 5.625v1.5c0 .621.504 1.125 1.125 1.125m0 0h17.25m-17.25 0h7.5c.621 0 1.125.504 1.125 1.125M3.375 8.25c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125m17.25-3.75h-7.5c-.621 0-1.125.504-1.125 1.125m8.625-1.125c.621 0 1.125.504 1.125 1.125v1.5c0 .621-.504 1.125-1.125 1.125m-17.25 0h7.5m-7.5 0c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125M12 10.875v-1.5m0 1.5c0 .621-.504 1.125-1.125 1.125M12 10.875c0 .621.504 1.125 1.125 1.125m-2.25 0c.621 0 1.125.504 1.125 1.125M13.125 12h7.5m-7.5 0c-.621 0-1.125.504-1.125 1.125M20.625 12c.621 0 1.125.504 1.125 1.125v1.5c0 .621-.504 1.125-1.125 1.125m-17.25 0h7.5M12 14.625v-1.5m0 1.5c0 .621-.504 1.125-1.125 1.125M12 14.625c0 .621.504 1.125 1.125 1.125m-2.25 0c.621 0 1.125.504 1.125 1.125m0 1.5v-1.5m0 0c0-.621.504-1.125 1.125-1.125m0 0h7.5" /></svg>
+          <div class="flex items-start gap-3 p-3.5 rounded-xl bg-brand-gradient">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4 text-blue-300 mt-0.5 flex-shrink-0" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3.375 19.5h17.25m-17.25 0a1.125 1.125 0 0 1-1.125-1.125M3.375 19.5h7.5c.621 0 1.125-.504 1.125-1.125m-9.75 0V5.625m0 12.75v-1.5c0-.621.504-1.125 1.125-1.125m18.375 2.625V5.625m0 12.75c0 .621-.504 1.125-1.125 1.125m1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125m0 3.75h-7.5A1.125 1.125 0 0 1 12 18.375m9.75-12.75c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125m19.5 0v1.5c0 .621-.504 1.125-1.125 1.125M2.25 5.625v1.5c0 .621.504 1.125 1.125 1.125m0 0h17.25m-17.25 0h7.5c.621 0 1.125.504 1.125 1.125M3.375 8.25c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125m17.25-3.75h-7.5c-.621 0-1.125.504-1.125 1.125m8.625-1.125c.621 0 1.125.504 1.125 1.125v1.5c0 .621-.504 1.125-1.125 1.125m-17.25 0h7.5m-7.5 0c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125M12 10.875v-1.5m0 1.5c0 .621-.504 1.125-1.125 1.125M12 10.875c0 .621.504 1.125 1.125 1.125m-2.25 0c.621 0 1.125.504 1.125 1.125M13.125 12h7.5m-7.5 0c-.621 0-1.125.504-1.125 1.125M20.625 12c.621 0 1.125.504 1.125 1.125v1.5c0 .621-.504 1.125-1.125 1.125m-17.25 0h7.5M12 14.625v-1.5m0 1.5c0 .621-.504 1.125-1.125 1.125M12 14.625c0 .621.504 1.125 1.125 1.125m-2.25 0c.621 0 1.125.504 1.125 1.125m0 1.5v-1.5m0 0c0-.621.504-1.125 1.125-1.125m0 0h7.5" /></svg>
             <div class="min-w-0">
-              <p class="text-xs text-content-muted">{% trans "Station" %}</p>
-              <p class="text-sm font-semibold text-content truncate">{{ table.physical_table.name }}</p>
+              <p class="text-xs text-blue-200">{% trans "Station" %}</p>
+              <p class="text-sm font-semibold text-white truncate">{{ table.physical_table.name }}</p>
             </div>
           </div>
         {% endif %}

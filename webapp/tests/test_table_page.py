@@ -31,9 +31,9 @@ class TablePageTest(TestCase):
                 html = self.page(self.data.tables[key]).content.decode()
                 html = html[html.index('<main'):]  # the page, not base.html's styles
                 self.assertIn(open_badge, html)  # status_badge, not a pill written by hand
-                for raw in ('bg-green-500', 'bg-orange-500', 'text-blue-200', 'text-blue-300', 'bg-brand-gradient',
-                            'from-indigo-500'):
+                for raw in ('bg-green-500', 'bg-orange-500', 'from-indigo-500'):
                     self.assertNotIn(raw, html)
+                self.assertIn('rounded-xl bg-brand-gradient', html)  # the facts tiles keep the brand gradient
                 self.assertIn('id="table-cta-bar"', html)  # the phone bar steps aside for the card
 
     def test_what_belongs_to_the_event_or_the_location(self):
