@@ -951,7 +951,7 @@ def event_table_create_view(request, event_slug):
         form = EventTableForm(initial=initial, event=event, user=request.user)
         link_formset = TableLinkFormSet()
 
-    return render(request, 'events/event_table_add_or_edit.html', {
+    return render(request, 'tables/table_add_or_edit.html', {
         'form': form,
         'event': event,
         'meta': Meta(title=_('New table')),
@@ -987,7 +987,7 @@ def event_table_update_view(request, event_slug, table_slug):
         form = EventTableForm(instance=table, event=event, user=request.user)
         link_formset = TableLinkFormSet(instance=table)
 
-    return render(request, 'events/event_table_add_or_edit.html', {
+    return render(request, 'tables/table_add_or_edit.html', {
         'form': form,
         'event': event,
         'table': table,

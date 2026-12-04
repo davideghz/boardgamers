@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 08:21+0100\n"
+"POT-Creation-Date: 2026-12-04 09:14+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4060,68 +4060,6 @@ msgstr ""
 msgid "Open them to the public"
 msgstr "Aprili al pubblico"
 
-msgid "Edit table"
-msgstr "Modifica tavolo"
-
-msgid "Create a new table"
-msgstr "Crea un nuovo tavolo"
-
-msgid "Details"
-msgstr "Dettagli"
-
-msgid "Date and time"
-msgstr "Data e ora"
-
-msgid "Select a game (optional)"
-msgstr "Seleziona un gioco (opzionale)"
-
-msgid "Upload an image to show instead of the game cover."
-msgstr "Carica un'immagine da mostrare al posto della copertina del gioco."
-
-msgid "Players"
-msgstr "Giocatori"
-
-msgid "No seat limit — anyone can join and no empty seats are shown."
-msgstr ""
-"Nessun limite di posti — chiunque può iscriversi e non vengono mostrati "
-"posti liberi."
-
-msgid "Join this table as a player"
-msgstr "Unisciti a questo tavolo dopo la creazione"
-
-msgid "Extra links"
-msgstr "Link extra"
-
-msgid "Add links to useful resources: rulebook, a Google sheet, a video…"
-msgstr ""
-"Aggiungi link a risorse utili: regolamento, un foglio Google, un video…"
-
-msgid "Add link"
-msgstr "Aggiungi link"
-
-msgid "Publish"
-msgstr "Pubblica"
-
-msgid "Delete table"
-msgstr "Elimina tavolo"
-
-msgid "This table is closed and cannot be deleted."
-msgstr "Questo tavolo è chiuso e non può essere eliminato."
-
-msgid "players"
-msgstr "giocatori"
-
-msgid "up to"
-msgstr "fino a"
-
-#, python-brace-format
-msgid "{game} is designed for {players} — you can still change these numbers."
-msgstr ""
-"{game} è pensato per {players} — puoi comunque modificare questi numeri."
-
-msgid "Publishing..."
-msgstr "Pubblicazione in corso..."
-
 #, python-format
 msgid "Managed by %(venue)s."
 msgstr "Gestione a cura di %(venue)s."
@@ -4156,6 +4094,9 @@ msgid ""
 msgstr ""
 "I gestori dell’associazione potranno cambiare luogo, tavoli o giochi dopo la "
 "creazione."
+
+msgid "Date and time"
+msgstr "Data e ora"
 
 msgid "Overview"
 msgstr "Panoramica"
@@ -4484,6 +4425,9 @@ msgstr "Giochi"
 
 msgid "Game info"
 msgstr "Info sul gioco"
+
+msgid "Players"
+msgstr "Giocatori"
 
 msgid "Playtime"
 msgstr "Durata"
@@ -4954,6 +4898,9 @@ msgstr "A casa"
 
 msgid "On site"
 msgstr "In associazione"
+
+msgid "players"
+msgstr "giocatori"
 
 #, python-format
 msgid "Loaned on %(loan_date)s · Due %(due_date)s"
@@ -6258,6 +6205,9 @@ msgstr "Contattaci"
 msgid "Go to publishing"
 msgstr "Vai alla pubblicazione"
 
+msgid "Publish"
+msgstr "Pubblica"
+
 msgid "Choose a suggestion to fill in the city and the coordinates."
 msgstr "Scegli un suggerimento per compilare città e coordinate."
 
@@ -7247,6 +7197,12 @@ msgstr "Posto disponibile"
 msgid "Duplicate table"
 msgstr "Duplica tavolo"
 
+msgid "Edit table"
+msgstr "Modifica tavolo"
+
+msgid "Create a new table"
+msgstr "Crea un nuovo tavolo"
+
 msgid "Copy the participants too"
 msgstr "Copia anche i partecipanti"
 
@@ -7281,14 +7237,55 @@ msgstr ""
 "Area e postazione di questa partita possono essere modificate solo dai "
 "gestori dell'associazione."
 
+msgid "Select a game (optional)"
+msgstr "Seleziona un gioco (opzionale)"
+
 msgid ""
 "If you can't find the game, you can leave this field empty. We'll fill it "
 "for you!"
 msgstr ""
 "Se non trovi il gioco, puoi lasciare questo campo vuoto. Lo aggiungeremo noi!"
 
+msgid "Upload an image to show instead of the game cover."
+msgstr "Carica un'immagine da mostrare al posto della copertina del gioco."
+
+msgid "No seat limit — anyone can join and no empty seats are shown."
+msgstr ""
+"Nessun limite di posti — chiunque può iscriversi e non vengono mostrati "
+"posti liberi."
+
+msgid "Join this table as a player"
+msgstr "Unisciti a questo tavolo dopo la creazione"
+
+msgid "Extra links"
+msgstr "Link extra"
+
+msgid "Add links to useful resources: rulebook, a Google sheet, a video…"
+msgstr ""
+"Aggiungi link a risorse utili: regolamento, un foglio Google, un video…"
+
+msgid "Add link"
+msgstr "Aggiungi link"
+
 msgid "Create tables"
 msgstr "Crea tavoli"
+
+msgid "Delete table"
+msgstr "Elimina tavolo"
+
+msgid "This table is closed and cannot be deleted."
+msgstr "Questo tavolo è chiuso e non può essere eliminato."
+
+msgid "up to"
+msgstr "fino a"
+
+#, python-brace-format
+msgid "{game} is designed for {players} — you can still change these numbers."
+msgstr ""
+"{game} è pensato per {players} — puoi comunque modificare questi numeri."
+
+msgid "Publishing..."
+msgstr "Pubblicazione in corso..."
 
 msgid "Are you sure you want to delete"
 msgstr "Sei sicuro di voler eliminare"
@@ -8581,6 +8578,9 @@ msgstr ""
 
 msgid "Connect account"
 msgstr "Collega account"
+
+#~ msgid "Details"
+#~ msgstr "Dettagli"
 
 #~ msgid "View festival"
 #~ msgstr "Vedi manifestazione"
