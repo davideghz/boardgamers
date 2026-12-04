@@ -62,7 +62,7 @@ class FestivalAttendanceTest(TestCase):
         self.assertEqual(set(registrations.values_list('festival_date_id', flat=True)), {past.pk, foreign_day.pk})
         self.assertTrue(self.first.participants.filter(user_profile=self.second_person).exists())
 
-    def test_draft_and_ended_manifestations_do_not_accept_registrations(self):
+    def test_draft_and_ended_festivals_do_not_accept_registrations(self):
         draft = Festival.objects.create(name='Draft festival')
         draft.managers.add(self.first_person)
         draft_day = FestivalDate.objects.create(festival=draft, date=self.day)

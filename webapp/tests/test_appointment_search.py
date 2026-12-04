@@ -71,13 +71,13 @@ class AppointmentSearchTest(TestCase):
         self.assertIn(('table', self.table), self.results({'location': self.venue.slug}))
         self.assertEqual(self.results({'q': 'azul'}), [('table', self.table)])
 
-    def test_manifestation_organizer_filter_matches_only_its_event_days(self):
+    def test_festival_organizer_filter_matches_only_its_event_days(self):
         self.event.dates.filter(date=self.first).delete()
         filters = {'type': 'festivals', 'organizer': self.club.slug}
         (kind, festival), = self.results(filters)
         self.assertEqual((kind, festival, festival.matching_date), ('festival', self.festival, self.last))
 
-    def test_public_child_does_not_disclose_its_draft_manifestation(self):
+    def test_public_child_does_not_disclose_its_draft_festival(self):
         self.festival.status = Event.DRAFT
         self.festival.save(update_fields=['status'])
         self.assertEqual(self.results({'q': self.festival.name}), [])
@@ -166,7 +166,7 @@ class AppointmentSearchTest(TestCase):
         self.assertContains(response, 'Associazione organizzatrice')
         self.assertContains(response, 'data-title="Cerca un&#x27;associazione organizzatrice"')
 
-    def test_home_links_to_filtered_search_and_previews_only_upcoming_public_manifestations(self):
+    def test_home_links_to_filtered_search_and_previews_only_upcoming_public_festivals(self):
         draft = Festival.objects.create(name='Hidden exhibition')
         past = Festival.objects.create(name='Past exhibition', status=Event.PUBLISHED)
         FestivalDate.objects.create(festival=draft, date=self.first)
@@ -271,7 +271,7 @@ class PresetListsTest(TestCase):
         self.assertEqual(festivals, [('festival', self.festival)])  # the event is part of it
         self.assertEqual(self.get('festival-list', {'at': other.slug}).context['items'], [])
 
-    def test_manifestation_drafts_for_their_managers_and_the_approvers(self):
+    def test_festival_drafts_for_their_managers_and_the_approvers(self):
         draft = Festival.objects.create(name='Bozza di fiera')
         manager = UserProfileFactory()
         draft.managers.add(manager)

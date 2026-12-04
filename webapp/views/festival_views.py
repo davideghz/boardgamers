@@ -556,7 +556,7 @@ def sponsors(request, slug, pk=None):
         if not sponsor or form.has_changed():
             edited = form.save(commit=False)
             if sponsor and sponsor.festivals.exclude(pk=festival.pk).exists():
-                # A manager's changes apply only to this manifestation.
+                # A manager's changes apply only to this festival.
                 original_id = sponsor.pk
                 edited.pk = None
                 edited.save(force_insert=True)

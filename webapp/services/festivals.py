@@ -19,7 +19,7 @@ ACCEPT, DECLINE, WITHDRAW = 'accept', 'decline', 'withdraw'
 
 
 def linkable_events(user, festival):
-    """The events a manifestation's managers may link or invite."""
+    """The events a festival's managers may link or invite."""
     events = Event.objects.filter(organizer_location__isnull=False, festival__isnull=True)
     if user.is_superuser:
         return events.filter(status__in=[Event.DRAFT, Event.PUBLISHED])
@@ -30,7 +30,7 @@ def linkable_events(user, festival):
 
 
 def linkable_festivals(user, event):
-    """The manifestations an event's managers may ask to join (or join at once, managing both): still
+    """The festivals an event's managers may ask to join (or join at once, managing both): still
     to come, with every day of the event in their calendar."""
     if not event.organizer_location_id or event.festival_id is not None or event.status not in (
             Event.DRAFT, Event.PUBLISHED):
@@ -72,7 +72,7 @@ def _validate_event_dates_in_festival(event, festival, *, from_event=False):
 
 
 def _manages(user, event, festival):
-    """Whether `user` manages the event and the manifestation (superusers manage both)."""
+    """Whether `user` manages the event and the festival (superusers manage both)."""
     manages_event = user.is_authenticated and (user.is_superuser or event.is_manager(user.user_profile))
     return festival.can_manage(user), manages_event
 
@@ -96,7 +96,7 @@ def set_festival(event, festival, user, *, unlink=False):
     event, festival = _lock(event, festival)
     manages_festival, manages_event = _manages(user, event, festival)
     if unlink:
-        # Either the manifestation's managers or the event's managers can unlink.
+        # Either the festival's managers or the event's managers can unlink.
         if not (manages_festival or manages_event):
             raise PermissionDenied
         if event.festival_id != festival.pk:
@@ -163,7 +163,7 @@ def _still_to_come(event, festival):
 
 @transaction.atomic
 def decide_link_request(link_request, user, action, *, side):
-    """Answer a pending link request for `side` (the manifestation's managers, FESTIVAL, or the event's,
+    """Answer a pending link request for `side` (the festival's managers, FESTIVAL, or the event's,
     EVENT): accept or decline what the other side sent, withdraw what this side sent. Returns the
     message for the user; ValueError for an action that does not fit."""
     event, festival = _lock(link_request.event, link_request.festival)
@@ -230,7 +230,7 @@ def notify_link_request(link_request, *, accepted=False):
 
 
 def copy_venue_from_festival(event, festival):
-    """Copy the manifestation's venue fields onto an event before saving it."""
+    """Copy the festival's venue fields onto an event before saving it."""
     event.venue_location = festival.venue_location
     if festival.venue_location_id:
         event.venue_name = ''

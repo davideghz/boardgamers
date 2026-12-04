@@ -469,7 +469,7 @@ def in_list(value, names):
 def appointment_row(context, kind, item, past=False, status=None, mine=False, url=None, compact=False, edit=True,
                     joined=False, overlaps=False, conflict=False, back='', within_event=False, show_event=False,
                     post_actions=(), caption='', day=None):
-    """A table, event or manifestation (kind 'table', 'event', 'festival') in a list: the
+    """A table, event or festival (kind 'table', 'event', 'festival') in a list: the
     body of its card (appointment_summary), with the cover on the left edge.
 
     An event is dated by the day the list matched (`matching_date`, `matching_time`), and `past`
@@ -583,7 +583,7 @@ def create_menu(context, menu_id, location=None, primary=False, trigger_id=None,
 
     Site-wide: a table (anonymous users go through the login first; on a location's or an
     event's pages, there), an event where the user
-    may create one, a manifestation when signed in, a location for who doesn't run one yet.
+    may create one, a festival when signed in, a location for who doesn't run one yet.
     With `location`: a table and an event at that location, each only if the viewer may (the
     location page's main action, «+ Crea qui»). `label` replaces «Crea» on the button."""
     from urllib.parse import urlencode

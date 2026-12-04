@@ -91,7 +91,7 @@ class FestivalProgramTest(TestCase):
         self.assertTrue(self.festival.events.filter(pk=own_draft.pk).exists())
         self.assertNotContains(self.client.get(self.festival.get_absolute_url()), own_draft.name)
 
-    def test_unapproved_manifestations_only_link_the_events_of_their_managers(self):
+    def test_unapproved_festivals_only_link_the_events_of_their_managers(self):
         Festival.objects.filter(pk=self.festival.pk).update(status=Event.DRAFT)
         own = Event.objects.create(name='Own event', organizer_location=LocationFactory(creator=self.manager),
                                    status=Event.PUBLISHED)
@@ -106,7 +106,7 @@ class FestivalProgramTest(TestCase):
         self.client.post(self.link, {'event': own.pk})
         self.assertEqual(list(self.festival.events.all()), [own])
 
-    def test_organizer_sees_the_manifestation_and_can_leave_it(self):
+    def test_organizer_sees_the_festival_and_can_leave_it(self):
         self._link_with_consent()
         Festival.objects.filter(pk=self.festival.pk).update(status=Event.BLOCKED)
         unlink = reverse('event-festival-unlink', args=[self.event.slug])
@@ -140,7 +140,7 @@ class FestivalProgramTest(TestCase):
         self.client.post(self.link, {'event': self.event.pk})
         self.assertTrue(FestivalLinkRequest.objects.filter(festival=self.festival, event=self.event).exists())
 
-    def test_linked_event_dates_stay_in_the_manifestation_calendar(self):
+    def test_linked_event_dates_stay_in_the_festival_calendar(self):
         self._link_with_consent()
         outside = self.day + timedelta(days=1)
         self.client.force_login(self.organizer.user)
@@ -155,7 +155,7 @@ class FestivalProgramTest(TestCase):
         }).status_code, 302)
         self.assertTrue(self.event.dates.filter(date=self.second_day).exists())
 
-    def test_used_manifestation_dates_cannot_be_removed_or_moved(self):
+    def test_used_festival_dates_cannot_be_removed_or_moved(self):
         self._link_with_consent()
         self.client.force_login(self.manager.user)
         calendar = reverse('festival-calendar', args=[self.festival.slug])
@@ -194,7 +194,7 @@ class FestivalProgramTest(TestCase):
         self.event.save(update_fields=['status'])
         self.assertNotContains(self.client.get(initiatives), self.event.name)
 
-    def test_public_event_does_not_disclose_unpublished_manifestation(self):
+    def test_public_event_does_not_disclose_unpublished_festival(self):
         self._link_with_consent()
         self.festival.status = Event.DRAFT
         self.festival.save(update_fields=['status'])

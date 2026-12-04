@@ -2960,7 +2960,7 @@ class FestivalLinkRequestQuerySet(models.QuerySet):
 
 
 class FestivalLinkRequest(DateTimeModel):
-    """A pending invitation from a manifestation or request from an event to join it.
+    """A pending invitation from a festival or request from an event to join it.
 
     Exists only while waiting for the other side's decision: accepting links the event
     and deletes its pending requests; declining or withdrawing deletes the row.

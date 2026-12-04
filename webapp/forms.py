@@ -287,7 +287,7 @@ class MemberPickerWidget(SearchPickerWidget):
 
 
 class LinkableEventPickerWidget(SearchPickerWidget):
-    """Picks an event to link or invite to a manifestation (managers only)."""
+    """Picks an event to link or invite to a festival (managers only)."""
     button_label = _('Select an event')
     placeholder = _('Search by event or location…')
     no_results_text = _('No events found.')
@@ -1064,7 +1064,7 @@ class CoordinateField(DecimalField):
 
 
 class EventVenueForm(ModelForm):
-    """Shared venue selection for organized events and manifestations."""
+    """Shared venue selection for organized events and festivals."""
 
     REGISTERED = 'registered'
     MANUAL = 'manual'

@@ -13,7 +13,7 @@ they are ambiguous in English too; the URLs (`/locations/`, `/events/`, …) don
 | Where an event takes place (`venue_*`) | **Luogo** | Associazione, when it is not a registered one | A registered location is «Associazione ospitante». |
 | `organizer_location` | **Associazione organizzatrice** | | |
 | `Network` (national networks) | **Rete nazionale**, plural **Reti nazionali** | Associazione nazionale | |
-| Who runs an event or a manifestation | **Organizzatore** | Owner, creator | |
+| Who runs an event or a festival | **Organizzatore** | Owner, creator | |
 | `Location.creator` | **Titolare** | Owner | The titolare is one of the gestori. «Trasferisci la titolarità». **Proprietario** is the owner of a game in the ludoteca. |
 | `Location.managers`, `Event.managers` | **Gestore**, plural **Gestori** | Manager, managers, admin | «Solo i gestori» covers the titolare too. |
 | `Event.allowed_table_creators` | **Staff dei tavoli** | Admin tavoli, gestori dei tavoli, table creators | Volunteers, demonstrators, guest game masters: they create tables in an event and run their own. «Chi crea i tavoli» is the event's choice (`table_creation_permission`). |
@@ -36,8 +36,8 @@ they are ambiguous in English too; the URLs (`/locations/`, `/events/`, …) don
 | State | Italian |
 |---|---|
 | Draft | **Bozza** |
-| Published | **Pubblicato** (feminine for a manifestation and a feminine type: «Pubblicata») |
-| Cancelled (an event or a festival its organizers called off) | **Annullato** (feminine for a manifestation and a feminine type, such as «Serata giochi»: «Annullata»); the action is «Annulla l’evento», «Annulla la manifestazione», never «Elimina» |
+| Published | **Pubblicato** (feminine for a festival and a feminine type: «Pubblicata») |
+| Cancelled (an event or a festival its organizers called off) | **Annullato** (feminine for a festival and a feminine type, such as «Serata giochi»: «Annullata»); the action is «Annulla l’evento», «Annulla la manifestazione», never «Elimina» |
 | Past tables and events | **Passati** («Passate» for activities) |
 | Upcoming | **In programma** |
 | Open (a table with free seats) | **Aperto** |

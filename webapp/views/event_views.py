@@ -1122,11 +1122,11 @@ class EventUnpublishView(EventManagerMixin, View):
 
 
 class EventFestivalUnlinkView(EventManagerMixin, View):
-    """Let the organizer take the event out of the manifestation it is linked to."""
+    """Let the organizer take the event out of the festival it is linked to."""
 
     def post(self, request, slug):
         event = self._get_event()
-        # The page may be stale: only leave the manifestation it showed.
+        # The page may be stale: only leave the festival it showed.
         if event.festival_id is None or request.POST.get('festival') != str(event.festival_id):
             messages.error(request, _('The event is no longer linked to this festival.'))
         else:
@@ -1170,7 +1170,7 @@ def answer_link_request(request, link_request, side):
 
 
 class EventFestivalRequestView(EventManagerMixin, View):
-    """Ask to link an organized event to a manifestation (links immediately if the user manages both)."""
+    """Ask to link an organized event to a festival (links immediately if the user manages both)."""
 
     def post(self, request, slug):
         event = self._get_event()

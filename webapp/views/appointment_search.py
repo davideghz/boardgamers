@@ -80,7 +80,7 @@ def _search_events(query, venue, organizer, at, date_filters, newest_first):
 
 
 def _organized_that_day(organizer):
-    """A manifestation day on which a published event of `organizer` takes place."""
+    """A festival day on which a published event of `organizer` takes place."""
     return Exists(EventDate.objects.filter(
         event__festival_id=OuterRef('festival_id'), date=OuterRef('date'),
         event__status=Event.PUBLISHED, event__organizer_location__slug=organizer,
@@ -121,7 +121,7 @@ def _legacy_params(params):
 
 
 def _drafts(user, search_type):
-    """Events or manifestations not yet published that `user` may see: the old lists showed
+    """Events or festivals not yet published that `user` may see: the old lists showed
     them to their managers, the search keeps them apart from the results."""
     if not user.is_authenticated:
         return []

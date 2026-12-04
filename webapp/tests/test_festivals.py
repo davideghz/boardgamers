@@ -165,7 +165,7 @@ class FestivalTest(TestCase):
         self.assertEqual(festival.approved_by, admin)
         self.assertIsNotNone(festival.approved_at)
 
-    def test_admin_can_hide_a_published_manifestation_until_a_new_approval(self):
+    def test_admin_can_hide_a_published_festival_until_a_new_approval(self):
         admin = UserProfileFactory(user__is_staff=True, user__is_superuser=True).user
         festival = Festival.objects.create(name='Festa', description='Giochi', venue_location=LocationFactory())
         FestivalDate.objects.create(festival=festival, date=date(2030, 5, 3))
@@ -221,7 +221,7 @@ class FestivalTest(TestCase):
         with self.assertRaises(ValidationError), transaction.atomic():
             festival.dates.all().delete()
 
-    def test_profile_merge_transfers_manifestation_management(self):
+    def test_profile_merge_transfers_festival_management(self):
         keeper, duplicate = UserProfileFactory(), UserProfileFactory()
         keeper.user.set_password('local-merge-password')
         keeper.user.save(update_fields=['password'])

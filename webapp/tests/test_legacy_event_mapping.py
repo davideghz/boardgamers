@@ -164,7 +164,7 @@ class LegacyEventMappingTest(TestCase):
         late = self.day + timedelta(days=2)
         self.event.dates.create(date=late)
         self.festival.publish(self.admin)
-        with self.assertRaisesMessage(CommandError, f'Days outside the manifestation calendar: {late.isoformat()}'):
+        with self.assertRaisesMessage(CommandError, f'Days outside the festival calendar: {late.isoformat()}'):
             self.run_mapping('--apply')
         self.event.refresh_from_db()
         self.assertIsNone(self.event.festival_id)

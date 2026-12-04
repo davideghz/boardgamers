@@ -40,7 +40,7 @@ class UiSmokeTest(TestCase):
             'search': reverse('appointment-search'),
             'tables': reverse('table-index'),
             'events': reverse('event-index'),
-            'manifestations': reverse('festival-list'),
+            'festivals': reverse('festival-list'),
         }
 
     def _account_pages(self):
@@ -71,23 +71,23 @@ class UiSmokeTest(TestCase):
                 'manager', reverse('location-festival-invitations', kwargs={'slug': data.associazione.slug})),
             'manage_event': ('manager', reverse('event-manage', kwargs={'slug': data.event.slug})),
             'manage_draft_event': ('manager', reverse('event-manage', kwargs={'slug': data.draft_event.slug})),
-            'manage_manifestation': (
+            'manage_festival': (
                 'organizer', reverse('festival-manage', kwargs={'slug': data.festival.slug})),
             'create_initiative': (
                 'manager', reverse('festival-create-initiative', kwargs={'slug': data.festival.slug})),
-            'manifestation_events': (
+            'festival_events': (
                 'organizer', reverse('festival-manage-events', kwargs={'slug': data.festival.slug})),
-            'manifestation_sponsors': (
+            'festival_sponsors': (
                 'organizer', reverse('festival-manage-sponsors', kwargs={'slug': data.festival.slug})),
-            'manifestation_managers': (
+            'festival_managers': (
                 'organizer', reverse('festival-manage-managers', kwargs={'slug': data.festival.slug})),
         }
 
     #: The management pages the administrator opens too: events and festivals, not locations.
     ADMIN_PAGES = {
         'organized_events', 'festival_invitations', 'manage_event', 'manage_draft_event',
-        'manage_manifestation', 'create_initiative', 'manifestation_events', 'manifestation_sponsors',
-        'manifestation_managers',
+        'manage_festival', 'create_initiative', 'festival_events', 'festival_sponsors',
+        'festival_managers',
     }
 
     def _login(self, persona):

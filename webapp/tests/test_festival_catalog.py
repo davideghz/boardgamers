@@ -100,7 +100,7 @@ class FestivalCatalogTest(TestCase):
         LocationGame.objects.filter(location=self.club, game=active).update(is_archived=True)
         self.assertNotContains(self.client.get(self.url), active.name)
 
-    def test_catalog_inherits_manifestation_draft_permissions(self):
+    def test_catalog_inherits_festival_draft_permissions(self):
         self.festival.status = Event.DRAFT
         self.festival.save(update_fields=['status'])
         game = GameFactory(name='Preview title')

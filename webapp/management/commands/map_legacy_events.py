@@ -50,7 +50,7 @@ def validate(row, event, festivals):
             classification == 'standalone' and slug not in (None, '')):
         raise ValueError('Choose standalone or festival_child with an existing festival_slug.')
     if classification == 'festival_child' and (not isinstance(slug, str) or slug not in festivals):
-        raise ValueError('The festival_slug does not identify a manifestation.')
+        raise ValueError('The festival_slug does not identify a festival.')
     festival = festivals[slug] if classification == 'festival_child' else None
     festival_id = festival.pk if festival else None
     if event.organizer_location_id:
@@ -67,10 +67,10 @@ def validate(row, event, festivals):
         raise ValueError(f'Tables outside the event calendar: {details}. Fix their dates or add the corresponding days.')
     if festival:
         if event.is_published and (not festival.is_published or not festival.approved_at):
-            raise ValueError('A public legacy event needs an admin-approved manifestation.')
+            raise ValueError('A public legacy event needs an admin-approved festival.')
         unmatched = sorted(date_ids.keys() - set(festival.dates.values_list('date', flat=True)))
         if unmatched:
-            raise ValueError(f'Days outside the manifestation calendar: {", ".join(day.isoformat() for day in unmatched)}.')
+            raise ValueError(f'Days outside the festival calendar: {", ".join(day.isoformat() for day in unmatched)}.')
 
     return {
         'organizer_location_id': organizer_id,
@@ -181,7 +181,7 @@ class Command(BaseCommand):
         self.stdout.write(f'{mode}: {len(changes)} assignment(s), {len(rows) - len(changes)} already assigned, '
                           f'{len(unmapped)} unassigned event(s) outside the report.')
         for event, slug, values in changes:
-            destination = f'manifestation {slug}' if slug else 'standalone'
+            destination = f'festival {slug}' if slug else 'standalone'
             self.stdout.write(f'  {event.pk} ({event.slug}): {destination}, organizer #{values["organizer_location_id"]}')
             for permission, profiles in lost_access(event, values['organizer_location_id']):
                 if profiles:
