@@ -9,17 +9,11 @@ TEMPLATES = Path(__file__).resolve().parent.parent / 'templates'
 #: which keeps the dark theme right: base.html has no dark override for them any more
 RAW_COLOR = re.compile(r'\b(?:[a-z:]+:)?(?:text|bg|border|ring)-(?:red|amber|orange|green)-\d{2,3}\b|hover:bg-slate-700')
 
-#: Templates still to move to the tokens: a table's page and an event table's page, being reworked
-NOT_YET = {'events/event_table_detail.html', 'tables/table_detail.html'}
-
 
 class SemanticColorsTest(SimpleTestCase):
     def test_no_raw_colors(self):
         for path in sorted(TEMPLATES.rglob('*.html')):
-            name = path.relative_to(TEMPLATES).as_posix()
-            if name in NOT_YET:
-                continue
-            with self.subTest(name):
+            with self.subTest(path.relative_to(TEMPLATES).as_posix()):
                 self.assertEqual(RAW_COLOR.findall(path.read_text()), [])
 
     def test_forms_error_inputs(self):
