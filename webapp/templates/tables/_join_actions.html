@@ -6,10 +6,7 @@ join, or None), is_player, available_seats and login_url; `bar` draws the compac
 Leaving opens #leave-table-dialog (tables/_leave_dialog.html), included once by the page.
 {% endcomment %}
 {% if not table.is_session_active %}
-  <button disabled
-          class="w-full flex items-center justify-center bg-surface-input text-content-muted rounded-full {% if bar %}py-3{% else %}py-2.5{% endif %} text-sm font-bold cursor-not-allowed">
-    {% trans "This table is closed" %}
-  </button>
+  {% button _("This table is closed") variant="secondary" type="button" disabled=True full=True %}
 
 {% elif is_player %}
   {% if bar %}
@@ -33,19 +30,15 @@ Leaving opens #leave-table-dialog (tables/_leave_dialog.html), included once by 
   {% include "partials/_members_only_notice.html" with location=join_location access=table_join %}
 
 {% elif not user.is_authenticated %}
-  <a href="{{ login_url }}"
-     class="w-full flex items-center justify-center gap-2 bg-primary text-white rounded-full {% if bar %}py-3{% else %}py-2.5{% endif %} text-sm font-bold hover:opacity-90 transition-opacity text-decoration-none">
-    {% trans "Login to join table" %}
-  </a>
+  {% button _("Login to join table") url=login_url full=True %}
 
 {% else %}
   <form method="post" action="{% url 'join_table' table.slug %}{% if request.GET.from %}?from={{ request.GET.from|urlencode }}{% endif %}">
     {% csrf_token %}
-    <button type="submit"
-            {% if not table.unlimited_seats and available_seats <= 0 %}disabled{% endif %}
-            class="w-full flex items-center justify-center gap-2 bg-primary text-white rounded-full {% if bar %}py-3{% else %}py-2.5{% endif %} text-sm font-bold hover:opacity-90 transition-opacity disabled:opacity-40 disabled:cursor-not-allowed">
-      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M18 7.5v3m0 0v3m0-3h3m-3 0h-3m-2.25-4.125a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0ZM3 19.235v-.11a6.375 6.375 0 0 1 12.75 0v.109A12.318 12.318 0 0 1 9.374 21c-2.331 0-4.512-.645-6.374-1.766Z" /></svg>
-      {% if not table.unlimited_seats and available_seats <= 0 %}{% trans "Table is full" %}{% else %}{% trans "Join this table" %}{% endif %}
-    </button>
+    {% if not table.unlimited_seats and available_seats <= 0 %}
+      {% button _("Table is full") icon="user-plus" full=True disabled=True %}
+    {% else %}
+      {% button _("Join this table") icon="user-plus" full=True %}
+    {% endif %}
   </form>
 {% endif %}

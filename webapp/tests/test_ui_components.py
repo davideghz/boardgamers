@@ -224,3 +224,23 @@ class SeeAllTest(TestCase):
         html = render('{% see_all "/cerca/" feminine=True tabs="home-" past_url="/cerca/?when=past" %}')
         self.assertIn('Vedi tutte →', html)
         self.assertIn('data-tab-link="home-" data-upcoming-href="/cerca/" data-past-href="/cerca/?when=past"', html)
+
+
+class JoinActionsTest(TestCase):
+    def render(self, **table):
+        table = SimpleNamespace(**{'is_session_active': True, 'unlimited_seats': False, 'slug': 'catan', **table})
+        context = {'table': table, 'table_join': SimpleNamespace(needs_membership=False), 'is_player': False,
+                   'available_seats': 0, 'user': SimpleNamespace(is_authenticated=True),
+                   'request': RequestFactory().get('/')}
+        with translation.override('it'):
+            return Template('{% include "tables/_join_actions.html" %}').render(Context(context))
+
+    def test_full_closed_and_open_through_the_button_component(self):
+        full = self.render()
+        self.assertIn('Tavolo completo', full)
+        self.assertIn('type="submit" disabled', full)
+        self.assertIn('bg-primary text-primary-foreground', full)
+        closed = self.render(is_session_active=False)
+        self.assertIn('type="button" disabled', closed)
+        self.assertIn('border border-divider', closed)
+        self.assertIn('<button type="submit"\n', self.render(unlimited_seats=True))  # no disabled
