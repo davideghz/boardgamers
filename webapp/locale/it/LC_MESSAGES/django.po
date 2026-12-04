@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 08:07+0100\n"
+"POT-Creation-Date: 2026-12-04 08:21+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4122,42 +4122,6 @@ msgstr ""
 msgid "Publishing..."
 msgstr "Pubblicazione in corso..."
 
-msgid "Read more"
-msgstr "Espandi"
-
-msgid "Show less"
-msgstr "Nascondi"
-
-msgid "Useful links"
-msgstr "Link utili"
-
-msgid "Time"
-msgstr "Orario"
-
-msgid "Seats"
-msgstr "Posti"
-
-msgid "free"
-msgstr "liberi"
-
-msgid "Play area"
-msgstr "Area di gioco"
-
-msgid "max"
-msgstr "max"
-
-msgid "available seats"
-msgstr "posti disponibili"
-
-msgid "Table is full"
-msgstr "Tavolo completo"
-
-msgid "Add to Calendar"
-msgstr "Aggiungi al Calendario"
-
-msgid "Games are better with friends: invite them to the table!"
-msgstr "Si gioca meglio in compagnia: invita i tuoi amici al tavolo!"
-
 #, python-format
 msgid "Managed by %(venue)s."
 msgstr "Gestione a cura di %(venue)s."
@@ -6178,6 +6142,12 @@ msgstr "Rifiuta richiesta"
 msgid "No venue layout requests."
 msgstr "Nessuna richiesta di uso degli spazi."
 
+msgid "Read more"
+msgstr "Espandi"
+
+msgid "Show less"
+msgstr "Nascondi"
+
 msgid "Past"
 msgstr "Passati"
 
@@ -7021,8 +6991,14 @@ msgstr "%(min)s–%(max)s giocatori"
 msgid "This table is closed"
 msgstr "Questo tavolo è chiuso"
 
+msgid "Add to Calendar"
+msgstr "Aggiungi al Calendario"
+
 msgid "Login to join table"
 msgstr "Accedi per unirti al tavolo"
+
+msgid "Table is full"
+msgstr "Tavolo completo"
 
 msgid "Join this table"
 msgstr "Unisciti a questo tavolo"
@@ -7322,6 +7298,30 @@ msgstr "Creato"
 
 msgid "ago"
 msgstr "fa"
+
+msgid "Useful links"
+msgstr "Link utili"
+
+msgid "Time"
+msgstr "Orario"
+
+msgid "Seats"
+msgstr "Posti"
+
+msgid "free"
+msgstr "liberi"
+
+msgid "Play area"
+msgstr "Area di gioco"
+
+msgid "max"
+msgstr "max"
+
+msgid "available seats"
+msgstr "posti disponibili"
+
+msgid "Games are better with friends: invite them to the table!"
+msgstr "Si gioca meglio in compagnia: invita i tuoi amici al tavolo!"
 
 msgid "Pick the location where the table is played."
 msgstr "Scegli l'associazione dove si gioca."

@@ -847,7 +847,7 @@ class EventSavePhoneView(LoginRequiredMixin, View):
 
 
 class EventTableDetailView(BaseTableDetailView):
-    template_name = 'events/event_table_detail.html'
+    template_name = 'tables/table_detail.html'  # the same page as a location's table, with `event`
     slug_field = 'slug'
     slug_url_kwarg = 'table_slug'
 
