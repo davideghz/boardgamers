@@ -39,3 +39,6 @@ snapshot_*.json
 # Claude Code local config (permissions, launch.json); the project skills are shared
 .claude/*
 !.claude/skills/
+
+# Tutorial videos and channel graphics: generated files (tools/media)
+tools/media/out/
