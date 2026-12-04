@@ -7,12 +7,13 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from webapp.factories import LocationFactory, UserProfileFactory
+from webapp.factories import LocationFactory, SuperUserProfileFactory, UserProfileFactory
 from webapp.models import Event, EventDate, Festival, FestivalDate, FestivalLinkRequest
 from webapp.services.manager_todo import FESTIVAL_INVITATIONS, manager_todo
-from webapp.services.festivals import ACCEPT, decide_link_request, linkable_festivals, set_festival
+from webapp.services.festivals import ACCEPT, decide_link_request, linkable_festivals, request_or_link, set_festival
 from webapp.services.profile_merge import merge_accounts
 from webapp.services.ui_personas import seed_ui_personas
+from webapp.tests.test_location_table_access import italian
 
 
 class FestivalLinkingTest(TestCase):
@@ -271,6 +272,43 @@ class FestivalLinkingTest(TestCase):
             decide_link_request(invitation, self.outsider.user, ACCEPT, side=FestivalLinkRequest.EVENT)
         self.assertTrue(FestivalLinkRequest.objects.exists())
 
+    def test_an_event_out_of_play_cannot_be_linked_by_accepting(self):
+        """Cancelled or blocked from the admin's list (no cancel_event: the requests stay), the
+        event is linked by neither answer: the invitation it got, the request it sent."""
+        answers = ((FestivalLinkRequest.FESTIVAL, self.club_mgr, FestivalLinkRequest.EVENT),
+                   (FestivalLinkRequest.EVENT, self.festival_mgr, FestivalLinkRequest.FESTIVAL))
+        for status in (Event.CANCELLED, Event.BLOCKED):
+            for initiated_by, answerer, side in answers:
+                with self.subTest(status=status, initiated_by=initiated_by):
+                    Event.objects.filter(pk=self.event.pk).update(status=status, festival=None)
+                    link_request = FestivalLinkRequest.objects.create(
+                        festival=self.festival, event=self.event, initiated_by=initiated_by)
+                    with self.assertRaises(ValidationError):
+                        decide_link_request(link_request, answerer.user, ACCEPT, side=side)
+                    self.event.refresh_from_db()
+                    self.assertIsNone(self.event.festival_id)
+                    FestivalLinkRequest.objects.all().delete()
+
+    def test_a_cancelled_festival_is_linked_by_nobody(self):
+        """Not even by who manages both sides, as a superuser does (one an admin blocked stays open
+        to its managers, test_create_initiative_for_a_blocked_festival_does_not_fail)."""
+        admin = SuperUserProfileFactory()
+        for status in (Event.CANCELLED,):
+            with self.subTest(status=status):
+                Festival.objects.filter(pk=self.festival.pk).update(status=status)
+                Event.objects.filter(pk=self.event.pk).update(festival=None)
+                FestivalLinkRequest.objects.all().delete()
+                invitation = FestivalLinkRequest.objects.create(
+                    festival=self.festival, event=self.event, initiated_by=FestivalLinkRequest.FESTIVAL)
+                with self.assertRaises(ValidationError):
+                    decide_link_request(invitation, admin.user, ACCEPT, side=FestivalLinkRequest.EVENT)
+                invitation.delete()
+                for initiated_by in (FestivalLinkRequest.FESTIVAL, FestivalLinkRequest.EVENT):
+                    with self.assertRaises(ValidationError):
+                        request_or_link(self.event, self.festival, admin.user, initiated_by=initiated_by)
+                self.event.refresh_from_db()
+                self.assertIsNone(self.event.festival_id)
+
     def test_invitations_nobody_can_accept_leave_the_lists(self):
         self.client.force_login(self.festival_mgr.user)
         self.client.post(reverse('festival-link', args=[self.festival.slug]), {'event': self.event.pk})
@@ -355,6 +393,19 @@ class FestivalLinkingTest(TestCase):
         created = Event.objects.get(name='Area bloccata')
         self.assertRedirects(response, reverse('event-manage', args=[created.slug]))
         self.assertEqual(created.festival_id, self.festival.pk)
+
+    def test_an_initiative_a_cancelled_festival_cannot_take_is_not_kept(self):
+        """The form says why, and neither the event nor its days remain (a savepoint, not a 500)."""
+        own_club = LocationFactory(creator=self.festival_mgr, name='Club Organizzatore')
+        Festival.objects.filter(pk=self.festival.pk).update(status=Event.CANCELLED)
+        self.client.force_login(self.festival_mgr.user)
+        response = self.client.post(reverse('festival-create-initiative', args=[self.festival.slug]), {
+            'organizer_location': own_club.pk, 'name': 'Area annullata', 'description': 'x',
+            'dates': [self.mdate1.pk]})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, italian('This festival is not open for requests.'))
+        self.assertFalse(Event.objects.filter(name='Area annullata').exists())
+        self.assertFalse(EventDate.objects.filter(event__name='Area annullata').exists())
 
     def test_profile_merge_transfers_link_request_creator(self):
         keeper = UserProfileFactory()

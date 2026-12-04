@@ -501,22 +501,23 @@ def create_initiative(request, slug):
         days=days, locations=locations, use_location_picker=use_location_picker,
     )
     if request.method == 'POST' and form.is_valid():
-        event = form.save(commit=False)
-        event.organizer_location = form.cleaned_data['organizer_location']
-        event.creator = request.user.user_profile
-        event.layout_mode = Event.LayoutMode.EVENT
-        event.catalog_mode = ''
-        copy_venue_from_festival(event, festival)
-        event.save()
-        for day in form.cleaned_data['dates']:
-            EventDate.objects.create(
-                event=event, date=day.date, opening_time=day.opening_time, closing_time=day.closing_time,
-            )
         try:
-            outcome = request_or_link(event, festival, request.user, initiated_by=FestivalLinkRequest.EVENT)
+            # A savepoint: when the festival cannot take the initiative nothing of it is kept, and the
+            # page can still be drawn with the form saying why
+            with transaction.atomic():
+                event = form.save(commit=False)
+                event.organizer_location = form.cleaned_data['organizer_location']
+                event.creator = request.user.user_profile
+                event.layout_mode = Event.LayoutMode.EVENT
+                event.catalog_mode = ''
+                copy_venue_from_festival(event, festival)
+                event.save()
+                for day in form.cleaned_data['dates']:
+                    EventDate.objects.create(
+                        event=event, date=day.date, opening_time=day.opening_time, closing_time=day.closing_time,
+                    )
+                outcome = request_or_link(event, festival, request.user, initiated_by=FestivalLinkRequest.EVENT)
         except (PermissionDenied, ValidationError) as error:
-            # Nothing is kept: the festival cannot take the initiative, the form says why
-            transaction.set_rollback(True)
             form.add_error(None, error.messages[0] if isinstance(error, ValidationError)
                            else _('This festival is not open for requests.'))
         else:

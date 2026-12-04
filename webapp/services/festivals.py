@@ -16,14 +16,18 @@ logger = logging.getLogger(__name__)
 
 #: The decisions on a link request: the side that received it accepts or declines, the sender withdraws
 ACCEPT, DECLINE, WITHDRAW = 'accept', 'decline', 'withdraw'
+#: The states in which an event can be linked to a festival: not blocked nor cancelled, whoever asks (a
+#: superuser too) and whatever changed it (the admin's list does not go through cancel_event). A festival
+#: an admin blocked stays open to its own managers, as a draft; a cancelled one to nobody.
+LINKABLE_STATES = (Event.DRAFT, Event.PUBLISHED)
 
 
 def linkable_events(user, festival):
     """The events a festival's managers may link or invite."""
     events = Event.objects.filter(organizer_location__isnull=False, festival__isnull=True)
     if user.is_superuser:
-        return events.filter(status__in=[Event.DRAFT, Event.PUBLISHED])
-    managed = Event.objects.managed_by(user.user_profile).filter(status__in=[Event.DRAFT, Event.PUBLISHED])
+        return events.filter(status__in=LINKABLE_STATES)
+    managed = Event.objects.managed_by(user.user_profile).filter(status__in=LINKABLE_STATES)
     if not festival.is_published:
         return events.filter(pk__in=managed)
     return events.filter(Q(status=Event.PUBLISHED) | Q(pk__in=managed))
@@ -32,11 +36,10 @@ def linkable_events(user, festival):
 def linkable_festivals(user, event):
     """The festivals an event's managers may ask to join (or join at once, managing both): still
     to come, with every day of the event in their calendar."""
-    if not event.organizer_location_id or event.festival_id is not None or event.status not in (
-            Event.DRAFT, Event.PUBLISHED):
+    if not event.organizer_location_id or event.festival_id is not None or event.status not in LINKABLE_STATES:
         return Festival.objects.none()
     if user.is_superuser:
-        festivals = Festival.objects.filter(status__in=[Event.DRAFT, Event.PUBLISHED])
+        festivals = Festival.objects.filter(status__in=LINKABLE_STATES)
     else:
         festivals = Festival.objects.filter(
             Q(status=Event.PUBLISHED) | Q(status=Event.DRAFT, managers=user.user_profile),
@@ -129,8 +132,10 @@ def request_or_link(event, festival, user, *, initiated_by):
         raise ValidationError(_('A linked event needs an organizing location.'))
     if event.festival_id is not None:
         raise ValidationError(_('This event is already linked to a festival.'))
+    if festival.status == Event.CANCELLED:
+        raise ValidationError(_('This festival is not open for requests.'))
     if from_event:
-        if event.status not in (Event.DRAFT, Event.PUBLISHED):
+        if event.status not in LINKABLE_STATES:
             raise ValidationError(_('The event is no longer available to link.'))
         if not festival.is_published and not manages_festival:
             raise ValidationError(_('This festival is not open for requests.'))
@@ -175,8 +180,10 @@ def decide_link_request(link_request, user, action, *, side):
         raise PermissionDenied
     received = link_request.initiated_by != side
     if action == ACCEPT and received:
-        if not event.organizer_location_id or event.status == Event.BLOCKED:
+        if not event.organizer_location_id or event.status not in LINKABLE_STATES:
             raise ValidationError(_('The event is no longer available to link.'))
+        if festival.status == Event.CANCELLED:
+            raise ValidationError(_('This festival is not open for requests.'))
         if not festival.is_published and not (manages_festival and manages_event):
             raise ValidationError(_('This festival is not published yet.'))
         _validate_event_dates_in_festival(event, festival, from_event=side == FestivalLinkRequest.EVENT)
