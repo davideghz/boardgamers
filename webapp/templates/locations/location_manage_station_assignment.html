@@ -1,5 +1,5 @@
 {% extends "base_webapp.html" %}
-{% load custom_tags %}
+{% load custom_tags %}{% load favorites %}
 {% load i18n %}
 
 {% block content %}
@@ -51,7 +51,7 @@
                     <span class="text-content-muted font-normal">{{ table.time|time:"H:i" }}</span> {{ table.title }}
                   </a>
                   <p class="text-xs text-content-muted mt-0.5 truncate">
-                    {% if table.game %}{{ table.game.name }} · {% endif %}{% if table.author %}{{ table.author.nickname }}{% endif %}
+                    {% if table.game %}{{ table.game.name }} · {% endif %}{% if table.author %}{{ table.author.nickname }}{% favorite_star table.author_id %}{% endif %}
                   </p>
                   {% if table.id in conflict_ids %}
                     <p class="text-xs font-semibold text-danger mt-1">{% trans "Station booked by another game at an overlapping time" %}</p>

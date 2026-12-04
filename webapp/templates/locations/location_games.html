@@ -1,5 +1,5 @@
 {% extends "base_webapp.html" %}
-{% load custom_tags %}
+{% load custom_tags %}{% load favorites %}
 {% load i18n %}
 
 {% block content %}
@@ -58,7 +58,7 @@
               {% blocktrans with loan_date=lg.loaned_at|date:"DATE_FORMAT" due_date=lg.loan_due_date|date:"DATE_FORMAT" %}Loaned on {{ loan_date }} · Due {{ due_date }}{% endblocktrans %}
             </p>
             {% if lg.borrower_nickname %}
-              <p class="mt-0.5 text-xs text-content-muted break-words">{% blocktrans with nickname=lg.borrower_nickname %}Borrowed by {{ nickname }}{% endblocktrans %}</p>
+              <p class="mt-0.5 text-xs text-content-muted break-words">{% blocktrans with nickname=lg.borrower_nickname %}Borrowed by {{ nickname }}{% endblocktrans %}{% favorite_star lg.borrower_profile_id %}</p>
             {% endif %}
           {% endif %}
           {% if can_borrow and lg.is_lendable and not lg.is_on_loan %}

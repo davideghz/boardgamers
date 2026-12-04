@@ -149,6 +149,10 @@ LOCATION_ACTIVITIES_QUERIES = {'home': 0, 'circolo': 1, 'associazione': 1}
 # events, counted together.
 VISITOR_INTRO_QUERIES = 2
 
+# The viewer's favorites, read once a page for the star beside the names it lists (a location's
+# leaderboard): Viewer.favorite_profile_ids.
+FAVORITES_QUERIES = 1
+
 
 class PageQueriesTest(TestCase):
     @classmethod
@@ -169,7 +173,8 @@ class PageQueriesTest(TestCase):
                     response = self.client.get(urls[page])
                 self.assertLessEqual(len(ctx), budget + CARD_ATTENDANCE_QUERIES[page] + LOCATION_ACTIVITIES_QUERIES[page]
                                      + (HOME_MODULES_QUERIES if page == 'home' else 0)
-                                     + (VISITOR_INTRO_QUERIES if 'upcoming_activities_count' in response.context else 0))
+                                     + (VISITOR_INTRO_QUERIES if 'upcoming_activities_count' in response.context else 0)
+                                     + (FAVORITES_QUERIES if persona != 'anonymous' and page != 'home' else 0))
 
 
 class SuperuserAccessTest(TestCase):

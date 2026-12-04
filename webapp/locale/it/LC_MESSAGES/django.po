@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 14:56+0100\n"
+"POT-Creation-Date: 2026-12-04 17:48+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -753,6 +753,12 @@ msgstr "Messaggio inviato con successo!"
 
 msgid "Form error. Please check the entered data."
 msgstr "Errore nel form. Controlla i dati inseriti."
+
+msgid "Board Gamers is down for maintenance."
+msgstr "Board Gamers è in manutenzione."
+
+msgid "Down for maintenance"
+msgstr "In manutenzione"
 
 msgid "Free for all"
 msgstr "Tutti contro tutti"
@@ -2934,6 +2940,15 @@ msgstr "Menu"
 
 msgid "Close the menu"
 msgstr "Chiudi il menu"
+
+msgid "Maintenance mode is on."
+msgstr "Manutenzione attiva."
+
+msgid ""
+"Only superusers can use the site: everyone else sees the maintenance page."
+msgstr ""
+"Solo i superuser possono usare il sito: tutti gli altri vedono la pagina di "
+"manutenzione."
 
 msgid "About"
 msgstr "Informazioni"
@@ -6074,6 +6089,19 @@ msgstr "Rifiuta richiesta"
 
 msgid "No venue layout requests."
 msgstr "Nessuna richiesta di uso degli spazi."
+
+msgid "We'll be right back"
+msgstr "Torniamo subito"
+
+msgid ""
+"Board Gamers is down for maintenance while we update the site. It usually "
+"takes a few minutes: this page reloads by itself."
+msgstr ""
+"Board Gamers è in manutenzione mentre aggiorniamo il sito. Di solito bastano "
+"pochi minuti: questa pagina si ricarica da sola."
+
+msgid "Reload"
+msgstr "Ricarica"
 
 msgid "Assign the upcoming games to the stations"
 msgstr "Assegna le prossime partite alle postazioni"

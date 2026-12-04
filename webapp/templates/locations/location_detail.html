@@ -231,7 +231,7 @@
         {% if player_stats %}
           <div class="space-y-3">
             {% for player in player_stats %}
-              {% include "locations/_leaderboard_row.html" with player=player stats=player rank=forloop.counter only %}
+              {% include "locations/_leaderboard_row.html" with player=player stats=player rank=forloop.counter request=request only %}
             {% endfor %}
           </div>
         {% else %}

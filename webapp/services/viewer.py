@@ -12,7 +12,8 @@ from django.utils import timezone
 from django.utils.functional import cached_property
 
 from webapp.models import (
-    Event, EventParticipant, Location, LocationFollower, FestivalDateParticipant, Membership, Player, Table,
+    Event, EventParticipant, FavoriteUser, Location, LocationFollower, FestivalDateParticipant, Membership, Player,
+    Table,
 )
 
 Participations = namedtuple('Participations', 'table_ids event_ids')
@@ -204,6 +205,13 @@ class Viewer:
         events = Event.objects.filter(
             participants__user_profile=self.profile, status=Event.PUBLISHED, dates__date__gte=timezone.localdate())
         return Participations(self.upcoming_table_ids, frozenset(events.values_list('pk', flat=True)))
+
+    @cached_property
+    def favorite_profile_ids(self):
+        """The gamers the user marked as favorites (the star beside their names, templatetags/favorites)."""
+        if not self.profile:
+            return frozenset()
+        return frozenset(FavoriteUser.objects.filter(owner=self.profile).values_list('favorite_id', flat=True))
 
     @cached_property
     def manages_events(self):

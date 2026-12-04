@@ -1,6 +1,61 @@
+from django.db import DatabaseError
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import redirect
-from django.utils.translation import get_language
+from django.template.loader import render_to_string
+from django.urls import Resolver404, resolve
+from django.utils.translation import get_language, gettext
 from django.conf import settings
+from meta.views import Meta
+
+
+class MaintenanceModeMiddleware:
+    """
+    With settings.MAINTENANCE_MODE on, answer every request with a 503 and the maintenance page,
+    so nobody uses the site while a long deploy migrates the database.
+
+    Superusers go through, to check the site before switching it back on, and so do the login
+    pages (the site's, the admin's, social auth) they need to get in. Pages that go through set
+    request.maintenance_mode, which base_webapp.html shows. Static files stay open for the
+    maintenance page itself.
+    """
+
+    LOGIN_URL_NAMES = {'login', 'custom_social_login'}  # 'login' is the admin's too
+    LOGIN_NAMESPACES = {'social'}
+    RETRY_AFTER = '600'
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        if not settings.MAINTENANCE_MODE or request.path.startswith(settings.STATIC_URL):
+            return self.get_response(request)
+        if self._is_login(request.path_info) or self._is_superuser(request):
+            request.maintenance_mode = True
+            return self.get_response(request)
+
+        if request.path.startswith('/api/'):
+            response = JsonResponse({'detail': gettext('Board Gamers is down for maintenance.')}, status=503)
+        else:
+            # Rendered without the context processors: they query the database being migrated.
+            context = {'request': request, 'meta': Meta(title=gettext('Down for maintenance'))}
+            response = HttpResponse(render_to_string('maintenance.html', context), status=503)
+        response['Retry-After'] = self.RETRY_AFTER
+        response['Cache-Control'] = 'no-store'
+        return response
+
+    def _is_superuser(self, request):
+        try:
+            return request.user.is_superuser
+        except DatabaseError:
+            # The database is busy with the migrations: keep the maintenance page up.
+            return False
+
+    def _is_login(self, path):
+        try:
+            match = resolve(path)
+        except Resolver404:
+            return False
+        return match.url_name in self.LOGIN_URL_NAMES or match.namespace in self.LOGIN_NAMESPACES
 
 
 class UserLanguageRedirectMiddleware:

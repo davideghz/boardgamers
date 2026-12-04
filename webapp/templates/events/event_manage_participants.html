@@ -1,5 +1,5 @@
 {% extends "base_webapp.html" %}
-{% load custom_tags %}
+{% load custom_tags %}{% load favorites %}
 {% load i18n %}
 
 {% block content %}
@@ -38,7 +38,7 @@
             </div>
             <div class="flex-1 min-w-0">
               <p class="text-sm font-semibold text-content truncate">
-                {{ p.user_profile.nickname }}
+                {{ p.user_profile.nickname }}{% favorite_star p.user_profile_id %}
                 {% with full=p.user_profile.user.get_full_name %}
                   {% if full %}<span class="font-normal text-content-muted">· {{ full }}</span>{% endif %}
                 {% endwith %}

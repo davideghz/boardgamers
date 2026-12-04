@@ -134,7 +134,7 @@ class SearchPickerWidget(Widget):
     submit_on_select = False
     #: Id of a json_script list filtered in the browser instead of the search URL.
     local_items_id = ''
-    #: Show the favorite star next to the results flagged `is_favorite` (users only).
+    #: Show the favorite star next to results flagged `is_favorite`.
     show_favorite = False
 
     class Media:
@@ -272,6 +272,7 @@ class MemberPickerWidget(SearchPickerWidget):
     button_label = _('Select a member')
     placeholder = _('Name or nickname…')
     no_results_text = _('No members found.')
+    show_favorite = True
 
     def __init__(self, location, attrs=None, button_label=None, *, active_only=False):
         super().__init__(attrs, button_label)

@@ -1,4 +1,4 @@
-{% load i18n custom_tags %}
+{% load i18n custom_tags favorites %}
 {% comment %}
 The managers of a location, an event or a festival, the same on the three pages: «Team» with the
 owner (`owner`, its `owner_role` badge) and the `managers`, each removed after a confirmation
@@ -12,14 +12,14 @@ the form's user search picker, posted to `add_url`. With `staff`, an event's tab
     {% if owner %}
       <li class="flex items-center gap-3 px-4 py-3">
         <img src="{{ owner.avatar_url }}" alt="" class="h-9 w-9 flex-shrink-0 rounded-full object-cover">
-        <span class="min-w-0 flex-1 truncate text-sm font-semibold text-content">{{ owner.nickname }}</span>
+        <span class="min-w-0 flex-1 truncate text-sm font-semibold text-content">{{ owner.nickname }}{% favorite_star owner.pk %}</span>
         {% role_badge owner_role %}
       </li>
     {% endif %}
     {% for manager in managers %}
       <li class="flex items-center gap-3 px-4 py-3">
         <img src="{{ manager.avatar_url }}" alt="" class="h-9 w-9 flex-shrink-0 rounded-full object-cover">
-        <span class="min-w-0 flex-1 truncate text-sm font-semibold text-content">{{ manager.nickname }}</span>
+        <span class="min-w-0 flex-1 truncate text-sm font-semibold text-content">{{ manager.nickname }}{% favorite_star manager.pk %}</span>
         {% if can_remove %}
           {% if staff %}{% blocktrans with name=manager.nickname asvar confirm_remove %}Remove {{ name }} from the table staff?{% endblocktrans %}
           {% else %}{% blocktrans with name=manager.nickname asvar confirm_remove %}Remove {{ name }} from the managers?{% endblocktrans %}{% endif %}

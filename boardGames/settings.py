@@ -18,6 +18,10 @@ ENV = env('ENV')
 SECRET_KEY = env('DJANGO_SECRET_KEY')
 DEBUG = env.bool('DEBUG', default=False)
 
+# On during long deploys (see "Releases" in CONTRIBUTING.md): every page answers 503 with the
+# maintenance page, except for superusers.
+MAINTENANCE_MODE = env.bool('MAINTENANCE_MODE', default=False)
+
 SITE_PROTOCOL = env('SITE_PROTOCOL', default='http')
 SITE_DOMAIN = env('SITE_DOMAIN', default='localhost:8000')
 
@@ -47,6 +51,7 @@ MIDDLEWARE = [
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.middleware.locale.LocaleMiddleware',
+    'webapp.middleware.MaintenanceModeMiddleware',  # 503 to all but superusers when MAINTENANCE_MODE is on
     'webapp.middleware.UserLanguageRedirectMiddleware',  # Redirect to user's preferred language
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',

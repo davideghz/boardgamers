@@ -179,8 +179,14 @@ def member_search_view(request, slug):
     queryset = active_members(location) if request.GET.get('active') == '1' else location.members.all()
     members = (queryset.filter(words)
                .select_related('user_profile')
+               .annotate(is_favorite=Exists(FavoriteUser.objects.filter(
+                   owner=profile, favorite_id=OuterRef('user_profile_id'),
+               )))
                .order_by(Lower('last_name'), Lower('first_name'))[:SEARCH_LIMIT])
-    return JsonResponse({'results': [member_result(member) for member in members]})
+    return JsonResponse({'results': [
+        {**member_result(member), 'is_favorite': member.is_favorite}
+        for member in members
+    ]})
 
 
 def creatable_location_search_view(request):
