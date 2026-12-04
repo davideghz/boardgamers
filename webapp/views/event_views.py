@@ -1044,6 +1044,9 @@ class EventManageIndexView(LoginRequiredMixin, DetailView):
                 .select_related('festival__venue_location', 'created_by').prefetch_related('festival__dates')
             )
             context['festival_link_requests'] = link_requests
+            # The festivals' invitations wait for an answer from these managers: on top, as a to-do
+            context['festival_invitation_count'] = sum(
+                link_request.initiated_by == FestivalLinkRequest.FESTIVAL for link_request in link_requests)
             # Offered only when a festival to come has every day of the event in its calendar
             festivals = requestable_festivals(self.request.user, event)
             if festivals.exists():

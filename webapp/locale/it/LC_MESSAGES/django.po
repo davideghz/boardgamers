@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 07:42+0100\n"
+"POT-Creation-Date: 2026-12-04 08:07+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3540,10 +3540,6 @@ msgstr ""
 "Un admin ha bloccato questo evento: non è visibile al pubblico. Contattaci "
 "se pensi sia un errore."
 
-msgctxt "status"
-msgid "Cancelled"
-msgstr "Annullato"
-
 msgid ""
 "Only its managers see this page: whoever else opens the link sees that the "
 "event was cancelled."
@@ -3839,6 +3835,9 @@ msgstr "Aggiungi il primo gioco alla ludoteca."
 msgid "Manage event"
 msgstr "Gestisci evento"
 
+msgid "Waiting for you"
+msgstr "In attesa di te"
+
 msgid "Publish event"
 msgstr "Pubblica evento"
 
@@ -3851,6 +3850,20 @@ msgstr ""
 
 msgid "The event is visible to everyone."
 msgstr "L'evento è visibile a tutti."
+
+#, python-format
+msgctxt "feminine status"
+msgid ""
+"Cancelled on %(date)s. It no longer appears in the lists; whoever opens its "
+"link sees that it was cancelled."
+msgstr ""
+"Annullata il %(date)s. Non compare più negli elenchi; chi apre il link vede "
+"che è stata annullata."
+
+#, python-format
+msgctxt "feminine status"
+msgid "Cancelled on %(date)s. Only its managers see it."
+msgstr "Annullata il %(date)s. Solo i gestori la vedono."
 
 #, python-format
 msgid ""
@@ -4374,9 +4387,6 @@ msgstr "Inviti in attesa di risposta"
 
 msgid "Manage festival"
 msgstr "Gestisci manifestazione"
-
-msgid "Waiting for you"
-msgstr "In attesa di te"
 
 msgid "Initiative request to review"
 msgid_plural "Initiative requests to review"
@@ -7399,6 +7409,10 @@ msgstr "In attesa"
 msgctxt "status"
 msgid "Rejected"
 msgstr "Rifiutata"
+
+msgctxt "status"
+msgid "Cancelled"
+msgstr "Annullato"
 
 msgctxt "status"
 msgid "Expired"

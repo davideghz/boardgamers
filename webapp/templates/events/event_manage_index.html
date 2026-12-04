@@ -4,26 +4,41 @@
 
 {% block content %}
 
-  <div class="mb-6">
-    {% back_link 'event_detail' event.slug label=event.name %}
-    <h1 class="text-2xl font-extrabold text-content">{% trans "Manage event" %}</h1>
+  <div class="max-w-xl">
+    {% trans "Manage event" as page_title %}
+    {% page_header page_title subtitle=event.name back_url=event.get_absolute_url back_label=event.name %}
   </div>
+
+  {# ── Waiting for you: the festivals' invitations, answered below in «Details and publication» ── #}
+  {% if festival_invitation_count %}
+    <section aria-labelledby="event-todo-title" class="max-w-xl mb-8">
+      <h2 id="event-todo-title" class="mb-3 text-xs font-bold uppercase tracking-wide text-content-muted">{% trans "Waiting for you" %}</h2>
+      {% blocktrans count n=festival_invitation_count asvar invitations_title %}Festival invitation{% plural %}Festival invitations{% endblocktrans %}
+      {% todo_card "#event-festival-requests-heading" invitations_title festival_invitation_count %}
+    </section>
+  {% endif %}
 
   <div class="max-w-xl mb-6">
     {% include "events/_event_locations.html" with event=event only %}
   </div>
 
-  {# ── Publication ─────────────────────────────────────────────────── #}
+  {# ── Publication: the state's word agrees with the type («Serata giochi»: «Pubblicata») ── #}
   <div class="max-w-xl mb-6">
     {% url 'event-manage-publish' event.slug as publish_url %}{% url 'event-manage-unpublish' event.slug as unpublish_url %}
     {% trans "Publish event" as publish_label %}
     {% trans "Only the managers can see this event. Publish it to make it visible to everyone." as draft_text %}
-    {% trans "Published" as published_title %}{% trans "The event is visible to everyone." as published_text %}
-    {% trans "Blocked" as blocked_title %}
+    {% state_word event 'published' as published_title %}{% trans "The event is visible to everyone." as published_text %}
+    {% state_word event 'blocked' as blocked_title %}
     {% trans "An admin blocked this event: it is not visible to the public. Contact us if you think it's a mistake." as blocked_text %}
-    {% trans "Cancelled" context "status" as cancelled_title %}{% url 'event-manage-restore' event.slug as restore_url %}
+    {% state_word event 'cancelled' as cancelled_title %}{% url 'event-manage-restore' event.slug as restore_url %}
     {% with date=event.cancelled_at|date:"DATE_FORMAT" %}
-      {% if event.cancelled_publicly %}
+      {% if event|feminine %}
+        {% if event.cancelled_publicly %}
+          {% blocktrans context "feminine status" asvar cancelled_text %}Cancelled on {{ date }}. It no longer appears in the lists; whoever opens its link sees that it was cancelled.{% endblocktrans %}
+        {% else %}
+          {% blocktrans context "feminine status" asvar cancelled_text %}Cancelled on {{ date }}. Only its managers see it.{% endblocktrans %}
+        {% endif %}
+      {% elif event.cancelled_publicly %}
         {% blocktrans asvar cancelled_text %}Cancelled on {{ date }}. It no longer appears in the lists; whoever opens its link sees that it was cancelled.{% endblocktrans %}
       {% else %}
         {% blocktrans asvar cancelled_text %}Cancelled on {{ date }}. Only its managers see it.{% endblocktrans %}

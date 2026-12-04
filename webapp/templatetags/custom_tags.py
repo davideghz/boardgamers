@@ -116,7 +116,7 @@ def appointment_summary(kind, item, *, day=None, time=None, concluded=False, sta
         if count is not None:
             count_label = ngettext('person expected', 'people expected', count)
     status_label, status_tone = STATUS_BADGES.get(status, (status, 'neutral')) if status else (None, None)
-    if kind != 'table' and item.type in item.FEMININE_TYPES and status in FEMININE_STATES:
+    if kind != 'table' and is_feminine(item) and status in FEMININE_STATES:
         status_label = FEMININE_STATES[status]  # «Serata giochi», «Fiera»: «Annullata», «Passata»
     if alert:
         note = alert
@@ -318,6 +318,20 @@ LOCATION_TIES = {
     "pending": (_("Membership pending"), "warning"),
     "follower": (_("Followed"), "neutral"),
 }
+
+
+@register.filter(name='feminine')
+def is_feminine(item):
+    """Whether the word of an event's or a festival's type is feminine in Italian (FEMININE_TYPES)."""
+    return item.type in item.FEMININE_TYPES
+
+
+@register.simple_tag
+def state_word(item, status):
+    """`status` as said of an event or a festival: «Pubblicato», «Pubblicata» for a feminine type."""
+    if is_feminine(item) and status in FEMININE_STATES:
+        return FEMININE_STATES[status]
+    return STATUS_BADGES.get(status, (status,))[0]
 
 
 @register.inclusion_tag("components/badge.html")

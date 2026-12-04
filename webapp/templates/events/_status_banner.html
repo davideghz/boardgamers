@@ -1,4 +1,4 @@
-{% load i18n %}
+{% load i18n custom_tags %}
 {# Shown on the event's public pages, which only its managers can open while it isn't published; #}
 {# the member who proposed a draft can open its page too (`previewed_by_proposer`) #}
 {% if event.status == 'draft' and previewed_by_proposer %}
@@ -16,7 +16,7 @@
   {% url 'event-manage' event.slug as manage_url %}
   {% trans "This event is not visible to the public yet. Publish it when it's ready." as draft_text %}
   {% trans "An admin blocked this event: it is not visible to the public. Contact us if you think it's a mistake." as blocked_text %}
-  {% trans "Cancelled" context "status" as cancelled_title %}
+  {% state_word event 'cancelled' as cancelled_title %}
   {% if event.cancelled_publicly %}{% trans "Only its managers see this page: whoever else opens the link sees that the event was cancelled." as cancelled_text %}{% else %}{% trans "Only its managers see this event. Restore it from its panel to publish it again." as cancelled_text %}{% endif %}
   {% include "partials/_draft_note.html" with status=event.status draft_text=draft_text blocked_text=blocked_text cancelled_title=cancelled_title cancelled_text=cancelled_text manage_url=manage_url only %}
 {% endif %}

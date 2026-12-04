@@ -1,5 +1,7 @@
 from django.test import TestCase
 from django.urls import URLPattern, get_resolver, reverse
+from django.utils import timezone, translation
+from django.utils.translation import pgettext
 
 from webapp.services.ui_personas import seed_ui_personas
 from webapp.tests.test_location_table_access import italian
@@ -77,6 +79,38 @@ class EventManagePanelTest(TestCase):
         managed_by = italian('Managed by %(name)s') % {'name': event.venue_location.name}
         self.assertContains(response, managed_by, count=2)
         self.assertContains(response, f'href="{reverse("location-manage-areas", args=[event.venue_location.slug])}"')
+
+    def test_header_as_the_festival_panel(self):
+        response = self.panel()
+        self.assertContains(response, f'{italian("Manage event")}\n')
+        self.assertContains(response, f'<p class="mt-1 text-sm text-content-muted">{self.data.event.name}</p>', html=True)
+
+    def test_the_state_agrees_with_the_type(self):
+        """«Evento» is masculine, «Serata giochi» feminine: «Pubblicato», «Pubblicata», on the panel
+        and, once cancelled, on its public page."""
+        self.client.force_login(self.data.manager.user)
+        with translation.override('it'):
+            masculine, feminine = pgettext('status', 'Published'), pgettext('feminine status', 'Published')
+            cancelled = pgettext('feminine status', 'Cancelled')
+            cancelled_on = pgettext('feminine status', 'Cancelled on %(date)s. Only its managers see it.')
+        self.assertContains(self.panel(), masculine)
+        night = self.data.night
+        self.assertContains(self.client.get(reverse('event-manage', args=[night.slug])), feminine)
+        type(night).objects.filter(pk=night.pk).update(status='cancelled', cancelled_at=timezone.now())
+        response = self.client.get(reverse('event-manage', args=[night.slug]))
+        self.assertContains(response, cancelled_on.split(' %(date)s')[0])
+        self.assertContains(self.client.get(night.get_absolute_url()), cancelled)
+
+    def test_festival_invitations_wait_on_top(self):
+        self.client.force_login(self.data.manager.user)
+        invited = self.data.invited_event
+        response = self.client.get(reverse('event-manage', args=[invited.slug]))
+        self.assertEqual(response.context['festival_invitation_count'], 1)
+        html = response.content.decode()
+        todo = html.index('href="#event-festival-requests-heading"')
+        self.assertLess(todo, html.index('id="publication-title"'))  # before the publication
+        self.assertIn('id="event-festival-requests-heading"', html)  # where it leads
+        self.assertNotContains(self.panel(), 'href="#event-festival-requests-heading"')  # nothing waits there
 
 
 class OrganizedEventsTest(TestCase):
