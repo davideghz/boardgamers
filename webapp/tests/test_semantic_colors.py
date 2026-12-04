@@ -5,25 +5,23 @@ from django.test import SimpleTestCase
 
 TEMPLATES = Path(__file__).resolve().parent.parent / 'templates'
 
-#: Raw palette colors with a semantic token instead (warning, danger, the button component), which
-#: keeps the dark theme right without base.html's overrides
+#: Raw palette colors with a semantic token instead (warning, danger, success, the button component),
+#: which keeps the dark theme right: base.html has no dark override for them any more
 RAW_COLOR = re.compile(r'\b(?:[a-z:]+:)?(?:text|bg|border|ring)-(?:red|amber|orange|green)-\d{2,3}\b|hover:bg-slate-700')
 
-#: Templates already moved to the tokens: the event and festival forms and their partials, an
-#: event's public page and its banners, the spaces of an event and of a location
-CLEAN = [
-    'events/_form_actions.html', 'events/_form_field.html', 'events/_location_event_schedule_fields.html',
-    'partials/_event_venue.html', 'events/location_event_form.html', 'events/event_manage_data.html',
-    'festivals/edit.html', 'festivals/create_initiative.html',
-    'events/event_detail.html', 'events/_status_banner.html', 'events/_event_participants.html',
-    'events/event_manage_areas.html', 'events/event_manage_physical_tables.html',
-    'events/event_manage_categories.html', 'locations/location_manage_areas.html',
-    'locations/location_manage_stations.html',
-]
+#: Templates still to move to the tokens: a table's page and an event table's page, being reworked
+NOT_YET = {'events/event_table_detail.html', 'tables/table_detail.html'}
 
 
 class SemanticColorsTest(SimpleTestCase):
     def test_no_raw_colors(self):
-        for name in CLEAN:
+        for path in sorted(TEMPLATES.rglob('*.html')):
+            name = path.relative_to(TEMPLATES).as_posix()
+            if name in NOT_YET:
+                continue
             with self.subTest(name):
-                self.assertEqual(RAW_COLOR.findall((TEMPLATES / name).read_text()), [])
+                self.assertEqual(RAW_COLOR.findall(path.read_text()), [])
+
+    def test_forms_error_inputs(self):
+        from webapp import forms
+        self.assertEqual(RAW_COLOR.findall(forms._TW_INPUT_ERR), [])

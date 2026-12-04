@@ -24,7 +24,7 @@
       {% if game.year_published or game.is_expansion %}
         <div class="flex items-center gap-2 mt-0.5">
           {% if game.year_published %}<p class="text-sm text-content-muted">{{ game.year_published }}</p>{% endif %}
-          {% if game.is_expansion %}<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-600 text-white">{% trans "Expansion" %}</span>{% endif %}
+          {% if game.is_expansion %}{% trans "Expansion" as expansion_label %}{% badge expansion_label %}{% endif %}
         </div>
       {% endif %}
     </div>
@@ -88,11 +88,11 @@
           <div class="flex items-baseline gap-1.5">
             <p class="text-sm font-semibold text-content">{{ game.weight }}/5</p>
             {% if game.weight < 2.5 %}
-              <p class="text-xs text-emerald-600 font-medium">{% trans "Light" %}</p>
+              <p class="text-xs text-success font-medium">{% trans "Light" %}</p>
             {% elif game.weight < 3.5 %}
-              <p class="text-xs text-amber-600 font-medium">{% trans "Medium" %}</p>
+              <p class="text-xs text-warning font-medium">{% trans "Medium" %}</p>
             {% else %}
-              <p class="text-xs text-red-600 font-medium">{% trans "Heavy" %}</p>
+              <p class="text-xs text-danger font-medium">{% trans "Heavy" %}</p>
             {% endif %}
           </div>
         </div>

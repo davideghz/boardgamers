@@ -67,11 +67,13 @@
             link:     'rgb(var(--link) / <alpha-value>)',
             festival: 'rgb(var(--festival) / <alpha-value>)',
             danger:   { DEFAULT: 'rgb(var(--danger) / <alpha-value>)', soft: 'var(--danger-soft)', fill: 'rgb(var(--danger-fill) / <alpha-value>)' },
-            success:  { DEFAULT: 'rgb(var(--success) / <alpha-value>)', soft: 'var(--success-soft)' },
+            success:  { DEFAULT: 'rgb(var(--success) / <alpha-value>)', soft: 'var(--success-soft)', fill: 'rgb(var(--success-fill) / <alpha-value>)' },
             warning:  { DEFAULT: 'rgb(var(--warning) / <alpha-value>)', soft: 'var(--warning-soft)' },
             focus:    'rgb(var(--focus) / <alpha-value>)',
             muted:    { DEFAULT: '#f1f5f9', foreground: '#64748b' },
             rating:   '#eab308',
+            // Podium places, the same in both themes (dark text on them)
+            medal:    { gold: '#facc15', silver: '#cbd5e1', bronze: '#fb923c' },
             // ── Semantic, theme-aware tokens (CSS-var backed) ──────────────
             // Light values equal the previous hardcoded ones, so light mode is
             // pixel-identical; .dark swaps the vars (see :root / .dark below).
@@ -124,6 +126,7 @@
       --danger-fill:  185 28 28;    /* destructive button, white text */
       --success:      21 128 61;    /* confirmations     green-700 */
       --success-soft: #f0fdf4;      /*                   green-50  */
+      --success-fill: 21 128 61;    /* confirming button, white text */
       --warning:      180 83 9;     /* attention         amber-700 */
       --warning-soft: #fffbeb;      /*                   amber-50  */
       --focus:        59 130 246;   /* focus rings       blue-500  */
@@ -141,7 +144,7 @@
       --text-2:     #cbd5e1;
       --text-muted: #94a3b8;
       /* Filled colors keep their light value (white text stays readable on them);
-         text colors lighten to the values the html.dark overrides below use. */
+         text colors lighten, so they read on a dark ground. */
       --primary:      37 99 235;
       --primary-fg:   255 255 255;
       --link:         96 165 250;   /* blue-400  */
@@ -151,6 +154,7 @@
       --danger-fill:  220 38 38;    /* red-600: white text stays readable */
       --success:      74 222 128;   /* green-400 */
       --success-soft: rgba(34,197,94,.13);
+      --success-fill: 21 128 61;    /* green-700: white text stays readable */
       --warning:      251 191 36;   /* amber-400 */
       --warning-soft: rgba(245,158,11,.13);
       --focus:        96 165 250;
@@ -268,45 +272,6 @@
     .dark .numInputWrapper span { border-color: var(--border); }
     .dark .numInputWrapper span.arrowUp:after { border-bottom-color: var(--text-muted); }
     .dark .numInputWrapper span.arrowDown:after { border-top-color: var(--text-muted); }
-
-    /* ── Accent adjustments for dark (phase 5, WCAG AA) ─────────────────
-       Raw accent utilities are kept in the markup; here we retune them for
-       a dark ground without per-element dark: variants. `html.dark` raises
-       specificity so these win over the plain utilities (and any dark:).
-       Light -200/-300 accent text (on dark/coloured fills) is left as-is.
-       Blue is gone from here: every template uses the role tokens (text-link,
-       bg-primary, …), which switch with the theme themselves. */
-    /* Accent TEXT: lighten dark shades to reach AA contrast on dark surfaces */
-    html.dark .text-red-500, html.dark .text-red-600, html.dark .text-red-700,
-    html.dark .hover\:text-red-500:hover, html.dark .hover\:text-red-700:hover { color: #f87171; }
-    html.dark .text-green-600, html.dark .text-green-700,
-    html.dark .text-emerald-600, html.dark .text-emerald-700 { color: #4ade80; }
-    html.dark .text-amber-500, html.dark .text-amber-600, html.dark .text-amber-700, html.dark .text-amber-800 { color: #fbbf24; }
-    html.dark .text-orange-600, html.dark .text-orange-700 { color: #fb923c; }
-    html.dark .text-violet-600, html.dark .text-violet-700, html.dark .text-purple-500, html.dark .text-purple-600, html.dark .text-purple-700 { color: #c4b5fd; }
-
-    /* Accent BACKGROUND tints: replace bright -50/-100 washes with translucent dark tints */
-    html.dark .bg-red-50, html.dark .hover\:bg-red-50:hover { background-color: rgba(239,68,68,.13); }
-    html.dark .bg-red-100 { background-color: rgba(239,68,68,.22); }
-    html.dark .bg-green-50, html.dark .hover\:bg-green-50:hover { background-color: rgba(34,197,94,.13); }
-    html.dark .bg-green-100, html.dark .hover\:bg-green-100:hover { background-color: rgba(34,197,94,.22); }
-    html.dark .bg-emerald-50 { background-color: rgba(16,185,129,.13); }
-    html.dark .bg-amber-50 { background-color: rgba(245,158,11,.13); }
-    html.dark .bg-amber-100, html.dark .hover\:bg-amber-100:hover { background-color: rgba(245,158,11,.22); }
-    html.dark .bg-orange-50 { background-color: rgba(249,115,22,.13); }
-    html.dark .bg-orange-100 { background-color: rgba(249,115,22,.22); }
-    html.dark .bg-violet-50 { background-color: rgba(139,92,246,.13); }
-    html.dark .bg-purple-50 { background-color: rgba(168,85,247,.13); }
-    html.dark .bg-purple-100 { background-color: rgba(168,85,247,.22); }
-    html.dark .bg-yellow-50 { background-color: rgba(234,179,8,.13); }
-
-    /* Accent BORDERS on those tinted panels */
-    html.dark .border-red-200 { border-color: rgba(239,68,68,.30); }
-    html.dark .border-green-200 { border-color: rgba(34,197,94,.30); }
-    html.dark .border-amber-200 { border-color: rgba(245,158,11,.30); }
-    html.dark .border-orange-200 { border-color: rgba(249,115,22,.30); }
-    html.dark .border-violet-200, html.dark .border-violet-300 { border-color: rgba(139,92,246,.30); }
-    html.dark .border-purple-200 { border-color: rgba(168,85,247,.30); }
 
     /* Desktop sidebar: expanded, or collapsed to a rail of 40px icon buttons */
     :root { --sidebar-width: 16rem; }

@@ -13,7 +13,7 @@ everything else (the grid, the areas, the filters): «See the whole program» af
     <h2 class="text-lg font-bold text-content">{% trans "Tables" %}</h2>
     {% if can_create_event_table and event.dates.exists %}
       <a href="{% url 'event-table-create' event.slug %}{% if tables_day %}?date={{ tables_day|date:'Y-m-d' }}{% endif %}"
-         class="inline-flex items-center gap-1.5 rounded-full bg-elevated px-3 py-1.5 text-xs font-bold text-white hover:bg-slate-700 transition-colors text-decoration-none">
+         class="inline-flex items-center gap-1.5 rounded-full bg-primary px-3 py-1.5 text-xs font-bold text-primary-foreground hover:bg-primary/90 transition-colors text-decoration-none">
         {% include "components/icon.html" with name="plus" class="w-3.5 h-3.5" only %}
         {% trans "Create table" %}
       </a>

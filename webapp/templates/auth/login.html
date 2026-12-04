@@ -39,19 +39,19 @@
 
       {# Non-field errors #}
       {% if form.non_field_errors %}
-        <div class="mb-4 rounded-xl bg-red-50 border border-red-200 px-4 py-3">
+        <div class="mb-4 rounded-xl bg-danger-soft border border-danger/30 px-4 py-3">
           {% for error in form.non_field_errors %}
-            <p class="text-sm text-red-600">{{ error }}</p>
+            <p class="text-sm text-danger">{{ error }}</p>
           {% endfor %}
         </div>
       {% endif %}
 
       {% if next %}
-        <div class="mb-4 rounded-xl bg-amber-50 border border-amber-200 px-4 py-3">
+        <div class="mb-4 rounded-xl bg-warning-soft border border-warning/30 px-4 py-3">
           {% if user.is_authenticated %}
-            <p class="text-sm text-amber-700">{% trans "Your account doesn't have access to this page." %}</p>
+            <p class="text-sm text-content">{% trans "Your account doesn't have access to this page." %}</p>
           {% else %}
-            <p class="text-sm text-amber-700">{% trans "Please login to see this page." %}</p>
+            <p class="text-sm text-content">{% trans "Please login to see this page." %}</p>
           {% endif %}
         </div>
       {% endif %}
@@ -68,8 +68,8 @@
                  name="username"
                  value="{{ form.username.value|default:'' }}"
                  autocomplete="username"
-                 class="w-full rounded-xl border {% if form.username.errors %}border-red-400 focus:ring-red-400/20 focus:border-red-400{% else %}border-divider focus:ring-focus/20 focus:border-focus{% endif %} px-4 py-3 text-sm text-content placeholder:text-content-muted focus:outline-none focus:ring-2 bg-surface transition-colors">
-          {% if form.username.errors %}<p class="mt-1 text-xs text-red-500">{{ form.username.errors|join:", " }}</p>{% endif %}
+                 class="w-full rounded-xl border {% if form.username.errors %}border-danger focus:ring-danger/20 focus:border-danger{% else %}border-divider focus:ring-focus/20 focus:border-focus{% endif %} px-4 py-3 text-sm text-content placeholder:text-content-muted focus:outline-none focus:ring-2 bg-surface transition-colors">
+          {% field_errors form.username %}
         </div>
 
         {# Password #}
@@ -82,14 +82,11 @@
                  id="{{ form.password.id_for_label }}"
                  name="password"
                  autocomplete="current-password"
-                 class="w-full rounded-xl border {% if form.password.errors %}border-red-400 focus:ring-red-400/20 focus:border-red-400{% else %}border-divider focus:ring-focus/20 focus:border-focus{% endif %} px-4 py-3 text-sm text-content placeholder:text-content-muted focus:outline-none focus:ring-2 bg-surface transition-colors">
-          {% if form.password.errors %}<p class="mt-1 text-xs text-red-500">{{ form.password.errors|join:", " }}</p>{% endif %}
+                 class="w-full rounded-xl border {% if form.password.errors %}border-danger focus:ring-danger/20 focus:border-danger{% else %}border-divider focus:ring-focus/20 focus:border-focus{% endif %} px-4 py-3 text-sm text-content placeholder:text-content-muted focus:outline-none focus:ring-2 bg-surface transition-colors">
+          {% field_errors form.password %}
         </div>
 
-        <button type="submit"
-                class="w-full flex items-center justify-center gap-2 rounded-full bg-elevated px-4 py-3 text-sm font-bold text-white hover:bg-slate-700 transition-colors">
-          Login
-        </button>
+        {% button "Login" full=True %}
       </form>
 
       <p class="text-center text-xs text-content-muted mt-6">

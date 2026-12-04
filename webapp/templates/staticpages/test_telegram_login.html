@@ -7,9 +7,9 @@
   <p class="text-xs text-content-muted mb-8">Pagina di test, non visibile agli utenti.</p>
 
   {% if user.is_authenticated %}
-    <div class="rounded-xl border border-green-200 bg-green-50 p-4 mb-6">
-      <p class="text-sm font-semibold text-green-800">Sei loggato come <strong>{{ user.user_profile }}</strong></p>
-      <p class="text-xs text-green-600 mt-1">{{ user.email|default:"(nessuna email)" }}</p>
+    <div class="rounded-xl border border-success/30 bg-success-soft p-4 mb-6">
+      <p class="text-sm font-semibold text-success">Sei loggato come <strong>{{ user.user_profile }}</strong></p>
+      <p class="text-xs text-success mt-1">{{ user.email|default:"(nessuna email)" }}</p>
     </div>
 
   {% else %}
@@ -20,7 +20,7 @@
         Accedi con Telegram
       </a>
     {% else %}
-      <p class="text-sm text-red-500">TELEGRAM_BOT_TOKEN non configurato.</p>
+      <p class="text-sm text-danger">TELEGRAM_BOT_TOKEN non configurato.</p>
     {% endif %}
   {% endif %}
 </div>

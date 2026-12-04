@@ -32,7 +32,7 @@
               {% endif %}
               <form method="post" action="{% url 'location-remove-network' location.slug item.pk %}">
                 {% csrf_token %}
-                <button class="text-red-600 hover:underline dark:text-red-400" type="submit">{% trans "Remove" %}</button>
+                <button class="text-danger hover:underline" type="submit">{% trans "Remove" %}</button>
               </form>
             </div>
           </li>
@@ -59,11 +59,11 @@
                 <p class="mb-1.5 text-xs text-content-muted" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</p>
               {% endif %}
               <div class="break-words [&_input[type=file]]:max-w-full">{{ field }}</div>
-              {% if field.errors %}<div class="mt-1.5 text-sm text-red-600 dark:text-red-400">{{ field.errors }}</div>{% endif %}
+              {% if field.errors %}<div class="mt-1.5 text-sm text-danger">{{ field.errors }}</div>{% endif %}
               {% endif %}
             </div>
           {% endfor %}
-          {% if form.non_field_errors %}<div class="text-red-600 dark:text-red-400">{{ form.non_field_errors }}</div>{% endif %}
+          {% if form.non_field_errors %}<div class="text-danger">{{ form.non_field_errors }}</div>{% endif %}
         </div>
         <button type="submit" class="rounded-full bg-primary px-4 py-2.5 text-sm font-bold text-white hover:bg-primary/90">
           {% if affiliation %}{% trans "Save changes" %}{% else %}{% trans "Add affiliation" %}{% endif %}

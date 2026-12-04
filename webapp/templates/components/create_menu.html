@@ -6,7 +6,7 @@ back to the button. `primary` is the filled main button, otherwise a navigation-
 `label` replaces «Crea» (a location page's «Crea qui»).
 {% endcomment %}
 <button type="button" popovertarget="{{ menu_id }}"{% if trigger_id %} id="{{ trigger_id }}"{% endif %} data-label="{% trans 'Create' context 'create menu' %}"
-        class="{% if primary %}w-full flex items-center justify-center gap-1.5 bg-elevated text-white rounded-full px-3 py-2.5 text-sm font-bold hover:bg-slate-700{% else %}{{ secondary_class }}{% endif %} transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
+        class="{% if primary %}w-full flex items-center justify-center gap-1.5 bg-elevated text-white rounded-full px-3 py-2.5 text-sm font-bold hover:opacity-90{% else %}{{ secondary_class }}{% endif %} transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
   {% include "components/icon.html" with name="plus" class=icon_class|default:"w-4 h-4" only %}
   <span class="sidebar-text">{% if label %}{{ label }}{% else %}{% trans "Create" context "create menu" %}{% endif %}</span>
 </button>

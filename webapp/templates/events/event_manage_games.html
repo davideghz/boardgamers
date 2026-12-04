@@ -14,12 +14,12 @@
     {% csrf_token %}
     <label for="public-games-enabled"
            class="flex items-start justify-between gap-4 p-4 rounded-xl border cursor-pointer transition-colors
- {% if event.catalog_is_public %}border-green-200 bg-green-50 dark:border-green-900 dark:bg-green-950/40{% else %}border-divider bg-surface hover:bg-surface-alt{% endif %}">
+ {% if event.catalog_is_public %}border-success/30 bg-success-soft{% else %}border-divider bg-surface hover:bg-surface-alt{% endif %}">
       <div>
         <p class="text-sm font-semibold text-content">
           {% trans "Public library" %}
           {% if event.catalog_is_public %}
-            <span class="ml-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-green-100 text-green-700">{% translate "Visible" context "game library" %}</span>
+            <span class="ml-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-success-soft text-success">{% translate "Visible" context "game library" %}</span>
           {% else %}
             <span class="ml-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-surface-input text-content-muted">{% translate "Hidden" context "game library" %}</span>
           {% endif %}
@@ -77,11 +77,7 @@
                  placeholder="{% trans 'Search by game name…' %}"
                  class="w-full pl-9 pr-4 py-2.5 text-sm text-content bg-surface border border-divider rounded-xl focus:outline-none focus:ring-2 focus:ring-focus/20 focus:border-focus transition-colors placeholder:text-content-muted">
         </div>
-        <a href="{% url 'event-manage-game-add' event.slug %}"
-           class="flex items-center gap-1.5 bg-elevated text-white text-sm font-semibold px-4 py-2.5 rounded-xl hover:bg-slate-700 transition-colors text-decoration-none whitespace-nowrap">
-          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4 flex-shrink-0"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
-          {% trans "Add game" %}
-        </a>
+        {% url 'event-manage-game-add' event.slug as button_url %}{% trans "Add game" as button_label %}{% button button_label url=button_url icon="plus" extra_class="whitespace-nowrap" %}
       </div>
       <p id="game-no-results" class="hidden text-sm text-content-muted my-4 text-center">{% trans "No games found." %}</p>
 

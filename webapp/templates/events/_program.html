@@ -83,11 +83,11 @@ games; choosing an event drops the areas and categories of the one before), «Ag
 
   {# ── Scheduling conflict warning (managers) ───────────────────────── #}
   {% if has_conflicts and is_manager %}
-    <div class="mb-4 flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-4 py-3">
-      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5">
+    <div class="mb-4 flex items-start gap-2.5 rounded-xl border border-danger/30 bg-danger-soft px-4 py-3">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 text-danger flex-shrink-0 mt-0.5">
         <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" />
       </svg>
-      <p class="text-sm text-red-700">{% trans "Some tables share a station at overlapping times. Conflicting tables are marked below." %}</p>
+      <p class="text-sm text-danger">{% trans "Some tables share a station at overlapping times. Conflicting tables are marked below." %}</p>
     </div>
   {% endif %}
 
@@ -95,7 +95,7 @@ games; choosing an event drops the areas and categories of the one before), «Ag
   {% if not has_tables %}
     {# Empty state: no tables in the whole event, tables hidden by the filters, #}
     {# or an empty day (pointing to the first day that has tables). #}
-    {% with primary="inline-flex items-center gap-1.5 bg-elevated text-white rounded-full px-4 py-2 text-sm font-bold hover:bg-slate-700 transition-colors text-decoration-none" secondary="inline-flex items-center gap-1.5 bg-surface text-content-soft border border-divider rounded-full px-4 py-2 text-sm font-semibold hover:border-slate-400 transition-colors text-decoration-none" %}
+    {% with primary="inline-flex items-center gap-1.5 bg-primary text-primary-foreground rounded-full px-4 py-2 text-sm font-bold hover:bg-primary/90 transition-colors text-decoration-none" secondary="inline-flex items-center gap-1.5 bg-surface text-content-soft border border-divider rounded-full px-4 py-2 text-sm font-semibold hover:border-slate-400 transition-colors text-decoration-none" %}
     <div class="flex flex-col items-center justify-center py-16 text-center max-w-md mx-auto">
       <div class="w-12 h-12 rounded-full bg-surface-input flex items-center justify-center mb-3">
         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6 text-content-muted">

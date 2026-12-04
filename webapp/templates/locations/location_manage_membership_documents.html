@@ -81,7 +81,7 @@
               <button type="button"
                       data-document-uuid="{{ document.uuid }}"
                       data-document-name="{{ document.name }}"
-                      class="js-delete-btn p-1.5 rounded-lg text-content-muted hover:text-red-500 hover:bg-red-50 transition-colors"
+                      class="js-delete-btn p-1.5 rounded-lg text-content-muted hover:text-danger hover:bg-danger-soft transition-colors"
                       aria-label="{% trans 'Delete' %}">
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4"><path stroke-linecap="round" stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" /></svg>
               </button>
@@ -94,10 +94,7 @@
             {% csrf_token %}
             <input type="text" name="name" value="{{ document.name }}" maxlength="200" required
                    class="flex-1 rounded-xl border border-divider px-4 py-2.5 text-sm text-content focus:outline-none focus:ring-2 focus:ring-focus/20 focus:border-focus bg-surface transition-colors">
-            <button type="submit"
-                    class="rounded-full bg-elevated px-4 py-2.5 text-sm font-bold text-white hover:bg-slate-700 transition-colors">
-              {% trans "Save" %}
-            </button>
+            {% trans "Save" as button_label %}{% button button_label %}
           </form>
         </div>
       {% empty %}
@@ -119,11 +116,7 @@
       <p class="text-xs text-content-muted mb-3">
         {% trans "Write the text and insert fields where the member's details go. Members check their details and sign with a finger on their phone, or on yours at the venue. The signed PDF is stored privately and you get an email for each signature." %}
       </p>
-      <a href="{% url 'location-membership-document-new' location.slug %}"
-         class="w-full flex items-center justify-center gap-2 rounded-full bg-elevated px-4 py-3 text-sm font-bold text-white hover:bg-slate-700 transition-colors text-decoration-none">
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4"><path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Z" /></svg>
-        {% trans "Write a document" %}
-      </a>
+      {% url 'location-membership-document-new' location.slug as button_url %}{% trans "Write a document" as button_label %}{% button button_label url=button_url icon="pencil" full=True %}
     </div>
 
     {# ── Upload form ───────────────────────────────────────────────── #}
@@ -164,17 +157,13 @@
               <label class="block text-xs font-semibold text-content-soft mb-1" for="{{ field.id_for_label }}">{{ field.label }}</label>
               {{ field }}
             {% endif %}
-            {% if field.errors %}<p class="mt-1 text-xs text-red-500">{{ field.errors|join:", " }}</p>{% endif %}
+            {% field_errors field %}
           </div>
         {% endfor %}
 
         <p class="text-[11px] text-content-muted">{% trans "PDF, DOC, DOCX or ODT. Max 5 MB." %}</p>
 
-        <button type="submit"
-                class="w-full flex items-center justify-center gap-2 rounded-full bg-elevated px-4 py-3 text-sm font-bold text-white hover:bg-slate-700 transition-colors">
-          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4"><path stroke-linecap="round" stroke-linejoin="round" d="M12 16.5V9.75m0 0 3 3m-3-3-3 3M6.75 19.5a4.5 4.5 0 0 1-1.41-8.775 5.25 5.25 0 0 1 10.233-2.33 3 3 0 0 1 3.758 3.848A3.752 3.752 0 0 1 18 19.5H6.75Z" /></svg>
-          {% trans "Upload" %}
-        </button>
+        {% trans "Upload" as button_label %}{% button button_label icon="cloud-arrow-up" full=True %}
       </form>
     </div>
 
@@ -193,10 +182,7 @@
                 class="flex-1 rounded-full border border-divider px-4 py-2.5 text-sm font-semibold text-content hover:bg-surface-alt transition-colors">
           {% trans "Cancel" %}
         </button>
-        <button type="submit"
-                class="flex-1 rounded-full bg-red-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-red-700 transition-colors">
-          {% trans "Delete" %}
-        </button>
+        {% trans "Delete" as button_label %}{% button button_label variant="danger" extra_class="flex-1" %}
       </form>
     </div>
   </div>
