@@ -55,7 +55,7 @@
             <form method="post" action="{% url 'location-manage-station-delete' location.slug station.pk %}">
               {% csrf_token %}
               <button type="submit"
-                      class="p-1.5 rounded-lg text-content-muted hover:text-red-500 hover:bg-red-50 transition-colors"
+                      class="p-1.5 rounded-lg text-content-muted hover:text-danger hover:bg-danger-soft transition-colors"
                       data-confirm="{% trans "Remove this station?" %}" data-confirm-label="{% trans "Remove" %}">
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
@@ -77,12 +77,12 @@
         <div>
           <label class="block text-xs font-semibold text-content-soft mb-1" for="{{ form.name.id_for_label }}">{{ form.name.label }}</label>
           {{ form.name }}
-          {% if form.name.errors %}<p class="mt-1 text-xs text-red-500">{{ form.name.errors|join:", " }}</p>{% endif %}
+          {% field_errors form.name %}
         </div>
         <div>
           <label class="block text-xs font-semibold text-content-soft mb-1" for="{{ form.play_area.id_for_label }}">{{ form.play_area.label }}</label>
           {{ form.play_area }}
-          {% if form.play_area.errors %}<p class="mt-1 text-xs text-red-500">{{ form.play_area.errors|join:", " }}</p>{% endif %}
+          {% field_errors form.play_area %}
         </div>
         <div>
           <label class="flex items-center gap-2 text-sm text-content" for="{{ form.is_visible.id_for_label }}">
@@ -90,13 +90,8 @@
           </label>
           <p class="mt-1 text-xs text-content-muted">{% trans "Hidden stations can only be picked by location managers when creating or editing a game; they stay visible on the game." %}</p>
         </div>
-        <button type="submit"
-                class="w-full flex items-center justify-center gap-1.5 rounded-full bg-elevated px-4 py-2.5 text-sm font-bold text-white hover:bg-slate-700 transition-colors">
-          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-          </svg>
-          {% trans "Add station" %}
-        </button>
+        {% trans "Add station" as add_label %}
+        {% button add_label icon="plus" full=True %}
       </form>
     </div>
 

@@ -7,14 +7,14 @@
     </label>
   {% endfor %}
   {% if form.venue_mode.errors %}
-    <p id="{{ form.venue_mode.auto_id }}_error" class="text-xs text-red-500">{{ form.venue_mode.errors|join:", " }}</p>
+    <p id="{{ form.venue_mode.auto_id }}_error" class="text-xs font-semibold text-danger">{{ form.venue_mode.errors|join:", " }}</p>
   {% endif %}
 
   <fieldset class="space-y-4" data-venue-fields="registered"{% if form.venue_mode_value != 'registered' %} hidden disabled{% endif %}{% if form.venue_location.errors %} aria-describedby="{{ form.venue_location.auto_id }}_error"{% endif %}>
     <legend class="sr-only">{% translate "Registered location" %}</legend>
     {{ form.venue_location }}
     {% if form.venue_location.errors %}
-      <p id="{{ form.venue_location.auto_id }}_error" class="text-xs text-red-500">{{ form.venue_location.errors|join:", " }}</p>
+      <p id="{{ form.venue_location.auto_id }}_error" class="text-xs font-semibold text-danger">{{ form.venue_location.errors|join:", " }}</p>
     {% endif %}
     {% if form.layout_mode %}
       {% include "events/_form_field.html" with field=form.layout_mode only %}
