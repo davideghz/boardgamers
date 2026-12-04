@@ -649,6 +649,76 @@ def telegram_app_mockup(request):
     })
 
 
+# The status badges on the dark blue of a banner: the tones of components/badge.html, lightened
+PROPOSAL_DARK_TONES = {
+    'success': 'bg-emerald-400/15 text-emerald-300 ring-emerald-300/30',
+    'info': 'bg-blue-400/15 text-blue-200 ring-blue-300/30',
+    'warning': 'bg-amber-400/15 text-amber-300 ring-amber-300/30',
+    'danger': 'bg-red-400/15 text-red-300 ring-red-300/30',
+    'neutral': 'bg-white/10 text-slate-200 ring-white/15',
+}
+
+
+def _table_proposal_hero(table, game=None):
+    """What the proposed banner of `table` shows; with `game`, that game's cover and name in place
+    of the table's own, to try the banner on another cover."""
+    own_game = game is None
+    game = table.game if own_game else game
+    if own_game and table.custom_cover:
+        cover_url, real_cover = table.custom_cover.url, True
+    elif game and game.image:
+        cover_url, real_cover = game.image.url, True
+    else:
+        cover_url, real_cover = settings.STATIC_URL + settings.DEFAULT_GAME_COVER_URL, False
+    if table.event_id:
+        kicker = (table.event.name, table.event.get_absolute_url(), 'calendar')
+    elif table.location_id:
+        kicker = (table.location.name, reverse('location-detail', args=[table.location.slug]), 'map-pin')
+    else:
+        kicker = None
+    current = Player.objects.filter(table=table).count() + table.external_players
+    label, tone = STATUS_BADGES.get(table.status, (table.status, 'neutral'))
+    place = [table.location.name if table.location_id else (table.event.venue_label if table.event_id else ''),
+             table.play_area.name if table.play_area_id else '',
+             table.physical_table.name if table.physical_table_id else '']
+    return {
+        'table': table, 'url': table.get_absolute_url(),
+        'title': table.title or (str(game) if game else gettext('Game TBD')),
+        'game': game, 'game_url': reverse('game-detail', args=[game.slug]) if game else '',
+        'cover_url': cover_url, 'real_cover': real_cover,
+        'kicker': kicker, 'status_label': label, 'status_tone': tone,
+        'status_dark': PROPOSAL_DARK_TONES.get(tone, PROPOSAL_DARK_TONES['neutral']),
+        'closed': table.status == Table.CLOSED,
+        'category': table.category.name if table.category_id else '',
+        'place': ' · '.join(part for part in place if part),
+        'current': current, 'max': table.max_players, 'unlimited': table.unlimited_seats,
+        'available': max(0, table.max_players - current),
+        'percent': min(100, round(current / table.max_players * 100)) if table.max_players else 0,
+    }
+
+
+def table_proposal(request):
+    """TEMP, DEBUG only: a table's page with a banner as the event's, on the demo tables. `?table=`
+    picks the table, `?cover=` a game whose cover to try on it. Delete with dev/table_proposal.html
+    and its two partials once decided."""
+    if not settings.DEBUG:
+        raise Http404
+    tables = list(Table.objects.select_related('game', 'location', 'event', 'category', 'play_area',
+                                               'physical_table').order_by('-date', 'time')[:24])
+    if not tables:
+        raise Http404
+    table = next((t for t in tables if t.slug == request.GET.get('table')), None) or \
+        next((t for t in tables if t.custom_cover or (t.game_id and t.game.image)), tables[0])
+    covers = list(Game.objects.exclude(image='').exclude(image__isnull=True).order_by('name')[:12])
+    cover_game = next((g for g in covers if g.slug == request.GET.get('cover')), None)
+    return render(request, 'dev/table_proposal.html', {
+        'tables': tables, 'covers': covers, 'cover_game': cover_game,
+        'h': _table_proposal_hero(table, cover_game),
+        'gallery': [_table_proposal_hero(table, game) for game in covers],
+        'meta': Meta(title='Proposta: il banner del tavolo'),
+    })
+
+
 def ui_personas_view(request):
     """Sign in as a demo persona with one click, or sign out to look as a visitor. DEBUG only:
     it signs in without a password, and only the users of `seed_ui_personas`."""
