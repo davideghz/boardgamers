@@ -188,7 +188,7 @@ class TablesAddedEmailPreferenceTest(TestCase):
         client.send_bulk_email.assert_called_once()
         self.assertEqual(
             client.send_bulk_email.call_args.kwargs['DefaultContent']['Template']['TemplateName'],
-            'TablesAddedNotification')
+            'TablesAddedNotification_it')  # one SES template per language
         self.assertTrue(self.notification.sent)
 
     def test_email_is_skipped_when_new_table_emails_are_off(self):
@@ -283,7 +283,7 @@ class DuplicateTableViewTest(TestCase):
         self.assertRedirects(response, reverse('table-detail', kwargs={'slug': self.source.slug}))
 
     def test_event_tables_cannot_be_duplicated(self):
-        event = Event.objects.create(name='Con', creator=self.owner)
+        event = Event.objects.create(name='Con', creator=self.owner, status=Event.PUBLISHED)
         table = make_table(author=self.author, event=event)
         self.client.force_login(self.author.user)
 

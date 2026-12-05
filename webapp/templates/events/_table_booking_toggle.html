@@ -1,0 +1,9 @@
+{% load i18n %}
+{% comment %}
+Event.table_booking_enabled: whether the event's tables are open to the public, not whether it has
+tables. Off, the managers can still create them in the internal program (to plan stations, demo
+tables or games for the leaderboard), and nobody else sees them.
+{% endcomment %}
+{% trans "Tables open to the public" as title %}
+{% trans "On: anyone can see the event's tables and book a seat. Off: the tables stay internal, only the managers see and create them in the internal program." as help %}
+{% include "components/switch_field.html" with field=field title=title help=help only %}

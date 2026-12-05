@@ -1,0 +1,39 @@
+{% extends "base_webapp.html" %}
+{% load i18n custom_tags %}
+
+{% block content %}
+  {% url 'festival-manage-sponsors' festival.slug as sponsors_url %}
+  {% trans "Sponsors" as back_label %}
+  <div class="max-w-xl">
+    {% page_header title subtitle=festival.name back_url=sponsors_url back_label=back_label %}
+    <div class="rounded-xl border border-divider bg-surface p-4 sm:p-5">
+      <form method="post" enctype="multipart/form-data" class="space-y-4 break-words">
+        {% csrf_token %}
+        {% error_summary form %}
+        {% for field in form %}
+          <div>
+            {% if field.field.widget.input_type == 'file' %}
+              {# The logo: the shared image input #}
+              <p class="mb-2 text-xs font-semibold text-content-soft">{{ field.label }}</p>
+              {% include "partials/_cover_field.html" with field=field saved_image=field.initial logo=True preview_ratio="[2/1]" only %}
+            {% else %}
+              {% include "events/_form_field.html" with field=field only %}
+              {% if field.help_text %}<p id="{{ field.auto_id }}_helptext" class="mt-1 text-xs text-content-muted">{{ field.help_text }}</p>{% endif %}
+            {% endif %}
+          </div>
+        {% endfor %}
+        {% trans "Save" as save_label %}
+        {% button save_label %}
+      </form>
+      {% if sponsor %}
+        {% blocktrans with name=sponsor.name asvar confirm_remove %}Remove {{ name }} from the festival's sponsors?{% endblocktrans %}
+        <form method="post" class="mt-4 border-t border-divider pt-4" data-confirm="{{ confirm_remove }}" data-confirm-label="{% trans "Remove" %}">
+          {% csrf_token %}
+          <input type="hidden" name="remove" value="1">
+          {% trans "Remove sponsor" as remove_label %}
+          {% button remove_label variant="danger" size="sm" %}
+        </form>
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}

@@ -1,11 +1,21 @@
 {% extends "base_webapp.html" %}
-{% load i18n static %}{% load favorites %}
+{% load i18n static custom_tags favorites %}
 
-{% block style %}{% endblock style %}
+{% comment %}
+A table's form, at a location (create, edit, duplicate: tables/views) or at an event (create, edit:
+event_table_create_view, event_table_update_view, with `event`). The event's picks one of its days
+and has categories; the location's duplicates. Where the form leaves a field out (the category of
+a location's table, the station locked by the staff) the section is not shown.
+{% endcomment %}
 
 {% block content %}
 
   {# ── Page header ──────────────────────────────────────────────────── #}
+  {% if event %}
+    {% if table %}{% url 'event_table_detail' event_slug=event.slug table_slug=table.slug as back_url %}{% else %}{% url 'event_detail' event.slug as back_url %}{% endif %}
+  {% elif form.instance.pk or duplicate_source %}
+    {% url 'table-detail' table.slug as back_url %}
+  {% endif %}
   <div class="mb-6">
     <h1 class="text-2xl font-extrabold text-content">
       {% if duplicate_source %}
@@ -16,25 +26,30 @@
         {% trans "Create a new table" %}
       {% endif %}
     </h1>
-    {% if form.instance.pk or duplicate_source %}
+    {% if back_url %}
       <p class="text-sm text-content-muted mt-1">
-        <a href="{% url 'table-detail' table.slug %}" class="text-blue-600 hover:underline">← {{ table.title|truncatechars:30 }}</a>
+        <a href="{{ back_url }}" class="text-link hover:underline">← {% if table %}{{ table.display_title|truncatechars:30 }}{% else %}{{ event.name }}{% endif %}</a>
       </p>
     {% endif %}
   </div>
 
   <form action="" method="post" enctype="multipart/form-data" class="max-w-xl space-y-5">
     {% csrf_token %}
-    {{ form.location }}
+    {% error_summary form link_formset %}
+    {% if event %}{{ form.event }}{% else %}{{ form.location }}{% endif %}
 
-    {# ── Location display ───────────────────────────────────────────── #}
-    <div class="flex items-center gap-3 p-3 rounded-xl border border-divider bg-surface-alt">
-      <img src="{{ location.cover_url }}" alt="{{ location.name }}"
-           class="w-12 h-12 rounded-lg object-cover flex-shrink-0">
-      <div class="min-w-0">
-        <p class="text-[10px] font-semibold uppercase tracking-wide text-content-muted">{% trans "Location" %}</p>
-        <p class="text-sm font-bold text-content truncate">{{ location.name }}</p>
-      </div>
+    {# ── Where: the form's context, labelled as its sections ── #}
+    <div>
+      {% if event %}
+        <p class="text-xs font-semibold text-content-muted uppercase tracking-wide mb-3">{% trans "Event" %}</p>
+        <div class="flex items-center gap-3 p-3 rounded-xl border border-divider bg-surface-alt">
+          <img src="{{ event.cover_url }}" alt="" class="w-12 h-12 rounded-lg object-cover flex-shrink-0">
+          <p class="min-w-0 text-sm font-bold text-content truncate">{{ event.name }}</p>
+        </div>
+      {% else %}
+        <p class="text-xs font-semibold text-content-muted uppercase tracking-wide mb-3">{% trans "Location" %}</p>
+        {% include "components/location_row.html" with location=location plain=True only %}
+      {% endif %}
     </div>
 
     {# ── Date & Time ─────────────────────────────────────────────────── #}
@@ -43,16 +58,22 @@
     {% else %}
     <div>
       <p class="text-xs font-semibold text-content-muted uppercase tracking-wide mb-3">{% trans "Date and time" %}</p>
-      <div class="grid grid-cols-2 gap-3">
-        <div>
+      {# The duration counts for the overlaps at a station; an event's date is one of its days #}
+      <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <div class="col-span-2 sm:col-span-1">
           <label class="block text-xs font-semibold text-content-soft mb-1" for="{{ form.date.id_for_label }}">{{ form.date.label }}</label>
           {{ form.date }}
-          {% if form.date.errors %}<p class="mt-1 text-xs text-red-500">{{ form.date.errors|join:", " }}</p>{% endif %}
+          {% field_errors form.date %}
         </div>
         <div>
           <label class="block text-xs font-semibold text-content-soft mb-1" for="{{ form.time.id_for_label }}">{{ form.time.label }}</label>
           {{ form.time }}
-          {% if form.time.errors %}<p class="mt-1 text-xs text-red-500">{{ form.time.errors|join:", " }}</p>{% endif %}
+          {% field_errors form.time %}
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-content-soft mb-1" for="{{ form.duration.id_for_label }}">{{ form.duration.label }}</label>
+          {{ form.duration }}
+          {% field_errors form.duration %}
         </div>
       </div>
     </div>
@@ -62,7 +83,7 @@
       {# ── Copy participants ───────────────────────────────────────────── #}
       <div class="flex items-start gap-3 p-3 rounded-xl border border-divider bg-surface-alt{% if not source_has_players %} opacity-60{% endif %}">
         <input type="checkbox" name="copy_players" id="copy_players"{% if form.copy_players.value and source_has_players %} checked{% endif %}{% if not source_has_players %} disabled{% endif %}
-               class="w-4 h-4 mt-0.5 rounded border-divider text-blue-600 cursor-pointer">
+               class="w-4 h-4 mt-0.5 rounded border-divider text-link cursor-pointer">
         <label for="copy_players" class="cursor-pointer select-none min-w-0">
           <span class="block text-sm font-semibold text-content">{% trans "Copy the participants too" %}</span>
           {% if source_has_players %}
@@ -101,7 +122,18 @@
           {{ form.play_area.label }} <span class="font-normal text-content-muted">({% trans "optional" %})</span>
         </label>
         {{ form.play_area }}
-        {% if form.play_area.errors %}<p class="mt-1 text-xs text-red-500">{{ form.play_area.errors|join:", " }}</p>{% endif %}
+        {% field_errors form.play_area %}
+      </div>
+    {% endif %}
+
+    {# ── Category (tipologia): an event's tables only ─────────────────── #}
+    {% if form.category and form.category.field.queryset.exists %}
+      <div>
+        <label class="block text-xs font-semibold text-content-soft mb-1" for="{{ form.category.id_for_label }}">
+          {{ form.category.label }} <span class="font-normal text-content-muted">({% trans "optional" %})</span>
+        </label>
+        {{ form.category }}
+        {% field_errors form.category %}
       </div>
     {% endif %}
 
@@ -112,7 +144,7 @@
           {{ form.physical_table.label }} <span class="font-normal text-content-muted">({% trans "optional" %})</span>
         </label>
         {{ form.physical_table }}
-        {% if form.physical_table.errors %}<p class="mt-1 text-xs text-red-500">{{ form.physical_table.errors|join:", " }}</p>{% endif %}
+        {% field_errors form.physical_table %}
       </div>
     {% endif %}
     {% if form.staff_assigned_station %}
@@ -128,18 +160,22 @@
       </div>
     {% endif %}
 
-    {# ── Title ───────────────────────────────────────────────────────── #}
+    {# ── Title, description: optional; without a title the table is named after its game (Table.display_title) ── #}
     <div>
-      <label class="block text-xs font-semibold text-content-soft mb-1" for="{{ form.title.id_for_label }}">{{ form.title.label }}</label>
+      <label class="block text-xs font-semibold text-content-soft mb-1" for="{{ form.title.id_for_label }}">
+        {{ form.title.label }} <span class="font-normal text-content-muted">({% trans "optional" %})</span>
+      </label>
       {{ form.title }}
-      {% if form.title.errors %}<p class="mt-1 text-xs text-red-500">{{ form.title.errors|join:", " }}</p>{% endif %}
+      {% field_errors form.title %}
     </div>
 
     {# ── Description ─────────────────────────────────────────────────── #}
     <div>
-      <label class="block text-xs font-semibold text-content-soft mb-1" for="{{ form.description.id_for_label }}">{{ form.description.label }}</label>
+      <label class="block text-xs font-semibold text-content-soft mb-1" for="{{ form.description.id_for_label }}">
+        {{ form.description.label }} <span class="font-normal text-content-muted">({% trans "optional" %})</span>
+      </label>
       {{ form.description }}
-      {% if form.description.errors %}<p class="mt-1 text-xs text-red-500">{{ form.description.errors|join:", " }}</p>{% endif %}
+      {% field_errors form.description %}
     </div>
 
     {# ── Game ────────────────────────────────────────────────────────── #}
@@ -155,7 +191,7 @@
       {# Empty state — shown when no game is selected #}
       <div id="game-empty-state"{% if form.instance.game %} style="display:none"{% endif %}>
         <button type="button" onclick="openBggModal()"
-                class="w-full flex items-center justify-center gap-2 rounded-xl border-2 border-dashed border-divider px-4 py-3 text-sm font-semibold text-content-muted hover:border-blue-400 hover:text-blue-600 transition-colors bg-transparent cursor-pointer">
+                class="w-full flex items-center justify-center gap-2 rounded-xl border-2 border-dashed border-divider px-4 py-3 text-sm font-semibold text-content-muted hover:border-primary/60 hover:text-link transition-colors bg-transparent cursor-pointer">
           <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4">
             <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
           </svg>
@@ -177,11 +213,11 @@
           </p>
           <div class="flex items-center gap-2 flex-shrink-0">
             <button type="button" onclick="openBggModal()"
-                    class="text-xs font-semibold text-blue-600 hover:underline bg-transparent border-0 p-0 cursor-pointer">
+                    class="text-xs font-semibold text-link hover:underline bg-transparent border-0 p-0 cursor-pointer">
               {% trans "Change" %}
             </button>
             <button type="button" onclick="clearGame()"
-                    class="text-content-muted hover:text-red-500 transition-colors bg-transparent border-0 p-0 cursor-pointer"
+                    class="text-content-muted hover:text-danger transition-colors bg-transparent border-0 p-0 cursor-pointer"
                     title="{% trans "Remove game" %}">
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
@@ -204,7 +240,8 @@
       </button>
 
       <div id="cover-body" class="mt-3 space-y-3"{% if not form.initial.custom_cover and not form.custom_cover.errors and not form.custom_cover.data %} style="display:none"{% endif %}>
-        {% include 'partials/_cover_field.html' with field=form.custom_cover saved_image=form.initial.custom_cover %}
+        {% trans "Upload an image to show instead of the game cover." as cover_help %}
+        {% include 'partials/_cover_field.html' with field=form.custom_cover saved_image=form.initial.custom_cover help_text=cover_help only %}
       </div>
     </div>
 
@@ -215,12 +252,12 @@
         <div>
           <label class="block text-xs font-semibold text-content-soft mb-1" for="{{ form.min_players.id_for_label }}">{{ form.min_players.label }}</label>
           {{ form.min_players }}
-          {% if form.min_players.errors %}<p class="mt-1 text-xs text-red-500">{{ form.min_players.errors|join:", " }}</p>{% endif %}
+          {% field_errors form.min_players %}
         </div>
         <div>
           <label class="block text-xs font-semibold text-content-soft mb-1" for="{{ form.max_players.id_for_label }}">{{ form.max_players.label }}</label>
           {{ form.max_players }}
-          {% if form.max_players.errors %}<p class="mt-1 text-xs text-red-500">{{ form.max_players.errors|join:", " }}</p>{% endif %}
+          {% field_errors form.max_players %}
         </div>
       </div>
       <p id="players-hint" class="mt-2 text-[11px] text-content-muted" style="display:none"></p>
@@ -239,7 +276,7 @@
     {% if not form.instance.pk and not duplicate_source %}
     <div class="flex items-center gap-3 p-3 rounded-xl border border-divider bg-surface-alt">
       <input type="checkbox" name="join_table" id="join_table" checked
-             class="w-4 h-4 rounded border-divider text-blue-600 cursor-pointer">
+             class="w-4 h-4 rounded border-divider text-link cursor-pointer">
       <label for="join_table" class="text-sm font-semibold text-content cursor-pointer select-none">
         {% trans "Join this table as a player" %}
       </label>
@@ -262,7 +299,7 @@
         </p>
         {{ link_formset.management_form }}
         {% if link_formset.non_form_errors %}
-          <p class="text-xs text-red-500">{{ link_formset.non_form_errors|join:", " }}</p>
+          <p class="text-xs text-danger">{{ link_formset.non_form_errors|join:", " }}</p>
         {% endif %}
 
         <div id="links-container" class="space-y-3">
@@ -272,7 +309,7 @@
         </div>
 
         <button type="button" id="links-add"
-                class="flex items-center justify-center gap-2 w-full rounded-xl border-2 border-dashed border-divider px-4 py-2.5 text-sm font-semibold text-content-muted hover:border-blue-400 hover:text-blue-600 transition-colors bg-transparent cursor-pointer">
+                class="flex items-center justify-center gap-2 w-full rounded-xl border-2 border-dashed border-divider px-4 py-2.5 text-sm font-semibold text-content-muted hover:border-primary/60 hover:text-link transition-colors bg-transparent cursor-pointer">
           <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
           {% trans "Add link" %}
         </button>
@@ -304,15 +341,15 @@
 
     {# ── Submit / Cancel ─────────────────────────────────────────────── #}
     <div class="flex gap-3 pt-2">
-      {% if form.instance.pk or duplicate_source %}
-        <a href="{% url 'table-detail' table.slug %}"
+      {% if back_url %}
+        <a href="{{ back_url }}"
            class="flex-1 flex items-center justify-center gap-2 rounded-full border border-divider px-4 py-3 text-sm font-semibold text-content hover:bg-surface-alt transition-colors text-decoration-none">
           <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" /></svg>
           {% trans "Cancel" %}
         </a>
       {% endif %}
       <button id="publish-btn" type="submit"
-              class="flex-1 flex items-center justify-center gap-2 rounded-full bg-elevated px-4 py-3 text-sm font-bold text-white hover:bg-slate-700 transition-colors">
+              class="flex-1 flex items-center justify-center gap-2 rounded-full bg-primary px-4 py-3 text-sm font-bold text-primary-foreground hover:bg-primary/90 transition-colors">
         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v6m3-3H9m12 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" /></svg>
         {% if duplicate_source %}<span id="duplicate-submit-label">{% trans "Create tables" %}</span>{% elif form.instance.pk %}{% trans "Save changes" %}{% else %}{% trans "Publish" %}{% endif %}
       </button>
@@ -322,26 +359,9 @@
 
   {# ── Danger zone (edit only) ─────────────────────────────────────── #}
   {% if form.instance.pk %}
-    <div class="mt-10 max-w-xl">
-      <div class="relative border-t-2 border-dashed border-red-200 pt-6">
-        <span class="absolute -top-3 left-1/2 -translate-x-1/2 bg-surface px-3 text-xs font-bold text-red-500 uppercase tracking-wider">
-          {% trans "Danger Zone" %}
-        </span>
-        {% if table.status != 'closed' %}
-          <a href="{% url 'table-delete' table.slug %}"
-             class="flex items-center justify-center gap-2 w-full rounded-full border-2 border-red-200 px-4 py-3 text-sm font-bold text-red-600 hover:bg-red-50 transition-colors text-decoration-none">
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4"><path stroke-linecap="round" stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" /></svg>
-            {% trans "Delete table" %}
-          </a>
-        {% else %}
-          <p class="text-sm text-content-muted text-center">
-            {% trans "This table is closed and cannot be deleted." %}
-            <a href="{% url 'contacts' %}" class="text-blue-500 hover:underline">{% trans "Contact us" %}</a>
-            {% trans "if you still want to delete it." %}
-          </p>
-        {% endif %}
-      </div>
-    </div>
+    {% trans "Delete table" as delete_label %}
+    {% if table.status != 'closed' %}{% url 'table-delete' table.slug as delete_url %}{% else %}{% trans "This table is closed and cannot be deleted." as delete_blocked %}{% url 'contacts' as contact_url %}{% endif %}
+    {% include "partials/_danger_zone.html" with label=delete_label url=delete_url blocked=delete_blocked contact_url=contact_url only %}
   {% endif %}
 
   {# ── BGG Import Modal ─────────────────────────────────────────────── #}

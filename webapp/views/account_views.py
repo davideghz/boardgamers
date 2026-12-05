@@ -1,52 +1,47 @@
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
-from django.contrib import messages
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import render, redirect, get_object_or_404
-from django.utils import timezone
+from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
 
 from meta.views import Meta
 
 from webapp.forms import UserProfileForm, UserNotificationPreferencesForm, GuestProfileForm, \
     MemberPersonalDataForm
-from webapp.models import Notification, Membership, Table, GuestProfile, Event, Member, Location
-from django.db.models import Q
+from webapp.models import (
+    GuestProfile, Member, Membership, Notification, Table,
+)
+from webapp.services.appointments import paginate_appointments
+from webapp.services.my_activities import my_activities
+from webapp.services.viewer import get_viewer
 
 
 @login_required
 def index(request, template_name='accounts/account_index.html'):
     user = request.user
+    viewer = get_viewer(request)
+    upcoming = viewer.upcoming_participations
 
     return render(request, template_name, {
         'user': user,
+        # Counters on the entries, and the entries only some users need
+        'upcoming_activities_count': len(upcoming.table_ids) + len(upcoming.event_ids),
+        'active_memberships_count': len(viewer.member_location_ids),
+        'managed_locations_count': len(viewer.managed_location_ids),
         'meta': Meta(
-            title=_("My Account - Board-Gamers.com"),
+            title=_("My Account"),
             description=_("Manage your profile: view your activities, notifications and settings."),
         )
     })
 
 
 @login_required
-def events(request, template_name='accounts/account_events.html'):
-    user_profile = request.user.user_profile
-    owned_events = user_profile.created_events.prefetch_related('dates')
-    managed_events = user_profile.managed_events.prefetch_related('dates').exclude(
-        id__in=owned_events.values_list('id', flat=True)
-    )
-    participating_events = Event.objects.filter(
-        participants__user_profile=user_profile,
-        status=Event.PUBLISHED,
-    ).prefetch_related('dates').distinct()
-    return render(request, template_name, {
-        'owned_events': owned_events,
-        'managed_events': managed_events,
-        'participating_events': participating_events,
-        'meta': Meta(
-            title=_("My Events - Board-Gamers.com"),
-            description=_("Manage the events you created or coordinate."),
-        )
-    })
+def events(request):
+    """My events became a view of My activities, as My tables: the events the user runs or proposed."""
+    return redirect(reverse('account-activities', query={'type': 'events', 'role': 'organizer'}))
 
 
 @login_required
@@ -58,7 +53,7 @@ def edit_profile(request, template_name='accounts/account_edit_profile.html'):
         'user': user,
         'form': form,
         'meta': Meta(
-            title=_("Edit Profile - Board-Gamers.com"),
+            title=_("Edit Profile"),
             description=_("Edit your profile: update photo, bio and game preferences."),
         )
     })
@@ -80,56 +75,55 @@ def locations(request, template_name='accounts/account_locations.html'):
         'owned_locations': owned_locations,
         'managed_locations': managed_locations,
         'meta': Meta(
-            title=_("My Locations - Board-Gamers.com"),
+            title=_("My Locations"),
             description=_("Manage your locations: create new locations, edit data and manage your game tables."),
         )
     })
 
 
 @login_required
-def tables(request, template_name='accounts/account_tables.html'):
-    user_profile = request.user.user_profile
-    base_qs = (
-        Table.objects
-        .filter(Q(author=user_profile) | Q(players=user_profile))
-        .distinct()
-    )
-    # Locations of the user's tables: the only ones worth offering in the filter.
-    my_locations = list(Location.objects.filter(tables__in=base_qs).distinct().order_by('name'))
+def tables(request):
+    """My tables became a view of My activities (plan E5): the tables the user organizes."""
+    query = {'type': 'tables', 'role': 'organizer'}
+    if request.GET.get('tab') == 'past':
+        query['tab'] = 'past'
+    for key in ('q', 'location'):
+        if request.GET.get(key):
+            query[key] = request.GET[key]
+    return redirect(reverse('account-activities', query=query))
 
-    tab = 'past' if request.GET.get('tab') == 'past' else 'upcoming'
-    q = request.GET.get('q', '').strip()
-    location_slug = request.GET.get('location', '').strip()
 
-    qs = base_qs.select_related('author', 'location', 'game')
-    if location_slug:
-        qs = qs.filter(location__slug=location_slug)
-    if q:
-        qs = qs.filter(Q(title__icontains=q) | Q(description__icontains=q) | Q(game__name__icontains=q))
-    today = timezone.localdate()
-    if tab == 'past':
-        qs = qs.filter(date__lt=today).order_by('-date', '-time')
-    else:
-        qs = qs.filter(date__gte=today).order_by('date', 'time')
+@login_required
+def activities(request):
+    user = request.user
+    activity_type = request.GET.get('type', 'all')
+    if activity_type not in ('events', 'tables'):
+        activity_type = 'all'
+    past = request.GET.get('tab') == 'past'
+    organizer = request.GET.get('role') == 'organizer'
+    query = request.GET.get('q', '').replace('\x00', '').strip()[:200]
+    venue = request.GET.get('location', '').replace('\x00', '').strip()[:144]
+    sources, locations = my_activities(
+        user, past=past, organizer=organizer, activity_type=activity_type, venue=venue, query=query)
+    page, items = paginate_appointments(sources, request.GET.get('page'), newest_first=past)
 
-    paginator = Paginator(qs, 15)
-    page_obj = paginator.get_page(request.GET.get('page'))
-
-    return render(request, template_name, {
-        'tables': page_obj.object_list,
-        'paginator': paginator,
-        'page_obj': page_obj,
-        'is_paginated': page_obj.has_other_pages(),
-        'tab': tab,
-        'q': q,
-        'selected_location': location_slug,
-        'selected_location_obj': next((loc for loc in my_locations if loc.slug == location_slug), None),
-        'location_picker_sections': [(_("Locations of your tables"), my_locations)] if my_locations else [],
-        'has_filters': bool(q or location_slug),
-        'meta': Meta(
-            title=_("My Tables - Board-Gamers.com"),
-            description=_("Manage your game tables: create new games, edit existing tables and view your statistics."),
-        )
+    # The filters are chips that apply at once and show their own state (the ui-change skill:
+    # a few filters are a row of chips, many go in Search's "Filters" dialog)
+    params = request.GET.copy()
+    params.pop('page', None)
+    for key in ('q', 'location', 'role'):
+        params.pop(key, None)
+    locations = list(locations)
+    return render(request, 'accounts/account_activities.html', {
+        'activity_type': activity_type, 'tab': 'past' if past else 'upcoming', 'past': past, 'organizer': organizer,
+        'items': items, 'page_obj': page, 'paginator': page.paginator, 'is_paginated': page.has_other_pages(),
+        'q': query, 'selected_location': venue,
+        'selected_location_name': next((location.name for location in locations if location.slug == venue), venue),
+        'locations': locations,
+        'location_options': [(location.slug, location.name) for location in locations],
+        'reset_url': f'?{params.urlencode()}' if params else '?',
+        'has_filters': bool(query or venue or organizer),
+        'meta': Meta(title=_('My activities')),
     })
 
 
@@ -138,8 +132,8 @@ def notifications(request, template_name='accounts/account_notifications.html'):
     user_profile = request.user.user_profile
 
     # Recupera tutte le notifiche dell'utente
-    user_notifications = (Notification.objects.filter(recipient=user_profile)
-                          .select_related('table', 'location').order_by('-created_at'))
+    user_notifications = (Notification.objects.filter(Table.public_condition('table__'), recipient=user_profile)
+                          .select_related('table', 'location', 'event', 'festival').order_by('-created_at'))
 
     # Aggiorna in blocco quelle non ancora lette
     user_notifications.filter(is_read=False).update(is_read=True)
@@ -153,7 +147,7 @@ def notifications(request, template_name='accounts/account_notifications.html'):
         'page_obj': page_obj,
         'is_paginated': page_obj.has_other_pages(),
         'meta': Meta(
-            title=_("Notifications - Board-Gamers.com"),
+            title=_("Notifications"),
             description=_("View your notifications: new tables, comments, invitations and community updates."),
         )
     })
@@ -187,7 +181,7 @@ def memberships(request, template_name='accounts/account_memberships.html'):
         'active_memberships': active_memberships,
         'past_memberships': past_memberships,
         'meta': Meta(
-            title=_("My Memberships - Board-Gamers.com"),
+            title=_("My Memberships"),
             description=_("View your active and past memberships."),
         )
     })
@@ -218,30 +212,40 @@ def member_data(request, member_uuid):
         'location': member.location,
         'form': form,
         'meta': Meta(
-            title=_("My details - %(name)s") % {'name': member.location.name},
+            title=_("My details – %(name)s") % {'name': member.location.name},
         ),
     })
 
 
 @login_required
 def edit_notification_preferences(request):
+    """The notification preferences: each switch saves the whole form in the background (`fetch`,
+    answered 204), and without JavaScript the form's button does (a redirect back)."""
     profile = request.user.user_profile
+    viewer = get_viewer(request)
     has_email = bool(request.user.email)
+    form = UserNotificationPreferencesForm(
+        request.POST if request.method == 'POST' else None, instance=profile, has_email=has_email,
+        manages=bool(viewer.managed_location_ids or viewer.manages_festivals))
+    in_background = request.headers.get('X-Requested-With') == 'fetch'
 
-    if request.method == 'POST' and has_email:
-        form = UserNotificationPreferencesForm(request.POST, instance=profile)
+    if request.method == 'POST':
         if form.is_valid():
             form.save()
+            if in_background:
+                return HttpResponse(status=204)
             messages.success(request, _("Notification preferences updated"))
-            render(request, 'accounts/account_notifications_preferences.html', {'form': form})
-    else:
-        form = UserNotificationPreferencesForm(instance=profile)
+            return redirect('account-notifications-edit')
+        if in_background:
+            return JsonResponse({'errors': form.errors}, status=400)
 
     return render(request, 'accounts/account_notifications_preferences.html', {
         'form': form,
+        'sections': form.sections(),
         'has_email': has_email,
+        'follows_nothing': not viewer.followed_location_ids,
         'meta': Meta(
-            title=_("Notification Preferences - Board-Gamers.com"),
+            title=_("Notification Preferences"),
             description=_("Configure your notification preferences: choose which updates to receive and how."),
         )
     })
@@ -255,6 +259,7 @@ def guests(request, template_name='accounts/account_guests.html'):
     return render(request, template_name, {
         'guests': guest_list,
         'form': form,
+        'meta': Meta(title=_("My guests")),
     })
 
 

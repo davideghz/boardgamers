@@ -1,0 +1,9 @@
+{% comment %}
+A festival's card (festival_card), its page's band (partials/_hero_band.html) as a link: the same
+cover, kicker and title the festival's pages open with, its span of days, where, its initiatives and
+the viewer's participation, from appointment_summary (`s`). A wide strip gives it twice an activity
+card's width (partials/_card_strip.html, `wide`).
+{% endcomment %}
+<a href="{{ s.url }}" class="group block h-full rounded-2xl transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
+  {% include "partials/_hero_band.html" with hero_image=s.image_url hero_kicker=s.type_label hero_title=s.title hero_meta="tags/_festival_card_meta.html" band_footer="tags/_festival_card_footer.html" band_class="flex h-full min-h-[190px] flex-col justify-end" s=s only %}
+</a>

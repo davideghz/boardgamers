@@ -1,0 +1,8 @@
+{% comment %}
+The note next to a title, a dot and a word: the viewer's tie to what the line shows (Sei iscritto,
+Organizzi tu, Titolare, Socio…) or a state worth knowing. tone: neutral · info · success · warning · danger.
+{% endcomment %}
+<span class="inline-flex flex-shrink-0 items-center gap-1 text-[11px] font-semibold
+             {% if tone == 'warning' %}text-warning{% elif tone == 'danger' %}text-danger{% elif tone == 'success' %}text-success{% elif tone == 'info' %}text-link{% else %}text-content-muted{% endif %}">
+  <span class="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true"></span>{{ label }}
+</span>

@@ -1,0 +1,14 @@
+{% load i18n custom_tags %}
+{# The festival hero's lines (partials/_hero.html): its dates and where, the icons in the festival's violet as its kicker #}
+          {% if festival.start_date %}
+            <p class="flex items-center gap-1.5 text-sm font-semibold text-content-muted lg:text-slate-200">
+              {% include "components/icon.html" with name="calendar" class="w-4 h-4 text-festival lg:text-violet-300" only %}
+              {{ festival.schedule_label }}
+            </p>
+          {% endif %}
+          {% if festival.venue_label %}
+            <p class="flex items-start gap-1.5 text-sm font-semibold text-content-muted lg:text-slate-200">
+              {% include "components/icon.html" with name="map-pin" class="mt-0.5 w-4 h-4 text-festival lg:text-violet-300" only %}
+              <span>{{ festival.venue_label }}{% if festival.venue_address_line %} · {{ festival.venue_address_line }}{% endif %}</span>
+            </p>
+          {% endif %}

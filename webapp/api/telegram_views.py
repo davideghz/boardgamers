@@ -24,8 +24,7 @@ logger = logging.getLogger(__name__)
 def _is_location_manager(user, location):
     if not user.is_authenticated:
         return False
-    profile = user.user_profile
-    return location.creator == profile or profile in location.managers.all()
+    return location.is_manager(user.user_profile)
 
 
 # ── Webhook ───────────────────────────────────────────────────────────────────
@@ -202,7 +201,7 @@ def _handle_tables(chat_id, message_thread_id=None):
 
     today = timezone.localdate()
     tables = (
-        Table.objects
+        Table.objects.public()
         .filter(location=config.location, date__gte=today, status=Table.OPEN)
         .select_related('game')
         .prefetch_related('player_set')

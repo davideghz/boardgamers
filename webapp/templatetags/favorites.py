@@ -3,7 +3,7 @@ from django.template.loader import render_to_string
 from django.utils.html import format_html
 from django.utils.translation import gettext
 
-from webapp.models import FavoriteUser
+from webapp.services.viewer import get_viewer
 
 register = template.Library()
 
@@ -15,18 +15,14 @@ def favorite_star(context, profile_id):
     Write it right after the name, with no space: the marker brings its own leading
     space, so lists like "Alice, Bob" stay without a stray space before the comma.
     """
-    request = context.get('request')
-    if not profile_id or request is None or not request.user.is_authenticated:
+    # The context's own request: an {% include ... only %} drops the `request` variable, not this.
+    request = getattr(context, 'request', None)
+    if not profile_id or request is None:
         return ''
-    if not hasattr(request, 'favorite_profile_ids'):
-        request.favorite_profile_ids = set(
-            FavoriteUser.objects.filter(owner__user=request.user)
-            .values_list('favorite_id', flat=True)
-        )
-    if profile_id in request.favorite_profile_ids:
+    if profile_id in get_viewer(request).favorite_profile_ids:
         icon = render_to_string('partials/_favorite_star.html', {
             'filled': True,
             'label': gettext('In your favorites'),
         })
-        return format_html(' <span class="inline-flex align-text-bottom text-amber-700">{}</span>', icon)
+        return format_html(' <span class="inline-flex align-text-bottom text-warning">{}</span>', icon)
     return ''

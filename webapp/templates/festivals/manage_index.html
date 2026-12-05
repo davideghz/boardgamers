@@ -1,0 +1,88 @@
+{% extends "base_webapp.html" %}
+{% load i18n custom_tags %}
+
+{% comment %}
+The festival's management panel (plan G4): what waits for its managers first (the locations'
+requests), its publication (partials/_publication_box.html, the event panel's) with what is still
+missing, then its pages, as the location's and the event's panels (G1, G2).
+{% endcomment %}
+
+{% block content %}
+  <div class="max-w-xl">
+    {% trans "Manage festival" as page_title %}
+    {% page_header page_title subtitle=festival.name back_url=festival.get_absolute_url back_label=festival.name %}
+
+    {# ── Waiting for you: incoming requests from locations ────────────── #}
+    {% if incoming_request_count %}
+      <section aria-labelledby="festival-todo-title" class="mb-8">
+        <h2 id="festival-todo-title" class="mb-3 text-xs font-bold uppercase tracking-wide text-content-muted">{% trans "Waiting for you" %}</h2>
+        {% url 'festival-manage-events' festival.slug as events_url %}
+        {% blocktrans count n=incoming_request_count asvar req_title %}Initiative request to review{% plural %}Initiative requests to review{% endblocktrans %}
+        {% todo_card events_url|add:"#incoming-requests" req_title incoming_request_count %}
+      </section>
+    {% endif %}
+
+    {# ── Publication: its managers publish it, as an event's ─────────── #}
+    <div class="mb-8">
+      {% url 'festival-publish' festival.slug as publish_url %}{% url 'festival-unpublish' festival.slug as unpublish_url %}
+      {% trans "Publish festival" as publish_label %}
+      {% trans "Only its managers see it, and they can only link their own events. Publish it to make it visible to everyone." as draft_text %}
+      {% trans "Published" context "festival" as published_title %}{% trans "The festival is visible to everyone." as published_text %}
+      {% trans "Hidden by an admin" as blocked_title %}
+      {% trans "It is not visible to the public. Contact us if you think it's a mistake." as blocked_text %}
+      {% trans "Back to draft? The festival will disappear from the festival list and its page will no longer be reachable." as unpublish_confirm %}
+      {% trans "Cancelled" context "festival" as cancelled_title %}
+      {% if is_owner %}{% url 'festival-restore' festival.slug as restore_url %}{% endif %}
+      {% with date=festival.cancelled_at|date:"DATE_FORMAT" %}
+        {% if festival.cancelled_publicly %}
+          {% blocktrans context "festival" asvar cancelled_text %}Cancelled on {{ date }}. It no longer appears in the lists; whoever opens its link sees that it was cancelled.{% endblocktrans %}
+        {% else %}
+          {% blocktrans context "festival" asvar cancelled_text %}Cancelled on {{ date }}. Only its managers see it.{% endblocktrans %}
+        {% endif %}
+        {% include "partials/_publication_box.html" with status=festival.status missing=missing_publish_requirements %}
+      {% endwith %}
+    </div>
+
+    {# ── Attendance: the figures for its managers ─────────────────────── #}
+    {% if date_count %}
+      <dl class="mb-8 grid grid-cols-2 gap-2">
+        <div class="rounded-lg bg-surface-alt p-3">
+          <dt class="text-xs text-content-muted">{% translate "Unique people expected" %}</dt>
+          <dd class="mt-1 text-lg font-bold tabular-nums text-content">{{ unique_people }}</dd>
+        </div>
+        <div class="rounded-lg bg-surface-alt p-3">
+          <dt class="text-xs text-content-muted">{% translate "Expected daily attendances" %}</dt>
+          <dd class="mt-1 text-lg font-bold tabular-nums text-content">{{ person_days }}</dd>
+        </div>
+      </dl>
+    {% endif %}
+
+    <div class="space-y-2">
+      {% url 'festival-manage-data' festival.slug as url %}{% trans "Festival info" as title %}{% trans "Name, description, venue and cover image" as description %}
+      {% manage_tile url title description icon="pencil" %}
+      {% url 'festival-manage-dates' festival.slug as url %}{% trans "Dates" as title %}
+      {% blocktrans count n=date_count asvar description %}{{ n }} date configured{% plural %}{{ n }} dates configured{% endblocktrans %}
+      {% manage_tile url title description icon="calendar" %}
+      {% url 'festival-manage-events' festival.slug as url %}{% trans "Linked events" as title %}
+      {% blocktrans count n=event_count asvar description %}{{ n }} event of the locations{% plural %}{{ n }} events of the locations{% endblocktrans %}
+      {% if outgoing_invitation_count %}
+        {% blocktrans count n=outgoing_invitation_count asvar invitations %}{{ n }} invitation waiting{% plural %}{{ n }} invitations waiting{% endblocktrans %}
+        {% with description|add:" · "|add:invitations as description %}{% manage_tile url title description icon="link" count=incoming_request_count|default:None %}{% endwith %}
+      {% else %}
+        {% manage_tile url title description icon="link" count=incoming_request_count|default:None %}
+      {% endif %}
+      {% url 'festival-manage-sponsors' festival.slug as url %}{% trans "Sponsors" as title %}
+      {% blocktrans count n=sponsor_count asvar description %}{{ n }} sponsor{% plural %}{{ n }} sponsors{% endblocktrans %}
+      {% manage_tile url title description icon="building" %}
+      {% url 'festival-manage-managers' festival.slug as url %}{% trans "Managers" as title %}
+      {% blocktrans count n=manager_count asvar description %}{{ n }} manager{% plural %}{{ n }} managers{% endblocktrans %}
+      {% manage_tile url title description icon="users" %}
+    </div>
+
+    {% if cancel_url or cancel_blocker %}
+      {% trans "Cancel the festival" as cancel_label %}
+      {% trans "It leaves the lists, its initiatives are unlinked and the people attending are notified. Its owner can restore it." as cancel_text %}
+      {% include "partials/_danger_zone.html" with label=cancel_label url=cancel_url text=cancel_text blocked=cancel_blocker icon="x-circle" only %}
+    {% endif %}
+  </div>
+{% endblock %}

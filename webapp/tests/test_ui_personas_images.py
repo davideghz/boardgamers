@@ -1,0 +1,61 @@
+from tempfile import TemporaryDirectory
+
+from django.conf import settings
+from django.test import TestCase, override_settings
+
+from webapp.models import Event, Network
+from webapp.services.ui_personas import seed_ui_personas
+
+
+class DemoImagesTest(TestCase):
+    """The command's seed draws a logo for each network and a cover for the Negozio and the Circolo;
+    the Associazione keeps none, so the demo has events with and without their location's image. At
+    the fair the shop's initiative has a cover of its own, the Associazione's none."""
+
+    @classmethod
+    def setUpClass(cls):
+        # The media in a temporary folder before super() runs setUpTestData: the images are drawn once
+        media_root = cls.enterClassContext(TemporaryDirectory())
+        cls.enterClassContext(override_settings(MEDIA_ROOT=media_root, MEDIA_URL='/media/', STORAGES={
+            **settings.STORAGES, 'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'}}))
+        super().setUpClass()
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.data = seed_ui_personas(images=True)
+
+    def test_logos_and_covers(self):
+        for network in Network.objects.filter(name__in=('Federazione Demo', 'Rete Ludica Demo')):
+            with self.subTest(network.name):
+                self.assertTrue(network.logo)
+                self.assertTrue(network.logo.name.endswith('.png'))
+        self.assertTrue(self.data.negozio.cover)
+        self.assertTrue(self.data.circolo.cover)
+        self.assertFalse(self.data.associazione.cover)
+
+    def test_events_with_and_without_their_locations_image(self):
+        with_image = self.data.event  # at the Negozio
+        without = self.data.night  # at the Associazione
+        self.assertEqual(with_image.cover_url, self.data.negozio.cover.url)
+        self.assertEqual(without.cover_url, settings.STATIC_URL + settings.DEFAULT_LOCATION_COVER_URL)
+        # The event page: the cover beside the header, or the plain gradient
+        self.assertContains(self.client.get(with_image.get_absolute_url()), 'class="hero-cover')
+        self.assertNotContains(self.client.get(without.get_absolute_url()), 'class="hero-cover')
+
+    def test_an_initiative_with_and_without_its_own_image(self):
+        """Under the festival's band an initiative shows its own cover, never its organizer's."""
+        with_image = Event.objects.get(name='Negozio Demo in fiera')
+        without = Event.objects.get(name='Associazione Demo in fiera')
+        self.assertTrue(with_image.cover)
+        self.assertFalse(without.cover)
+        self.assertContains(self.client.get(with_image.get_absolute_url()),
+                            f'<img src="{with_image.cover.url}" alt="" class="mb-5 block aspect-video')
+        self.assertNotContains(self.client.get(without.get_absolute_url()), 'aspect-video w-full rounded-2xl')
+
+
+class DemoWithoutImagesTest(TestCase):
+    def test_the_tests_seed_draws_no_image(self):
+        """Without `images`, as the other tests seed it, nothing is written to the media."""
+        data = seed_ui_personas()
+        self.assertFalse(data.negozio.cover)
+        self.assertFalse(Network.objects.get(name='Federazione Demo').logo)

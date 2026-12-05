@@ -78,7 +78,7 @@ class LegacyEventAuditTest(TestCase):
         }])
         self.assertIs(event['public_catalog_enabled'], True)
         for row in (event, other):
-            self.assertEqual(row['mapping'], {'organizer_location_id': None, 'classification': None, 'master_slug': None})
+            self.assertEqual(row['mapping'], {'organizer_location_id': None, 'classification': None, 'festival_slug': None})
         self.assertEqual(report['summary']['events_with_multiple_sponsors'], 1)
 
     def test_calendar_and_registration_evidence_are_scoped_to_the_event(self):

@@ -1,0 +1,42 @@
+{% load i18n custom_tags %}
+{% comment %}
+The top of an event's and a festival's side column (services/attend.py): «concluso», how to become
+a member; from lg up «Partecipa» (or «Accedi per partecipare», as in the banner) and, once in,
+«Modifica partecipazione» (several days, the page's call as «Partecipa» was) or «Annulla partecipazione»
+(one day), which phones have in the banner. Then «Condividi»,
+always. `share_title` names the page.
+{% endcomment %}
+<div class="space-y-2">
+  {% if attend.state == 'concluded' %}
+    <p class="flex w-full items-center justify-center gap-2 rounded-full border border-divider bg-surface-alt px-3 py-2.5 text-sm font-semibold text-content-muted">
+      {% include "components/icon.html" with name="clock" class="w-4 h-4" only %}
+      {% if attend.kind == 'event' %}{% trans "Event concluded" %}{% else %}{% trans "Festival concluded" %}{% endif %}
+    </p>
+  {% elif attend.state == 'members' %}
+    {% include "partials/_members_only_notice.html" with location=attend.location access=attend.access bar=False %}
+  {% elif attend.state == 'login' %}
+    {% button _("Log in to attend") url=attend.login_url icon="user-plus" full=True extra_class="hidden lg:flex" %}
+  {% elif attend.state == 'join' %}
+    {% if attend.choose %}
+      {% button _("Attend") dialog=attend.dialog_id icon="user-plus" full=True extra_class="hidden lg:flex" %}
+    {% else %}
+      <form method="post" action="{{ attend.join_url }}" class="hidden lg:block">
+        {% csrf_token %}
+        {% if attend.one_day %}<input type="hidden" name="days" value="{{ attend.one_day }}">{% endif %}
+        {% button _("Attend") icon="user-plus" full=True %}
+      </form>
+    {% endif %}
+  {% elif attend.state == 'joined' %}
+    {% if attend.choose %}
+      {% button _("Edit participation") dialog=attend.dialog_id full=True extra_class="hidden lg:flex" %}
+    {% elif attend.held_only %}
+      <p class="text-center text-xs text-content-muted">
+        {% if attend.kind == 'event' %}{% trans "You attend with your table: leave it to cancel." %}{% else %}{% trans "You attend with your tables or initiatives: leave them or cancel there." %}{% endif %}
+      </p>
+    {% else %}
+      {% button _("Cancel participation") variant="secondary" tone="danger" dialog=attend.leave_dialog_id full=True extra_class="hidden lg:flex" %}
+    {% endif %}
+  {% endif %}
+  {% include "partials/_share_button.html" with share_title=share_title %}
+</div>
+<hr class="border-divider-soft">

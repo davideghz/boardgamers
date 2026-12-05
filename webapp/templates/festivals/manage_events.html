@@ -1,0 +1,89 @@
+{% extends "base_webapp.html" %}
+{% load i18n custom_tags static %}
+
+{% comment %}
+A page of the festival's management panel (plan G4, festivals/manage_index.html): the locations'
+requests waiting for an answer first, then the linked events, linking or inviting one through the
+search picker, and the invitations waiting for the location's reply. Every event is an
+appointment_row (link_request_row, linked_event_row) with its answers under it.
+{% endcomment %}
+
+{% block content %}
+  {% url 'festival-manage' festival.slug as panel_url %}
+  {% trans "Manage" as back_label %}
+  <div class="max-w-2xl">
+    {% if can_create_initiative %}
+      {% url 'festival-create-initiative' festival.slug as create_url %}
+      {% trans "Create initiative" as create_label %}
+      {% page_header page_title subtitle=festival.name action_label=create_label action_url=create_url back_url=panel_url back_label=back_label %}
+    {% else %}
+      {% page_header page_title subtitle=festival.name back_url=panel_url back_label=back_label %}
+    {% endif %}
+
+    <div class="space-y-8">
+      {% if incoming_requests %}
+        <section id="incoming-requests" class="scroll-mt-16" aria-labelledby="incoming-requests-title">
+          <h2 id="incoming-requests-title" class="mb-1 font-bold text-content">{% translate "Requests from locations" %} <span class="font-semibold text-content-muted">{{ incoming_requests|length }}</span></h2>
+          <p class="mb-3 text-xs text-content-muted">
+            {% translate "These locations asked to link their event to the festival. Draft events remain hidden from the public until the location publishes them." %}
+          </p>
+          <ul class="space-y-2">
+            {% for link_request in incoming_requests %}
+              <li>{% link_request_row link_request "festival" %}</li>
+            {% endfor %}
+          </ul>
+        </section>
+      {% endif %}
+
+      <section id="festival-events" class="scroll-mt-16" aria-labelledby="linked-events-title">
+        <h2 id="linked-events-title" class="mb-3 font-bold text-content">{% translate "Linked events" %} <span class="font-semibold text-content-muted">{{ linked_events|length }}</span></h2>
+        <ul class="space-y-2">
+          {% for event in linked_events %}
+            <li>{% linked_event_row event festival %}</li>
+          {% empty %}
+            <li>
+              {% trans "No linked events yet." as empty_msg %}
+              {% empty_state empty_msg icon="link" %}
+            </li>
+          {% endfor %}
+        </ul>
+      </section>
+
+      <section class="rounded-xl border border-divider bg-surface p-4 sm:p-5" aria-labelledby="link-event-title">
+        <h2 id="link-event-title" class="font-bold text-content">{% translate "Link or invite an event" %}</h2>
+        <p class="mt-1 text-xs text-content-muted">
+          {% if not festival.is_published %}
+            {% translate "Until the festival is published, you can only link events you manage." %}
+          {% else %}
+            {% translate "Events you manage are linked right away; for other locations, an invitation is sent for their approval." %}
+          {% endif %}
+        </p>
+        {% if has_linkable_events %}
+          <form method="post" action="{% url 'festival-link' festival.slug %}" class="mt-3 space-y-3">
+            {% csrf_token %}
+            {{ link_form.event }}
+            {% trans "Link or invite" as submit_label %}
+            {% button submit_label size="sm" %}
+          </form>
+        {% else %}
+          <p class="mt-2 text-sm text-content-muted">{% translate "No events available to link." %}</p>
+        {% endif %}
+      </section>
+
+      {% if outgoing_invitations %}
+        <section aria-labelledby="outgoing-invitations-title">
+          <h2 id="outgoing-invitations-title" class="mb-3 font-bold text-content">{% translate "Invitations waiting for reply" %} <span class="font-semibold text-content-muted">{{ outgoing_invitations|length }}</span></h2>
+          <ul class="space-y-2">
+            {% for link_request in outgoing_invitations %}
+              <li>{% link_request_row link_request "festival" %}</li>
+            {% endfor %}
+          </ul>
+        </section>
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}
+
+{% block extrabodyjs %}
+  {{ link_form.media.js }}
+{% endblock %}

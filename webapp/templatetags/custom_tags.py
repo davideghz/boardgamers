@@ -1,10 +1,13 @@
+from collections import namedtuple
 import mistune
 import nh3
 
 from django import template
 from django.urls import translate_url, reverse
+from django.utils import timezone
 from django.utils.safestring import mark_safe
-from django.utils.translation import get_language
+from django.utils.translation import get_language, gettext_lazy as _, ngettext, pgettext_lazy
+import unicodedata
 from urllib.parse import urlencode
 
 register = template.Library()
@@ -48,45 +51,151 @@ def location_card(context, location):
     }
 
 
-@register.inclusion_tag("tags/table_card.html")
-def table_card(table):
+# ── Cards and rows of tables, events and festivals: the same contents, two layouts ──
+
+def appointment_summary(kind, item, *, day=None, time=None, concluded=False, status=None, count=None,
+                        participation=None, organizer=False, alert=None, within_event=False, show_event=True):
+    """What a card and a row say about a table, an event or a festival (kind 'table', 'event',
+    'festival'), in the same words and the same slots, so they can't drift apart
+    (components/appointment_body.html): the date block (`day`, `time`; a table's own) and, next to
+    it, always three lines: the title with a `note` worth knowing; the type and one `detail` (a
+    table's game, unless it is its title, its category and its event; an event's festival; a
+    festival's city); the place line (place, play area and station, and the players or the people
+    expected, `count`). `within_event`: listed on its event's or festival's own pages, where the
+    venue goes without saying, and the event too unless `show_event` (a festival's, whose table).
+
+    The note, a dot and a word: an `alert` (label, tone) first (a clash in time, a station taken
+    twice); else the viewer's participation where the list is not theirs already (`participation`);
+    else the state, unless it is the usual one (QUIET_STATES); else «You organize» in the viewer's
+    own lists when they neither play nor attend (`organizer`).
+
+    The callers give what they know better: the event's day, whether it is over (`concluded`), the
+    people expected that day (`count`).
+
+    The cards say the same in their own places (tags/activity_card.html, tags/festival_feature_card.html):
+    on an activity card's cover the type with the `caption` (a table's game, unless it is its title;
+    an event's festival, once public), under the title the rest of the detail (`card_detail`), the
+    place without its play area and station (`venue`) and those on a line of their own (`spot`); a
+    festival's span of days
+    (`range`) and its public initiatives (`event_count`, the `initiative_count` the page annotates)."""
+    count_label = None
+    caption, range_label, event_count, spot = '', '', None, []
+    if kind == 'table':
+        day, time = item.date, item.time
+        title = item.display_title  # the title is optional: else the game, else «Game TBD»
+        status = status or item.status
+        if item.location_id:
+            place = [item.location.name]
+        else:
+            place = [item.event.venue_label] if item.event_id and not within_event else []
+        spot = [area.name for area in (item.play_area, item.physical_table) if area]
+        # A table named after its game says it once
+        game = str(item.game) if item.game_id else ''
+        caption = game if game != title else ''
+        detail = [caption, item.category.name if item.category_id else '',
+                  item.event.name if item.event_id and (show_event or not within_event) else '']
+        count = f"{item.total_players}/{'∞' if item.unlimited_seats else item.max_players}"
+        count_label = _('players')
+    else:
+        title = item.name
+        # Not published yet (a draft) or blocked: the state says so before the date does
+        if not status and item.status != 'published':
+            status = item.status
+        status = status or ('past' if concluded else None)
+        place = [item.place_label if kind == 'event' else item.venue_label]  # the organizer, and the venue when another
+        if kind == 'event':
+            # Its festival, once public: a draft one is not disclosed
+            festival = item.festival if item.festival_id else None
+            detail = [festival.name if festival and festival.status == 'published' else '']
+            caption = detail[0]
+        else:
+            detail = [item.venue.city if item.venue else '']
+            range_label, event_count = item.schedule_label, getattr(item, 'initiative_count', None)
+        if kind != 'event' or item.status != 'published' or day is None or not item.show_participants:
+            count = None  # a festival gathers several events; nobody attends a draft; or not shown
+        if count is not None:
+            count_label = ngettext('person expected', 'people expected', count)
+    status_label, status_tone = STATUS_BADGES.get(status, (status, 'neutral')) if status else (None, None)
+    if kind != 'table' and is_feminine(item) and status in FEMININE_STATES:
+        status_label = FEMININE_STATES[status]  # «Serata giochi», «Fiera»: «Annullata», «Passata»
+    if alert:
+        note = alert
+    elif participation:
+        note = (_("You're attending") if participation == 'event' else _("You're in"), 'success')
+    elif status_label and status not in QUIET_STATES:
+        note = (status_label, status_tone)
+    else:
+        note = (_('You organize'), 'neutral') if organizer else (None, None)
     return {
-        'table': table,
+        'kind': kind, 'type_label': TYPE_BADGES[kind] if kind == 'table' else item.get_type_display(), 'title': title, 'url': item.get_absolute_url(),
+        'day': day, 'time': time, 'other_year': bool(day) and day.year != timezone.localdate().year,
+        'status': status, 'status_label': status_label, 'status_tone': status_tone,
+        'note_label': note[0], 'note_tone': note[1],
+        'detail': ' · '.join(part for part in detail if part), 'place': ' · '.join(part for part in place + spot if part),
+        'venue': ' · '.join(part for part in place if part), 'spot': ' · '.join(part for part in spot if part),
+        'count': count, 'count_label': count_label, 'participation': participation, 'image_url': item.cover_url,
+        'caption': caption, 'card_detail': ' · '.join(part for part in detail if part and part != caption),
+        'range': range_label, 'event_count': event_count,
     }
 
 
-@register.inclusion_tag("tags/event_card.html", takes_context=True)
+def _card_day(item, today):
+    """The day a card shows in its date badge: the next one from today, else (all past) the last."""
+    today = today or timezone.localdate()
+    dates = item.sorted_dates
+    return next((d for d in dates if d.date >= today), dates[-1] if dates else None)
+
+
+def _card_attendance(context, event, day):
+    """The people expected on the event card's day. Pages listing several cards pass
+    `day_attendance` (services.event_attendance.day_attendance) for all of them; without it, the
+    card asks alone."""
+    if day is None:
+        return None
+    from webapp.services.event_attendance import day_attendance
+    counts = context.get('day_attendance')
+    if counts is None:
+        counts = day_attendance([event])
+    return counts.get((event.pk, day.date), 0)
+
+
+def _card(summary):
+    return {'s': summary}
+
+
+@register.inclusion_tag("tags/activity_card.html", takes_context=True)
+def table_card(context, table):
+    # Pages that pass `joined_table_ids` (the viewer's upcoming tables) mark the ones they're in
+    joined = table.pk in context.get('joined_table_ids', ())
+    return _card(appointment_summary('table', table, participation='table' if joined else None))
+
+
+@register.inclusion_tag("tags/activity_card.html", takes_context=True)
 def event_card(context, event, today=None):
-    # Pages that pass `managed_event_ids` get a gear linking to the event's management
-    return {
-        'event': event,
-        'is_concluded': event.is_concluded(today),
-        'can_manage': event.pk in context.get('managed_event_ids', ()),
-    }
+    """An event's card: its next day (else the last) with that day's opening time, and the people
+    expected that day."""
+    day = _card_day(event, today)
+    summary = appointment_summary(
+        'event', event, day=day.date if day else None, time=day.opening_time if day else None,
+        concluded=event.is_concluded(today), count=_card_attendance(context, event, day))
+    return _card(summary)
 
 
-@register.inclusion_tag("tags/event_table_card.html")
-def event_table_card(table):
-    return {'table': table}
-
-
-@register.inclusion_tag("tags/event_agenda_card.html")
-def event_agenda_card(table):
-    return {'table': table}
+@register.inclusion_tag("tags/festival_feature_card.html", takes_context=True)
+def festival_card(context, festival, today=None):
+    """A festival's card, its page's band: its span of days, where, its public initiatives (annotate
+    `initiative_count`) and, for who attends (`attended_festival_ids` from the page), «You're
+    attending». No count of people: it gathers several events. Prefetch its `dates`."""
+    day = _card_day(festival, today)
+    attending = festival.pk in context.get('attended_festival_ids', ())
+    return _card(appointment_summary(
+        'festival', festival, day=day.date if day else None, time=day.opening_time if day else None,
+        concluded=festival.is_concluded(today), participation='event' if attending else None))
 
 
 @register.inclusion_tag("tags/event_grid_cell.html")
-def event_grid_cell(table):
-    return {'table': table}
-
-
-@register.inclusion_tag("tags/horizontal_table_card.html", takes_context=True)
-def horizontal_table_card(context, table, show_author_icon=False):
-    return {
-        'table': table,
-        'user': context.get('user'),
-        'show_author_icon': show_author_icon,
-    }
+def event_grid_cell(table, back=''):
+    return {'table': table, 'back': back}
 
 
 @register.simple_tag(takes_context=True)
@@ -143,3 +252,432 @@ def social_auth_url(context, backend):
     params = {'lang': current_lang}
     
     return f"{base_url}?{urlencode(params)}"
+
+
+# ── Components ────────────────────────────────────────────────────────────────
+# One look per element, shared by every page; /dev/ui/ shows them all (DEBUG only).
+
+@register.inclusion_tag("components/button.html")
+def button(label, url=None, variant="primary", size="md", type="submit", icon=None, full=False,
+           disabled=False, extra_class="", target=None, dialog=None, tone=None):
+    return {"label": label, "url": url, "variant": variant, "size": size, "type": type, "icon": icon,
+            "full": full, "disabled": disabled, "extra_class": extra_class, "target": target,
+            "dialog": dialog, "tone": tone}
+
+
+@register.inclusion_tag("components/icon.html")
+def icon(name, css_class="w-4 h-4"):
+    return {"name": name, "class": css_class}
+
+
+@register.inclusion_tag("components/badge.html")
+def badge(label, tone="neutral"):
+    return {"label": label, "tone": tone}
+
+
+# State words follow docs/ui-glossary.md; a state is always filled, a type always outlined.
+STATUS_BADGES = {
+    "draft": (pgettext_lazy("status", "Draft"), "warning"),
+    "published": (pgettext_lazy("status", "Published"), "success"),
+    "upcoming": (pgettext_lazy("status", "Upcoming"), "info"),
+    "open": (pgettext_lazy("status", "Open"), "success"),
+    "ongoing": (pgettext_lazy("status", "Ongoing"), "info"),
+    "full": (pgettext_lazy("status", "Full"), "warning"),
+    "closed": (pgettext_lazy("status", "Closed"), "neutral"),
+    "past": (pgettext_lazy("status", "Past"), "neutral"),
+    "pending": (pgettext_lazy("status", "Pending"), "warning"),
+    "active": (pgettext_lazy("status", "Active"), "success"),
+    "rejected": (pgettext_lazy("status", "Rejected"), "danger"),
+    "cancelled": (pgettext_lazy("status", "Cancelled"), "danger"),
+    "expired": (pgettext_lazy("status", "Expired"), "neutral"),
+    "blocked": (pgettext_lazy("status", "Blocked"), "danger"),
+}
+#: The states said of an event or a festival whose type is feminine in Italian (Event.FEMININE_TYPES)
+FEMININE_STATES = {
+    "published": pgettext_lazy("feminine status", "Published"),
+    "past": pgettext_lazy("feminine status", "Past"),
+    "cancelled": pgettext_lazy("feminine status", "Cancelled"),
+    "blocked": pgettext_lazy("feminine status", "Blocked"),
+}
+#: The states cards and rows leave unsaid, being the usual ones of what is still to come
+QUIET_STATES = {'open', 'published', 'upcoming'}
+TYPE_BADGES = {
+    "table": pgettext_lazy("appointment type", "Table"),
+    "event": pgettext_lazy("appointment type", "Event"),
+    "festival": pgettext_lazy("appointment type", "Festival"),
+}
+ROLE_BADGES = {
+    "creator": (pgettext_lazy("location role", "Owner"), "info"),
+    "manager": (pgettext_lazy("location role", "Manager"), "info"),
+    "member": (pgettext_lazy("location role", "Member"), "success"),
+    "organizer": (pgettext_lazy("location role", "Organizer"), "outline"),
+}
+#: The viewer's tie to a location (viewer.my_locations), as the note of its row: the roles' words,
+#: a membership waiting for an answer, a follow
+LOCATION_TIES = {
+    **ROLE_BADGES,
+    "pending": (_("Membership pending"), "warning"),
+    "follower": (_("Followed"), "neutral"),
+}
+
+
+@register.filter(name='feminine')
+def is_feminine(item):
+    """Whether the word of an event's or a festival's type is feminine in Italian (FEMININE_TYPES)."""
+    return item.type in item.FEMININE_TYPES
+
+
+@register.simple_tag
+def state_word(item, status):
+    """`status` as said of an event or a festival: «Pubblicato», «Pubblicata» for a feminine type."""
+    if is_feminine(item) and status in FEMININE_STATES:
+        return FEMININE_STATES[status]
+    return STATUS_BADGES.get(status, (status,))[0]
+
+
+@register.inclusion_tag("components/badge.html")
+def status_badge(status):
+    label, tone = STATUS_BADGES.get(status, (status, "neutral"))
+    return {"label": label, "tone": tone}
+
+
+@register.inclusion_tag("components/badge.html")
+def type_badge(kind):
+    return {"label": TYPE_BADGES.get(kind, kind), "tone": "outline"}
+
+
+@register.inclusion_tag("components/role_badge.html")
+def role_badge(role):
+    label, tone = ROLE_BADGES.get(role, (role, "neutral"))
+    return {"label": label, "tone": tone}
+
+
+@register.inclusion_tag("components/note.html")
+def note(label, tone="neutral"):
+    return {"label": label, "tone": tone}
+
+
+@register.inclusion_tag("components/note.html")
+def location_tie(role):
+    label, tone = LOCATION_TIES.get(role, (role, "neutral"))
+    return {"label": label, "tone": tone}
+
+
+@register.inclusion_tag("components/page_header.html")
+def page_header(title, count=None, subtitle=None, action_label=None, action_url=None, action_icon="plus",
+                back_url=None, back_label=""):
+    return {"title": title, "count": count, "subtitle": subtitle, "action_label": action_label,
+            "action_url": action_url, "action_icon": action_icon, "back_url": back_url, "back_label": back_label}
+
+
+@register.inclusion_tag("components/see_all.html")
+def see_all(url, aria_label="", feminine=False, below=True, tabs="", past_url=""):
+    """«Vedi tutti →», from a section's first items to the page with all of them: under the section
+    (`below`) or by its title. `feminine` says «Vedi tutte» (activities, festivals, locations);
+    `aria_label` names what, where sections sit side by side. `tabs`, the prefix of an «In
+    programma» / «Passati» toggle, leads it to `past_url` on «Passati» (showTab in base_webapp.html)."""
+    label = pgettext_lazy("feminine", "See all") if feminine else _("See all")
+    return {"url": url, "label": label, "aria_label": aria_label, "below": below, "tabs": tabs,
+            "past_url": past_url}
+
+
+#: From how many values a filter's menu gets a field to look them up (filter_menu_chip)
+FILTER_MENU_LOOKUP = 8
+
+
+@register.inclusion_tag("components/filter_menu_chip.html", takes_context=True)
+def filter_menu_chip(context, param, label, options, all_label, icon=None, heading=None, selected_label=None,
+                     drop=''):
+    """A list's filter with more values (components/filter_menu_chip.html): the GET parameter
+    `param`, `options` as (value, label). Each entry keeps the other parameters and drops the page,
+    and the parameters in `drop` (comma separated: those that depend on this one).
+    `selected_label` names a current value that is not among the options.
+
+    Nothing with a single value, unless one is chosen (it must be removable); with more than
+    FILTER_MENU_LOOKUP a field on top of the menu looks them up as one types."""
+    request = context['request']
+    current = request.GET.get(param, '')
+    options = list(options)
+    if len(options) < 2 and not current:
+        return {'hidden': True}
+
+    def url(value):
+        query = request.GET.copy()
+        for name in ['page', *filter(None, drop.split(','))]:
+            query.pop(name, None)
+        if value:
+            query[param] = value
+        else:
+            query.pop(param, None)
+        return f'?{query.urlencode()}' if query else request.path
+
+    def key(name):  # what the lookup matches: lower case, no accents, as the field's words
+        return ''.join(c for c in unicodedata.normalize('NFD', str(name)) if not unicodedata.combining(c)).lower()
+
+    items = [{'label': name, 'key': key(name), 'url': url(str(value)), 'selected': str(value) == current}
+             for value, name in options]
+    selected = next((item['label'] for item in items if item['selected']), None)
+    return {'menu_id': f'filter-{param}-menu', 'label': label, 'icon': icon, 'heading': heading,
+            'all_label': all_label, 'all_url': url(''), 'options': items,
+            'lookup': len(items) > FILTER_MENU_LOOKUP,
+            'selected_label': selected or (selected_label if current else None)}
+
+
+@register.inclusion_tag("components/empty_state.html")
+def empty_state(message, detail=None, action_label=None, action_url=None, action_icon="plus", icon=None,
+                access=None, location=None):
+    return {"message": message, "detail": detail, "action_label": action_label, "action_url": action_url,
+            "action_icon": action_icon, "icon": icon, "access": access, "location": location}
+
+
+@register.inclusion_tag("components/manage_tile.html")
+def manage_tile(url, title, description=None, icon=None, count=None):
+    return {"url": url, "title": title, "description": description, "icon": icon, "count": count}
+
+
+@register.inclusion_tag("components/todo_card.html")
+def todo_card(url, title, count, description=None, tone="warning"):
+    return {"url": url, "title": title, "count": count, "description": description, "tone": tone}
+
+
+@register.inclusion_tag("components/participation_status.html")
+def participation_status(kind="table", leave_dialog=None, compact=False, change_dialog=None, actions_class="",
+                         full=False, on_dark=False):
+    return {"kind": kind, "compact": compact, "change_dialog": change_dialog, "actions_class": actions_class,
+            "full": full, "action_dialog": change_dialog or leave_dialog,
+            "action_variant": "on_dark" if on_dark else "secondary", "action_tone": "link" if change_dialog else "danger"}
+
+
+@register.inclusion_tag("components/confirm_dialog.html", takes_context=True)
+def confirm_dialog(context, dialog_id, title, action_url, confirm_label, message=None, danger=True):
+    return {"dialog_id": dialog_id, "title": title, "action_url": action_url, "confirm_label": confirm_label,
+            "message": message, "danger": danger, "csrf_token": context.get("csrf_token")}
+
+
+@register.simple_tag(takes_context=True)
+def location_relation(context, location):
+    """The viewer's relation to `location`: manager, member, pending, follower, visitor or
+    anonymous (see services/viewer.py). Usage: {% location_relation location as rel %}."""
+    return context['viewer'].relation(location)
+
+
+@register.inclusion_tag("components/joined_dialog.html")
+def joined_dialog(share_title, message, share_label=None):
+    return {"share_title": share_title, "message": message, "share_label": share_label}
+
+
+@register.filter
+def in_set(value, values):
+    """True when `value` is in the collection `values` (e.g. a table among the viewer's)."""
+    return value in (values or ())
+
+
+@register.filter
+def in_list(value, names):
+    """True when `value` is one of the comma-separated `names` (e.g. the current URL name
+    against the pages a menu entry stands for)."""
+    return value in [name.strip() for name in names.split(',')]
+
+
+@register.inclusion_tag("components/appointment_row.html", takes_context=True)
+def appointment_row(context, kind, item, past=False, status=None, mine=False, url=None, compact=False, edit=True,
+                    joined=False, overlaps=False, conflict=False, back='', within_event=False, show_event=False,
+                    post_actions=(), caption='', day=None):
+    """A table, event or festival (kind 'table', 'event', 'festival') in a list: the
+    body of its card (appointment_summary), with the cover on the left edge.
+
+    An event is dated by the day the list matched (`matching_date`, `matching_time`), and `past`
+    lists mark it «Passato» as its card does once it is over.
+
+    `mine` (the user's own lists: My activities, the home's next activities): being in it goes
+    without saying, so no «You're in»; «You organize» when the user neither plays nor attends
+    (the `playing` / `attending` annotations); the tables the user created offer edit and duplicate.
+    `compact`: no cover, the date block on the row's left edge. `edit=False` leaves out edit and
+    duplicate (the home's next activities).
+    `url` replaces the item's page (e.g. its management page). Lists of many rows count for all of
+    them first (services.appointments.with_row_counts).
+
+    An event's tables (its «Tavoli», its program, a festival's): `within_event` leaves out the
+    venue, and the event unless `show_event` (a festival's lists say whose table it is); `joined` says «You're in», `overlaps` that
+    it clashes with another of the viewer's, `conflict` that its station is taken twice; `back`
+    ('festival-program') makes the table's page lead back there.
+
+    `post_actions` (management lists: answering a request, unlinking) are buttons under the row, each
+    a form of its own (`PostAction`), with a `caption` on their left; `day` dates the row when the
+    list matched none."""
+    organizer, actions = False, []
+    if mine:
+        organizer = not getattr(item, 'playing' if kind == 'table' else 'attending', False)
+        user = context.get('user')
+        if edit and kind == 'table' and not item.event_id and user and item.author_id == getattr(
+                getattr(user, 'user_profile', None), 'id', None):
+            if item.status != item.CLOSED and item.location_id:
+                actions.append((_('Edit'), reverse('location-table-update', args=[item.location.slug, item.slug]),
+                                'pencil'))
+            actions.append((_('Duplicate table'), reverse('table-duplicate', args=[item.slug]), 'copy'))
+    day, count = getattr(item, 'matching_date', None) or day, None
+    if kind == 'event' and day and item.status == 'published':
+        count = getattr(item, 'row_attendance', None)
+        if count is None:
+            from webapp.services.event_attendance import day_attendance
+            count = day_attendance([item]).get((item.pk, day), 0)
+    alert = ((_('Conflict'), 'danger') if conflict else (_('Overlaps'), 'warning') if overlaps else None)
+    summary = appointment_summary(kind, item, day=day, time=getattr(item, 'matching_time', None), concluded=past,
+                                  status=status, count=count, organizer=organizer, alert=alert,
+                                  participation='table' if joined else None, within_event=within_event,
+                                  show_event=show_event)
+    url = url or summary['url'] + (f'?from={back}' if back else '')
+    return {'s': summary, 'url': url, 'actions': actions, 'compact': compact, 'post_actions': post_actions,
+            'caption': caption, 'csrf_token': context.get('csrf_token')}
+
+
+#: A button under a row that posts `name=value` to `url`, after the `confirm` question when given.
+#: variant: primary · secondary · danger, as `button`.
+PostAction = namedtuple('PostAction', 'label url name value variant confirm confirm_label',
+                        defaults=('secondary', '', ''))
+
+
+@register.inclusion_tag("components/appointment_row.html", takes_context=True)
+def link_request_row(context, link_request, side, location=None):
+    """A pending link between a festival and an event as seen from `side` (FestivalLinkRequest.FESTIVAL:
+    the festival's managers, who see the event; EVENT: the event's, who see the festival), with the
+    answers that side may give: accept and decline what it received, withdraw what it sent. With
+    `location`, the answers go through that location's page of festival invitations."""
+    from webapp.models import FestivalLinkRequest
+    from webapp.services.festivals import ACCEPT, DECLINE, WITHDRAW
+    for_festival = side == FestivalLinkRequest.FESTIVAL
+    item = link_request.event if for_festival else link_request.festival
+    received = link_request.initiated_by != side
+    if for_festival:
+        url = reverse('festival-link-request-decision', args=[link_request.festival.slug, link_request.pk])
+    elif location is not None:
+        url = reverse('location-festival-invitation-decision', args=[location.slug, link_request.pk])
+    else:
+        url = reverse('event-festival-request-decision', args=[link_request.event.slug, link_request.pk])
+    sender = link_request.created_by.nickname if link_request.created_by_id else ''
+    if received:
+        post_actions = [
+            PostAction(_('Accept'), url, 'action', ACCEPT, 'primary'),
+            PostAction(_('Decline'), url, 'action', DECLINE, 'secondary',
+                       _('Decline this invitation?') if not for_festival else _('Decline this request?'), _('Decline')),
+        ]
+        caption = (_('Invited by %(name)s') if not for_festival else _('Requested by %(name)s')) % {'name': sender} \
+            if sender else ''
+    else:
+        post_actions = [PostAction(
+            _('Withdraw'), url, 'action', WITHDRAW, 'secondary',
+            _('Withdraw this request?') if not for_festival else _('Withdraw this invitation?'), _('Withdraw'))]
+        caption = _('Waiting for an answer')
+    if location is not None:
+        # The location's page lists the invitations of all its events: say which
+        caption = ' · '.join(part for part in (link_request.event.name, str(caption)) if part)
+    return appointment_row(context, 'event' if for_festival else 'festival', item,
+                           status=None if received else 'pending', post_actions=post_actions, caption=caption,
+                           day=_row_day(item))
+
+
+@register.inclusion_tag("components/appointment_row.html", takes_context=True)
+def linked_event_row(context, event, festival):
+    """An event linked to a festival, in the festival's panel, with «Unlink»."""
+    url = reverse('festival-link', args=[festival.slug])
+    unlink = PostAction(_('Unlink event'), url, 'remove', event.pk, 'secondary',
+                        _('Unlink this event from the festival?'), _('Unlink'))
+    return appointment_row(context, 'event', event, post_actions=[unlink], day=_row_day(event))
+
+
+def _row_day(item):
+    day = _card_day(item, None)
+    return day.date if day else None
+
+
+@register.inclusion_tag("components/create_menu.html", takes_context=True)
+def create_menu(context, menu_id, location=None, primary=False, trigger_id=None, secondary_class="",
+                icon_class=None, label=None):
+    """The "+ Create" menu (plan F1) with only the entries the viewer may use.
+
+    Site-wide: a table (anonymous users go through the login first; on a location's or an
+    event's pages, there), an event where the user
+    may create one, a festival when signed in, a location for who doesn't run one yet.
+    With `location`: a table and an event at that location, each only if the viewer may (the
+    location page's main action, «+ Crea qui»). `label` replaces «Crea» on the button."""
+    from urllib.parse import urlencode
+
+    from webapp.services.viewer import get_viewer
+
+    viewer = get_viewer(context['request'])
+    items = []
+    if location is not None:
+        if viewer.table_creation_access(location).allowed:
+            # As the page's «Crea un tavolo qui»: the calendar, where the location books its spaces
+            table_view = 'location-calendar' if location.enable_calendar else 'location-table-create'
+            items.append({'label': pgettext_lazy('create menu', 'Table'), 'hint': _('A game night here'), 'icon': 'bolt',
+                          'url': reverse(table_view, args=[location.slug])})
+        if viewer.event_creation_access(location).allowed:
+            items.append({'label': pgettext_lazy('create menu', 'Event'), 'hint': _('One or more days of play here'), 'icon': 'calendar',
+                          'url': reverse('location-event-create', args=[location.slug])})
+    else:
+        # On a location's or an event's pages the table goes there (table_new_view checks it)
+        match = context['request'].resolver_match
+        table_query = {}
+        page_location = None
+        if match and match.url_name in ('location-detail', 'location-calendar'):
+            table_query['location'] = match.kwargs.get('slug')
+            page_location = context.get('location')
+        elif match and match.url_name in ('event_detail', 'event-program'):
+            table_query['event'] = match.kwargs.get('slug')
+        table_url = reverse('table-new', query=table_query or None)
+        if not viewer.is_authenticated:
+            table_url = f"{reverse('login')}?{urlencode({'next': table_url})}"
+        items.append({'label': pgettext_lazy('create menu', 'Table'), 'hint': _('A game night at a location'), 'icon': 'bolt',
+                      'url': table_url})
+        # On a location's page the event goes there too, if the viewer may create one there
+        if page_location is not None and viewer.event_creation_access(page_location).allowed:
+            items.append({'label': pgettext_lazy('create menu', 'Event'), 'hint': _('One or more days of play here'),
+                          'icon': 'calendar', 'url': reverse('location-event-create', args=[page_location.slug])})
+        elif viewer.can_create_events:
+            items.append({'label': pgettext_lazy('create menu', 'Event'), 'hint': _('One or more days of play at a location'),
+                          'icon': 'calendar', 'url': reverse('event-create')})
+        if viewer.is_authenticated:
+            items.append({'label': pgettext_lazy('create menu', 'Festival'), 'hint': _('Gathers the events of several locations'),
+                          'icon': 'users', 'url': reverse('festival-create')})
+        if not viewer.managed_location_ids:
+            items.append({'label': pgettext_lazy('create menu', 'Location'), 'hint': _('A club, a game library or a shop'),
+                          'icon': 'map-pin', 'url': reverse('location-create')})
+    return {'menu_id': menu_id, 'items': items, 'primary': primary, 'trigger_id': trigger_id,
+            'secondary_class': secondary_class, 'icon_class': icon_class, 'label': label}
+
+
+@register.inclusion_tag("components/action_bar.html")
+def action_bar(share_title, edit_url=None, manage_url=None, duplicate_url=None, share=True):
+    """The detail pages' Edit, Manage and More (Duplicate, Share) in one place (plan F3); without
+    `share` when the page has it elsewhere (an event's and a festival's side column)."""
+    return {'share_title': share_title, 'edit_url': edit_url, 'manage_url': manage_url,
+            'duplicate_url': duplicate_url, 'share': share}
+
+
+@register.inclusion_tag("components/field_errors.html")
+def field_errors(field):
+    return {'field': field}
+
+
+@register.inclusion_tag("components/error_summary.html")
+def error_summary(*forms):
+    """Every error of `forms` (forms or formsets), each with the id of its field when it has
+    one: (message, anchor). Non-field errors come first, without a link."""
+    errors = []
+    for form in forms:
+        if form is None or form == '':
+            continue
+        if hasattr(form, 'non_form_errors'):  # a formset
+            errors += [(str(message), None) for message in form.non_form_errors()]
+            members = [member for member in form.forms if member.has_changed() or member.errors]
+        else:
+            members = [form]
+        for member in members:
+            errors += [(str(message), None) for message in member.non_field_errors()]
+            for field in member:
+                if field.is_hidden and not field.errors:
+                    continue
+                for message in field.errors:
+                    errors.append((f'{field.label}: {message}' if field.label else str(message), field.auto_id))
+    return {'errors': errors}

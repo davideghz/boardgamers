@@ -1,0 +1,62 @@
+{% load i18n %}
+{% comment %}
+The dates of an event or a festival in their management panel, the same for both: each date with
+its hours to change in place and a × to remove it (with a confirmation), then «Aggiungi data» with
+the fields of the event's creation form (events/_location_event_schedule_fields.html), errors by
+each field. `dates`: objects with pk, date, opening_time, closing_time and the view's `update_url`,
+`remove_url` and, when the removal goes to a shared URL, `remove_name` (the field carrying the pk);
+`form`: an EventDateForm, `add_url` where it is sent. The rules (times required, which days may go)
+are the views' and the models'.
+{% endcomment %}
+<div class="space-y-5">
+  <section aria-labelledby="dates-list-title" class="rounded-xl border border-divider bg-surface">
+    {# The page's title already says «Date»: the list's heading is for screen readers #}
+    <h2 id="dates-list-title" class="sr-only">{% trans "Dates" %}</h2>
+    <ul class="divide-y divide-divider-soft">
+      {% for day in dates %}
+        <li class="px-4 py-3">
+          <div class="flex items-center gap-2">
+            {% include "components/icon.html" with name="calendar" class="w-4 h-4 text-content-muted" only %}
+            <span class="flex-1 text-sm font-semibold text-content">{{ day.date|date:"l j F Y" }}</span>
+            <form method="post" action="{{ day.remove_url }}" data-confirm="{% trans 'Remove this date?' %}" data-confirm-label="{% trans 'Remove' %}">
+              {% csrf_token %}
+              {% if day.remove_name %}<input type="hidden" name="{{ day.remove_name }}" value="{{ day.pk }}">{% endif %}
+              <button type="submit" class="rounded-lg p-1.5 text-content-muted hover:bg-danger-soft hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
+                <span class="sr-only">{% trans "Remove" %} · {{ day.date|date:"j F Y" }}</span>
+                {% include "components/icon.html" with name="x-mark" class="w-4 h-4" only %}
+              </button>
+            </form>
+          </div>
+          <form method="post" action="{{ day.update_url }}" class="mt-2 flex flex-wrap items-end gap-2 pl-6">
+            {% csrf_token %}
+            <input type="hidden" name="date" value="{{ day.date|date:'Y-m-d' }}">
+            <label class="flex flex-col gap-1 text-xs text-content-muted">
+              {% trans "Opening time" %}
+              <input type="time" name="opening_time" value="{{ day.opening_time|time:'H:i' }}"
+                     class="rounded-lg border border-divider bg-surface px-2.5 py-1.5 text-sm text-content focus:border-focus focus:outline-none focus:ring-2 focus:ring-focus/20">
+            </label>
+            <label class="flex flex-col gap-1 text-xs text-content-muted">
+              {% trans "Closing time" %}
+              <input type="time" name="closing_time" value="{{ day.closing_time|time:'H:i' }}"
+                     class="rounded-lg border border-divider bg-surface px-2.5 py-1.5 text-sm text-content focus:border-focus focus:outline-none focus:ring-2 focus:ring-focus/20">
+            </label>
+            <button type="submit" class="rounded-full border border-divider px-3 py-1.5 text-xs font-bold text-content hover:bg-surface-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">{% trans "Save" %}</button>
+          </form>
+        </li>
+      {% empty %}
+        <li class="px-4 py-5 text-center text-sm text-content-muted">{% trans "No dates yet." %}</li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <section aria-labelledby="dates-add-title" class="rounded-xl border border-divider bg-surface p-4">
+    <h2 id="dates-add-title" class="mb-3 text-sm font-bold text-content">{% trans "Add date" %}</h2>
+    <form method="post" action="{{ add_url }}" class="space-y-3">
+      {% csrf_token %}
+      {% include "events/_location_event_schedule_fields.html" with schedule=form only %}
+      <button type="submit" class="inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm font-bold text-white hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
+        {% include "components/icon.html" with name="plus" class="w-4 h-4" only %}{% trans "Add date" %}
+      </button>
+    </form>
+  </section>
+</div>

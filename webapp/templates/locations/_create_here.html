@@ -1,0 +1,23 @@
+{% load i18n custom_tags %}
+{% comment %}
+The location page's main action to create something here, in the side column (desktop) and the
+phone's fixed bar (`menu_id` tells the two apart): «+ Crea qui» with Table and Event for who may
+create both, else the one thing the viewer may create. Who may create nothing gets nothing here:
+the side column says why, the membership action invites to join.
+{% endcomment %}
+{% if table_creation.allowed and event_creation.allowed %}
+  {% trans "Create here" context "create menu" as create_here %}
+  {% create_menu menu_id=menu_id location=location primary=True label=create_here %}
+{% elif table_creation.allowed %}
+  <a href="{{ create_table_url }}"
+     class="w-full flex items-center justify-center gap-1.5 bg-elevated text-white rounded-full px-3 py-2.5 text-sm font-bold hover:opacity-90 transition-colors text-decoration-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
+    {% include "components/icon.html" with name="bolt" class="w-4 h-4" only %}
+    {% trans "Create table here" %}
+  </a>
+{% elif event_creation.allowed %}
+  <a href="{% url 'location-event-create' location.slug %}"
+     class="w-full flex items-center justify-center gap-1.5 bg-elevated text-white rounded-full px-3 py-2.5 text-sm font-bold hover:opacity-90 transition-colors text-decoration-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
+    {% include "components/icon.html" with name="calendar" class="w-4 h-4" only %}
+    {% trans "Propose an event" %}
+  </a>
+{% endif %}

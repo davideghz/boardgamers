@@ -1,0 +1,227 @@
+{% load custom_tags %}
+{% load i18n %}
+{% comment %}
+The body of a program page, an event's (events/event_program.html) or a festival's
+(festivals/program.html), from views.event_views.program_context: the days, the filters as chips
+with a menu (filter_menu_chip: a festival's events, `event_options`, then areas, categories,
+games; choosing an event drops the areas and categories of the one before), «Agenda» or
+«Griglia», the empty states. The page gives
+`program_back_url` and `program_back_label` (the way back when there is nothing), `program_back`
+(where its tables lead back) and `program_shows_event` (each table says its event).
+{% endcomment %}
+  {# ── Filters ──────────────────────────────────────────────────────── #}
+  {# Date pills: a day is always selected, so they stay visible. Below lg they #}
+  {# scroll sideways on a single line, edge to edge. #}
+  {% if visible_dates or has_past_dates %}
+    <div id="program-days" class="flex gap-2 mb-3 overflow-x-auto scrollbar-hide -mx-5 px-5 lg:flex-wrap lg:overflow-visible lg:mx-0 lg:px-0">
+      {% if has_many_dates %}
+        {# The grid is per day: "All days" drops it #}
+        <a href="?{% query_transform date='all' view='' %}"
+           {% if all_days %}data-selected{% endif %}
+           class="flex-shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors
+                  {% if all_days %}bg-elevated text-white border-slate-900{% else %}bg-surface text-content-soft border-divider hover:border-slate-400{% endif %}">
+          {% trans "All days" %}
+        </a>
+      {% endif %}
+      {% for event_date in visible_dates %}
+        <a href="?{% query_transform date=event_date.date|date:'Y-m-d' %}"
+           {% if selected_date == event_date.date %}data-selected{% endif %}
+           class="flex-shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors
+                  {% if selected_date == event_date.date %}bg-elevated text-white border-slate-900{% else %}bg-surface text-content-soft border-divider hover:border-slate-400{% endif %}">
+          {{ event_date.date|date:"j M" }}
+        </a>
+      {% endfor %}
+      {% if has_past_dates %}
+        <a href="?{% if show_past %}{% query_transform show_past='' %}{% else %}{% query_transform show_past='1' %}{% endif %}"
+           class="flex-shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors border-dashed
+                  {% if show_past %}bg-surface-input text-content border-slate-400{% else %}bg-surface text-content-muted border-divider hover:border-slate-400{% endif %}">
+          {% if show_past %}{% trans "Hide past days" %}{% else %}{% trans "Show past days" %}{% endif %}
+        </a>
+      {% endif %}
+    </div>
+  {% endif %}
+
+  {# A festival's events, areas, categories and games: chips with a menu at every width #}
+  {# (filter_menu_chip, as the libraries and My activities), «Azzera» when one is on #}
+  {# A filter with one value shows nothing (filter_menu_chip): no row then #}
+  {% if event_options|length > 1 or area_options|length > 1 or category_options|length > 1 or game_options|length > 1 or active_filter_count %}
+    <div role="group" aria-label="{% trans 'Filters' %}" class="mb-4 flex flex-wrap items-center gap-2">
+      {% if event_options %}{% filter_menu_chip 'event' events_label event_options all_events_label icon="calendar" drop="area,category" %}{% endif %}
+      {% filter_menu_chip 'area' areas_label area_options all_areas_label icon="map-pin" %}
+      {% filter_menu_chip 'category' _("Category") category_options _("All categories") icon="squares" %}
+      {% filter_menu_chip 'game' _("Game") game_options _("All games") %}
+      {% if active_filter_count %}
+        <a href="?{% query_transform event='' area='' category='' game='' %}" class="ml-auto rounded text-xs font-semibold text-content-soft hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">{% trans "Clear all" %}</a>
+      {% endif %}
+    </div>
+  {% endif %}
+
+  {# ── View toggle (agenda / grid): the grid is per day, so on «All days» #}
+  {# «Grid» opens the first day with tables (grid_date) #}
+  {% if not all_days or grid_date %}
+  <div class="mb-4">
+    <div class="inline-flex rounded-full bg-surface-input p-0.5">
+      <a href="?{% query_transform view='' %}"
+         class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-colors text-decoration-none
+                {% if view_mode != 'grid' %}bg-surface text-content shadow-sm{% else %}text-content-soft hover:text-content{% endif %}">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-3.5 h-3.5">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 5.25h16.5m-16.5 4.5h16.5m-16.5 4.5h16.5m-16.5 4.5h16.5" />
+        </svg>
+        {% trans "Agenda" %}
+      </a>
+      <a href="?{% if all_days %}{% query_transform date=grid_date|date:'Y-m-d' view='grid' %}{% else %}{% query_transform view='grid' %}{% endif %}"
+         class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-colors text-decoration-none
+                {% if view_mode == 'grid' %}bg-surface text-content shadow-sm{% else %}text-content-soft hover:text-content{% endif %}">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-3.5 h-3.5">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 2.25 0 0 1 13.5 18v-2.25Z" />
+        </svg>
+        {% trans "Grid" %}
+      </a>
+    </div>
+  </div>
+  {% endif %}
+
+  {# ── Scheduling conflict warning (managers) ───────────────────────── #}
+  {% if has_conflicts and is_manager %}
+    <div class="mb-4 flex items-start gap-2.5 rounded-xl border border-danger/30 bg-danger-soft px-4 py-3">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 text-danger flex-shrink-0 mt-0.5">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" />
+      </svg>
+      <p class="text-sm text-danger">{% trans "Some tables share a station at overlapping times. Conflicting tables are marked below." %}</p>
+    </div>
+  {% endif %}
+
+  {# ── Program ──────────────────────────────────────────────────────── #}
+  {% if not has_tables %}
+    {# Empty state: no tables in the whole event, tables hidden by the filters, #}
+    {# or an empty day (pointing to the first day that has tables). #}
+    {% with primary="inline-flex items-center gap-1.5 bg-primary text-primary-foreground rounded-full px-4 py-2 text-sm font-bold hover:bg-primary/90 transition-colors text-decoration-none" secondary="inline-flex items-center gap-1.5 bg-surface text-content-soft border border-divider rounded-full px-4 py-2 text-sm font-semibold hover:border-slate-400 transition-colors text-decoration-none" %}
+    <div class="flex flex-col items-center justify-center py-16 text-center max-w-md mx-auto">
+      <div class="w-12 h-12 rounded-full bg-surface-input flex items-center justify-center mb-3">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6 text-content-muted">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5" />
+        </svg>
+      </div>
+
+      {% if not event_has_tables %}
+        <p class="text-sm font-semibold text-content">{% trans "There are no bookable tables for this event yet." %}</p>
+        {% if can_create_table %}
+          <p class="text-sm text-content-muted mt-1">{% trans "Create the first table: it will show up here and participants will be able to book a seat." %}</p>
+          <div class="flex flex-wrap justify-center gap-2 mt-5">
+            {% if event.dates.exists %}
+              <a href="{% url 'event-table-create' event.slug %}{% if selected_date %}?date={{ selected_date|date:'Y-m-d' }}{% endif %}" class="{{ primary }}">{% trans "Create the first table" %}</a>
+            {% else %}
+              <a href="{% url 'event-manage-dates' event.slug %}" class="{{ primary }}">{% trans "Add dates first" %}</a>
+            {% endif %}
+          </div>
+        {% else %}
+          <p class="text-sm text-content-muted mt-1">{% trans "The organizers are still putting the program together: check back in a few days." %}</p>
+          <div class="flex flex-wrap justify-center gap-2 mt-5">
+            <a href="{{ program_back_url }}" class="{{ secondary }}">{{ program_back_label }}</a>
+          </div>
+        {% endif %}
+
+      {% elif filters_hide_tables %}
+        <p class="text-sm font-semibold text-content">{% trans "No tables match the selected filters." %}</p>
+        <div class="flex flex-wrap justify-center gap-2 mt-5">
+          <a href="?{% query_transform event='' area='' category='' game='' %}" class="{{ primary }}">{% trans "Remove filters" %}</a>
+        </div>
+
+      {% elif selected_date %}
+        <p class="text-sm font-semibold text-content">{% trans "There are no bookable tables on this day." %}</p>
+        {% if first_table_date %}
+          <p class="text-sm text-content-muted mt-1">
+            {# Italian month and weekday names are lowercase mid-sentence #}
+            {% get_current_language as LANGUAGE_CODE %}
+            {% if LANGUAGE_CODE == 'it' %}{% with day=first_table_date|date:"l j F"|lower %}{% blocktrans %}The first day with bookable tables is {{ day }}.{% endblocktrans %}{% endwith %}{% else %}{% blocktrans with day=first_table_date|date:"l j F" %}The first day with bookable tables is {{ day }}.{% endblocktrans %}{% endif %}
+          </p>
+        {% endif %}
+        <div class="flex flex-wrap justify-center gap-2 mt-5">
+          {% if first_table_date %}
+            <a href="?{% query_transform date=first_table_date|date:'Y-m-d' %}" class="{{ primary }}">
+              {% blocktrans with day=first_table_date|date:"j M" %}Go to {{ day }}{% endblocktrans %}
+            </a>
+          {% endif %}
+          {% if has_many_dates %}
+            <a href="?{% query_transform date='all' view='' %}" class="{{ secondary }}">{% trans "See all days" %}</a>
+          {% endif %}
+          {% if can_create_table %}
+            <a href="{% url 'event-table-create' event.slug %}?date={{ selected_date|date:'Y-m-d' }}{% if selected_area %}&area={{ selected_area.id }}{% endif %}" class="{{ secondary }}">{% trans "Create a table on this day" %}</a>
+          {% endif %}
+        </div>
+
+      {% else %}
+        <p class="text-sm font-semibold text-content">{% trans "There are no bookable tables in the coming days." %}</p>
+      {% endif %}
+    </div>
+    {% endwith %}
+  {% elif view_mode == 'grid' %}
+    {# ── Grid: stations/areas × time ──────────────────────────────── #}
+    <div class="overflow-x-auto -mx-4 px-4 pb-2">
+      <table class="border-separate border-spacing-1 min-w-full">
+        <thead>
+          <tr>
+            <th class="sticky left-0 z-10 bg-surface w-12"></th>
+            {% for col in grid.columns %}
+              <th class="min-w-[160px] px-2 py-2 text-left align-bottom">
+                <p class="text-xs font-bold text-content leading-tight">{{ col.label }}</p>
+                {% if col.sub %}<p class="text-[10px] text-content-muted leading-tight">{{ col.sub }}</p>{% endif %}
+              </th>
+            {% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in grid.rows %}
+            <tr>
+              <td class="sticky left-0 z-10 bg-surface text-right pr-2 align-top pt-2">
+                <span class="text-xs font-extrabold text-content">{{ row.time|time:"H:i" }}</span>
+              </td>
+              {% for cell in row.cells %}
+                <td class="align-top min-w-[160px] rounded-lg {% if cell %}bg-surface-alt{% endif %}">
+                  <div class="space-y-1 p-1">
+                    {% for table in cell %}{% event_grid_cell table back=program_back %}{% endfor %}
+                  </div>
+                </td>
+              {% endfor %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    {# ── Agenda: vertical time list, one block per day ────────────── #}
+    <div class="space-y-8">
+      {% for day in agenda_days %}
+      <div>
+      {% if all_days %}
+        <h2 class="flex items-center gap-1.5 text-sm font-bold text-content mb-3 capitalize">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4 text-content-muted">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 9v7.5" />
+          </svg>
+          {{ day.date|date:"l j F" }}
+        </h2>
+      {% endif %}
+      {# The time is in each row's date block: no slot headers #}
+      <ul class="space-y-2">
+      {% for slot in day.slots %}
+        {% for table in slot.tables %}
+          <li>{% appointment_row 'table' table compact=True within_event=True show_event=program_shows_event conflict=table.has_conflict back=program_back %}</li>
+        {% endfor %}
+      {% endfor %}
+      </ul>
+      </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <script>
+    // Keep the selected day in view on the scrolling day row
+    (function () {
+      const row = document.getElementById('program-days');
+      const selected = row && row.querySelector('[data-selected]');
+      if (selected && row.scrollWidth > row.clientWidth) {
+        row.scrollLeft = selected.offsetLeft - row.offsetLeft - 20;
+      }
+    })();
+  </script>
+

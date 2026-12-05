@@ -1,0 +1,41 @@
+{% extends "festivals/base_festival.html" %}
+{% load i18n custom_tags %}
+
+{% comment %}
+A festival's initiatives (festival_views.initiatives): its public events, one row each with
+what it brings, so one knows where to book and where to just play.
+{% endcomment %}
+
+{% block festival_content %}
+  <section id="festival-events" aria-labelledby="festival-events-title">
+    <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <h1 id="festival-events-title" class="text-2xl font-extrabold text-content">{% translate "Initiatives" %} <span class="font-semibold text-content-muted">{{ events|length }}</span></h1>
+      {% if can_propose_initiative %}
+        {% url 'festival-create-initiative' festival.slug as propose_url %}
+        {% if can_manage %}{% trans "Create initiative" as propose_label %}{% else %}{% trans "Propose an initiative" as propose_label %}{% endif %}
+        {% button propose_label url=propose_url variant="secondary" size="sm" icon="plus" %}
+      {% endif %}
+    </div>
+    <ul class="space-y-2">
+      {% for event in events %}
+        <li>
+          {# On phones what it brings goes under its name, which keeps its width #}
+          <a href="{{ event.get_absolute_url }}" class="group flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border border-divider bg-surface p-3 text-decoration-none transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus sm:flex-nowrap">
+            <img src="{{ event.cover_url }}" alt="" loading="lazy" decoding="async" class="h-12 w-12 flex-shrink-0 rounded-lg border border-divider bg-surface-input object-cover">
+            <div class="min-w-0 flex-1">
+              <p class="truncate text-sm font-bold text-content group-hover:text-link">{{ event.name }}</p>
+              <p class="truncate text-xs text-content-muted">{{ event.organizer_location.name }}{% if event.start_date %} · {% if event.start_date == event.end_date %}{{ event.start_date|date:"j M" }}{% else %}{{ event.start_date|date:"j" }}–{{ event.end_date|date:"j M" }}{% endif %}{% endif %}</p>
+            </div>
+            <span class="flex w-full flex-wrap gap-1 pl-[3.75rem] sm:w-auto sm:flex-shrink-0 sm:justify-end sm:pl-0">
+              {% if event.table_booking_enabled %}{% trans "Bookable tables" as tables_label %}{% include "components/badge.html" with label=tables_label tone="info" only %}{% endif %}
+              {% if event.library_games %}{% trans "Library" as library %}{% with library_label=library|add:" · "|add:event.library_games_label %}{% include "components/badge.html" with label=library_label tone="success" only %}{% endwith %}{% endif %}
+              {% if not event.table_booking_enabled and not event.library_games %}<span class="text-xs text-content-muted">{% trans "Free play" %}</span>{% endif %}
+            </span>
+          </a>
+        </li>
+      {% empty %}
+        <li class="text-sm text-content-muted">{% translate "No published events yet." %}</li>
+      {% endfor %}
+    </ul>
+  </section>
+{% endblock %}

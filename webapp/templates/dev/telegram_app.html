@@ -1,0 +1,1060 @@
+{% load i18n %}{% comment %}
+TEMP, DEBUG only (/dev/telegram-app/): a copy of telegram/miniapp.html on demo data, to try layouts on.
+Changes here don't touch the real app: carry the ones you keep over to telegram/miniapp.html by hand.
+Differences from the original: the stand-in for telegram-web-app.js below, and request() answering
+from the demo data (static_page_views.telegram_app_mockup) instead of the API, and the location's
+events among its tables, each with a page of its own (marked «Mockup» in the code).
+{% endcomment %}<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE|default:'it' }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{% trans "Tables" %}</title>
+  <style>
+    /* Stand-ins for Telegram's own controls, outside the page in the real app */
+    .tg-bar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 8px;
+              padding: 6px 12px; background: #fde68a; color: #78350f; font-size: 13px; }
+    .tg-bar button { font: inherit; padding: 2px 10px; cursor: pointer; }
+    .btn.tg-main { position: fixed; left: 12px; right: 12px; bottom: 12px; width: auto; z-index: 10; }
+    body { padding-bottom: 72px; }
+  </style>
+  <script>
+  // Stand-in for telegram-web-app.js: the BackButton and the MainButton become HTML buttons
+  (function () {
+    function lazy(build) {
+      let el = null;
+      return function () { if (!el) { el = build(); el.hidden = true; } return el; };
+    }
+    function control(getEl) {
+      let handlers = [];
+      return {
+        onClick: function (h) {
+          if (!handlers.length) getEl().addEventListener('click', function () {
+            handlers.slice().forEach(function (f) { f(); });
+          });
+          handlers.push(h);
+        },
+        offClick: function (h) { handlers = handlers.filter(function (f) { return f !== h; }); },
+        show: function () { getEl().hidden = false; },
+        hide: function () { getEl().hidden = true; },
+      };
+    }
+    const bar = lazy(function () {
+      const el = document.createElement('div');
+      el.className = 'tg-bar';
+      const back = document.createElement('button');
+      back.type = 'button';
+      back.textContent = '‹ Back';
+      back.hidden = true;
+      const label = document.createElement('span');
+      label.textContent = 'Mockup · demo data';
+      el.append(back, label);
+      document.body.prepend(el);
+      return el;
+    });
+    const main = lazy(function () {
+      const el = document.createElement('button');
+      el.type = 'button';
+      el.className = 'btn tg-main';
+      document.body.appendChild(el);
+      return el;
+    });
+    window.Telegram = {WebApp: {
+      initData: 'demo',
+      ready: function () { bar().hidden = false; },
+      expand: function () {},
+      showAlert: function (message) { window.alert(message); },
+      openLink: function (url) { window.alert('Opens ' + url + ' in the browser'); },
+      MainButton: Object.assign(control(main), {
+        setText: function (value) { main().textContent = value; },
+        showProgress: function () { main().disabled = true; },
+        hideProgress: function () { main().disabled = false; },
+      }),
+      BackButton: control(function () { return bar().querySelector('button'); }),
+    }};
+  })();
+  </script>
+  <style>
+    /* Colours come from Telegram's themeParams, so the app follows the light or
+       dark theme the viewer already chose. The fallbacks are for the case where
+       the page is opened outside Telegram. */
+    :root {
+      --bg: var(--tg-theme-bg-color, #ffffff);
+      --secondary-bg: var(--tg-theme-secondary-bg-color, #f1f1f1);
+      --text: var(--tg-theme-text-color, #000000);
+      --hint: var(--tg-theme-hint-color, #707579);
+      --link: var(--tg-theme-link-color, #2481cc);
+      --accent: var(--tg-theme-button-color, #2481cc);
+      --accent-text: var(--tg-theme-button-text-color, #ffffff);
+      --danger: #d1435b;
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 0 0 24px;
+      background: var(--secondary-bg);
+      color: var(--text);
+      font: 15px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: var(--link); }
+
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 16px;
+      background: var(--bg);
+    }
+    .header img {
+      width: 44px; height: 44px;
+      border-radius: 10px;
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+    .header h1 { margin: 0; font-size: 17px; font-weight: 600; }
+    .header p { margin: 2px 0 0; font-size: 13px; color: var(--hint); }
+
+    .day {
+      margin: 20px 16px 8px;
+      font-size: 13px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+      color: var(--hint);
+    }
+
+    .card {
+      background: var(--bg);
+      border-radius: var(--radius);
+      margin: 0 12px 8px;
+      padding: 14px;
+    }
+    .card.tappable { cursor: pointer; }
+    .card h2 { margin: 0; font-size: 16px; font-weight: 600; }
+    .card .game { margin: 2px 0 0; font-size: 14px; color: var(--hint); }
+
+    .meta {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+      font-size: 13px;
+      color: var(--hint);
+    }
+    .meta .time { font-weight: 600; color: var(--text); }
+
+    .pill {
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--secondary-bg);
+      font-size: 12px;
+    }
+    .pill.full { color: var(--danger); }
+    .pill.joined { background: var(--accent); color: var(--accent-text); }
+
+    /* Mockup: an event among the tables */
+    .card.event { border-left: 4px solid var(--accent); }
+    .card .kind { margin: 0 0 2px; font-size: 12px; font-weight: 600; letter-spacing: .02em;
+                  text-transform: uppercase; color: var(--accent); }
+    .variant { margin: 0 0 8px; padding: 2px 8px; border-radius: 6px; display: inline-block;
+               background: #fde68a; color: #78350f; font-size: 12px; }
+    .event-tables { list-style: none; margin: 12px 0 0; padding: 0; border-top: 1px solid var(--secondary-bg); }
+    .event-tables li { display: flex; align-items: center; gap: 8px; padding: 9px 0; font-size: 14px;
+                       border-bottom: 1px solid var(--secondary-bg); cursor: pointer; }
+    .event-tables .time { font-weight: 600; min-width: 42px; }
+    .event-tables .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .event-tables .pill { flex: none; }
+    .event-tables .more { margin: 10px 0 0; font-size: 14px; color: var(--link); cursor: pointer; }
+    .block .card { margin: 8px 0 0; box-shadow: none; border: 1px solid var(--secondary-bg); }
+    .block .card h2 { margin: 0; font-size: 16px; font-weight: 600; letter-spacing: normal;
+                      text-transform: none; color: var(--text); }
+
+    .players {
+      margin-top: 8px;
+      font-size: 13px;
+      color: var(--hint);
+      overflow-wrap: anywhere;
+    }
+
+    .actions { margin-top: 12px; }
+
+    .btn {
+      width: 100%;
+      padding: 10px;
+      border: 0;
+      border-radius: 8px;
+      background: var(--accent);
+      color: var(--accent-text);
+      font-size: 15px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      -webkit-appearance: none;
+    }
+    .btn.secondary { background: var(--secondary-bg); color: var(--text); }
+    .btn[disabled] { opacity: .5; cursor: default; }
+
+    .banner {
+      margin: 12px;
+      padding: 14px;
+      border-radius: var(--radius);
+      background: var(--bg);
+    }
+    .banner h2 { margin: 0 0 4px; font-size: 15px; font-weight: 600; }
+    .banner p { margin: 0 0 12px; font-size: 13px; color: var(--hint); }
+
+    /* ── Detail ─────────────────────────────────────────────────────────── */
+
+    .cover {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      display: block;
+      background: var(--secondary-bg);
+    }
+
+    .detail-head { padding: 16px; background: var(--bg); }
+    .detail-head h1 { margin: 0; font-size: 20px; font-weight: 700; }
+    .detail-head .game { margin: 4px 0 0; font-size: 15px; color: var(--hint); }
+
+    .facts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+      font-size: 13px;
+      color: var(--hint);
+    }
+
+    .block {
+      margin: 8px 0 0;
+      padding: 16px;
+      background: var(--bg);
+    }
+    .block h2 {
+      margin: 0 0 10px;
+      font-size: 13px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+      color: var(--hint);
+    }
+    .block .prose { font-size: 15px; }
+    .block .prose p { margin: 0 0 8px; }
+    .block .prose p:last-child { margin-bottom: 0; }
+    .block .prose ul, .block .prose ol { margin: 0 0 8px; padding-left: 20px; }
+
+    .roster { list-style: none; margin: 0; padding: 0; }
+    .roster li {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 0;
+      border-bottom: 1px solid var(--secondary-bg);
+    }
+    .roster li:last-child { border-bottom: 0; }
+    .roster .name { flex: 1; overflow-wrap: anywhere; }
+    .roster .remove {
+      border: 0;
+      background: none;
+      color: var(--danger);
+      font: inherit;
+      font-size: 13px;
+      padding: 2px 4px;
+      cursor: pointer;
+    }
+
+    .links { list-style: none; margin: 0; padding: 0; }
+    .links li { padding: 7px 0; }
+
+    .guest-add { display: flex; gap: 8px; }
+    .guest-add select {
+      flex: 1;
+      min-width: 0;
+      padding: 9px;
+      border-radius: 8px;
+      border: 1px solid var(--secondary-bg);
+      background: var(--secondary-bg);
+      color: var(--text);
+      font: inherit;
+    }
+    .guest-add .btn { width: auto; padding: 9px 16px; }
+
+    .footer-action { margin: 16px 12px 0; }
+
+    .state {
+      padding: 48px 24px;
+      text-align: center;
+      color: var(--hint);
+      font-size: 15px;
+    }
+
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+
+<header class="header" id="header" hidden>
+  <img id="location-cover" alt="">
+  <div>
+    <h1 id="location-name"></h1>
+    <p id="location-city"></p>
+  </div>
+</header>
+
+<section class="banner" id="connect" hidden>
+  <h2 id="connect-title"></h2>
+  <p id="connect-body"></p>
+  <button class="btn" id="connect-btn" type="button"></button>
+</section>
+
+<main id="list"></main>
+<article id="detail" hidden></article>
+
+<p class="state" id="state">{{ strings.loading }}</p>
+
+{{ strings|json_script:"i18n" }}
+{{ demo|json_script:"demo" }}
+
+<script>
+(function () {
+  // Server-rendered from the request's best guess; the bootstrap response
+  // replaces them with the viewer's actual language.
+  const STRINGS = JSON.parse(document.getElementById('i18n').textContent);
+  const BOOTSTRAP_URL = "{{ bootstrap_url|escapejs }}";
+  const DETAIL_URL = "{{ detail_url|escapejs }}";
+  const JOIN_URL = "{{ join_url|escapejs }}";
+  const LEAVE_URL = "{{ leave_url|escapejs }}";
+  const GUEST_ADD_URL = "{{ guest_add_url|escapejs }}";
+  const GUEST_REMOVE_URL = "{{ guest_remove_url|escapejs }}";
+  const SLUG_PLACEHOLDER = "{{ slug_placeholder|escapejs }}";
+  const ID_PLACEHOLDER = "{{ id_placeholder|escapejs }}";
+  const CONNECT_URL = "{{ connect_url|escapejs }}";
+  const EVENT_URL = "{{ event_url|escapejs }}";
+  const ATTEND_URL = "{{ attend_url|escapejs }}";
+
+  const tg = window.Telegram && window.Telegram.WebApp;
+  const stateEl = document.getElementById('state');
+  const listEl = document.getElementById('list');
+  const detailEl = document.getElementById('detail');
+  const headerEl = document.getElementById('header');
+  const connectEl = document.getElementById('connect');
+
+  let linked = false;
+  let mainButtonHandler = null;
+  // The event whose page is open, or whose table was opened from it: «Back» returns there
+  let currentEvent = null;
+  let showing = 'list';
+
+  // ── Helpers ─────────────────────────────────────────────────────────────
+
+  function showState(message) {
+    listEl.innerHTML = '';
+    stateEl.textContent = message;
+    stateEl.hidden = false;
+  }
+
+  function text(tag, className, value) {
+    const el = document.createElement(tag);
+    if (className) el.className = className;
+    el.textContent = value;
+    return el;
+  }
+
+  function url(template, slug) {
+    return template.replace(SLUG_PLACEHOLDER, encodeURIComponent(slug));
+  }
+
+  // ── Demo data in place of the API ───────────────────────────────────────
+
+  const DEMO = JSON.parse(document.getElementById('demo').textContent);
+
+  function seats(table) {
+    const taken = table.players.length + table.external_players;
+    return {
+      players_count: taken,
+      seats_available: table.unlimited_seats ? 0 : Math.max(0, table.max_players - taken),
+    };
+  }
+
+  function detailOf(table) {
+    const seated = table.players.map(function (p) { return p.id; });
+    return Object.assign({}, table, seats(table), {
+      players: table.players.slice(),
+      guests: table.is_joined
+        ? DEMO.my_guests.filter(function (g) { return seated.indexOf(g.id) === -1; }) : [],
+    });
+  }
+
+  function listItemOf(table) {
+    return Object.assign({}, table, seats(table), {
+      players: table.players.map(function (p) { return p.name; }),
+    });
+  }
+
+  function eventItemOf(event) {
+    const tables = DEMO.tables.filter(function (t) { return t.event === event.tables_of; })
+      .sort(function (a, b) { return a.time_label.localeCompare(b.time_label); });
+    return Object.assign({}, event, {
+      tables_count: tables.length,
+      seats_available: tables.reduce(function (sum, t) { return sum + seats(t).seats_available; }, 0),
+      tables: tables.map(listItemOf),
+    });
+  }
+
+  function answer(path, payload) {
+    const parts = path.split('/');
+    const slug = decodeURIComponent(parts[1] || '');
+    const table = DEMO.tables.find(function (t) { return t.slug === slug; });
+    const event = DEMO.events.find(function (e) { return e.slug === slug; });
+    switch (parts[0]) {
+      case 'bootstrap':
+        // The location's own tables and its events; an event's tables are on the event's page
+        return {strings: STRINGS, linked: DEMO.linked, profile: DEMO.linked ? {nickname: DEMO.me} : null,
+                location: DEMO.location,
+                tables: DEMO.tables.filter(function (t) { return !t.event; }).map(listItemOf),
+                events: DEMO.events.map(eventItemOf)};
+      case 'event':
+        return {event: eventItemOf(event)};
+      case 'attend':
+        event.is_attending = !event.is_attending;
+        event.participants_count += event.is_attending ? 1 : -1;
+        return {event: eventItemOf(event)};
+      case 'detail':
+        return {table: detailOf(table)};
+      case 'join':
+        if (!table.unlimited_seats && seats(table).seats_available === 0) {
+          throw {error: 'table_full', detail: 'The table is full.'};
+        }
+        table.is_joined = true;
+        table.players.push({id: 1, name: DEMO.me, is_guest: false, can_remove: false});
+        return {table: listItemOf(table), warnings: []};
+      case 'leave':
+        table.is_joined = false;
+        // With the guests they brought, as on the site
+        table.players = table.players.filter(function (p) { return p.name !== DEMO.me && !p.can_remove; });
+        return {table: listItemOf(table), warnings: []};
+      case 'guest-add': {
+        if (!table.unlimited_seats && seats(table).seats_available === 0) {
+          throw {error: 'table_full', detail: 'The table is full.'};
+        }
+        const guest = DEMO.my_guests.find(function (g) { return g.id === payload.guest_id; });
+        table.players.push({id: guest.id, name: guest.name, is_guest: true, can_remove: true});
+        return {table: detailOf(table)};
+      }
+      case 'guest-remove':
+        table.players = table.players.filter(function (p) { return String(p.id) !== parts[2]; });
+        return {table: detailOf(table)};
+    }
+    throw {error: 'generic'};
+  }
+
+  function request(target, options) {
+    return new Promise(function (resolve, reject) {
+      // A short wait, as a request would take
+      setTimeout(function () {
+        try {
+          resolve(answer(target, options && options.body ? JSON.parse(options.body) : null));
+        } catch (error) {
+          reject(error);
+        }
+      }, 150);
+    });
+  }
+
+  function post(target, payload) {
+    const options = {method: 'POST'};
+    if (payload) {
+      options.body = JSON.stringify(payload);
+      options.headers = {'Content-Type': 'application/json'};
+    }
+    return request(target, options);
+  }
+
+  function fail(error) {
+    tg.showAlert((error && error.detail) || STRINGS.generic_error);
+  }
+
+  function isFull(table) {
+    return !table.unlimited_seats && table.seats_available === 0;
+  }
+
+  function seatsLabel(table) {
+    if (table.unlimited_seats) return STRINGS.unlimited;
+    if (table.seats_available === 0) return STRINGS.no_seats;
+    if (table.seats_available === 1) return STRINGS.one_seat_free;
+    return STRINGS.seats_free.replace('%(count)s', table.seats_available);
+  }
+
+  function headcount(table) {
+    return table.unlimited_seats
+      ? '👥 ' + table.players_count
+      : '👥 ' + table.players_count + '/' + table.max_players;
+  }
+
+  function toggleSeat(table) {
+    return post(url(table.is_joined ? LEAVE_URL : JOIN_URL, table.slug))
+      .then(function (body) {
+        if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+        (body.warnings || []).forEach(function (w) { tg.showAlert(w.detail); });
+        return body;
+      });
+  }
+
+  // ── List ────────────────────────────────────────────────────────────────
+
+  function actionButton(table, el) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'btn' + (table.is_joined ? ' secondary' : '');
+    button.textContent = table.is_joined ? STRINGS.leave : STRINGS.join;
+
+    // A full table can still be left, just not joined.
+    button.disabled = !table.is_joined && isFull(table);
+
+    button.addEventListener('click', function (event) {
+      event.stopPropagation();  // don't open the detail view as well
+      button.disabled = true;
+      button.textContent = STRINGS.working;
+      toggleSeat(table)
+        .then(function (body) { el.replaceWith(card(body.table)); })
+        .catch(function (error) {
+          // The refusal may itself be the news (the table filled up while the
+          // list was open), so redraw from the server's view.
+          fail(error);
+          refresh();
+        });
+    });
+    return button;
+  }
+
+  function card(table) {
+    const el = document.createElement('article');
+    el.className = 'card tappable';
+    el.appendChild(text('h2', null, table.title || table.game));
+    // Titles often just repeat the game name — don't print it twice.
+    if (table.title && table.game && table.title !== table.game) {
+      el.appendChild(text('p', 'game', table.game));
+    }
+
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    meta.appendChild(text('span', 'time', table.time_label));
+    meta.appendChild(text('span', null, headcount(table)));
+    meta.appendChild(text('span', 'pill' + (isFull(table) ? ' full' : ''),
+                          seatsLabel(table)));
+    if (table.is_joined) meta.appendChild(text('span', 'pill joined', STRINGS.joined));
+    el.appendChild(meta);
+
+    if (table.players.length) {
+      el.appendChild(text('p', 'players', table.players.join(' · ')));
+    }
+
+    // Booking is only offered once the Telegram account is connected; everyone
+    // else reads the list and sees the banner at the top.
+    if (linked) {
+      const actions = document.createElement('div');
+      actions.className = 'actions';
+      actions.appendChild(actionButton(table, el));
+      el.appendChild(actions);
+    }
+
+    el.addEventListener('click', function () { openDetail(table.slug); });
+    return el;
+  }
+
+  // ── Events (Mockup: not in the real app) ─────────────────────────────────────────────────────
+
+  function count(template, n) {
+    return template.replace('%(count)s', n);
+  }
+
+  // What the event offers, in one pill: its tables and their free seats, else that it only informs
+  function eventOffer(event) {
+    if (event.tables_count) {
+      const tables = event.tables_count === 1 ? STRINGS.one_table : count(STRINGS.tables_count, event.tables_count);
+      const free = event.seats_available === 1 ? STRINGS.one_seat_free
+        : event.seats_available ? count(STRINGS.seats_free, event.seats_available) : STRINGS.no_seats;
+      return tables + ' · ' + free;
+    }
+    return event.participation_enabled ? STRINGS.no_tables_event : STRINGS.only_info;
+  }
+
+  function toggleAttendance(event) {
+    return post(url(ATTEND_URL, event.slug)).then(function (body) {
+      if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+      return body;
+    });
+  }
+
+  // The same lines in the same places as a table's card: title, the type where a table has its game,
+  // the time and the people, the viewer's note, the action
+  function eventCard(event) {
+    const el = document.createElement('article');
+    el.className = 'card tappable event';
+    if (event.variant) el.appendChild(text('p', 'variant', event.variant));
+    el.appendChild(text('h2', null, event.name));
+    el.appendChild(text('p', 'game', STRINGS.event_type + ' · ' + event.organizer));
+
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    meta.appendChild(text('span', 'time', event.time_label + '–' + event.end_time_label));
+    if (event.participants_count) meta.appendChild(text('span', null, '👥 ' + event.participants_count));
+    meta.appendChild(text('span', 'pill', eventOffer(event)));
+    if (event.is_attending) meta.appendChild(text('span', 'pill joined', STRINGS.attending));
+    el.appendChild(meta);
+    if (event.compact && event.tables.length) el.appendChild(eventTablesPreview(event));
+
+    if (linked && event.participation_enabled) {
+      const actions = document.createElement('div');
+      actions.className = 'actions';
+      const button = text('button', 'btn' + (event.is_attending ? ' secondary' : ''),
+                          event.is_attending ? STRINGS.unattend : STRINGS.attend);
+      button.type = 'button';
+      button.addEventListener('click', function (e) {
+        e.stopPropagation();
+        button.disabled = true;
+        toggleAttendance(event).then(function (body) { el.replaceWith(eventCard(body.event)); }).catch(fail);
+      });
+      actions.appendChild(button);
+      el.appendChild(actions);
+    }
+
+    el.addEventListener('click', function () { openEvent(event.slug); });
+    return el;
+  }
+
+  // Version B: the first tables as one line each (time, name, seats), the others behind «Vedi tutti».
+  // A line opens its table; booking happens there, not on the line.
+  const PREVIEW_TABLES = 3;
+
+  function eventTablesPreview(event) {
+    const wrapper = document.createElement('div');
+    const list = document.createElement('ul');
+    list.className = 'event-tables';
+    event.tables.slice(0, PREVIEW_TABLES).forEach(function (table) {
+      const row = document.createElement('li');
+      row.appendChild(text('span', 'time', table.time_label));
+      row.appendChild(text('span', 'name', table.title || table.game));
+      if (table.is_joined) {
+        row.appendChild(text('span', 'pill joined', STRINGS.joined));
+      } else {
+        row.appendChild(text('span', 'pill' + (isFull(table) ? ' full' : ''), seatsLabel(table)));
+      }
+      row.addEventListener('click', function (e) {
+        e.stopPropagation();
+        openDetail(table.slug);
+      });
+      list.appendChild(row);
+    });
+    wrapper.appendChild(list);
+    if (event.tables.length > PREVIEW_TABLES) {
+      const more = text('p', 'more', count(STRINGS.see_all_tables, event.tables.length) + ' ›');
+      more.addEventListener('click', function (e) {
+        e.stopPropagation();
+        openEvent(event.slug);
+      });
+      wrapper.appendChild(more);
+    }
+    return wrapper;
+  }
+
+  function setEventMainButton(event) {
+    if (!tg.MainButton) return;
+    if (mainButtonHandler) tg.MainButton.offClick(mainButtonHandler);
+    mainButtonHandler = null;
+    if (!linked || !event.participation_enabled) {
+      tg.MainButton.hide();
+      return;
+    }
+    mainButtonHandler = function () {
+      tg.MainButton.showProgress();
+      toggleAttendance(event)
+        .catch(fail)
+        .then(function () { return openEvent(event.slug); })
+        .then(function () { tg.MainButton.hideProgress(); });
+    };
+    tg.MainButton.setText(event.is_attending ? STRINGS.unattend : STRINGS.attend);
+    tg.MainButton.onClick(mainButtonHandler);
+    tg.MainButton.show();
+  }
+
+  function showDetail() {
+    headerEl.hidden = true;
+    connectEl.hidden = true;
+    listEl.hidden = true;
+    stateEl.hidden = true;
+    detailEl.hidden = false;
+    if (tg.BackButton) tg.BackButton.show();
+    window.scrollTo(0, 0);
+  }
+
+  function renderEvent(event) {
+    currentEvent = event.slug;
+    showing = 'event';
+    detailEl.innerHTML = '';
+
+    const cover = document.createElement('img');
+    cover.className = 'cover';
+    cover.src = event.cover_url;
+    cover.alt = '';
+    detailEl.appendChild(cover);
+
+    const head = document.createElement('div');
+    head.className = 'detail-head';
+    head.appendChild(text('h1', null, event.name));
+    head.appendChild(text('p', 'game', STRINGS.event_type + ' · ' + event.organizer));
+    const facts = document.createElement('div');
+    facts.className = 'facts';
+    facts.appendChild(text('span', 'pill', event.day_label));
+    facts.appendChild(text('span', 'pill', event.time_label + '–' + event.end_time_label));
+    if (event.participants_count) {
+      facts.appendChild(text('span', 'pill', count(STRINGS.participants, event.participants_count)));
+    }
+    if (event.is_attending) facts.appendChild(text('span', 'pill joined', STRINGS.attending));
+    head.appendChild(facts);
+    detailEl.appendChild(head);
+
+    if (event.description_html) {
+      const el = block(STRINGS.description_title);
+      const prose = document.createElement('div');
+      prose.className = 'prose';
+      prose.innerHTML = event.description_html;
+      el.appendChild(prose);
+      detailEl.appendChild(el);
+    }
+
+    if (event.tables.length) {
+      const el = block(STRINGS.tables_title);
+      event.tables.forEach(function (table) { el.appendChild(card(table)); });
+      detailEl.appendChild(el);
+    }
+
+    const openWeb = block(null);
+    const anchor = text('a', null, STRINGS.open_website);
+    anchor.href = event.web_url;
+    anchor.addEventListener('click', function (e) {
+      e.preventDefault();
+      tg.openLink(event.web_url);
+    });
+    openWeb.appendChild(anchor);
+    detailEl.appendChild(openWeb);
+
+    setEventMainButton(event);
+    showDetail();
+  }
+
+  function openEvent(slug) {
+    return request(url(EVENT_URL, slug))
+      .then(function (body) { renderEvent(body.event); })
+      .catch(fail);
+  }
+
+  // ── Detail ──────────────────────────────────────────────────────────────
+
+  function block(title) {
+    const el = document.createElement('section');
+    el.className = 'block';
+    if (title) el.appendChild(text('h2', null, title));
+    return el;
+  }
+
+  function rosterBlock(table) {
+    const el = block(STRINGS.players_title);
+    const list = document.createElement('ul');
+    list.className = 'roster';
+
+    table.players.forEach(function (player) {
+      const row = document.createElement('li');
+      row.appendChild(text('span', 'name', player.name));
+      if (player.can_remove) {
+        const button = text('button', 'remove', STRINGS.remove);
+        button.type = 'button';
+        button.addEventListener('click', function () {
+          button.disabled = true;
+          // The id first, as a whole path segment: the slug may hold the same digit
+          post(GUEST_REMOVE_URL
+                .replace('/' + ID_PLACEHOLDER + '/', '/' + player.id + '/')
+                .replace(SLUG_PLACEHOLDER, encodeURIComponent(table.slug)))
+            .then(function (body) { renderDetail(body.table); })
+            .catch(function (error) { button.disabled = false; fail(error); });
+        });
+        row.appendChild(button);
+      }
+      list.appendChild(row);
+    });
+
+    if (table.external_players) {
+      const label = table.external_players === 1
+        ? STRINGS.one_external_player
+        : STRINGS.external_players.replace('%(count)s', table.external_players);
+      const row = document.createElement('li');
+      row.appendChild(text('span', 'name', label));
+      list.appendChild(row);
+    }
+
+    el.appendChild(list);
+    return el;
+  }
+
+  function guestBlock(table) {
+    const el = block(STRINGS.guests_title);
+    const row = document.createElement('div');
+    row.className = 'guest-add';
+
+    const select = document.createElement('select');
+    table.guests.forEach(function (guest) {
+      const option = document.createElement('option');
+      option.value = guest.id;
+      option.textContent = guest.name;
+      select.appendChild(option);
+    });
+
+    const button = text('button', 'btn', STRINGS.add_guest);
+    button.type = 'button';
+    button.addEventListener('click', function () {
+      button.disabled = true;
+      post(url(GUEST_ADD_URL, table.slug), {guest_id: Number(select.value)})
+        .then(function (body) { renderDetail(body.table); })
+        .catch(function (error) { button.disabled = false; fail(error); });
+    });
+
+    row.appendChild(select);
+    row.appendChild(button);
+    el.appendChild(row);
+    return el;
+  }
+
+  function linksBlock(table) {
+    const el = block(STRINGS.links_title);
+    const list = document.createElement('ul');
+    list.className = 'links';
+    table.links.forEach(function (link) {
+      const row = document.createElement('li');
+      const anchor = text('a', null, link.label);
+      anchor.href = link.url;
+      anchor.addEventListener('click', function (event) {
+        event.preventDefault();
+        tg.openLink(link.url);
+      });
+      row.appendChild(anchor);
+      list.appendChild(row);
+    });
+    el.appendChild(list);
+    return el;
+  }
+
+  function setMainButton(table) {
+    if (!tg.MainButton) return;
+    if (mainButtonHandler) tg.MainButton.offClick(mainButtonHandler);
+    mainButtonHandler = null;
+
+    if (!linked || (!table.is_joined && isFull(table))) {
+      tg.MainButton.hide();
+      return;
+    }
+
+    mainButtonHandler = function () {
+      tg.MainButton.showProgress();
+      toggleSeat(table)
+        .catch(fail)
+        .then(function () { return openDetail(table.slug); })
+        .then(function () { tg.MainButton.hideProgress(); });
+    };
+    tg.MainButton.setText(table.is_joined ? STRINGS.leave : STRINGS.join);
+    tg.MainButton.onClick(mainButtonHandler);
+    tg.MainButton.show();
+  }
+
+  function renderDetail(table) {
+    showing = 'table';
+    detailEl.innerHTML = '';
+
+    if (table.cover_url) {
+      const cover = document.createElement('img');
+      cover.className = 'cover';
+      cover.src = table.cover_url;
+      cover.alt = '';
+      detailEl.appendChild(cover);
+    }
+
+    const head = document.createElement('div');
+    head.className = 'detail-head';
+    head.appendChild(text('h1', null, table.title || table.game));
+    if (table.title && table.game && table.title !== table.game) {
+      head.appendChild(text('p', 'game', table.game));
+    }
+
+    const facts = document.createElement('div');
+    facts.className = 'facts';
+    facts.appendChild(text('span', 'pill', table.day_label));
+    facts.appendChild(text('span', 'pill',
+      table.time_label + '–' + table.end_time_label));
+    facts.appendChild(text('span', 'pill', headcount(table)));
+    facts.appendChild(text('span', 'pill' + (isFull(table) ? ' full' : ''),
+                           seatsLabel(table)));
+    head.appendChild(facts);
+    detailEl.appendChild(head);
+
+    if (table.description_html) {
+      const el = block(STRINGS.description_title);
+      const prose = document.createElement('div');
+      prose.className = 'prose';
+      // Sanitised server-side by nh3 down to p/strong/em/ul/ol/li/br — the same
+      // filter the website renders table descriptions with.
+      prose.innerHTML = table.description_html;
+      el.appendChild(prose);
+      detailEl.appendChild(el);
+    }
+
+    detailEl.appendChild(rosterBlock(table));
+    if (table.guests.length) detailEl.appendChild(guestBlock(table));
+    if (table.links.length) detailEl.appendChild(linksBlock(table));
+
+    const openWeb = block(null);
+    const anchor = text('a', null, STRINGS.open_website);
+    anchor.href = table.web_url;
+    anchor.addEventListener('click', function (event) {
+      event.preventDefault();
+      tg.openLink(table.web_url);
+    });
+    openWeb.appendChild(anchor);
+    detailEl.appendChild(openWeb);
+
+    setMainButton(table);
+
+    headerEl.hidden = true;
+    connectEl.hidden = true;
+    listEl.hidden = true;
+    stateEl.hidden = true;
+    detailEl.hidden = false;
+    if (tg.BackButton) tg.BackButton.show();
+    window.scrollTo(0, 0);
+  }
+
+  function openDetail(slug) {
+    return request(url(DETAIL_URL, slug))
+      .then(function (body) { renderDetail(body.table); })
+      .catch(fail);
+  }
+
+  function closeDetail() {
+    if (mainButtonHandler) {
+      tg.MainButton.offClick(mainButtonHandler);
+      mainButtonHandler = null;
+    }
+    if (tg.MainButton) tg.MainButton.hide();
+    // A table opened from its event goes back to the event
+    if (showing === 'table' && currentEvent) {
+      openEvent(currentEvent);
+      return;
+    }
+    currentEvent = null;
+    showing = 'list';
+    if (tg.BackButton) tg.BackButton.hide();
+
+    detailEl.hidden = true;
+    detailEl.innerHTML = '';
+    listEl.hidden = false;
+    // The list may be stale after a booking made from the detail view.
+    refresh();
+  }
+
+  // ── Bootstrap ───────────────────────────────────────────────────────────
+
+  function renderConnectBanner() {
+    document.getElementById('connect-title').textContent = STRINGS.connect_title;
+    document.getElementById('connect-body').textContent = STRINGS.connect_body;
+    const button = document.getElementById('connect-btn');
+    button.textContent = STRINGS.connect_action;
+    // Opened outside the Mini App on purpose: the Telegram OAuth flow does not
+    // complete inside this webview.
+    button.onclick = function () { tg.openLink(CONNECT_URL); };
+    connectEl.hidden = false;
+  }
+
+  function render(data) {
+    linked = data.linked;
+    Object.assign(STRINGS, data.strings || {});
+
+    document.getElementById('location-name').textContent = data.location.name;
+    document.getElementById('location-city').textContent = data.location.city;
+    const cover = document.getElementById('location-cover');
+    cover.src = data.location.cover_url;
+    cover.alt = data.location.name;
+    headerEl.hidden = false;
+
+    connectEl.hidden = true;
+    if (!linked) renderConnectBanner();
+
+    listEl.innerHTML = '';
+    // «Attività»: tables and events in one list, by day and time
+    const items = data.tables.map(function (table) { return {kind: 'table', item: table}; })
+      .concat(data.events.map(function (event) { return {kind: 'event', item: event}; }))
+      .sort(function (a, b) {
+        return (a.item.date + a.item.time_label).localeCompare(b.item.date + b.item.time_label);
+      });
+    if (!items.length) {
+      showState(STRINGS.no_tables);
+      listEl.appendChild(createTableButton(data.location));
+      return;
+    }
+
+    stateEl.hidden = true;
+    let currentDay = null;
+    items.forEach(function (entry) {
+      if (entry.item.date !== currentDay) {
+        currentDay = entry.item.date;
+        listEl.appendChild(text('h2', 'day', entry.item.day_label));
+      }
+      listEl.appendChild(entry.kind === 'event' ? eventCard(entry.item) : card(entry.item));
+    });
+
+    listEl.appendChild(createTableButton(data.location));
+  }
+
+  function createTableButton(location) {
+    const wrapper = document.createElement('div');
+    wrapper.className = 'footer-action';
+    const button = text('button', 'btn secondary', STRINGS.create_table);
+    button.type = 'button';
+    // Creating a table needs the full form, and a logged-in session the webview
+    // does not have — so this leaves for the browser.
+    button.addEventListener('click', function () { tg.openLink(location.web_url); });
+    wrapper.appendChild(button);
+    return wrapper;
+  }
+
+  const ERRORS = {
+    no_location: STRINGS.no_location,
+    unknown_location: STRINGS.unknown_location,
+  };
+
+  function refresh() {
+    return request(BOOTSTRAP_URL)
+      .then(render)
+      .catch(function (error) {
+        showState(ERRORS[error.error] || STRINGS.generic_error);
+      });
+  }
+
+  if (!tg || !tg.initData) {
+    showState(STRINGS.outside_telegram);
+    return;
+  }
+
+  tg.ready();
+  tg.expand();
+  if (tg.BackButton) tg.BackButton.onClick(closeDetail);
+  refresh();
+})();
+</script>
+
+</body>
+</html>

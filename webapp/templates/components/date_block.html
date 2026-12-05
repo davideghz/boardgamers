@@ -1,0 +1,10 @@
+{% comment %}
+The date of a table, an event or a festival, the same on its card and its row: day of the week,
+day, month (with the year when it is not this one) and, under a thin line, the time.
+{% endcomment %}
+<div class="flex min-w-[48px] flex-shrink-0 flex-col items-center justify-center rounded-md bg-surface-input px-2 py-1.5">
+  <span class="text-[10px] font-semibold uppercase leading-tight text-content-muted">{{ day|date:"D" }}</span>
+  <span class="text-lg font-extrabold leading-none text-content">{{ day|date:"j" }}</span>
+  <span class="text-[10px] font-semibold uppercase leading-tight text-content-muted">{% if other_year %}{{ day|date:"M y" }}{% else %}{{ day|date:"M" }}{% endif %}</span>
+  {% if time %}<span class="mt-1 w-full border-t border-divider pt-1 text-center text-[11px] font-bold leading-tight text-content">{{ time|time:"H:i" }}</span>{% endif %}
+</div>

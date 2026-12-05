@@ -1,0 +1,14 @@
+{
+  "name": "board-gamers-media",
+  "private": true,
+  "description": "Tutorial videos and channel graphics for Board Gamers, recorded with Playwright on the local demo data",
+  "type": "module",
+  "scripts": {
+    "setup": "playwright install chromium",
+    "festival": "node videos/festival.mjs",
+    "banner": "node banner/render.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.65.2"
+  }
+}

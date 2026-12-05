@@ -6,9 +6,9 @@ from django.utils.translation import gettext_lazy as _
 from social_django.models import UserSocialAuth
 
 from webapp.models import (
-    Comment, Event, EventParticipant, FavoriteUser, GuestProfile,
-    Location, LocationFollower, LocationGameLoan, Member, Membership, Notification,
-    Player, PushSubscription, Table, UserProfile,
+    Comment, Event, EventParticipant, EventParticipantDate, FavoriteUser, GuestProfile,
+    Location, LocationFollower, LocationGameLoan, Festival, FestivalDateParticipant, FestivalLinkRequest,
+    Member, Membership, Notification, Player, PushSubscription, Table, UserProfile,
 )
 
 
@@ -69,23 +69,43 @@ def _merge_credentials(keeper, duplicate, keeper_user, duplicate_user):
     return import_email
 
 
+def _merge_event_participations(keeper, duplicate):
+    kept = {participant.event_id: participant for participant in
+            EventParticipant.objects.select_for_update().filter(user_profile=keeper)}
+    incoming = EventParticipant.objects.filter(user_profile=duplicate)
+    for participant in incoming.select_for_update().filter(event_id__in=kept).prefetch_related('selected_dates'):
+        target = kept[participant.event_id]
+        selections = list(participant.selected_dates.all())
+        chosen_ids = [selection.event_date_id for selection in selections if selection.chosen]
+        target.selected_dates.filter(event_date_id__in=chosen_ids, chosen=False).update(chosen=True)
+        EventParticipantDate.objects.bulk_create([
+            EventParticipantDate(participant=target, event_date_id=selection.event_date_id,
+                                 chosen=selection.chosen)
+            for selection in selections
+        ], ignore_conflicts=True)
+        participant.delete()
+    incoming.update(user_profile=keeper)
+
+
 def _merge_profile_data(keeper, duplicate):
     _merge_players(keeper, duplicate)
+    _merge_event_participations(keeper, duplicate)
 
     for model, field in (
-        (Location, 'creator'), (Event, 'creator'), (Table, 'author'), (Comment, 'author'),
+        (Location, 'creator'), (Event, 'creator'), (Festival, 'creator'), (Table, 'author'), (Comment, 'author'),
         (GuestProfile, 'owner'), (Notification, 'recipient'), (Member, 'user_profile'),
-        (Membership, 'approved_by'),
+        (Membership, 'approved_by'), (FestivalLinkRequest, 'created_by'),
         (LocationGameLoan, 'loaned_by'), (LocationGameLoan, 'returned_by'),
     ):
         model.objects.filter(**{field: duplicate}).update(**{field: keeper})
 
     for model, field, key in (
         (LocationFollower, 'user_profile', 'location_id'),
-        (EventParticipant, 'user_profile', 'event_id'),
         (PushSubscription, 'user_profile', 'endpoint'),
         (Location.managers.through, 'userprofile', 'location_id'),
         (Event.managers.through, 'userprofile', 'event_id'),
+        (Festival.managers.through, 'userprofile', 'festival_id'),
+        (FestivalDateParticipant, 'user_profile', 'festival_date_id'),
         (Event.allowed_table_creators.through, 'userprofile', 'event_id'),
     ):
         existing = model.objects.filter(**{field: keeper}).values(key)

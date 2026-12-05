@@ -279,7 +279,7 @@ verificato prima di passare alla successiva.
 
 Punti del codice che oggi dipendono da `position=99` / `leaderboard_enabled` (da tenere allineati):
 `table_views.py` (detail + `leaderboard_visible`), `tables/_table_leaderboard.html`,
-`table_detail.html` e **`events/event_table_detail.html`** (stesso endpoint), `location_views.py`
+`tables/table_detail.html` (la pagina di un tavolo, anche a un evento), `location_views.py`
 (statistiche medaglie), `profile_views.py` (vittorie), `api/views.py` (`update_player_position`),
 `signals.py`, `services/tables.py`, `services/bgg.py`, `admin.py`.
 

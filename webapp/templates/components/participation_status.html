@@ -1,0 +1,19 @@
+{% load i18n custom_tags %}
+{% comment %}
+"You're in" for a table, "You're attending" for an event or a festival. With `leave_dialog` a leave
+button next to it opens that confirm_dialog; with `change_dialog` a «Modifica partecipazione» button
+opens the days panel. `actions_class` limits those buttons (e.g. "lg:hidden" when the side column
+has them). `compact` is the small version for cards; `full` has a button's size and spans the width
+on phones (stacked with its action), to sit with the buttons of a side column or a banner.
+`on_dark` for the dark blue of a banner.
+{% endcomment %}
+<span class="{% if full %}flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center{% else %}inline-flex flex-wrap items-center gap-2{% endif %}">
+  <span class="inline-flex items-center rounded-full border border-success/30 bg-success-soft font-bold text-success {% if compact %}gap-1 px-2 py-0.5 text-[11px]{% elif full %}justify-center gap-1.5 px-5 py-2.5 text-sm sm:flex-1{% else %}gap-1.5 px-3 py-1.5 text-sm{% endif %}">
+    {% if compact %}{% include "components/icon.html" with name="check" class="w-3 h-3" only %}{% else %}{% include "components/icon.html" with name="check" class="w-4 h-4" only %}{% endif %}
+    {% if kind == 'table' %}{% trans "You're in" %}{% else %}{% trans "You're attending" %}{% endif %}
+  </span>
+  {% if action_dialog %}
+    {% if change_dialog %}{% trans "Edit participation" as action %}{% elif kind == 'table' %}{% trans "Leave the table" as action %}{% else %}{% trans "Cancel participation" as action %}{% endif %}
+    {% if full %}{% button action variant=action_variant tone=action_tone dialog=action_dialog extra_class=actions_class %}{% else %}{% button action variant=action_variant tone=action_tone size="sm" dialog=action_dialog extra_class=actions_class %}{% endif %}
+  {% endif %}
+</span>

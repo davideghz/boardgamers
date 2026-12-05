@@ -13,10 +13,7 @@
           onsubmit="this.querySelectorAll('input[name]').forEach(function (el) { if (!el.value.trim()) el.disabled = true; })">
       {% trans "Search by game name…" as search_placeholder %}
       {% include "partials/_search_input.html" with placeholder=search_placeholder %}
-      <button type="submit"
-              class="bg-elevated text-white text-sm font-bold px-4 py-2.5 rounded-xl hover:bg-slate-700 transition-colors">
-        {% trans "Search" %}
-      </button>
+      {% trans "Search" as button_label %}{% button button_label %}
     </form>
   {% endif %}
 
