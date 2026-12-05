@@ -76,9 +76,14 @@ With `boardGames.local_settings`, uploads go to `media/` by default. Django serv
 
 To test uploads against `boardgamers-staging-public`, set `USE_S3=True` in `.env` and configure
 staging credentials with `AWS_S3_ACCESS_KEY_ID` and `AWS_S3_SECRET_ACCESS_KEY`. The selected
-backend also reads existing uploads. If a local database references files that exist only in S3,
-use staging S3 or copy the files you need into `media/`, preserving their paths relative to the
-bucket's `media/` prefix. Missing local files return 404.
+backend also reads existing uploads.
+
+If a local database references files that exist only in S3, as a restored production dump does,
+set `MEDIA_FALLBACK_URL` to the bucket's public media URL, for example
+`MEDIA_FALLBACK_URL=https://boardgamers-prod-public.s3.amazonaws.com/media/`. Files missing from
+`media/` are then read from the bucket, while uploads still go to `media/`: nothing is written to
+S3 and no credentials are needed. Without it, missing local files return 404; you can also copy
+the files you need into `media/`, preserving their paths relative to the bucket's `media/` prefix.
 
 Uploaded images use `ManagedImageField` together with `ManagedImagesModel` (already inherited
 by `DateTimeModel`). Covers, game images, avatars and affiliation logos share this lifecycle.

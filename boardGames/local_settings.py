@@ -16,7 +16,11 @@ if not USE_S3:
     MEDIA_URL = '/media/'
     STORAGES = {
         **STORAGES,
-        'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+        # Files missing from media/ (a restored dump's) are read from MEDIA_FALLBACK_URL, if set
+        'default': {
+            'BACKEND': 'webapp.storage_backends.LocalMediaStorage',
+            'OPTIONS': {'fallback_url': env('MEDIA_FALLBACK_URL', default='')},
+        },
         # Outside MEDIA_ROOT, so runserver never serves it.
         'private': {
             'BACKEND': 'django.core.files.storage.FileSystemStorage',
