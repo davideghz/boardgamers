@@ -85,7 +85,8 @@ def audit_event(event):
 class Command(BaseCommand):
     help = (
         'Audit legacy events and prepare a JSON mapping for review. All organizer and classification '
-        'choices are left blank. Review each as standalone or festival_child (with a festival_slug). '
+        'choices are left blank. Review each as standalone, festival_child (with a festival_slug) or '
+        'new_festival (creates the festival equivalent to the event). '
         'Apply a reviewed report with map_legacy_events. '
         'Booking dates are evidence from tables, not explicit selections.'
     )

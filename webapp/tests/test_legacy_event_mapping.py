@@ -4,6 +4,7 @@ from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from django.core import mail
 from django.core.management import CommandError, call_command
 from django.test import TestCase
 from django.urls import reverse
@@ -12,13 +13,25 @@ from django.utils.translation import gettext
 
 from webapp.factories import GameFactory, LocationFactory, UserProfileFactory
 from webapp.models import (
-    Event, EventGame, EventParticipant, EventParticipantDate, Festival, Player, Sponsor, Table,
+    Banner, Event, EventGame, EventParticipant, EventParticipantDate, Festival, FestivalDateParticipant,
+    Notification, Player, Sponsor, Table,
 )
 from webapp.services.event_attendance import attendance_by_day, select_event_days
+from webapp.services.image_files import image_is_referenced
 from webapp.services.profile_merge import merge_accounts
 
 
-class LegacyEventMappingTest(TestCase):
+class MappingCommandMixin:
+    def run_mapping(self, *flags, rows=None):
+        output = StringIO()
+        with TemporaryDirectory() as directory:
+            mapping = Path(directory) / 'mapping.json'
+            mapping.write_text(json.dumps({'events': rows if rows is not None else [self.row()]}), encoding='utf-8')
+            call_command('map_legacy_events', str(mapping), *flags, stdout=output)
+        return output.getvalue()
+
+
+class LegacyEventMappingTest(MappingCommandMixin, TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.owner = UserProfileFactory()
@@ -43,14 +56,6 @@ class LegacyEventMappingTest(TestCase):
                                                 venue_location=cls.venue)
         cls.festival.dates.create(date=cls.day, opening_time=time(9), closing_time=time(18))
         cls.admin = UserProfileFactory(user__is_staff=True, user__is_superuser=True).user
-
-    def run_mapping(self, *flags, rows=None):
-        output = StringIO()
-        with TemporaryDirectory() as directory:
-            mapping = Path(directory) / 'mapping.json'
-            mapping.write_text(json.dumps({'events': rows if rows is not None else [self.row()]}), encoding='utf-8')
-            call_command('map_legacy_events', str(mapping), *flags, stdout=output)
-        return output.getvalue()
 
     def row(self, event=None, **overrides):
         event = event or self.event
@@ -96,6 +101,8 @@ class LegacyEventMappingTest(TestCase):
         self.assertTrue(self.event.participants.filter(pk=self.undated.pk).exists())
         self.assertFalse(self.undated.selected_dates.exists())
         self.assertFalse(self.participant.selected_dates.get(event_date=self.date).chosen)
+        # The reconstructed day holds the festival's too (services/presence.py)
+        self.assertFalse(FestivalDateParticipant.objects.get(user_profile=self.owner).chosen)
         self.assertContains(self.client.get(url), self.festival.get_absolute_url())
         self.assertContains(self.client.get(table_url), 'Original session')
         self.client.force_login(self.owner.user)
@@ -210,3 +217,162 @@ class LegacyEventMappingTest(TestCase):
         merge_accounts(self.owner.pk, duplicate.pk)
         self.assertTrue(self.participant.selected_dates.get(event_date=self.date).chosen)
         self.assertFalse(self.participant.selected_dates.get(event_date=second).chosen)
+
+
+class NewFestivalMappingTest(MappingCommandMixin, TestCase):
+    """new_festival: the festival equivalent to a legacy event, which becomes its first initiative."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.owner = UserProfileFactory()
+        cls.manager = UserProfileFactory()
+        cls.organizer = LocationFactory(creator=cls.owner)
+        cls.sponsor_location = LocationFactory(name='Fair sponsor')
+        cls.admin = UserProfileFactory(user__is_staff=True, user__is_superuser=True).user
+        cls.event = Event.objects.create(
+            name='Comics & Games', status=Event.PUBLISHED, creator=cls.owner, description='The fair of the city',
+            address='Via della Fiera 1', city='Vicenza', latitude='45.5455', longitude='11.5354',
+            phone='+390444123456', email='info@example.org', custom_button_url='https://example.org/fair',
+            participation_enabled=False, show_participants=False)
+        Event.objects.filter(pk=cls.event.pk).update(cover='event-covers/fair.jpg')
+        cls.event.refresh_from_db()
+        cls.event.managers.add(cls.manager)
+        cls.event.sponsor_locations.add(cls.sponsor_location)
+        cls.day = date(2024, 9, 14)
+        cls.event.dates.create(date=cls.day, opening_time=time(10), closing_time=time(19))
+        cls.event.dates.create(date=cls.day + timedelta(days=1), opening_time=time(10), closing_time=time(18))
+        table = Table.objects.create(event=cls.event, date=cls.day, title='Demo table')
+        Player.objects.create(table=table, user_profile=cls.manager)
+        EventParticipant.objects.get_or_create(event=cls.event, user_profile=cls.manager)
+
+    def row(self, event=None, **overrides):
+        event = event or self.event
+        mapping = {'organizer_location_id': self.organizer.pk, 'classification': 'new_festival',
+                   'venue_name': 'Fiera di Vicenza', 'festival_type': 'fair', **overrides}
+        return {'event_id': event.pk, 'slug': event.slug, 'mapping': mapping}
+
+    def approve(self):
+        return '--approved-by', self.admin.username
+
+    def test_the_festival_takes_the_event_identity_and_the_event_becomes_its_initiative(self):
+        url = self.event.get_absolute_url()
+        self.assertIn(f'new fair {self.event.slug} (published)', self.run_mapping(*self.approve()))
+        self.assertFalse(Festival.objects.exists())
+        with self.captureOnCommitCallbacks(execute=True):
+            output = self.run_mapping('--apply', *self.approve())
+        self.assertIn('Applied: 1 assignment', output)
+        self.assertIn(f'Can no longer manage the event: {self.manager.nickname} (#{self.manager.pk}) '
+                      '(they keep managing the festival)', output)
+
+        festival = Festival.objects.get()
+        self.event.refresh_from_db()
+        self.assertEqual(festival.slug, self.event.slug)
+        self.assertEqual((festival.name, festival.description, festival.type),
+                         ('Comics & Games', 'The fair of the city', Festival.Type.FAIR))
+        self.assertEqual(festival.cover.name, 'event-covers/fair.jpg')
+        self.assertEqual((festival.venue_name, festival.address, festival.city),
+                         ('Fiera di Vicenza', 'Via della Fiera 1', 'Vicenza'))
+        self.assertEqual((str(festival.latitude), str(festival.longitude)), ('45.54550000', '11.53540000'))
+        self.assertEqual((str(festival.phone), festival.email, festival.website),
+                         ('+390444123456', 'info@example.org', 'https://example.org/fair'))
+        self.assertFalse(festival.participation_enabled or festival.show_participants)
+        self.assertEqual(list(festival.dates.values_list('date', 'opening_time', 'closing_time')), [
+            (self.day, time(10), time(19)), (self.day + timedelta(days=1), time(10), time(18))])
+        self.assertEqual((festival.status, festival.approved_by), (Event.PUBLISHED, self.admin))
+        self.assertEqual(festival.creator, self.owner)
+        self.assertEqual(set(festival.managers.all()), {self.owner, self.manager})
+        self.assertEqual(festival.sponsors.get().location, self.sponsor_location)
+        self.assertEqual((self.event.festival, self.event.organizer_location), (festival, self.organizer))
+        self.assertEqual(self.event.venue_name, 'Fiera di Vicenza')
+        self.assertEqual(self.event.get_absolute_url(), url)
+        presence = FestivalDateParticipant.objects.get(user_profile=self.manager, festival_date__date=self.day)
+        self.assertFalse(presence.chosen)
+        # Written directly: nobody is told about a past event
+        self.assertFalse(Notification.objects.exists())
+        self.assertEqual(mail.outbox, [])
+        self.assertContains(self.client.get(festival.get_absolute_url()), 'Comics &amp; Games')
+        self.assertContains(self.client.get(url), festival.get_absolute_url())
+        # One file, two covers: it stays while either refers to it
+        Event.objects.filter(pk=self.event.pk).update(cover='')
+        self.assertTrue(image_is_referenced(festival.cover.storage, 'event-covers/fair.jpg', using='default'))
+        self.assertIn('0 assignment(s), 1 already assigned', self.run_mapping('--apply', *self.approve()))
+        self.assertEqual(Festival.objects.count(), 1)
+
+    def test_other_events_join_a_festival_created_in_the_same_report(self):
+        child = Event.objects.create(name='Night tournament', status=Event.PUBLISHED, creator=self.owner)
+        child.dates.create(date=self.day)
+        child_row = {'event_id': child.pk, 'slug': child.slug, 'mapping': {
+            'organizer_location_id': self.organizer.pk, 'classification': 'festival_child',
+            'festival_slug': 'vicenza-comics'}}
+        rows = [child_row, self.row(festival_slug='vicenza-comics')]
+        self.run_mapping('--apply', *self.approve(), rows=rows)
+        festival = Festival.objects.get(slug='vicenza-comics')
+        self.assertEqual(set(festival.events.all()), {self.event, child})
+        late = {**child_row, 'event_id': Event.objects.create(name='Late', status=Event.PUBLISHED).pk}
+        late['slug'] = Event.objects.get(pk=late['event_id']).slug
+        Event.objects.get(pk=late['event_id']).dates.create(date=self.day + timedelta(days=5))
+        with self.assertRaisesMessage(CommandError, 'Days outside the festival calendar'):
+            self.run_mapping('--apply', rows=[late])
+
+    def test_a_published_festival_needs_what_publishing_needs_and_an_approver(self):
+        row = self.row()
+        del row['mapping']['venue_name']
+        self.event.dates.update(opening_time=None)
+        with self.assertRaisesMessage(CommandError, 'needs opening and closing times for each date; a venue'):
+            self.run_mapping('--apply', *self.approve(), rows=[row])
+        self.event.dates.update(opening_time=time(10))
+        with self.assertRaisesMessage(CommandError, '--approved-by'):
+            self.run_mapping('--apply')
+        with self.assertRaisesMessage(CommandError, '--approved-by'):
+            self.run_mapping('--apply', '--approved-by', self.owner.user.username)
+        with self.assertRaisesMessage(CommandError, 'festival_type must be one of'):
+            self.run_mapping(rows=[self.row(festival_type='party')])
+        with self.assertRaisesMessage(CommandError, 'only go with new_festival'):
+            self.run_mapping(rows=[self.row(classification='standalone', site_banner=True)])
+        self.assertFalse(Festival.objects.exists())
+        self.event.refresh_from_db()
+        self.assertIsNone(self.event.organizer_location_id)
+        # A draft makes a draft festival: no approver, nothing required
+        Event.objects.filter(pk=self.event.pk).update(status=Event.DRAFT, description='')
+        self.run_mapping('--apply', rows=[row])
+        festival = Festival.objects.get()
+        self.assertEqual((festival.status, festival.approved_at), (Event.DRAFT, None))
+
+    def test_contacts_the_festival_does_not_accept_are_left_out(self):
+        too_long = 'https://example.org/' + 'a' * 200
+        Event.objects.filter(pk=self.event.pk).update(phone='+392000000000', custom_button_url=too_long)
+        output = self.run_mapping('--apply', *self.approve())
+        self.assertIn('Not valid, so not copied to the festival: phone, website', output)
+        festival = Festival.objects.get()
+        self.assertEqual((festival.phone, festival.email, festival.website), (None, 'info@example.org', ''))
+
+    def test_an_existing_festival_is_joined_not_created_again(self):
+        Festival.objects.create(name='Taken', slug=self.event.slug)
+        with self.assertRaisesMessage(CommandError, 'map the event as its festival_child'):
+            self.run_mapping(*self.approve())
+
+    def test_a_site_banner_waits_inactive_until_the_last_day(self):
+        with self.assertRaisesMessage(CommandError, 'its site banner would never be shown'):
+            self.run_mapping(*self.approve(), rows=[self.row(site_banner=True)])
+        first = timezone.localdate() + timedelta(days=30)
+        self.event.tables.all().delete()
+        self.event.dates.all().delete()
+        self.event.dates.create(date=first, opening_time=time(10), closing_time=time(19))
+        self.event.dates.create(date=first + timedelta(days=1), opening_time=time(10), closing_time=time(18))
+        output = self.run_mapping('--apply', *self.approve(), rows=[self.row(site_banner=True)])
+        key = f'festival-{self.event.slug}'
+        self.assertIn(f'Site banner {key}, inactive until an admin enables it', output)
+        banner = Banner.objects.get(key=key)
+        festival = Festival.objects.get()
+        self.assertFalse(banner.is_active)
+        self.assertEqual((banner.title_it, banner.title_en), ('Comics & Games', 'Comics & Games'))
+        self.assertTrue(banner.message_it.endswith(' · Vicenza') and banner.message_en.endswith(' · Vicenza'))
+        self.assertEqual(banner.action_url, festival.get_absolute_url())
+        self.assertEqual((banner.action_label_it, banner.action_label_en),
+                         ('Vedi la manifestazione', 'See the festival'))
+        self.assertEqual(banner.cover.name, festival.cover.name)
+        self.assertEqual(timezone.localtime(banner.ends_at).date(), first + timedelta(days=2))
+        with self.assertRaisesMessage(CommandError, 'already exists'):
+            Festival.objects.all().delete()
+            Event.objects.filter(pk=self.event.pk).update(organizer_location=None, festival=None)
+            self.run_mapping(*self.approve(), rows=[self.row(site_banner=True)])

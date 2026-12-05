@@ -345,6 +345,24 @@ Run with `python manage.py [command-name]`
     with `DEBUG`. The emails are printed at the end; the password is in
     `webapp/services/ui_personas.py`. `--reset` deletes the demo data and creates it again.
 
+- `audit_legacy_events [--output FILE | --check-ready]` and `map_legacy_events <file> [--apply]`
+  - Move the events created before organizing locations (legacy events) to the new model. The audit
+    writes a JSON report with a blank `mapping` for each event; once reviewed, `map_legacy_events`
+    checks it (dry run by default) and with `--apply` writes it in one transaction. Events keep
+    their IDs, URLs, tables, catalog and participants. `--check-ready` fails while any event still
+    has no organizer.
+  - **Mapping**: `organizer_location_id` and a `classification`:
+    - `standalone`: an event of its own;
+    - `festival_child` with a `festival_slug`: an initiative of that festival;
+    - `new_festival`: creates the festival equivalent to the event (name, description, cover,
+      venue, days, contacts, owner, managers and sponsors), with the event as its first
+      initiative. Optional: `festival_slug` (the event's slug by default), `festival_type`
+      (`festival`, `fair` or `convention`) and `site_banner` (an inactive site banner, for a
+      festival still to come). A published event makes a published festival, which needs
+      `--approved-by <admin username>`, opening and closing times and a complete venue
+      (`venue_location_id`, or `venue_name` with the event's address and coordinates).
+      `festival_child` rows in the same report can join it. No notifications are sent.
+
 - `send_test_new_table_email <recipient>`
   - Sends a test "new table" email through the SES template, to check subject/body after `setup_ses_template`.
 
