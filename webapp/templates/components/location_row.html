@@ -6,11 +6,14 @@ tie as a note and, for who manages it, a shortcut to manage it. It leads to the 
 or to `url` (e.g. creating a table there); `plain` is not a link (a form's context). On the right,
 `aside` is a short text (a count), `remove_url` a × the page's script handles (`.js-remove`, with
 `data-remove-url` and `data-name`) to remove it from a list.
+A festival's sponsor is shown as one too (`location` is the Sponsor, with its `link`): `logo` makes
+the image wider, for logos that run across, and fits a logo instead of cropping it; `sponsored`
+opens `url` in a new tab, marked as sponsored, with the icon of a link that leaves the site.
 {% endcomment %}
 {% url 'location-detail' location.slug as detail_url %}
 <div class="flex items-center gap-2 rounded-xl border border-divider bg-surface p-2{% if not plain %} hover:bg-surface-alt transition-colors{% endif %}">
-  <{% if plain %}div{% else %}a href="{{ url|default:detail_url }}"{% endif %} class="flex items-center gap-3 min-w-0 flex-1 rounded-lg text-decoration-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
-    <img loading="lazy" decoding="async" src="{{ location.cover_url }}" alt="" class="w-10 h-10 rounded-lg object-cover flex-shrink-0">
+  <{% if plain %}div{% else %}a href="{{ url|default:detail_url }}"{% if sponsored %} rel="sponsored noopener" target="_blank"{% endif %}{% endif %} class="flex items-center gap-3 min-w-0 flex-1 rounded-lg text-decoration-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
+    <img loading="lazy" decoding="async" src="{{ location.cover_url }}" alt="" class="h-10 rounded-lg flex-shrink-0 {% if logo %}w-16 {% if location.logo %}bg-white object-contain p-1{% else %}object-cover{% endif %}{% else %}w-10 object-cover{% endif %}">
     <div class="min-w-0 flex-1">
       {# The note goes under the name when both do not fit, rather than cutting the name #}
       <div class="flex flex-wrap items-center gap-x-2">
@@ -19,6 +22,7 @@ or to `url` (e.g. creating a table there); `plain` is not a link (a form's conte
       </div>
       {% if location.city %}<p class="truncate text-xs text-content-muted">{{ location.city }}</p>{% endif %}
     </div>
+    {% if sponsored %}{% include "components/icon.html" with name="arrow-top-right" class="w-4 h-4 mr-1 text-content-muted" only %}{% endif %}
   </{% if plain %}div{% else %}a{% endif %}>
   {% if aside %}<span class="flex-shrink-0 pr-2 text-xs font-semibold text-content-muted">{{ aside }}</span>{% endif %}
   {% if remove_url %}

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 17:48+0100\n"
+"POT-Creation-Date: 2026-12-05 10:44+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -671,6 +671,9 @@ msgid ""
 msgstr ""
 "I soci propongono un evento: resta in bozza finché un gestore non lo "
 "pubblica."
+
+msgid "See the festival"
+msgstr "Vedi la manifestazione"
 
 #, python-format
 msgid "A new player joined \"%(title)s\""
@@ -2100,9 +2103,6 @@ msgstr "Vedi le iniziative"
 
 msgid "See the event"
 msgstr "Vedi l'evento"
-
-msgid "See the festival"
-msgstr "Vedi la manifestazione"
 
 msgid ""
 "Only active accounts without Django admin roles or permissions can be merged."

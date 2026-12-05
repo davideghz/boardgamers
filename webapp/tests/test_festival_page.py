@@ -92,6 +92,24 @@ class FestivalPageTest(TestCase):
         for url in (self.festival.website, self.festival.facebook_url, self.festival.instagram_url):
             self.assertIn(f'href="{url}"', html)
 
+    def test_sponsors_are_rows_leading_to_their_site_or_location(self):
+        """As location rows: a website opens in a new tab, marked as sponsored; a location's sponsor
+        without one leads to its page; with neither it is no link."""
+        Sponsor = self.festival.sponsors.model
+        circolo = Sponsor.objects.create(name='Circolo sponsor', location=self.data.circolo)
+        plain = Sponsor.objects.create(name='Plain sponsor')
+        self.festival.sponsors.add(circolo, plain)
+        sponsors = self.section(self.get().content.decode(), 'festival-sponsors')
+        self.assertIn('href="https://example.com/editore-demo" rel="sponsored noopener" target="_blank"', sponsors)
+        self.assertNotIn('>example.com</p>', sponsors)  # the link says where it goes
+        self.assertEqual(sponsors.count('class="h-10 rounded-lg flex-shrink-0 w-16 '), 4)  # room for logos
+        circolo_url = reverse('location-detail', args=[self.data.circolo.slug])
+        self.assertIn(f'href="{circolo_url}" class=', sponsors)
+        self.assertIn(f'>{self.data.circolo.city}</p>', sponsors)
+        self.assertEqual(sponsors.count('rel="sponsored'), len(SPONSOR_LOGO_COLORS))
+        plain_row = sponsors[sponsors.rindex('<li', 0, sponsors.index('Plain sponsor')):]
+        self.assertNotIn('<a ', plain_row[:plain_row.index('</li>')])
+
     def dialog(self, html):
         start = html.index('<dialog id="attend-days"')
         return html[start:html.index('</dialog>', start)]
@@ -326,6 +344,7 @@ class FestivalPartnersAndProgramTest(TestCase):
         self.assertIn(italian('In partnership with'), section)
         for location in (self.data.negozio, self.data.associazione):
             self.assertIn(reverse('location-detail', args=[location.slug]), section)
+            self.assertIn(f'>{location.city}</p>', section)  # as location rows
         self.assertNotIn(reverse('location-detail', args=[self.data.circolo.slug]), section)
         # A draft initiative does not bring its location
         Event.objects.filter(festival=self.festival, organizer_location=self.data.associazione).update(

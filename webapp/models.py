@@ -2741,6 +2741,28 @@ class Sponsor(DateTimeModel):
     def __str__(self):
         return self.name
 
+    # As a location row shows it (components/location_row.html): image, second line, link
+    @cached_property
+    def cover_url(self):
+        """Its logo, else its location's cover, else a location's default."""
+        if self.logo:
+            return self.logo.url
+        if self.location_id:
+            return self.location.cover_url
+        return settings.STATIC_URL + settings.DEFAULT_LOCATION_COVER_URL
+
+    @property
+    def city(self):
+        """Its location's: a sponsor of its own has none, and its row only its name."""
+        return self.location.city if self.location_id else ''
+
+    @property
+    def link(self):
+        """Its website, else its location's page; none without either."""
+        if self.website:
+            return self.website
+        return reverse('location-detail', args=[self.location.slug]) if self.location_id else ''
+
 
 class Festival(VenueMixin, ScheduleMixin, CancellableModel, DateTimeModel, SlugModel):
     slug_field_name = 'name'

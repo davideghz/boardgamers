@@ -83,7 +83,7 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
 | A row in any list of tables, events, festivals | `appointment_row` |
 | A card with a cover (home, location page) | `table_card`, `event_card` (`tags/activity_card.html`); `festival_card` (`tags/festival_feature_card.html`, its page's band) |
 | "Your locations" (home, locations index) | `viewer.my_locations` rendered by `components/my_locations.html`: one list, one meaning, with the role |
-| A location as a row (the viewer's locations, Account › Associazioni che gestisci, a table's page, choosing where to create a table, a form's context, an event's «Organizzato da» and sponsors, a game's «Dove si gioca») | `components/location_row.html`: cover, name, the city as the second line, always; with `role` the tie as a note and the gear for who manages; `url` for another destination, `plain` when it is no link; on the right `aside` (a count) or `remove_url` (a × for the page's `.js-remove` script). The cards of the locations list stay `location_card` |
+| A location as a row (the viewer's locations, Account › Associazioni che gestisci, a table's page, choosing where to create a table, a form's context, an event's «Organizzato da» and sponsors, a festival's «Sponsor» and «In collaborazione con», a game's «Dove si gioca») | `components/location_row.html`: cover, name, the city as the second line, always; with `role` the tie as a note and the gear for who manages; `url` for another destination, `plain` when it is no link; on the right `aside` (a count) or `remove_url` (a × for the page's `.js-remove` script). A festival's sponsor is one too: `logo` a wider image that fits its logo, `sponsored` its website in a new tab (`Sponsor.link`, `Sponsor.city`). The cards of the locations list stay `location_card` |
 | Nothing to show | `empty_state`, with `access` when the reason is a permission |
 | Detail page actions | `action_bar`: Edit straight to the data form, Manage, More (Duplicate, Share) |
 | Creating things | `create_menu` ("+ Crea"), only with the entries the viewer may use; not for visitors, who can create nothing without signing in |
@@ -207,9 +207,10 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
     «La tua manifestazione», the user's tables and events there as compact rows
     (`festival_activities`, the rows of My activities), only when there are some; «Cosa puoi fare», `manage_tile` invites to
     the other pages with what they hold («Prenota un tavolo», N tables with free seats; «Scopri la
-    ludoteca», N games; «Vedi le iniziative»); «Sponsor», logos with
-    `rel="sponsored"`; «In collaborazione con», the locations running its published initiatives
-    (`services.festivals.collaborators`) as the cards of the locations list (`location_card`).
+    ludoteca», N games; «Vedi le iniziative»); «Sponsor», as location rows
+    (the logo, its location's city; its website with `rel="sponsored"`, else its location's page);
+    «In collaborazione con», the locations running its published initiatives
+    (`services.festivals.collaborators`), as location rows too: never twice the same location.
     The side column is an event's: «Partecipa» and «Condividi», «Date» with the user's days ticked
     and the people attending (the visitor logs in first, and comes back with the panel open),
     «Dove», «Contatti» (its phone and email, `partials/_side_contacts.html`), «Link» (`partials/_web_links.html`, shared with the location page). The managers' figures are on the management panel, not on the public page.

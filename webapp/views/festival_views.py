@@ -125,7 +125,7 @@ def detail(request, slug):
         'open_tables': public_program(festival).filter(status=Table.OPEN, date__gte=today).count()
         if nav['has_program'] else 0,
         'library_total': FestivalCatalog(festival).games().count() if nav['has_library'] else 0,
-        'sponsors': festival.sponsors.all(),
+        'sponsors': festival.sponsors.select_related('location'),
         'collaborators': collaborators(festival),
         'meta': Meta(title=festival.name, image=request.build_absolute_uri(festival.cover_url)),
     })
