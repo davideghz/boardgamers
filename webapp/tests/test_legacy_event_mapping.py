@@ -338,6 +338,21 @@ class NewFestivalMappingTest(MappingCommandMixin, TestCase):
         festival = Festival.objects.get()
         self.assertEqual((festival.status, festival.approved_at), (Event.DRAFT, None))
 
+    def test_the_organizers_of_its_initiatives_are_partners_not_sponsors(self):
+        partner = LocationFactory(name='Partner club')
+        self.event.sponsor_locations.add(self.organizer, partner)
+        child = Event.objects.create(name='Night tournament', status=Event.PUBLISHED, creator=self.owner)
+        child.dates.create(date=self.day)
+        child.sponsor_locations.add(self.organizer)
+        child_row = {'event_id': child.pk, 'slug': child.slug, 'mapping': {
+            'organizer_location_id': partner.pk, 'classification': 'festival_child',
+            'festival_slug': self.event.slug}}
+        self.run_mapping('--apply', *self.approve(), rows=[self.row(), child_row])
+        festival = Festival.objects.get()
+        self.assertEqual([sponsor.location for sponsor in festival.sponsors.all()], [self.sponsor_location])
+        page = self.client.get(festival.get_absolute_url())
+        self.assertEqual(set(page.context['collaborators']), {self.organizer, partner})
+
     def test_contacts_the_festival_does_not_accept_are_left_out(self):
         too_long = 'https://example.org/' + 'a' * 200
         Event.objects.filter(pk=self.event.pk).update(phone='+392000000000', custom_button_url=too_long)

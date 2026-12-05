@@ -352,8 +352,15 @@ class Command(BaseCommand):
                 Event.objects.filter(pk=event.pk).update(**values)
                 reconstruct_dates(event)
                 if slug:
-                    link_sponsors([sponsor_locations[pk] for pk in sponsor_ids[event.pk]], festivals[slug])
                     hold_festival_days(event)
+            # Once every event has its organizer: those of a festival's initiatives are on its page
+            # already, under «In partnership with», so they don't become its sponsors too.
+            for event, slug, values in changes:
+                if slug:
+                    festival = festivals[slug]
+                    organizers = set(festival.events.values_list('organizer_location_id', flat=True))
+                    link_sponsors([sponsor_locations[pk] for pk in sponsor_ids[event.pk] if pk not in organizers],
+                                  festival)
         mode = 'Applied' if options['apply'] else 'Dry run'
         self.stdout.write(f'{mode}: {len(changes)} assignment(s), {len(rows) - len(changes)} already assigned, '
                           f'{len(unmapped)} unassigned event(s) outside the report.')
