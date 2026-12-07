@@ -98,23 +98,23 @@ class PublicGamesPaginationTest(TestCase):
 
     def test_sixteen_games_per_page(self):
         response = self.client.get(self.games_url)
-        self.assertEqual(len(response.context['location_games']), 16)
+        self.assertEqual(len(response.context['entries']), 16)
         self.assertEqual(response.context['total_count'], 21)
         self.assertTrue(response.context['is_paginated'])
         response = self.client.get(self.games_url, {'page': 2})
-        self.assertEqual(len(response.context['location_games']), 5)
+        self.assertEqual(len(response.context['entries']), 5)
         self.assertContains(response, "Wingspan")
 
     def test_search_covers_all_pages(self):
         response = self.client.get(self.games_url, {'q': 'wing'})
-        self.assertEqual([lg.game.name for lg in response.context['location_games']], ["Wingspan"])
+        self.assertEqual([lg.game.name for lg in response.context['entries']], ["Wingspan"])
         self.assertEqual(response.context['total_count'], 21)
         self.assertFalse(response.context['is_paginated'])
 
     def test_game_detail_links_back_to_library_search_and_page(self):
         query = {'q': 'Game', 'page': 2}
         response = self.client.get(self.games_url, query)
-        game = response.context['location_games'][0].game
+        game = response.context['entries'][0].game
         game_url = reverse('game-detail', args=[game.slug], query={'from_location': self.location.slug, **query})
         self.assertContains(response, f'href="{escape(game_url)}"')
 

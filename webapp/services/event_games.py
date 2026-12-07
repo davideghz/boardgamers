@@ -1,4 +1,4 @@
-"""Reads of an event's game library, shared by the event page and the library page.
+"""Reads of a game library, an event's and a location's, shared by their pages and library pages.
 
 The event page gets a lot of traffic: the featured games are capped, game
 descriptions (long BGG texts) are never loaded, and everything per-game comes
@@ -9,10 +9,11 @@ from dataclasses import dataclass, field
 from datetime import date
 
 from django.db.models import Count, Exists, Min, OuterRef, Prefetch, Q
+from django.urls import reverse
 from django.utils import timezone
 
 from webapp.models import Event, EventGame, Game, Location, LocationGame, Table
-from webapp.services.game_loans import with_game_loan_status
+from webapp.services.game_loans import availability, with_game_loan_status
 
 #: Games shown on the event page, the rest are one click away in the library.
 FEATURED_GAMES_LIMIT = 12
@@ -65,10 +66,14 @@ def effective_catalog(event):
 
 @dataclass
 class CatalogEntry:
-    """A game as the event's catalog shows it."""
+    """A game as a library shows it: an event's, a festival's or a location's."""
     game: Game
-    #: Its title in the organizing location's library, when the catalog uses it.
+    #: Its title in the location's library: the organizing location's, when the event uses it.
     location_game: LocationGame | None = None
+    #: Where it is, in one word (game_loans.availability); None when on site.
+    availability: str | None = None
+    #: The page where an active member borrows it, when they may.
+    borrow_url: str | None = None
     tags: list = field(default_factory=list)
     sponsor_locations: list = field(default_factory=list)
     first_table_date: date | None = None
@@ -91,8 +96,10 @@ def catalog_entries(event, games):
         titles = {title.game_id: title for title in with_game_loan_status(LocationGame.objects.filter(
             location_id=event.organizer_location_id, is_archived=False, game__in=games))}
     entries = []
+    elsewhere = not event.is_at_organizer_location
     for game in games:
-        entry = CatalogEntry(game, titles.get(game.pk))
+        title = titles.get(game.pk)
+        entry = CatalogEntry(game, title, availability(title, elsewhere=elsewhere) if title else None)
         if game.pk in selections:
             entry.tags = list(selections[game.pk].tags.all())
             entry.sponsor_locations = list(selections[game.pk].sponsor_locations.all())
@@ -135,3 +142,39 @@ def library_preview(event, limit=EVENT_PAGE_GAMES):
     games = effective_catalog(event)
     preview = games.annotate(featured=Exists(flagged)).order_by('-featured', 'name', 'pk')[:limit]
     return catalog_entries(event, preview), games.count()
+
+
+def location_library(location):
+    """The games of a location's library, by name (pk as tie-breaker keeps pagination stable)."""
+    return Game.objects.filter(
+        location_games__location=location, location_games__is_archived=False,
+    ).defer('description').order_by('name', 'pk')
+
+
+def location_entries(location, games, *, include_dates=False, include_borrower=False, can_borrow=False):
+    """The entries to show for `games`, a page of the location's library: where each is and, for
+    its active members, the loan's dates (`include_dates`), who has it (`include_borrower`) and
+    the way to borrow it (`can_borrow`)."""
+    games = list(games)
+    titles = {title.game_id: title for title in with_game_loan_status(
+        LocationGame.objects.filter(location=location, is_archived=False, game__in=games),
+        include_dates=include_dates, include_borrower=include_borrower,
+    )}
+    entries = []
+    for game in games:
+        title = titles[game.pk]
+        borrow_url = None
+        if can_borrow and title.is_lendable and not title.is_on_loan:
+            borrow_url = reverse('location-game-loan-borrow', args=[location.slug, title.uuid])
+        entries.append(CatalogEntry(game, title, availability(title), borrow_url))
+    return entries
+
+
+def location_library_preview(location, limit=EVENT_PAGE_GAMES):
+    """The first games of a location's library for its page, by name, and how many it has:
+    (entries, total). One query, and the count only when there are more than those shown."""
+    titles = location.location_games.filter(is_archived=False)
+    first = list(with_game_loan_status(
+        titles.select_related('game').defer('game__description').order_by('game__name', 'pk')[:limit]))
+    total = len(first) if len(first) < limit else titles.count()
+    return [CatalogEntry(title.game, title, availability(title)) for title in first], total

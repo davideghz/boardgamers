@@ -1,7 +1,8 @@
 {% load i18n custom_tags %}
 {% comment %}
-The body of a library page, an event's (events/event_games.html) or a festival's
-(festivals/catalog.html), from views.event_views.library_context, on the list pattern: the search
+The body of a library page, an event's (events/event_games.html), a festival's
+(festivals/catalog.html) or a location's (locations/location_games.html, without filters: its tags
+are its managers'), from views.event_views.library_context, on the list pattern: the search
 field, the filters as chips with a menu (filter_menu_chip: by tag, by `place_options`, an event's
 sponsor locations or a festival's initiatives) and «Azzera», the games as components/game_card.html,
 empty_state, pagination. The page gives the header (page_header with paginator.count).

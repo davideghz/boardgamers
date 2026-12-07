@@ -21,7 +21,7 @@ from django.utils import timezone
 
 from webapp.models import (
     Event, EventDate, EventGame, EventGameTag, EventParticipant, EventTableCategory, Game, Location, LocationFollower,
-    LocationGame, LocationNetwork, Festival, FestivalDate, FestivalDateParticipant, FestivalLinkRequest,
+    LocationGame, LocationGameLoan, LocationNetwork, Festival, FestivalDate, FestivalDateParticipant, FestivalLinkRequest,
     Member, Membership, Network, PhysicalTable, PlayArea, Player, Sponsor, Table, UserProfile,
 )
 
@@ -39,6 +39,9 @@ MILAN = (45.4642, 9.19)
 # The shop's game library, and the games an event picks for itself (a custom library)
 SHOP_GAMES = ('Carcassonne', 'Azul', 'Ticket to Ride')
 EVENT_GAMES = ('Catan', 'Dixit', '7 Wonders')
+#: The Circolo's game library, more games than its page shows (EVENT_PAGE_GAMES): the first is at a
+#: member's home, the second on loan to the member, the others on site and lendable.
+CLUB_GAMES = ('Agricola', 'Brass', 'Codenames', 'Concordia', 'Splendor', 'Terraforming Mars', 'Wingspan')
 #: The shop's rooms and their tables (stations), which its events use: (area, stations)
 SHOP_LAYOUT = (('Sala grande', ('Tavolo 1', 'Tavolo 2')), ('Saletta', ('Tavolo 3',)))
 #: Evento Demo's categories, and its tables besides «Tavolo dell'evento», so its program has areas
@@ -211,6 +214,20 @@ def _game_libraries(shop, event):
             event_game.tags.add(featured)
 
 
+def _club_library(circolo, member, manager, today):
+    """The Circolo's library (CLUB_GAMES), with loans open to its members: one game at a member's
+    home, one on loan to `member` (a Member), the others on site."""
+    for n, game in enumerate(_games(CLUB_GAMES)):
+        title = LocationGame.objects.create(
+            location=circolo, game=game,
+            **({'ownership': LocationGame.OWNED_BY_MEMBER, 'owner_member': member,
+                'physical_location': LocationGame.AT_HOME} if n == 0 else {}))
+        if n == 1:
+            LocationGameLoan.objects.create(
+                location=circolo, location_game=title, member=member, loaned_by=manager,
+                loaned_at=timezone.now() - timedelta(days=3), due_date=today + timedelta(days=11))
+
+
 def _layout(layout, **owner):
     """Play areas and stations, `layout` ((area, stations)), of a location or an event (`owner`), by
     the station's name."""
@@ -350,7 +367,7 @@ def seed_ui_personas(images=False):
     negozio.managers.add(manager)
     stations = _layout(SHOP_LAYOUT, location=negozio)
     circolo = _location(
-        circolo_name, creator=manager, enable_membership=True,
+        circolo_name, creator=manager, enable_membership=True, enable_game_loans=True, enable_member_game_loans=True,
         table_creation_permission=Location.PERM_MEMBERS_ONLY,
         table_join_permission=Location.PERM_MEMBERS_ONLY,
     )
@@ -477,7 +494,8 @@ def seed_ui_personas(images=False):
     LocationFollower.objects.create(user_profile=member, location=circolo)
     LocationFollower.objects.create(user_profile=member, location=associazione)
 
-    _member(circolo, member, 'Socio', Membership.ACTIVE, approved_by=manager, today=today)
+    club_member = _member(circolo, member, 'Socio', Membership.ACTIVE, approved_by=manager, today=today).member
+    _club_library(circolo, club_member, manager, today)
     _member(associazione, member, 'Socio', Membership.ACTIVE, approved_by=manager, today=today)
     # Waiting for the manager: what an association's to-do list shows.
     _member(circolo, player, 'Giocatore', Membership.PENDING)
