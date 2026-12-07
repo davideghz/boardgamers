@@ -259,8 +259,8 @@ def social_auth_url(context, backend):
 
 @register.inclusion_tag("components/button.html")
 def button(label, url=None, variant="primary", size="md", type="submit", icon=None, full=False,
-           disabled=False, extra_class="", target=None, dialog=None, tone=None):
-    return {"label": label, "url": url, "variant": variant, "size": size, "type": type, "icon": icon,
+           disabled=False, extra_class="", target=None, dialog=None, tone=None, label_id=None):
+    return {"label": label, "label_id": label_id, "url": url, "variant": variant, "size": size, "type": type, "icon": icon,
             "full": full, "disabled": disabled, "extra_class": extra_class, "target": target,
             "dialog": dialog, "tone": tone}
 
@@ -491,7 +491,8 @@ def appointment_row(context, kind, item, past=False, status=None, mine=False, ur
 
     `mine` (the user's own lists: My activities, the home's next activities): being in it goes
     without saying, so no «You're in»; «You organize» when the user neither plays nor attends
-    (the `playing` / `attending` annotations); the tables the user created offer edit and duplicate.
+    (the `playing` / `attending` annotations); the tables the user created, and the events of the
+    locations they manage, offer edit and duplicate.
     `compact`: no cover, the date block on the row's left edge. `edit=False` leaves out edit and
     duplicate (the home's next activities).
     `url` replaces the item's page (e.g. its management page). Lists of many rows count for all of
@@ -515,6 +516,12 @@ def appointment_row(context, kind, item, past=False, status=None, mine=False, ur
                 actions.append((_('Edit'), reverse('location-table-update', args=[item.location.slug, item.slug]),
                                 'pencil'))
             actions.append((_('Duplicate table'), reverse('table-duplicate', args=[item.slug]), 'copy'))
+        # A location's event, for its managers (services.duplication.can_duplicate_event), without a query per row
+        viewer = context.get('viewer')
+        if edit and kind == 'event' and viewer and item.organizer_location_id in viewer.managed_location_ids:
+            actions.append((_('Edit'), reverse('event-manage-data', args=[item.slug]), 'pencil'))
+            if item.status != 'blocked':
+                actions.append((_('Duplicate event'), reverse('event-duplicate', args=[item.slug]), 'copy'))
     day, count = getattr(item, 'matching_date', None) or day, None
     if kind == 'event' and day and item.status == 'published':
         count = getattr(item, 'row_attendance', None)

@@ -1,0 +1,35 @@
+{% load i18n %}
+{% comment %}
+The copied details of a duplicate page (a table's, an event's): the section's `heading`, the
+summary (partials/_duplicate_summary.html, with `cover_url`, `title`, `line`, `description`,
+`links`) until "Edit details" shows the page's `#details-fieldset` instead. The page opens that
+fieldset right after this, hidden unless `details_unlocked`; its fields are posted either way, so
+untouched the copies keep the original values.
+{% endcomment %}
+<div class="flex items-center justify-between gap-3 pt-4 border-t border-divider-soft">
+  <p class="min-w-0 text-xs font-semibold text-content-muted uppercase tracking-wide">{{ heading }}</p>
+  <button type="button" id="edit-details"{% if details_unlocked %} style="display:none"{% endif %}
+          class="flex-shrink-0 inline-flex items-center gap-1.5 rounded-full border border-divider px-3 py-1.5 text-xs font-semibold text-content hover:bg-surface-alt transition-colors bg-transparent cursor-pointer">
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-3.5 h-3.5"><path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10" /></svg>
+    {% trans "Edit details" %}
+  </button>
+</div>
+<input type="hidden" name="edit_details" id="edit-details-flag" value="{% if details_unlocked %}1{% endif %}">
+{% if not details_unlocked %}
+  {% include "partials/_duplicate_summary.html" %}
+{% endif %}
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    var fieldset = document.getElementById('details-fieldset');
+    var button = document.getElementById('edit-details');
+    button.addEventListener('click', function () {
+      var summary = document.getElementById('details-summary');
+      if (summary) summary.style.display = 'none';
+      fieldset.style.display = '';
+      document.getElementById('edit-details-flag').value = '1';
+      button.style.display = 'none';
+      var first = fieldset.querySelector('input:not([type=hidden]), textarea, select');
+      if (first) first.focus();
+    });
+  });
+</script>

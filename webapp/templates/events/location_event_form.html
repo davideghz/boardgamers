@@ -3,7 +3,11 @@
 
 {% block content %}
   <div class="max-w-xl">
-    {% if date_form %}
+    {% if duplicate_source %}
+      {% url 'event_detail' duplicate_source.slug as cancel_url %}
+      {% trans "Duplicate event" as page_title %}{% trans "Create events" as submit_label %}
+      {% page_header page_title subtitle=duplicate_source.name back_url=cancel_url back_label=duplicate_source.name %}
+    {% elif date_form %}
       {% if can_manage_location_events %}
         {% url 'location-manage-events' location.slug as cancel_url %}{% trans "Organized events" as back_label %}
       {% else %}
@@ -21,6 +25,10 @@
     <form method="post" enctype="multipart/form-data" class="space-y-5">
       {% csrf_token %}
       {% error_summary form %}
+      {% if duplicate_source %}
+        {% include "events/_duplicate_fields.html" %}
+        <fieldset id="details-fieldset" class="space-y-5 min-w-0 border-0 p-0 m-0"{% if not details_unlocked %} style="display:none"{% endif %}>
+      {% endif %}
       {% include "events/_form_field.html" with field=form.name only %}
       {% include "events/_form_field.html" with field=form.type only %}
       {% include "events/_form_field.html" with field=form.description only %}
@@ -30,7 +38,9 @@
         {% translate "Choose a landscape image. Without a cover, the event uses the location image or the default image." as cover_help %}
         {% include "partials/_cover_field.html" with field=form.cover saved_image=form.initial.cover crop_ratio="1.7777777777777777" preview_ratio="video" preview_caption=cover_preview help_text=cover_help only %}
       </div>
-      {% if date_form %}
+      {% if duplicate_source %}
+        </fieldset>
+      {% elif date_form %}
         {% comment %}
         Creating: the event takes place at the organizing location, with its tables and its game
         library (organized_event_create); the management page changes them.
@@ -53,7 +63,7 @@
       {% else %}
         {% include "partials/_event_venue.html" %}
       {% endif %}
-      {% for field in form %}
+      {% if not duplicate_source %}{% for field in form %}
         {% if field.name == 'table_booking_enabled' %}
           {% include "events/_table_booking_toggle.html" with field=field only %}
         {% elif field.name == 'participation_enabled' or field.name == 'show_participants' or field.name == 'comments_enabled' %}
@@ -64,14 +74,14 @@
         {% elif field.name not in form.venue_fields and field.name != 'name' and field.name != 'type' and field.name != 'description' and field.name != 'cover' %}
           {% include "events/_form_field.html" with field=field only %}
         {% endif %}
-      {% endfor %}
+      {% endfor %}{% endif %}
       {% if date_form %}
         <fieldset class="space-y-4 rounded-xl border border-divider bg-surface p-4">
           <legend class="px-1 text-sm font-bold text-content">{% trans "Date and time" %}</legend>
           {% include "events/_location_event_schedule_fields.html" with schedule=date_form only %}
         </fieldset>
       {% endif %}
-      {% include "events/_form_actions.html" with cancel_url=cancel_url submit_label=submit_label only %}
+      {% include "events/_form_actions.html" with cancel_url=cancel_url submit_label=submit_label submit_label_id=duplicate_source|yesno:"duplicate-submit-label," only %}
     </form>
   </div>
 {% endblock %}

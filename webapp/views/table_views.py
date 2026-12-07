@@ -26,10 +26,11 @@ from webapp.forms import TableForm, TableLinkFormSet, TableDuplicateForm, Duplic
 from webapp.messages import MSG_VERIFY_EMAIL_BEFORE_PROCEEDING
 from webapp.models import Event, Table, TableLink, Comment, Player, UserProfile, Location, CommentType, GuestProfile, LocationAccess, \
     GameOutcome, PlayerOutcome, ResultMode
+from webapp.services.duplication import MAX_DUPLICATES
 from webapp.services.station_conflicts import station_conflict_ids
 from webapp.services.viewer import get_viewer
 from webapp.services.tables import (
-    MAX_TABLE_DUPLICATES, TableActionError, add_guest, can_comment, can_duplicate_table, can_edit_leaderboard, can_manage_roster,
+    TableActionError, add_guest, can_comment, can_duplicate_table, can_edit_leaderboard, can_manage_roster,
     comment_badges, duplicate_draft, duplicate_table, is_table_host, join_table,
     can_change_result_mode, leaderboard_turned_off, leave_table, remove_guest, save_table_result,
 )
@@ -561,13 +562,21 @@ def _duplicate_link_formset(source, data=None):
     return formset_class(data, instance=Table(), initial=initial)
 
 
-def _next_weekly_date(table):
-    """The table's weekday, one week on, and never in the past: the default start."""
+def duplicate_dates_context(request, source_date):
+    """What the dates of a duplicate page (partials/_duplicate_dates.html) start from: the source's
+    weekday a week on, never in the past, or what was posted."""
     today = timezone.localdate()
-    date = table.date + datetime.timedelta(days=7)
-    if date < today:
-        date += datetime.timedelta(days=7 * -(-(today - date).days // 7))
-    return date
+    start = (source_date or today) + datetime.timedelta(days=7)
+    if start < today:
+        start += datetime.timedelta(days=7 * -(-(today - start).days // 7))
+    return {
+        "repeat_start": request.POST.get("repeat_start") or start.isoformat(),
+        "repeat_freq": request.POST.get("repeat_freq", "once"),
+        "repeat_count": request.POST.get("repeat_count", "4"),
+        "posted_dates": request.POST.getlist("dates"),
+        "max_duplicates": MAX_DUPLICATES,
+        "today": today,
+    }
 
 
 @login_required
@@ -613,18 +622,13 @@ def table_duplicate_view(request, slug):
         "duplicate_source": source,
         "source_players": source_players,
         "source_has_players": bool(source_players or source.external_players),
-        "repeat_start": request.POST.get("repeat_start") or _next_weekly_date(source).isoformat(),
-        "repeat_freq": request.POST.get("repeat_freq", "once"),
-        "repeat_count": request.POST.get("repeat_count", "4"),
-        "posted_dates": request.POST.getlist("dates"),
+        **duplicate_dates_context(request, source.date),
         # Copied details stay locked unless the user unlocked them or must fix one of them
         "details_unlocked": (
             request.POST.get("edit_details") == "1"
             or bool(set(form.errors) - {"dates", "time"})
             or any(f.errors for f in link_formset.forms)
         ),
-        "max_duplicates": MAX_TABLE_DUPLICATES,
-        "today": timezone.localdate(),
     }
     return render(request, "tables/table_add_or_edit.html", context)
 

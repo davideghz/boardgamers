@@ -20,6 +20,7 @@ from webapp.models import (
     Comment, CommentType, GameOutcome, Location, Notification, NotificationType, Player, ResultMode,
     Table, TableLink,
 )
+from webapp.services.duplication import inherited_image
 
 
 class TableActionError(Exception):
@@ -476,9 +477,6 @@ def remove_guest(profile, table, player):
 
 # ── Duplication ───────────────────────────────────────────────────────────────
 
-#: Most copies created in one go from the duplicate page.
-MAX_TABLE_DUPLICATES = 15
-
 #: Fields a copy takes from its source; date, statuses, results and season
 #: start fresh. custom_cover is handled apart (the copies share the S3 file).
 DUPLICATED_FIELDS = (
@@ -519,13 +517,7 @@ def duplicate_table(source, draft, dates, links, copy_players, by):
     series_root_id = source.series_root_id or source.id
     copies = []
     with transaction.atomic():
-        # Until the copies are committed, nobody can replace the source's cover
-        # and delete the file they share.
-        current_cover = (Table.objects.select_for_update().order_by().filter(pk=source.pk)
-                         .values_list('custom_cover', flat=True).first())
-        cover = draft.custom_cover
-        if cover and cover._committed and cover.name == source.custom_cover.name:
-            cover = current_cover
+        cover = inherited_image(source, draft, 'custom_cover')
         for date in sorted(dates):
             table = Table(
                 **values, date=date, author=source.author or by, series_root_id=series_root_id,
