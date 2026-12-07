@@ -2388,6 +2388,11 @@ class Event(VenueMixin, ScheduleMixin, CancellableModel, DateTimeModel, ModelMet
         default=True, db_default=True, verbose_name=_('Show participants'),
         help_text=_('On: everyone sees how many people attend and, on the event page, who they are. '
                     'Off: only the managers see them, in the management panel.'))
+    # On: its page has comments (partials/_comments.html), as a table's; off by default
+    comments_enabled = models.BooleanField(
+        default=False, db_default=False, verbose_name=_('Comments'),
+        help_text=_('On: the participants and the managers comment on the event page, and everyone reads '
+                    'the comments. Off: the page has no comments.'))
     # Optional button shown first among the event page cards (e.g. the organizers'
     # own program or ticket shop). Hidden unless both title and URL are set.
     custom_button_title = models.CharField(

@@ -82,12 +82,13 @@
       {% field_errors form.email %}
     </div>
 
-    {# ── Leaderboard, tables open to the public, participation, participants: switches (components/switch_field.html) ── #}
+    {# ── Leaderboard, tables open to the public, participation, participants, comments: switches (components/switch_field.html) ── #}
     {% trans "Leaderboard in the event tables" as title %}{% trans "When off, the tables of this event don't show the leaderboard and nobody can fill it in." as help %}
     {% include "components/switch_field.html" with field=form.leaderboard_enabled title=title help=help only %}
     {% include "events/_table_booking_toggle.html" with field=form.table_booking_enabled only %}
     {% include "components/switch_field.html" with field=form.participation_enabled only %}
     {% include "components/switch_field.html" with field=form.show_participants only %}
+    {% include "components/switch_field.html" with field=form.comments_enabled only %}
 
     {# ── Custom button ───────────────────────────────────────────────── #}
     <div class="rounded-xl border border-divider bg-surface p-4 space-y-3">

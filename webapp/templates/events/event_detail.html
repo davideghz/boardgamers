@@ -119,8 +119,8 @@
         </section>
       {% endif %}
 
-      {# ── Comments: not on the preview of a proposed draft ── #}
-      {% if not previewed_by_proposer %}
+      {# ── Comments: when the event has them on, not on the preview of a proposed draft ── #}
+      {% if event.comments_enabled and not previewed_by_proposer %}
         {% trans "Only the participants and the managers can comment on this event." as locked_note %}
         {% include "partials/_comments.html" with locked_note=locked_note large=True %}
       {% endif %}

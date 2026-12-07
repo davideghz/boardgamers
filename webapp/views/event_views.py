@@ -321,9 +321,12 @@ class EventDetailView(EventPublicAccessMixin, CommentPostMixin, DetailView):
         except Cancelled as cancelled:
             return cancelled_response(request, cancelled.item)
 
+    def has_comments(self):
+        """Comments on, and not the preview of a proposed draft: its member has none yet."""
+        return self.object.comments_enabled and not self.previewed_by_proposer
+
     def can_comment(self, profile, is_manager=None):
-        # The member previewing the draft they proposed has no comments yet
-        return not self.previewed_by_proposer and can_comment_event(profile, self.object, is_manager)
+        return self.has_comments() and can_comment_event(profile, self.object, is_manager)
 
     def get_comment_redirect(self):
         return redirect('event_detail', slug=self.object.slug)
@@ -378,7 +381,7 @@ class EventDetailView(EventPublicAccessMixin, CommentPostMixin, DetailView):
             'show_custom_button': bool(event.custom_button_title and event.custom_button_url),
             'can_comment': self.can_comment(user_profile, is_manager),
         })
-        if not self.previewed_by_proposer:
+        if self.has_comments():
             comments = list(event.comments.select_related('author', 'author__user'))
             badges = event_comment_badges(event, comments)
             for comment in comments:

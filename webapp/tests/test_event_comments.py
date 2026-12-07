@@ -11,13 +11,14 @@ LOCKED_NOTE = 'Only the participants and the managers can comment on this event.
 
 
 class EventCommentsTest(TestCase):
-    """An event's page has comments, as a table's: its participants, its author and its managers
-    write them, everyone reads them. They notify nobody yet."""
+    """An event's page has comments when its managers turn them on (`comments_enabled`, off by
+    default), as a table's: its participants, its author and its managers write them, everyone
+    reads them. They notify nobody yet."""
 
     @classmethod
     def setUpTestData(cls):
         cls.data = seed_ui_personas()
-        cls.event = cls.data.event  # Evento Demo: the Player attends, the Manager runs the shop
+        cls.event = cls.data.event  # Evento Demo, comments on: the Player attends, the Manager runs the shop
         cls.url = reverse('event_detail', args=[cls.event.slug])
 
     def login(self, persona):
@@ -83,8 +84,32 @@ class EventCommentsTest(TestCase):
         self.assertRedirects(response, self.url)
         self.assertFalse(Comment.objects.filter(pk=comment.pk).exists())
 
+    def test_off_by_default_no_comments_and_no_posting(self):
+        event = self.data.open_day  # Pomeriggio Demo: a new event's defaults
+        self.assertFalse(event.comments_enabled)
+        Comment.objects.create(event=event, author=self.data.manager, content='Commento nascosto')
+        url = reverse('event_detail', args=[event.slug])
+        for persona in (None, 'manager'):
+            with self.subTest(persona=persona):
+                self.login(persona)
+                response = self.client.get(url)
+                self.assertNotContains(response, 'id="comments"')
+                self.assertNotContains(response, 'Commento nascosto')
+                self.assertEqual(self.client.post(url, {'comment_form': '', 'content': 'x'}).status_code, 403)
+        self.assertEqual(event.comments.count(), 1)
+
+    def test_managers_turn_comments_on_from_the_data_form(self):
+        event = self.data.open_day
+        self.login('manager')
+        url = reverse('event-manage-data', args=[event.slug])
+        form = self.client.get(url).context['form']
+        self.assertIn('comments_enabled', form.fields)
+        self.assertContains(self.client.get(url), 'name="comments_enabled"')
+
     def test_proposed_draft_preview_has_no_comments(self):
         draft = self.data.draft_event  # proposed by the Member
+        draft.comments_enabled = True
+        draft.save(update_fields=['comments_enabled'])
         url = reverse('event_detail', args=[draft.slug])
         self.login('member')
         response = self.client.get(url)
