@@ -1,0 +1,79 @@
+{% load i18n %}
+{% comment %}
+TEMP (dev/table_proposal.html): the proposed banner of a table, at desktop width. `h` from
+static_page_views._table_proposal_hero. `variant`: "a" the whole box on its own blurred cover (a
+table without a cover of its own falls back to "b"), "b" the event's banner as it is (the cover cut
+to three quarters of the width), "g" the brand gradient without an image. `small`: lower, without
+the actions, for the covers' gallery.
+{% endcomment %}
+{% with poster=h.real_cover %}
+<div class="relative overflow-hidden rounded-2xl {% if variant == 'g' %}bg-brand-gradient{% else %}bg-slate-900{% endif %} {% if small %}px-8 pt-12 pb-7{% else %}px-10 pt-20 pb-9{% endif %}">
+  {% if variant == 'a' and poster %}
+    <img src="{{ h.cover_url }}" alt="" class="absolute inset-0 h-full w-full scale-125 object-cover opacity-70 blur-2xl pointer-events-none{% if h.closed %} grayscale{% endif %}">
+    <div class="absolute inset-0 bg-brand-fade pointer-events-none"></div>
+    <img src="{{ h.cover_url }}" alt="{{ h.game|default:'' }}"
+         class="absolute top-1/2 aspect-square -translate-y-1/2 rotate-[2deg] rounded-xl object-cover shadow-2xl ring-1 ring-white/15 {% if small %}right-8 h-[72%]{% else %}right-10 h-[76%]{% endif %}{% if h.closed %} grayscale{% endif %}">
+  {% elif variant != 'g' %}
+    <img src="{{ h.cover_url }}" alt="" class="proposal-fade absolute inset-y-0 right-0 h-full w-3/4 object-cover pointer-events-none{% if h.closed %} grayscale{% endif %}">
+    <div class="absolute inset-0 bg-brand-fade pointer-events-none"></div>
+  {% endif %}
+
+  <div class="relative {% if variant == 'a' and poster %}max-w-[58%]{% else %}max-w-[64%]{% endif %}">
+    {% if h.kicker %}
+      <p class="mb-3 flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-blue-300">
+        {% include "components/icon.html" with name=h.kicker.2 class="w-3.5 h-3.5" only %}
+        <a href="{{ h.kicker.1 }}" class="hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus rounded">{{ h.kicker.0 }}</a>
+      </p>
+    {% endif %}
+    <div class="mb-2 flex flex-wrap items-center gap-1.5">
+      <span class="rounded-full px-2.5 py-0.5 text-[11px] font-bold ring-1 {{ h.status_dark }}">{{ h.status_label }}</span>
+      {% if h.category %}<span class="rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-bold text-slate-200 ring-1 ring-white/15">{{ h.category }}</span>{% endif %}
+    </div>
+    <h1 class="{% if small %}text-2xl{% else %}text-4xl{% endif %} font-extrabold leading-tight text-white">{{ h.title }}</h1>
+    {% if h.game %}
+      {% if h.title != h.game.name %}<a href="{{ h.game_url }}" class="mt-1 inline-block text-base font-bold text-blue-300 hover:underline">{{ h.game }}</a>{% endif %}
+    {% else %}
+      {% if h.title != _("Game TBD") %}<p class="mt-1 text-base font-semibold italic text-slate-300">{% trans "Game TBD" %}</p>{% endif %}
+    {% endif %}
+
+    <div class="mt-4 {% if small %}space-y-2{% else %}mb-7 space-y-3{% endif %}">
+      <p class="flex items-center gap-1.5 text-sm font-semibold text-slate-200">
+        {% include "components/icon.html" with name="calendar" class="w-4 h-4 text-blue-300" only %}
+        {{ h.table.date|date:"l j F Y" }}{% if h.table.time %} · {{ h.table.time|time:"H:i" }}{% endif %}
+      </p>
+      {% if h.place %}
+        <p class="flex items-center gap-1.5 text-sm font-semibold text-slate-200">
+          {% include "components/icon.html" with name="map-pin" class="w-4 h-4 text-blue-300" only %}{{ h.place }}
+        </p>
+      {% endif %}
+      <div class="flex items-center gap-2 text-sm font-semibold text-slate-200">
+        {% include "components/icon.html" with name="users" class="w-4 h-4 text-blue-300" only %}
+        {% if h.unlimited %}
+          {{ h.current }} giocatori <span class="font-normal text-blue-200">· posti illimitati</span>
+        {% else %}
+          {{ h.current }}/{{ h.max }} giocatori
+          <span class="h-1.5 w-20 overflow-hidden rounded-full bg-white/15"><span class="block h-full rounded-full bg-blue-400" style="width:{{ h.percent }}%"></span></span>
+          <span class="font-normal text-blue-200">{% if h.available %}{{ h.available }} posti liberi{% else %}completo{% endif %}</span>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if not small %}
+      <div class="flex flex-row items-center gap-3">
+        {% if h.closed %}
+          <span class="inline-flex items-center gap-2 rounded-full border border-white/30 bg-slate-900/70 px-6 py-3 text-sm font-bold text-white backdrop-blur-sm">
+            {% include "components/icon.html" with name="lock" class="w-4 h-4" only %}Tavolo chiuso
+          </span>
+        {% else %}
+          <button type="button" class="inline-flex items-center justify-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-bold text-white hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
+            {% include "components/icon.html" with name="user-plus" class="w-4 h-4" only %}Unisciti al tavolo
+          </button>
+          <button type="button" class="inline-flex items-center justify-center gap-2 rounded-full border border-white/30 px-5 py-3 text-sm font-bold text-white hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
+            {% include "components/icon.html" with name="calendar" class="w-4 h-4" only %}Aggiungi al calendario
+          </button>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endwith %}

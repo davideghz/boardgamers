@@ -1,0 +1,13 @@
+{% extends "festivals/base_festival.html" %}
+{% load i18n custom_tags %}
+
+{% comment %}
+A festival's library (festival_views.catalog): the event library's page with the games of all
+its events, each with who brings it, filtered by initiative (events/_library.html).
+{% endcomment %}
+
+{% block festival_content %}
+  {% page_header _("Library") count=paginator.count %}
+
+  {% include "events/_library.html" %}
+{% endblock %}

@@ -2,96 +2,17 @@
 {% load custom_tags %}
 {% load i18n %}
 
+{% comment %}
+A page of the event's management panel: its dates (components/dates_manager.html, the festival's
+too).
+{% endcomment %}
+
 {% block content %}
-
-  <div class="mb-6">
-    {% back_link 'event-manage' event.slug label=_("Manage") %}
-    <h1 class="text-2xl font-extrabold text-content">{% trans "Dates" %}</h1>
+  {% url 'event-manage' event.slug as panel_url %}
+  {% trans "Manage" as back_label %}
+  <div class="max-w-2xl">
+    {% page_header _("Dates") subtitle=event.name back_url=panel_url back_label=back_label %}
+    {% url 'event-manage-dates' event.slug as add_url %}
+    {% include "components/dates_manager.html" with dates=dates form=form add_url=add_url %}
   </div>
-
-  <div class="max-w-xl space-y-6">
-
-    {# ── Current dates ────────────────────────────────────────────────── #}
-    <div class="rounded-xl border border-divider bg-surface overflow-hidden">
-      <div class="px-4 py-3 border-b border-divider-soft">
-        <p class="text-xs font-bold uppercase tracking-widest text-content-muted">{% trans "Event dates" %}</p>
-      </div>
-      <ul class="divide-y divide-divider-soft">
-        {% for event_date in dates %}
-          <li class="px-4 py-3">
-            <div class="flex items-center gap-3">
-              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4 text-content-muted flex-shrink-0">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5" />
-              </svg>
-              <span class="flex-1 text-sm font-semibold text-content">{{ event_date.date|date:"l j F Y" }}</span>
-              <form method="post" action="{% url 'event-manage-date-delete' event.slug event_date.pk %}">
-                {% csrf_token %}
-                <button type="submit"
-                        class="p-1.5 rounded-lg text-content-muted hover:text-red-500 hover:bg-red-50 transition-colors"
-                        onclick="return confirm('{% trans "Remove this date?"|escapejs %}')">
-                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
-                  </svg>
-                </button>
-              </form>
-            </div>
-            <form method="post" action="{% url 'event-manage-date-update' event.slug event_date.pk %}"
-                  class="mt-2 pl-7 flex flex-wrap items-end gap-2">
-              {% csrf_token %}
-              <label class="flex flex-col gap-1 text-xs text-content-muted">
-                {% trans "Opening time" %}
-                <input type="time" name="opening_time" value="{{ event_date.opening_time|time:'H:i' }}"
-                       class="rounded-lg border border-divider bg-surface px-2.5 py-1.5 text-sm text-content focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary">
-              </label>
-              <label class="flex flex-col gap-1 text-xs text-content-muted">
-                {% trans "Closing time" %}
-                <input type="time" name="closing_time" value="{{ event_date.closing_time|time:'H:i' }}"
-                       class="rounded-lg border border-divider bg-surface px-2.5 py-1.5 text-sm text-content focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary">
-              </label>
-              <button type="submit"
-                      class="rounded-full border border-divider px-3 py-1.5 text-xs font-bold text-content hover:bg-surface-input transition-colors">
-                {% trans "Save" %}
-              </button>
-            </form>
-          </li>
-        {% empty %}
-          <li class="px-4 py-5 text-sm text-content-muted text-center">{% trans "No dates added yet." %}</li>
-        {% endfor %}
-      </ul>
-    </div>
-
-    {# ── Add date ─────────────────────────────────────────────────────── #}
-    <div class="rounded-xl border border-divider bg-surface p-4">
-      <p class="text-xs font-bold uppercase tracking-widest text-content-muted mb-3">{% trans "Add date" %}</p>
-      <form method="post" class="flex flex-wrap items-end gap-2">
-        {% csrf_token %}
-        <label class="flex-1 min-w-[10rem] flex flex-col gap-1 text-xs text-content-muted">
-          {% trans "Date" %}
-          {{ form.date }}
-        </label>
-        <label class="flex flex-col gap-1 text-xs text-content-muted">
-          {% trans "Opening time" %}
-          {{ form.opening_time }}
-        </label>
-        <label class="flex flex-col gap-1 text-xs text-content-muted">
-          {% trans "Closing time" %}
-          {{ form.closing_time }}
-        </label>
-        <button type="submit"
-                class="flex items-center gap-1.5 rounded-full bg-elevated px-4 py-2.5 text-sm font-bold text-white hover:bg-slate-700 transition-colors whitespace-nowrap">
-          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-          </svg>
-          {% trans "Add" %}
-        </button>
-      </form>
-      {% for field in form %}
-        {% if field.errors %}
-          <p class="mt-2 text-xs text-red-500">{{ field.label }}: {{ field.errors|join:", " }}</p>
-        {% endif %}
-      {% endfor %}
-    </div>
-
-  </div>
-
 {% endblock content %}

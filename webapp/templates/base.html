@@ -22,6 +22,8 @@
   </script>
 
   <!-- SEO -->
+  {# Views set the page title alone (META_USE_TITLE_TAG is off): the site name is added here. #}
+  <title>{% if meta.title %}{{ meta.title }} – {% endif %}Board-Gamers.com</title>
   {% include 'meta/meta.html' %}
   <link rel="canonical" href="{% canonical_url %}">
 
@@ -59,9 +61,19 @@
         extend: {
           fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'] },
           colors: {
-            primary:  { DEFAULT: '#2563eb', foreground: '#fff' },
+            // Accents by role. Channel vars ("R G B") so opacity modifiers like
+            // bg-primary/10 keep working; the -soft washes are plain colors.
+            primary:  { DEFAULT: 'rgb(var(--primary) / <alpha-value>)', foreground: 'rgb(var(--primary-fg) / <alpha-value>)' },
+            link:     'rgb(var(--link) / <alpha-value>)',
+            festival: 'rgb(var(--festival) / <alpha-value>)',
+            danger:   { DEFAULT: 'rgb(var(--danger) / <alpha-value>)', soft: 'var(--danger-soft)', fill: 'rgb(var(--danger-fill) / <alpha-value>)' },
+            success:  { DEFAULT: 'rgb(var(--success) / <alpha-value>)', soft: 'var(--success-soft)', fill: 'rgb(var(--success-fill) / <alpha-value>)' },
+            warning:  { DEFAULT: 'rgb(var(--warning) / <alpha-value>)', soft: 'var(--warning-soft)' },
+            focus:    'rgb(var(--focus) / <alpha-value>)',
             muted:    { DEFAULT: '#f1f5f9', foreground: '#64748b' },
             rating:   '#eab308',
+            // Podium places, the same in both themes (dark text on them)
+            medal:    { gold: '#facc15', silver: '#cbd5e1', bronze: '#fb923c' },
             // ── Semantic, theme-aware tokens (CSS-var backed) ──────────────
             // Light values equal the previous hardcoded ones, so light mode is
             // pixel-identical; .dark swaps the vars (see :root / .dark below).
@@ -84,6 +96,11 @@
   </script>
 
   <style>
+    /* The Play CDN builds its CSS at runtime, so the first paint can come
+       before the w- and h- classes exist and an inline icon fills the screen.
+       Zero specificity: the Tailwind classes win as soon as they are built. */
+    :where(svg:not([width])) { width: 1.25rem; height: 1.25rem; }
+
     /* ── Theme tokens ──────────────────────────────────────────────────
        Light values match the previous hardcoded palette 1:1. The Tailwind
        config points its semantic colors at these vars; .dark swaps them. */
@@ -99,6 +116,20 @@
       --text:       #0f172a;   /* primary text               (was text-slate-900) */
       --text-2:     #475569;   /* secondary text             (was text-slate-600) */
       --text-muted: #64748b;   /* muted text                 (was text-slate-500) */
+      /* Accents by role, as "R G B" channels (see the Tailwind config) */
+      --primary:      37 99 235;    /* filled buttons    blue-600  */
+      --primary-fg:   255 255 255;  /* text on primary             */
+      --link:         37 99 235;    /* links             blue-600  */
+      --festival:     109 40 217;   /* festivals' mark   violet-700 */
+      --danger:       185 28 28;    /* destructive       red-700   */
+      --danger-soft:  #fef2f2;      /*                   red-50    */
+      --danger-fill:  185 28 28;    /* destructive button, white text */
+      --success:      21 128 61;    /* confirmations     green-700 */
+      --success-soft: #f0fdf4;      /*                   green-50  */
+      --success-fill: 21 128 61;    /* confirming button, white text */
+      --warning:      180 83 9;     /* attention         amber-700 */
+      --warning-soft: #fffbeb;      /*                   amber-50  */
+      --focus:        59 130 246;   /* focus rings       blue-500  */
     }
     .dark {
       color-scheme: dark;
@@ -112,8 +143,40 @@
       --text:       #f1f5f9;
       --text-2:     #cbd5e1;
       --text-muted: #94a3b8;
+      /* Filled colors keep their light value (white text stays readable on them);
+         text colors lighten, so they read on a dark ground. */
+      --primary:      37 99 235;
+      --primary-fg:   255 255 255;
+      --link:         96 165 250;   /* blue-400  */
+      --festival:     167 139 250;  /* violet-400 */
+      --danger:       248 113 113;  /* red-400   */
+      --danger-soft:  rgba(239,68,68,.13);
+      --danger-fill:  220 38 38;    /* red-600: white text stays readable */
+      --success:      74 222 128;   /* green-400 */
+      --success-soft: rgba(34,197,94,.13);
+      --success-fill: 21 128 61;    /* green-700: white text stays readable */
+      --warning:      251 191 36;   /* amber-400 */
+      --warning-soft: rgba(245,158,11,.13);
+      --focus:        96 165 250;
     }
     body { font-family: 'Inter', ui-sans-serif, system-ui, sans-serif; }
+    /* Brand gradient (navy→blue) behind the hero and the "add your location" banner;
+       white text on it stays above 4.5:1 in both themes */
+    .bg-brand-gradient { background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 60%, #1e40af 100%); }
+    /* The same navy fading into an event's cover photo (event page hero, from lg up) */
+    .bg-brand-fade { background: linear-gradient(135deg, #0f172a 0%, #0f172a 25%, rgba(15,23,42,.92) 30%, rgba(30,58,95,.8) 50%, rgba(30,64,175,0) 85%); }
+    /* The hero's cover (partials/_hero.html): from lg up it fades in from the left, over the fade above */
+    @media (min-width: 1024px) {
+      .hero-cover {
+        -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 35%);
+        mask-image: linear-gradient(to right, transparent 0%, #000 35%);
+      }
+    }
+    /* The band of a festival's other pages (partials/_hero.html, hero_compact): its cover fades in from the left */
+    .hero-band-cover {
+      -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 50%);
+      mask-image: linear-gradient(to right, transparent 0%, #000 50%);
+    }
     /* Accent wash (light blue→purple) for "about"/CTA cards — theme-aware */
     .accent-wash { background: linear-gradient(135deg, #eff6ff, #fdf4ff); }
     .dark .accent-wash { background: linear-gradient(135deg, #10203f, #1c1633); }
@@ -209,48 +272,6 @@
     .dark .numInputWrapper span { border-color: var(--border); }
     .dark .numInputWrapper span.arrowUp:after { border-bottom-color: var(--text-muted); }
     .dark .numInputWrapper span.arrowDown:after { border-top-color: var(--text-muted); }
-
-    /* ── Accent adjustments for dark (phase 5, WCAG AA) ─────────────────
-       Raw accent utilities are kept in the markup; here we retune them for
-       a dark ground without per-element dark: variants. `html.dark` raises
-       specificity so these win over the plain utilities (and any dark:).
-       Light -200/-300 accent text (on dark/coloured fills) is left as-is. */
-    /* Accent TEXT: lighten dark shades to reach AA contrast on dark surfaces */
-    html.dark .text-blue-500, html.dark .text-blue-600, html.dark .text-blue-700, html.dark .text-blue-800,
-    html.dark .hover\:text-blue-600:hover, html.dark .hover\:text-blue-700:hover, html.dark .hover\:text-blue-800:hover { color: #60a5fa; }
-    html.dark .text-red-500, html.dark .text-red-600, html.dark .text-red-700,
-    html.dark .hover\:text-red-500:hover, html.dark .hover\:text-red-700:hover { color: #f87171; }
-    html.dark .text-green-600, html.dark .text-green-700,
-    html.dark .text-emerald-600, html.dark .text-emerald-700 { color: #4ade80; }
-    html.dark .text-amber-500, html.dark .text-amber-600, html.dark .text-amber-700, html.dark .text-amber-800 { color: #fbbf24; }
-    html.dark .text-orange-600, html.dark .text-orange-700 { color: #fb923c; }
-    html.dark .text-violet-600, html.dark .text-violet-700, html.dark .text-purple-500, html.dark .text-purple-600, html.dark .text-purple-700 { color: #c4b5fd; }
-
-    /* Accent BACKGROUND tints: replace bright -50/-100 washes with translucent dark tints */
-    html.dark .bg-blue-50, html.dark .hover\:bg-blue-50:hover { background-color: rgba(37,99,235,.14); }
-    html.dark .bg-blue-100 { background-color: rgba(37,99,235,.24); }
-    html.dark .bg-red-50, html.dark .hover\:bg-red-50:hover { background-color: rgba(239,68,68,.13); }
-    html.dark .bg-red-100 { background-color: rgba(239,68,68,.22); }
-    html.dark .bg-green-50, html.dark .hover\:bg-green-50:hover { background-color: rgba(34,197,94,.13); }
-    html.dark .bg-green-100, html.dark .hover\:bg-green-100:hover { background-color: rgba(34,197,94,.22); }
-    html.dark .bg-emerald-50 { background-color: rgba(16,185,129,.13); }
-    html.dark .bg-amber-50 { background-color: rgba(245,158,11,.13); }
-    html.dark .bg-amber-100, html.dark .hover\:bg-amber-100:hover { background-color: rgba(245,158,11,.22); }
-    html.dark .bg-orange-50 { background-color: rgba(249,115,22,.13); }
-    html.dark .bg-orange-100 { background-color: rgba(249,115,22,.22); }
-    html.dark .bg-violet-50 { background-color: rgba(139,92,246,.13); }
-    html.dark .bg-purple-50 { background-color: rgba(168,85,247,.13); }
-    html.dark .bg-purple-100 { background-color: rgba(168,85,247,.22); }
-    html.dark .bg-yellow-50 { background-color: rgba(234,179,8,.13); }
-
-    /* Accent BORDERS on those tinted panels */
-    html.dark .border-blue-200 { border-color: rgba(59,130,246,.30); }
-    html.dark .border-red-200 { border-color: rgba(239,68,68,.30); }
-    html.dark .border-green-200 { border-color: rgba(34,197,94,.30); }
-    html.dark .border-amber-200 { border-color: rgba(245,158,11,.30); }
-    html.dark .border-orange-200 { border-color: rgba(249,115,22,.30); }
-    html.dark .border-violet-200, html.dark .border-violet-300 { border-color: rgba(139,92,246,.30); }
-    html.dark .border-purple-200 { border-color: rgba(168,85,247,.30); }
 
     /* Desktop sidebar: expanded, or collapsed to a rail of 40px icon buttons */
     :root { --sidebar-width: 16rem; }

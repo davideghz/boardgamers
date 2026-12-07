@@ -4,266 +4,170 @@
 
 {% block content %}
 
-  <div class="mb-6">
-    {% back_link 'event_detail' event.slug label=event.name %}
-    <h1 class="text-2xl font-extrabold text-content">{% trans "Manage event" %}</h1>
+  <div class="max-w-xl">
+    {% trans "Manage event" as page_title %}
+    {% page_header page_title subtitle=event.name back_url=event.get_absolute_url back_label=event.name %}
   </div>
 
-  {# ── Publication ─────────────────────────────────────────────────── #}
+  {# ── Waiting for you: the festivals' invitations, answered in «Festival» ── #}
+  {% if festival_invitation_count %}
+    <section aria-labelledby="event-todo-title" class="max-w-xl mb-8">
+      <h2 id="event-todo-title" class="mb-3 text-xs font-bold uppercase tracking-wide text-content-muted">{% trans "Waiting for you" %}</h2>
+      {% blocktrans count n=festival_invitation_count asvar invitations_title %}Festival invitation{% plural %}Festival invitations{% endblocktrans %}
+      {% url 'event-manage-festival' event.slug as festival_url %}
+      {% todo_card festival_url invitations_title festival_invitation_count %}
+    </section>
+  {% endif %}
+
   <div class="max-w-xl mb-6">
-    {% if event.status == 'draft' %}
-      <div class="rounded-xl border border-amber-200 bg-amber-50 p-4">
-        <div class="flex items-start gap-3">
-          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 text-amber-500 flex-shrink-0 mt-0.5">
-            <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10" />
-          </svg>
-          <div class="flex-1 min-w-0">
-            <p class="text-sm font-bold text-amber-800">{% trans "Draft" %}</p>
-            <p class="text-xs text-amber-700 mt-0.5">{% trans "Only the managers can see this event. Publish it to make it visible to everyone." %}</p>
-            {% if missing_publish_requirements %}
-              <p class="text-xs font-semibold text-amber-800 mt-3">{% trans "Before publishing:" %}</p>
-              <ul class="mt-1 space-y-1">
-                {% for item in missing_publish_requirements %}
-                  <li class="flex items-center gap-1.5 text-xs text-amber-700">
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-3.5 h-3.5 flex-shrink-0">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z" />
-                    </svg>
-                    {{ item }}
-                  </li>
-                {% endfor %}
-              </ul>
-            {% endif %}
-          </div>
-        </div>
-        <form method="post" action="{% url 'event-manage-publish' event.slug %}" class="mt-4">
-          {% csrf_token %}
-          <button type="submit" {% if missing_publish_requirements %}disabled{% endif %}
-                  class="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-blue-600 hover:bg-blue-700 px-5 py-2.5 text-sm font-bold text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-blue-600">
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 21a9.004 9.004 0 0 0 8.716-6.747M12 21a9.004 9.004 0 0 1-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 0 1 7.843 4.582M12 3a8.997 8.997 0 0 0-7.843 4.582m15.686 0A11.953 11.953 0 0 1 12 10.5c-2.998 0-5.74-1.1-7.843-2.918m15.686 0A8.959 8.959 0 0 1 21 12c0 .778-.099 1.533-.284 2.253m0 0A17.919 17.919 0 0 1 12 16.5c-3.162 0-6.133-.815-8.716-2.247m0 0A9.015 9.015 0 0 1 3 12c0-1.605.42-3.113 1.157-4.418" />
-            </svg>
-            {% trans "Publish event" %}
-          </button>
-        </form>
-      </div>
-    {% elif event.status == 'published' %}
-      <div class="flex flex-col sm:flex-row sm:items-center gap-3 rounded-xl border border-divider bg-surface p-4">
-        <div class="flex items-start gap-3 flex-1 min-w-0">
-          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 text-green-600 flex-shrink-0 mt-0.5">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
-          </svg>
-          <div>
-            <p class="text-sm font-bold text-content">{% trans "Published" %}</p>
-            <p class="text-xs text-content-muted mt-0.5">{% trans "The event is visible to everyone." %}</p>
-          </div>
-        </div>
-        {% trans "Back to draft? The event will disappear from the event list and its page will no longer be reachable." as confirm_base %}
-        {% blocktrans asvar confirm_participants count n=participant_count %}{{ n }} registered participant will lose access.{% plural %}{{ n }} registered participants will lose access.{% endblocktrans %}
-        {% blocktrans asvar confirm_tables count n=table_count %}{{ n }} table is scheduled.{% plural %}{{ n }} tables are scheduled.{% endblocktrans %}
-        <form method="post" action="{% url 'event-manage-unpublish' event.slug %}"
-              onsubmit="return confirm('{{ confirm_base|escapejs }}{% if participant_count %} {{ confirm_participants|escapejs }}{% endif %}{% if table_count %} {{ confirm_tables|escapejs }}{% endif %}')">
-          {% csrf_token %}
-          <button type="submit"
-                  class="w-full sm:w-auto inline-flex items-center justify-center rounded-full border border-divider px-4 py-2 text-xs font-semibold text-content-soft hover:bg-surface-alt transition-colors">
-            {% trans "Back to draft" %}
-          </button>
-        </form>
-      </div>
-    {% else %}
-      <div class="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4">
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 0 0 5.636 5.636m12.728 12.728A9 9 0 0 1 5.636 5.636m12.728 12.728L5.636 5.636" />
-        </svg>
-        <div>
-          <p class="text-sm font-bold text-red-700">{% trans "Blocked" %}</p>
-          <p class="text-xs text-red-700 mt-0.5">{% trans "An admin blocked this event: it is not visible to the public. Contact us if you think it's a mistake." %}</p>
-        </div>
-      </div>
-    {% endif %}
+    {% include "events/_event_locations.html" with event=event only %}
   </div>
 
-  <div class="max-w-xl space-y-2">
+  {# ── Publication: the state's word agrees with the type («Serata giochi»: «Pubblicata») ── #}
+  <div class="max-w-xl mb-6">
+    {% url 'event-manage-publish' event.slug as publish_url %}{% url 'event-manage-unpublish' event.slug as unpublish_url %}
+    {% trans "Publish event" as publish_label %}
+    {% trans "Only the managers can see this event. Publish it to make it visible to everyone." as draft_text %}
+    {% state_word event 'published' as published_title %}{% trans "The event is visible to everyone." as published_text %}
+    {% state_word event 'blocked' as blocked_title %}
+    {% trans "An admin blocked this event: it is not visible to the public. Contact us if you think it's a mistake." as blocked_text %}
+    {% state_word event 'cancelled' as cancelled_title %}{% url 'event-manage-restore' event.slug as restore_url %}
+    {% with date=event.cancelled_at|date:"DATE_FORMAT" %}
+      {% if event|feminine %}
+        {% if event.cancelled_publicly %}
+          {% blocktrans context "feminine status" asvar cancelled_text %}Cancelled on {{ date }}. It no longer appears in the lists; whoever opens its link sees that it was cancelled.{% endblocktrans %}
+        {% else %}
+          {% blocktrans context "feminine status" asvar cancelled_text %}Cancelled on {{ date }}. Only its managers see it.{% endblocktrans %}
+        {% endif %}
+      {% elif event.cancelled_publicly %}
+        {% blocktrans asvar cancelled_text %}Cancelled on {{ date }}. It no longer appears in the lists; whoever opens its link sees that it was cancelled.{% endblocktrans %}
+      {% else %}
+        {% blocktrans asvar cancelled_text %}Cancelled on {{ date }}. Only its managers see it.{% endblocktrans %}
+      {% endif %}
+      {% include "partials/_publication_box.html" with status=event.status missing=missing_publish_requirements %}
+    {% endwith %}
+  </div>
 
-    <a href="{% url 'event-manage-data' event.slug %}"
-       class="flex items-center gap-4 p-4 rounded-xl border border-divider bg-surface hover:shadow-md hover:border-divider transition-all text-decoration-none">
-      <div class="w-10 h-10 rounded-xl bg-surface-input flex items-center justify-center flex-shrink-0">
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 text-content-soft">
-          <path stroke-linecap="round" stroke-linejoin="round" d="m11.25 11.25.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-3.75h.008v.008H12V8.25Z" />
-        </svg>
-      </div>
-      <div class="flex-1 min-w-0">
-        <p class="text-sm font-bold text-content">{% trans "General info" %}</p>
-        <p class="text-xs text-content-muted mt-0.5">{% trans "Edit name, description, city and cover image" %}</p>
-      </div>
-      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4 text-content-muted flex-shrink-0">
-        <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
-      </svg>
-    </a>
+  {% comment %}
+  The tools by task (plan G2), as the location's panel (G1). Tiles that lead to the hosting
+  location's areas and stations say so: they belong to that location.
+  {% endcomment %}
+  <div class="max-w-xl space-y-8">
 
-    <a href="{% url 'event-manage-participants' event.slug %}"
-       class="flex items-center gap-4 p-4 rounded-xl border border-divider bg-surface hover:shadow-md hover:border-divider transition-all text-decoration-none">
-      <div class="w-10 h-10 rounded-xl bg-surface-input flex items-center justify-center flex-shrink-0">
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 text-content-soft">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z" />
-        </svg>
+    <section aria-labelledby="group-data">
+      <h2 id="group-data" class="mb-3 text-xs font-bold uppercase tracking-wide text-content-muted">{% trans "Details and publication" %}</h2>
+      <div class="space-y-2">
+        {% url 'event-manage-data' event.slug as url %}{% trans "General info" as title %}
+        {% if event.organizer_location_id %}
+          {% if event.layout_mode == 'venue' %}{% with event.get_layout_mode_display|add:" · "|add:event.venue_location.name as mode %}{% trans "Edit name, description, city and cover image" as base %}{% manage_tile url title base|add:" · "|add:mode icon="pencil" %}{% endwith %}
+          {% else %}{% trans "Edit name, description, city and cover image" as base %}{% manage_tile url title base|add:" · "|add:event.get_layout_mode_display icon="pencil" %}{% endif %}
+        {% else %}
+          {% trans "Edit name, description, city and cover image" as description %}{% manage_tile url title description icon="pencil" %}
+        {% endif %}
+        {% if has_festival_page %}
+          {% url 'event-manage-festival' event.slug as url %}{% trans "Festival" as title %}
+          {% if event.festival %}
+            {% if event.festival.is_published %}{% manage_tile url title event.festival.name icon="link" %}
+            {% else %}{% manage_tile url title event.festival.name|add:" · "|add:event.festival.get_status_display icon="link" %}{% endif %}
+          {% elif festival_link_count %}
+            {% blocktrans count n=festival_link_count asvar description %}{{ n }} invitation or request waiting{% plural %}{{ n }} invitations or requests waiting{% endblocktrans %}
+            {% manage_tile url title description icon="link" %}
+          {% else %}
+            {% trans "Link the event to a festival" as description %}{% manage_tile url title description icon="link" %}
+          {% endif %}
+        {% endif %}
       </div>
-      <div class="flex-1 min-w-0">
-        <p class="text-sm font-bold text-content">{% trans "Participants" %}</p>
-        <p class="text-xs text-content-muted mt-0.5">
-          {% blocktrans count n=event.participants.count %}{{ n }} person registered{% plural %}{{ n }} people registered{% endblocktrans %}
-        </p>
-      </div>
-      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4 text-content-muted flex-shrink-0">
-        <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
-      </svg>
-    </a>
+    </section>
 
-    <a href="{% url 'event-manage-dates' event.slug %}"
-       class="flex items-center gap-4 p-4 rounded-xl border border-divider bg-surface hover:shadow-md hover:border-divider transition-all text-decoration-none">
-      <div class="w-10 h-10 rounded-xl bg-surface-input flex items-center justify-center flex-shrink-0">
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 text-content-soft">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5m-9-6h.008v.008H12v-.008ZM12 15h.008v.008H12V15Zm0 2.25h.008v.008H12v-.008ZM9.75 15h.008v.008H9.75V15Zm0 2.25h.008v.008H9.75v-.008ZM7.5 15h.008v.008H7.5V15Zm0 2.25h.008v.008H7.5v-.008Zm6.75-4.5h.008v.008h-.008v-.008Zm0 2.25h.008v.008h-.008V15Zm0 2.25h.008v.008h-.008v-.008Zm2.25-4.5h.008v.008H16.5v-.008Zm0 2.25h.008v.008H16.5V15Z" />
-        </svg>
+    <section aria-labelledby="group-program">
+      <h2 id="group-program" class="mb-3 text-xs font-bold uppercase tracking-wide text-content-muted">{% trans "Dates and program" %}</h2>
+      <div class="space-y-2">
+        {% url 'event-manage-dates' event.slug as url %}{% trans "Dates" as title %}
+        {% blocktrans count n=event.dates.count asvar description %}{{ n }} date configured{% plural %}{{ n }} dates configured{% endblocktrans %}
+        {% manage_tile url title description icon="calendar" %}
+        {% url 'event-program' event.slug as url %}{% trans "Program" as title %}{% trans "The tables by day, area and time" as description %}
+        {% manage_tile url title description icon="clock" %}
       </div>
-      <div class="flex-1 min-w-0">
-        <p class="text-sm font-bold text-content">{% trans "Dates" %}</p>
-        <p class="text-xs text-content-muted mt-0.5">
-          {% blocktrans count n=event.dates.count %}{{ n }} date configured{% plural %}{{ n }} dates configured{% endblocktrans %}
-        </p>
-      </div>
-      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4 text-content-muted flex-shrink-0">
-        <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
-      </svg>
-    </a>
+    </section>
 
-    <a href="{% url 'event-manage-areas' event.slug %}"
-       class="flex items-center gap-4 p-4 rounded-xl border border-divider bg-surface hover:shadow-md hover:border-divider transition-all text-decoration-none">
-      <div class="w-10 h-10 rounded-xl bg-surface-input flex items-center justify-center flex-shrink-0">
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 text-content-soft">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 2.25 0 0 1 13.5 18v-2.25Z" />
-        </svg>
+    <section aria-labelledby="group-spaces">
+      <h2 id="group-spaces" class="mb-3 text-xs font-bold uppercase tracking-wide text-content-muted">{% trans "Spaces" %}</h2>
+      <div class="space-y-2">
+        {% if event.has_external_venue %}
+          {% include "events/_venue_layout_request.html" %}
+        {% endif %}
+        {% if can_manage_venue_layout %}
+          {% url 'location-manage-areas' event.venue_location.slug as areas_url %}
+          {% url 'location-manage-stations' event.venue_location.slug as stations_url %}
+        {% else %}
+          {% url 'event-manage-areas' event.slug as areas_url %}
+          {% url 'event-manage-stations' event.slug as stations_url %}
+        {% endif %}
+        {% if event.layout_mode == 'venue' %}
+          {% blocktrans with name=event.venue_location.name asvar managed_by %}Managed by {{ name }}{% endblocktrans %}
+          {% trans "Venue play areas" as title %}
+          {% blocktrans count n=event.effective_play_areas.count asvar description %}{{ n }} area configured{% plural %}{{ n }} areas configured{% endblocktrans %}
+          {% manage_tile areas_url title description|add:" · "|add:managed_by icon="squares" %}
+          {% trans "Venue stations" as title %}
+          {% blocktrans count n=station_count asvar description %}{{ n }} station configured{% plural %}{{ n }} stations configured{% endblocktrans %}
+          {% manage_tile stations_url title description|add:" · "|add:managed_by icon="squares" %}
+        {% else %}
+          {% trans "Play areas" as title %}
+          {% blocktrans count n=event.effective_play_areas.count asvar description %}{{ n }} area configured{% plural %}{{ n }} areas configured{% endblocktrans %}
+          {% manage_tile areas_url title description icon="squares" %}
+          {% trans "Stations" as title %}
+          {% blocktrans count n=station_count asvar description %}{{ n }} station configured{% plural %}{{ n }} stations configured{% endblocktrans %}
+          {% manage_tile stations_url title description icon="squares" %}
+        {% endif %}
+        {% url 'event-manage-categories' event.slug as url %}{% trans "Table categories" as title %}
+        {% blocktrans count n=event.table_categories.count asvar description %}{{ n }} category configured{% plural %}{{ n }} categories configured{% endblocktrans %}
+        {% manage_tile url title description icon="bolt" %}
       </div>
-      <div class="flex-1 min-w-0">
-        <p class="text-sm font-bold text-content">{% trans "Play areas" %}</p>
-        <p class="text-xs text-content-muted mt-0.5">
-          {% blocktrans count n=event.play_areas.count %}{{ n }} area configured{% plural %}{{ n }} areas configured{% endblocktrans %}
-        </p>
-      </div>
-      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4 text-content-muted flex-shrink-0">
-        <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
-      </svg>
-    </a>
+    </section>
 
-    <a href="{% url 'event-manage-categories' event.slug %}"
-       class="flex items-center gap-4 p-4 rounded-xl border border-divider bg-surface hover:shadow-md hover:border-divider transition-all text-decoration-none">
-      <div class="w-10 h-10 rounded-xl bg-surface-input flex items-center justify-center flex-shrink-0">
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 text-content-soft">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M9.568 3H5.25A2.25 2.25 0 0 0 3 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581c.699.699 1.78.872 2.607.33a18.095 18.095 0 0 0 5.223-5.223c.542-.827.369-1.908-.33-2.607L11.16 3.66A2.25 2.25 0 0 0 9.568 3Z" />
-          <path stroke-linecap="round" stroke-linejoin="round" d="M6 6h.008v.008H6V6Z" />
-        </svg>
+    <section aria-labelledby="group-people">
+      <h2 id="group-people" class="mb-3 text-xs font-bold uppercase tracking-wide text-content-muted">{% trans "Participants and staff" %}</h2>
+      <div class="space-y-2">
+        {% url 'event-manage-participants' event.slug as url %}{% trans "Participants" as title %}
+        {% blocktrans count n=event.participants.count asvar description %}{{ n }} person registered{% plural %}{{ n }} people registered{% endblocktrans %}
+        {% manage_tile url title description icon="users" %}
+        {% url 'event-manage-table-creators' event.slug as url %}{% trans "Who creates tables" as title %}
+        {% if not event.organizer_location_id %}
+          {% blocktrans count n=event.allowed_table_creators.count asvar staff %}{{ n }} in the table staff{% plural %}{{ n }} in the table staff{% endblocktrans %}
+          {% manage_tile url title staff icon="user-plus" %}
+        {% elif event.table_creation_permission == 'managers_only' %}
+          {% manage_tile url title event.get_table_creation_permission_display icon="user-plus" %}
+        {% else %}
+          {% blocktrans count n=event.allowed_table_creators.count asvar staff %}{{ n }} in the table staff{% plural %}{{ n }} in the table staff{% endblocktrans %}
+          {% manage_tile url title event.get_table_creation_permission_display|add:" · "|add:staff icon="user-plus" %}
+        {% endif %}
+        {% if not event.organizer_location_id %}
+          {% url 'event-manage-managers' event.slug as url %}{% trans "Managers" as title %}
+          {% blocktrans count n=event.managers.count asvar description %}{{ n }} manager{% plural %}{{ n }} managers{% endblocktrans %}
+          {% manage_tile url title description icon="user-plus" %}
+          {% url 'event-manage-locations' event.slug as url %}{% trans "Sponsor locations" as title %}
+          {% blocktrans count n=event.sponsor_locations.count asvar description %}{{ n }} location{% plural %}{{ n }} locations{% endblocktrans %}
+          {% manage_tile url title description icon="map-pin" %}
+        {% endif %}
       </div>
-      <div class="flex-1 min-w-0">
-        <p class="text-sm font-bold text-content">{% trans "Table categories" %}</p>
-        <p class="text-xs text-content-muted mt-0.5">
-          {% blocktrans count n=event.table_categories.count %}{{ n }} category configured{% plural %}{{ n }} categories configured{% endblocktrans %}
-        </p>
-      </div>
-      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4 text-content-muted flex-shrink-0">
-        <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
-      </svg>
-    </a>
+    </section>
 
-    <a href="{% url 'event-manage-games' event.slug %}"
-       class="flex items-center gap-4 p-4 rounded-xl border border-divider bg-surface hover:shadow-md hover:border-divider transition-all text-decoration-none">
-      <div class="w-10 h-10 rounded-xl bg-surface-input flex items-center justify-center flex-shrink-0">
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 text-content-soft">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25" />
-        </svg>
+    <section aria-labelledby="group-library">
+      <h2 id="group-library" class="mb-3 text-xs font-bold uppercase tracking-wide text-content-muted">{% trans "Library" %}</h2>
+      <div class="space-y-2">
+        {% url 'event-manage-games' event.slug as url %}{% trans "Library" as title %}
+        {% blocktrans count n=catalog_count asvar description %}{{ n }} game in the library{% plural %}{{ n }} games in the library{% endblocktrans %}
+        {% manage_tile url title description icon="book" %}
       </div>
-      <div class="flex-1 min-w-0">
-        <p class="text-sm font-bold text-content">{% trans "Library" %}</p>
-        <p class="text-xs text-content-muted mt-0.5">
-          {% blocktrans count n=event.games.count %}{{ n }} game in the library{% plural %}{{ n }} games in the library{% endblocktrans %}
-        </p>
-      </div>
-      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4 text-content-muted flex-shrink-0">
-        <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
-      </svg>
-    </a>
-
-    <a href="{% url 'event-manage-stations' event.slug %}"
-       class="flex items-center gap-4 p-4 rounded-xl border border-divider bg-surface hover:shadow-md hover:border-divider transition-all text-decoration-none">
-      <div class="w-10 h-10 rounded-xl bg-surface-input flex items-center justify-center flex-shrink-0">
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 text-content-soft">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M3.375 19.5h17.25m-17.25 0a1.125 1.125 0 0 1-1.125-1.125M3.375 19.5h7.5c.621 0 1.125-.504 1.125-1.125m-9.75 0V5.625m0 12.75v-1.5c0-.621.504-1.125 1.125-1.125m18.375 2.625V5.625m0 12.75c0 .621-.504 1.125-1.125 1.125m1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125m0 3.75h-7.5A1.125 1.125 0 0 1 12 18.375m9.75-12.75c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125m19.5 0v1.5c0 .621-.504 1.125-1.125 1.125M2.25 5.625v1.5c0 .621.504 1.125 1.125 1.125m0 0h17.25m-17.25 0h7.5c.621 0 1.125.504 1.125 1.125M3.375 8.25c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125m17.25-3.75c.621 0 1.125.504 1.125 1.125v1.5c0 .621-.504 1.125-1.125 1.125m-17.25 0h7.5m-7.5 0c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125m17.25-3.75h-7.5m7.5 0c.621 0 1.125.504 1.125 1.125v1.5c0 .621-.504 1.125-1.125 1.125m-7.5 0c.621 0 1.125.504 1.125 1.125v1.5c0 .621-.504 1.125-1.125 1.125m0-3.75c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125" />
-        </svg>
-      </div>
-      <div class="flex-1 min-w-0">
-        <p class="text-sm font-bold text-content">{% trans "Stations" %}</p>
-        <p class="text-xs text-content-muted mt-0.5">
-          {% blocktrans count n=event.physical_tables.count %}{{ n }} station configured{% plural %}{{ n }} stations configured{% endblocktrans %}
-        </p>
-      </div>
-      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4 text-content-muted flex-shrink-0">
-        <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
-      </svg>
-    </a>
-
-    <a href="{% url 'event-manage-managers' event.slug %}"
-       class="flex items-center gap-4 p-4 rounded-xl border border-divider bg-surface hover:shadow-md hover:border-divider transition-all text-decoration-none">
-      <div class="w-10 h-10 rounded-xl bg-surface-input flex items-center justify-center flex-shrink-0">
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 text-content-soft">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z" />
-        </svg>
-      </div>
-      <div class="flex-1 min-w-0">
-        <p class="text-sm font-bold text-content">{% trans "Managers" %}</p>
-        <p class="text-xs text-content-muted mt-0.5">
-          {% blocktrans count n=event.managers.count %}{{ n }} manager{% plural %}{{ n }} managers{% endblocktrans %}
-        </p>
-      </div>
-      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4 text-content-muted flex-shrink-0">
-        <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
-      </svg>
-    </a>
-
-    <a href="{% url 'event-manage-table-creators' event.slug %}"
-       class="flex items-center gap-4 p-4 rounded-xl border border-divider bg-surface hover:shadow-md hover:border-divider transition-all text-decoration-none">
-      <div class="w-10 h-10 rounded-xl bg-surface-input flex items-center justify-center flex-shrink-0">
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 text-content-soft">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M18 7.5v3m0 0v3m0-3h3m-3 0h-3m-2.25-4.125a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0ZM3 19.235v-.11a6.375 6.375 0 0 1 12.75 0v.109A12.318 12.318 0 0 1 9.374 21c-2.331 0-4.512-.645-6.374-1.766Z" />
-        </svg>
-      </div>
-      <div class="flex-1 min-w-0">
-        <p class="text-sm font-bold text-content">{% trans "Table creators" %}</p>
-        <p class="text-xs text-content-muted mt-0.5">
-          {% blocktrans count n=event.allowed_table_creators.count %}{{ n }} user can create tables{% plural %}{{ n }} users can create tables{% endblocktrans %}
-        </p>
-      </div>
-      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4 text-content-muted flex-shrink-0">
-        <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
-      </svg>
-    </a>
-
-    <a href="{% url 'event-manage-locations' event.slug %}"
-       class="flex items-center gap-4 p-4 rounded-xl border border-divider bg-surface hover:shadow-md hover:border-divider transition-all text-decoration-none">
-      <div class="w-10 h-10 rounded-xl bg-surface-input flex items-center justify-center flex-shrink-0">
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 text-content-soft">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
-          <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z" />
-        </svg>
-      </div>
-      <div class="flex-1 min-w-0">
-        <p class="text-sm font-bold text-content">{% trans "Sponsor locations" %}</p>
-        <p class="text-xs text-content-muted mt-0.5">
-          {% blocktrans count n=event.sponsor_locations.count %}{{ n }} location{% plural %}{{ n }} locations{% endblocktrans %}
-        </p>
-      </div>
-      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4 text-content-muted flex-shrink-0">
-        <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
-      </svg>
-    </a>
+    </section>
 
   </div>
+
+  {% if cancel_url or cancel_blocker %}
+    {% trans "Cancel the event" as cancel_label %}
+    {% trans "It leaves the lists and the bookings, and the people attending are notified. You can restore it." as cancel_text %}
+    {% include "partials/_danger_zone.html" with label=cancel_label url=cancel_url text=cancel_text blocked=cancel_blocker icon="x-circle" only %}
+  {% endif %}
 
 {% endblock content %}
+

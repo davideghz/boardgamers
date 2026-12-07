@@ -1,0 +1,98 @@
+{% extends "base_webapp.html" %}
+{% load i18n static custom_tags %}
+
+{% block content %}
+  {% comment %}
+  The list pattern of Search (plan E2). My tables lives here too (E5): "Organized by me" shows the
+  tables the user created, the events they run or proposed and the festivals they run; those
+  tables offer edit and duplicate. Festivals are listed under Events.
+  {% endcomment %}
+  <div class="max-w-2xl">
+    {% url 'account-index' as account_url %}
+    {% trans "My activities" as page_title %}
+    {% page_header page_title count=paginator.count back_url=account_url back_label=_("Account") %}
+
+    <div class="mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+      <nav aria-label="{% trans 'Result type' %}" class="flex items-center gap-0.5 rounded-lg bg-surface-input p-0.5">
+        <a href="{% querystring type=None page=None %}"
+           {% if activity_type == 'all' %}aria-current="true"{% endif %}
+           class="rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors sm:px-3 {% if activity_type == 'all' %}bg-surface text-content shadow-sm{% else %}text-content-soft hover:text-content{% endif %}">
+          {% translate "All" context "appointment search results" %}
+        </a>
+        <a href="{% querystring type='events' page=None %}"
+           {% if activity_type == 'events' %}aria-current="true"{% endif %}
+           class="rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors sm:px-3 {% if activity_type == 'events' %}bg-surface text-content shadow-sm{% else %}text-content-soft hover:text-content{% endif %}">
+          {% trans "Events" %}
+        </a>
+        <a href="{% querystring type='tables' page=None %}"
+           {% if activity_type == 'tables' %}aria-current="true"{% endif %}
+           class="rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors sm:px-3 {% if activity_type == 'tables' %}bg-surface text-content shadow-sm{% else %}text-content-soft hover:text-content{% endif %}">
+          {% trans "Tables" %}
+        </a>
+      </nav>
+
+      <nav aria-label="{% trans 'When' %}" class="ml-auto flex items-center gap-0.5 rounded-lg bg-surface-input p-0.5">
+        <a href="{% querystring tab=None page=None %}"
+           {% if tab == 'upcoming' %}aria-current="true"{% endif %}
+           class="whitespace-nowrap rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors sm:px-3 {% if tab == 'upcoming' %}bg-surface text-content shadow-sm{% else %}text-content-soft hover:text-content{% endif %}">
+          {% trans "Upcoming" %}
+        </a>
+        <a href="{% querystring tab='past' page=None %}"
+           {% if tab == 'past' %}aria-current="true"{% endif %}
+           class="rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors sm:px-3 {% if tab == 'past' %}bg-surface text-content shadow-sm{% else %}text-content-soft hover:text-content{% endif %}">
+          {% translate "Past" context "personal activities" %}
+        </a>
+      </nav>
+    </div>
+
+    <form method="get" action="{% url 'account-activities' %}" role="search" class="mb-3">
+      {% if tab == 'past' %}<input type="hidden" name="tab" value="past">{% endif %}
+      {% if activity_type != 'all' %}<input type="hidden" name="type" value="{{ activity_type }}">{% endif %}
+      {% if selected_location %}<input type="hidden" name="location" value="{{ selected_location }}">{% endif %}
+      {% if organizer %}<input type="hidden" name="role" value="organizer">{% endif %}
+      <label for="activity-query" class="sr-only">{% trans "Keywords" %}</label>
+      {% trans "Search by name or game…" as search_label %}
+      {% include "partials/_search_input.html" with placeholder=search_label input_id="activity-query" max_length=200 %}
+    </form>
+
+    {% comment %}
+    Filter chips: each applies at once and shows its own state (no separate list of active filters).
+    A chip with a menu reads the filter's name when off, its value when on.
+    {% endcomment %}
+    {% with chip="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus" off="border-divider bg-surface text-content-soft hover:bg-surface-alt hover:text-content" on="border-primary bg-primary/10 text-link hover:bg-primary/20" %}
+    <div role="group" aria-label="{% trans 'Filters' %}" class="mb-3 flex flex-wrap items-center gap-2">
+      {% if locations or selected_location %}
+        {% filter_menu_chip 'location' _("Location") location_options _("All locations") icon="map-pin" heading=_("Locations of your activities") selected_label=selected_location_name %}
+      {% endif %}
+      <a href="{% if organizer %}{% querystring role=None page=None %}{% else %}{% querystring role='organizer' page=None %}{% endif %}"
+         {% if organizer %}aria-current="true"{% endif %} class="{{ chip }} {% if organizer %}{{ on }}{% else %}{{ off }}{% endif %}">
+        {% if organizer %}{% include "components/icon.html" with name="check" class="w-3.5 h-3.5" only %}{% endif %}
+        {% trans "Organized by me" %}
+      </a>
+      {% if has_filters %}
+        <a href="{{ reset_url }}" class="ml-auto text-xs font-semibold text-content-soft hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus rounded">{% trans "Clear all" %}</a>
+      {% endif %}
+    </div>
+    {% endwith %}
+    <div class="mt-4">
+      {% if items %}
+        <ul class="space-y-2">
+          {% for kind, activity in items %}
+            <li>{% appointment_row kind activity past=past mine=True compact=True %}</li>
+          {% endfor %}
+        </ul>
+        {% include "partials/_pagination.html" %}
+      {% else %}
+        {% if has_filters %}
+          {% trans "No activities match the selected filters." as empty_message %}
+        {% elif tab == 'past' %}
+          {% trans "No past activities yet." as empty_message %}
+        {% else %}
+          {% trans "No upcoming activities." as empty_message %}
+        {% endif %}
+        {% empty_state empty_message icon="calendar" %}
+      {% endif %}
+    </div>
+  </div>
+
+{% endblock content %}

@@ -1,0 +1,124 @@
+{% extends "base_webapp.html" %}
+{% load custom_tags %}
+{% load i18n %}
+
+{% comment %}
+A list its managers reorder by dragging, with a form to add one more: the play areas and the stations
+of a location or an event, an event's table categories (views/ordered_items.py, OrderedItemsView).
+`page` holds the words and the URL names, `items` the rows, `form` the add form; a station says its
+area under its name (`page.show_area`), hidden ones say so (`page.can_hide`) and open their edit page
+(`page.edit_url`). The order is posted to `page.reorder_url` as {items: [{id, order}]}.
+{% endcomment %}
+
+{% block content %}
+
+  {% url page.back_url owner.slug as back_url %}{% trans "Manage" as back_label %}
+  <div class="max-w-xl">
+    {% page_header page.title subtitle=page.intro back_url=back_url back_label=back_label %}
+    {% if page.assign_url and items %}
+      <a href="{% url page.assign_url owner.slug %}" class="-mt-4 mb-6 inline-block text-sm text-link hover:underline">
+        {% trans "Assign the upcoming games to the stations" %} ›
+      </a>
+    {% endif %}
+  </div>
+
+  <div class="max-w-xl space-y-6">
+
+    {# ── The list, by drag ──────────────────────────────────────────────── #}
+    <div class="rounded-xl border border-divider bg-surface overflow-hidden">
+      <div class="px-4 py-3 border-b border-divider-soft">
+        <p class="text-xs font-bold uppercase tracking-widest text-content-muted">{{ page.list_label }}</p>
+      </div>
+      <ul id="ordered-items" class="divide-y divide-divider-soft">
+        {% for item in items %}
+          <li class="flex items-center gap-3 px-4 py-3" data-item-id="{{ item.pk }}">
+            <span class="handle cursor-move text-content-muted flex-shrink-0" aria-hidden="true">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 9h16.5m-16.5 6.75h16.5" />
+              </svg>
+            </span>
+            {% if page.icon %}{% include "components/icon.html" with name=page.icon class="w-4 h-4 text-content-muted" only %}{% endif %}
+            <div class="flex-1 min-w-0">
+              <p class="flex items-center gap-2 text-sm font-semibold text-content">
+                <span class="truncate">{{ item.name }}</span>
+                {% if page.can_hide and not item.is_visible %}
+                  <span class="inline-flex items-center gap-1 flex-shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-surface-input text-content-muted"
+                        title="{% trans "Hidden stations can only be picked by location managers when creating or editing a game; they stay visible on the game." %}">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-3 h-3" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 0 0 1.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.451 10.451 0 0 1 12 4.5c4.756 0 8.773 3.162 10.065 7.498a10.522 10.522 0 0 1-4.293 5.774M6.228 6.228 3 3m3.228 3.228 3.65 3.65m7.894 7.894L21 21m-3.228-3.228-3.65-3.65m0 0a3 3 0 1 0-4.243-4.243m4.242 4.242L9.88 9.88" /></svg>
+                    {% trans "Hidden" context "station" %}
+                  </span>
+                {% endif %}
+              </p>
+              {% if page.show_area %}
+                <p class="text-xs text-content-muted mt-0.5">{% if item.play_area %}{{ item.play_area.name }}{% else %}{% trans "No area" %}{% endif %}</p>
+              {% endif %}
+            </div>
+            {% if page.edit_url %}
+              <a href="{% url page.edit_url owner.slug item.pk %}" title="{% trans "Edit" %}"
+                 class="p-1.5 rounded-lg text-content-muted hover:text-content hover:bg-surface-input transition-colors">
+                {% include "components/icon.html" with name="pencil" class="w-4 h-4" only %}
+              </a>
+            {% endif %}
+            <form method="post" action="{% url page.delete_url owner.slug item.pk %}">
+              {% csrf_token %}
+              <button type="submit" aria-label="{% trans "Remove" %} {{ item.name }}"
+                      class="p-1.5 rounded-lg text-content-muted hover:text-danger hover:bg-danger-soft transition-colors"
+                      data-confirm="{{ page.confirm_remove }}" data-confirm-label="{% trans "Remove" %}">
+                {% include "components/icon.html" with name="x-mark" class="w-4 h-4" only %}
+              </button>
+            </form>
+          </li>
+        {% empty %}
+          <li class="px-4 py-5 text-sm text-content-muted text-center">{{ page.empty }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    {# ── Add one ────────────────────────────────────────────────────────── #}
+    <div class="rounded-xl border border-divider bg-surface p-4">
+      <p class="text-xs font-bold uppercase tracking-widest text-content-muted mb-3">{{ page.add_label }}</p>
+      <form method="post" class="space-y-3">
+        {% csrf_token %}
+        {% for field in form %}
+          {% if field.name == 'is_visible' %}
+            <div>
+              <label class="flex items-center gap-2 text-sm text-content" for="{{ field.id_for_label }}">{{ field }} {{ field.label }}</label>
+              <p class="mt-1 text-xs text-content-muted">{% trans "Hidden stations can only be picked by location managers when creating or editing a game; they stay visible on the game." %}</p>
+            </div>
+          {% else %}
+            {% include "events/_form_field.html" with field=field only %}
+          {% endif %}
+        {% endfor %}
+        {% button page.add_label icon="plus" full=True %}
+      </form>
+    </div>
+
+  </div>
+
+{% endblock content %}
+
+{% block extrabodyjs %}
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.14.0/Sortable.min.js"></script>
+  <script>
+    window.addEventListener('DOMContentLoaded', () => {
+      const list = document.getElementById('ordered-items');
+      if (!list || !window.Sortable) return;
+      new Sortable(list, {
+        animation: 150,
+        handle: '.handle',
+        ghostClass: 'opacity-50',
+        onEnd: function () {
+          const items = Array.from(list.querySelectorAll('[data-item-id]')).map((el, i) => ({
+            id: parseInt(el.getAttribute('data-item-id')),
+            order: i + 1
+          }));
+          fetch('{% url page.reorder_url owner.slug %}', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' },
+            body: JSON.stringify({ items })
+          });
+        }
+      });
+    });
+  </script>
+{% endblock %}

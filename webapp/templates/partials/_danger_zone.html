@@ -1,0 +1,18 @@
+{% load i18n custom_tags %}
+{% comment %}
+The end of a page that edits or manages something, for the one action that takes it away (delete a
+table, cancel an event or a festival): a link to its confirmation page, or why it can't be done.
+Parameters: label, url (none when not allowed), text (what it does), blocked (why it can't), contact_url
+(«Contact us» after the reason, when we can still do it), icon.
+{% endcomment %}
+<section class="mt-10 max-w-xl rounded-xl border border-danger/40 p-4" aria-labelledby="danger-zone-title">
+  <h2 id="danger-zone-title" class="text-xs font-bold uppercase tracking-wide text-danger">{% trans "Danger Zone" %}</h2>
+  {% if text %}<p class="mt-1 text-sm text-content-soft">{{ text }}</p>{% endif %}
+  {% if url %}
+    <div class="mt-3">{% button label url=url variant="danger" icon=icon|default:"trash" extra_class="w-full sm:w-auto" %}</div>
+  {% elif blocked %}
+    <p class="mt-2 text-sm text-content-muted">
+      {{ blocked }}{% if contact_url %} <a href="{{ contact_url }}" class="text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">{% trans "Contact us" %}</a>{% endif %}
+    </p>
+  {% endif %}
+</section>

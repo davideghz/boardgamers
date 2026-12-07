@@ -14,23 +14,27 @@
     {% csrf_token %}
     <label for="public-games-enabled"
            class="flex items-start justify-between gap-4 p-4 rounded-xl border cursor-pointer transition-colors
-                  {% if event.enable_public_games %}border-green-200 bg-green-50{% else %}border-divider bg-surface hover:bg-surface-alt{% endif %}">
+ {% if event.catalog_is_public %}border-success/30 bg-success-soft{% else %}border-divider bg-surface hover:bg-surface-alt{% endif %}">
       <div>
         <p class="text-sm font-semibold text-content">
           {% trans "Public library" %}
-          {% if event.enable_public_games %}
-            <span class="ml-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-green-100 text-green-700">{% translate "Visible" context "game library" %}</span>
+          {% if event.catalog_is_public %}
+            <span class="ml-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-success-soft text-success">{% translate "Visible" context "game library" %}</span>
           {% else %}
             <span class="ml-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-surface-input text-content-muted">{% translate "Hidden" context "game library" %}</span>
           {% endif %}
         </p>
         <p class="text-xs text-content-muted mt-0.5">
-          {% if event.enable_public_games %}
+          {% if event.catalog_is_public %}
             {% trans "Visitors can browse the library from the event page, which also shows the games with a tag flagged for it." %}
-            <a href="{% url 'event-games' event.slug %}" class="text-blue-600 font-semibold hover:underline">{% trans "View public page" %} →</a>
+            <a href="{% url 'event-games' event.slug %}" class="text-link font-semibold hover:underline">{% trans "View public page" %} →</a>
           {% else %}
-            {% trans "Turn this on to show the library on the event page. Until then only managers can see it." %}
-            <a href="{% url 'event-games' event.slug %}" class="text-blue-600 font-semibold hover:underline">{% trans "Preview" %} →</a>
+            {% if event.uses_location_library and not event.organizer_location.enable_public_games %}
+              {% translate "The event catalog stays hidden while the organizing location library is private." %}
+            {% else %}
+              {% trans "Turn this on to show the library on the event page. Until then only managers can see it." %}
+            {% endif %}
+            <a href="{% url 'event-games' event.slug %}" class="text-link font-semibold hover:underline">{% trans "Preview" %} →</a>
           {% endif %}
         </p>
       </div>
@@ -39,7 +43,7 @@
                class="sr-only peer" onchange="this.form.submit()"
                {% if event.enable_public_games %}checked{% endif %}>
         <div class="w-11 h-6 rounded-full bg-surface-input
-                    peer-checked:bg-blue-500
+ peer-checked:bg-primary
                     after:content-[''] after:absolute after:top-0.5 after:left-0.5
                     after:bg-surface after:rounded-full after:h-5 after:w-5
                     after:transition-all after:shadow-sm
@@ -47,14 +51,22 @@
       </div>
     </label>
     <noscript>
-      <button type="submit" class="mt-2 text-sm font-semibold text-blue-600 hover:underline">{% trans "Save" %}</button>
+      <button type="submit" class="mt-2 text-sm font-semibold text-link hover:underline">{% trans "Save" %}</button>
     </noscript>
   </form>
 
+  {% if event.organizer_location_id %}
+    <p class="mb-4 text-sm text-content-muted">{% if event.uses_location_library %}{% translate "The event catalog uses the organizing location library, plus the event selection." %}{% else %}{% translate "The event catalog uses the event selection." %}{% endif %}
+      <a class="text-link" href="{% url 'event-manage-data' event.slug %}">{% translate "Change catalog" %}</a></p>
+  {% endif %}
   <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
 
     {# ── Games ───────────────────────────────────────────────────────── #}
     <div class="lg:col-span-2 min-w-0">
+      {% if event.uses_location_library %}
+        <h2 class="mb-2 text-sm font-semibold text-content">{% translate "Event selection" %}</h2>
+        <p class="mb-2 text-xs text-content-muted">{% translate "These games, which include those of the event tables, are shown together with the organizing location library. Add a library game here to give it a tag." %}</p>
+      {% endif %}
       <div class="flex gap-2 mb-3">
         <div class="relative flex-1">
           <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"
@@ -63,13 +75,9 @@
           </svg>
           <input id="game-search" type="search" autocomplete="off"
                  placeholder="{% trans 'Search by game name…' %}"
-                 class="w-full pl-9 pr-4 py-2.5 text-sm text-content bg-surface border border-divider rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-colors placeholder:text-content-muted">
+                 class="w-full pl-9 pr-4 py-2.5 text-sm text-content bg-surface border border-divider rounded-xl focus:outline-none focus:ring-2 focus:ring-focus/20 focus:border-focus transition-colors placeholder:text-content-muted">
         </div>
-        <a href="{% url 'event-manage-game-add' event.slug %}"
-           class="flex items-center gap-1.5 bg-elevated text-white text-sm font-semibold px-4 py-2.5 rounded-xl hover:bg-slate-700 transition-colors text-decoration-none whitespace-nowrap">
-          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4 flex-shrink-0"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
-          {% trans "Add game" %}
-        </a>
+        {% url 'event-manage-game-add' event.slug as button_url %}{% trans "Add game" as button_label %}{% button button_label url=button_url icon="plus" extra_class="whitespace-nowrap" %}
       </div>
       <p id="game-no-results" class="hidden text-sm text-content-muted my-4 text-center">{% trans "No games found." %}</p>
 

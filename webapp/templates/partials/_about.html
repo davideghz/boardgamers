@@ -1,0 +1,23 @@
+{% load i18n custom_tags %}
+{% comment %}
+A description (markdown, `text`) as the location, event and festival pages show it: in three lines
+with «Read more» to unfold it when it is long, whole when it is short. `dom_id` names it.
+{% endcomment %}
+{% if text|length > 200 %}
+  <div class="relative">
+    <div id="{{ dom_id }}" class="prose-sm text-content-muted leading-relaxed line-clamp-3">{{ text|render_markdown }}</div>
+    <div class="absolute bottom-0 left-0 right-0 h-6 bg-gradient-to-t from-surface to-transparent pointer-events-none" data-about-fade></div>
+  </div>
+  <button type="button" aria-controls="{{ dom_id }}" aria-expanded="false"
+          data-more="{% trans 'Read more' %}" data-less="{% trans 'Show less' %}"
+          onclick="
+            var box = this.previousElementSibling;
+            var folded = box.firstElementChild.classList.toggle('line-clamp-3');
+            box.querySelector('[data-about-fade]').classList.toggle('hidden', !folded);
+            this.setAttribute('aria-expanded', String(!folded));
+            this.textContent = folded ? this.dataset.more : this.dataset.less;
+          "
+          class="mt-1 rounded text-xs font-semibold text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">{% trans "Read more" %}</button>
+{% else %}
+  <div class="prose-sm text-content-muted leading-relaxed">{{ text|render_markdown }}</div>
+{% endif %}

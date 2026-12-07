@@ -74,27 +74,31 @@ def send_admin_contact_message(cleaned_data):
     )
 
 
-def send_admin_notification_event_published(event, published_by):
+def send_admin_notification_event_published(item, published_by):
     """
-    Sends an email to the admin about an event its managers just published, so an
+    Sends an email to the admin about an event or a festival its managers just published, so an
     abusive one can be blocked from the admin.
 
-    :param event: The published Event instance.
+    :param item: The published Event or Festival instance.
     :param published_by: The UserProfile who published it.
     """
     if not settings.ADMIN_PERSONAL_EMAIL:
         return
+    creator = getattr(item, 'creator', None)
     context = {
-        'name': event.name,
-        'city': event.city,
-        'creator': event.creator.nickname if event.creator else '',
+        'is_festival': item._meta.model_name == 'festival',
+        'name': item.name,
+        'city': item.city,
+        'creator': creator.nickname if creator else '',
         'published_by': published_by.nickname,
-        'event_href': settings.DOMAIN_URL + reverse('event_detail', kwargs={'slug': event.slug}),
-        'button_href': settings.DOMAIN_URL + reverse('admin:webapp_event_change', args=[event.pk]),
+        'event_href': settings.DOMAIN_URL + item.get_absolute_url(),
+        'button_href': settings.DOMAIN_URL + reverse(f'admin:webapp_{item._meta.model_name}_change', args=[item.pk]),
     }
     # The admin reads it in the site's default language, whatever the creator's.
     with translation.override(settings.LANGUAGE_CODE):
-        subject = f"{messages.EMAIL_SUBJECT_EVENT_PUBLISHED}: {event.name}"
+        subject_text = (messages.EMAIL_SUBJECT_FESTIVAL_PUBLISHED if context['is_festival']
+                        else messages.EMAIL_SUBJECT_EVENT_PUBLISHED)
+        subject = f"{subject_text}: {item.name}"
         text_content = render_to_string('emails/email_admin_event_published.html', context=context)
         html_content = render_to_string('emails/email_admin_event_published_html.html', context=context)
     send_mail(
@@ -264,6 +268,53 @@ def send_notification_document_signed(user_profile, signed):
         subject = f"{messages.EMAIL_SUBJECT_DOCUMENT_SIGNED}: {signed.document_name}"
         text_content = render_to_string('emails/email_notification_document_signed.html', context=context)
         html_content = render_to_string('emails/email_notification_document_signed_html.html', context=context)
+    send_mail(
+        subject,
+        text_content,
+        settings.DEFAULT_FROM_EMAIL,
+        [user_profile.user.email],
+        html_message=html_content,
+    )
+
+
+def send_notification_festival_link(user_profile, link_request, *, accepted=False, to_event_side=True):
+    """
+    Tells a manager about a link between a festival and an event: an invitation or a request
+    waiting for their answer, or (`accepted`) the answer to the one their side sent.
+
+    :param user_profile: The UserProfile of the manager to notify.
+    :param link_request: The FestivalLinkRequest (possibly already deleted, once accepted).
+    :param to_event_side: True for the event's location managers, False for the festival's managers.
+    """
+    if not user_profile.user.email:
+        return
+    event, festival = link_request.event, link_request.festival
+    if to_event_side:
+        kind = 'request_accepted' if accepted else 'invitation'
+        href = reverse('event-manage-festival', kwargs={'slug': event.slug})
+    else:
+        kind = 'invitation_accepted' if accepted else 'request'
+        href = reverse('festival-manage-events', kwargs={'slug': festival.slug})
+        if not accepted:
+            href += '#incoming-requests'
+    subjects = {
+        'invitation': messages.EMAIL_SUBJECT_FESTIVAL_INVITATION,
+        'request': messages.EMAIL_SUBJECT_INITIATIVE_REQUEST,
+        'invitation_accepted': messages.EMAIL_SUBJECT_FESTIVAL_INVITATION_ACCEPTED,
+        'request_accepted': messages.EMAIL_SUBJECT_INITIATIVE_REQUEST_ACCEPTED,
+    }
+    lang = user_profile.preferred_language or settings.LANGUAGE_CODE
+    context = {
+        'kind': kind,
+        'event_name': event.name,
+        'festival_name': festival.name,
+        'location_name': event.organizer_location.name if event.organizer_location_id else '',
+        'button_href': settings.DOMAIN_URL + href,
+    }
+    with translation.override(lang):
+        subject = f"{subjects[kind]}: {festival.name}"
+        text_content = render_to_string('emails/email_notification_festival_link.html', context=context)
+        html_content = render_to_string('emails/email_notification_festival_link_html.html', context=context)
     send_mail(
         subject,
         text_content,

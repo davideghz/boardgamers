@@ -1,0 +1,32 @@
+{% extends "base_webapp.html" %}
+{% load i18n custom_tags %}
+
+{% comment %}
+Before cancelling an event or a festival (views/cancellation_views.py): what it does, as
+services/cancellation.py counts it (`lines`), then the red button or back to its panel.
+{% endcomment %}
+
+{% block content %}
+  <section class="mx-auto mt-6 max-w-md rounded-2xl border border-divider bg-surface p-5 sm:mt-12 sm:p-8"
+           aria-labelledby="cancel-title">
+    <div class="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-danger-soft text-danger">
+      {% include "components/icon.html" with name="x-circle" class="w-6 h-6" only %}
+    </div>
+    <h1 id="cancel-title" class="text-xl font-extrabold text-content">{{ title }}</h1>
+    <p class="mt-1 text-sm font-semibold text-content-soft">{{ item.name }}</p>
+    <ul class="mt-4 space-y-2">
+      {% for line in lines %}
+        <li class="flex items-start gap-2 text-sm text-content-soft">
+          {% include "components/icon.html" with name="chevron-right" class="mt-0.5 w-4 h-4 text-content-muted" only %}
+          <span>{{ line }}</span>
+        </li>
+      {% endfor %}
+    </ul>
+    <form method="post" class="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+      {% csrf_token %}
+      {% trans "Go back" as back_label %}
+      {% button back_label url=back_url variant="secondary" %}
+      {% button action_label variant="danger" icon="x-circle" %}
+    </form>
+  </section>
+{% endblock %}

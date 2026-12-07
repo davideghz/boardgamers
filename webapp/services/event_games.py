@@ -5,13 +5,20 @@ descriptions (long BGG texts) are never loaded, and everything per-game comes
 from one query per relation, whatever the number of games.
 """
 
-from django.db.models import Exists, Min, OuterRef, Prefetch
+from dataclasses import dataclass, field
+from datetime import date
+
+from django.db.models import Count, Exists, Min, OuterRef, Prefetch, Q
 from django.utils import timezone
 
-from webapp.models import EventGame, EventGameTag, Location, Table
+from webapp.models import Event, EventGame, Game, Location, LocationGame, Table
+from webapp.services.game_loans import with_game_loan_status
 
 #: Games shown on the event page, the rest are one click away in the library.
 FEATURED_GAMES_LIMIT = 12
+#: The games of an event's own library on its page, the featured first: a strip on phones,
+#: one or two rows from tablets; «Vedi tutti» has the rest.
+EVENT_PAGE_GAMES = 6
 
 
 def library_queryset(event):
@@ -29,27 +36,102 @@ def library_queryset(event):
     )
 
 
+def catalog_game_sources(events):
+    """Select the inventory and event selections that make up these catalogs."""
+    archived = LocationGame.objects.filter(
+        location_id=OuterRef('event__organizer_location_id'), game_id=OuterRef('game_id'), is_archived=True,
+    )
+    scheduled = Table.objects.filter(event_id=OuterRef('event_id'), game_id=OuterRef('game_id'))
+    # Library-mode events keep a withdrawn title only when one of their tables plays it.
+    selections = EventGame.objects.filter(event__in=events).exclude(
+        Event.location_catalog_condition('event__') & Q(Exists(archived)) & ~Q(Exists(scheduled)),
+    )
+    inventory = LocationGame.objects.filter(
+        is_archived=False, location__organized_events__in=events.filter(Event.location_catalog_condition()),
+    )
+    return selections, inventory
+
+
+def games_from_catalog_sources(selections, inventory):
+    return Game.objects.filter(
+        Exists(selections.filter(game_id=OuterRef('pk'))) | Exists(inventory.filter(game_id=OuterRef('pk'))),
+    ).defer('description').order_by('name', 'pk')
+
+
+def effective_catalog(event):
+    """The games of the event's catalog, by name."""
+    return games_from_catalog_sources(*catalog_game_sources(Event.objects.filter(pk=event.pk)))
+
+
+@dataclass
+class CatalogEntry:
+    """A game as the event's catalog shows it."""
+    game: Game
+    #: Its title in the organizing location's library, when the catalog uses it.
+    location_game: LocationGame | None = None
+    tags: list = field(default_factory=list)
+    sponsor_locations: list = field(default_factory=list)
+    first_table_date: date | None = None
+    #: Its tables still to be played (full ones included, closed or past ones not).
+    table_count: int = 0
+
+    @property
+    def game_id(self):
+        return self.game.pk
+
+
+def catalog_entries(event, games):
+    """The entries to show for `games`, a page of the event's catalog."""
+    games = list(games)
+    if not games:
+        return []
+    selections = {entry.game_id: entry for entry in library_queryset(event).filter(game__in=games)}
+    titles = {}
+    if event.uses_location_library:
+        titles = {title.game_id: title for title in with_game_loan_status(LocationGame.objects.filter(
+            location_id=event.organizer_location_id, is_archived=False, game__in=games))}
+    entries = []
+    for game in games:
+        entry = CatalogEntry(game, titles.get(game.pk))
+        if game.pk in selections:
+            entry.tags = list(selections[game.pk].tags.all())
+            entry.sponsor_locations = list(selections[game.pk].sponsor_locations.all())
+        entries.append(entry)
+    return attach_booking_dates(event, entries)
+
+
 def attach_booking_dates(event, entries):
     """Set `first_table_date` on each entry: the first day the game has a table
     still to be played, or None. Full tables count, closed or past ones don't.
     Returns `entries` as a list."""
     entries = list(entries)
     if entries:
-        dates = dict(
+        tables = {
+            game_id: (first_date, count) for game_id, first_date, count in
             Table.objects
             .filter(event=event, game_id__in=[entry.game_id for entry in entries],
                     date__gte=timezone.localdate())
             .exclude(status=Table.CLOSED)
             .order_by()
             .values_list('game_id')
-            .annotate(first_date=Min('date'))
-        )
+            .annotate(first_date=Min('date'), count=Count('pk'))
+        }
         for entry in entries:
-            entry.first_table_date = dates.get(entry.game_id)
+            entry.first_table_date, entry.table_count = tables.get(entry.game_id, (None, 0))
     return entries
 
 
 def featured_games(event):
     """The games to show on the event page: those with a tag flagged for it."""
-    flagged = EventGameTag.objects.filter(games=OuterRef('pk'), show_on_event_page=True)
-    return attach_booking_dates(event, library_queryset(event).filter(Exists(flagged))[:FEATURED_GAMES_LIMIT])
+    flagged = EventGame.objects.filter(
+        event=event, game_id=OuterRef('pk'), tags__show_on_event_page=True)
+    return catalog_entries(event, effective_catalog(event).filter(Exists(flagged))[:FEATURED_GAMES_LIMIT])
+
+
+def library_preview(event, limit=EVENT_PAGE_GAMES):
+    """The first games of an event's own library for its page, those featured first, then by
+    name; and how many games the library has. Returns (entries, total)."""
+    flagged = EventGame.objects.filter(event=event, game_id=OuterRef('pk'), tags__show_on_event_page=True)
+    games = effective_catalog(event)
+    preview = games.annotate(featured=Exists(flagged)).order_by('-featured', 'name', 'pk')[:limit]
+    return catalog_entries(event, preview), games.count()

@@ -1,0 +1,17 @@
+{% load i18n custom_tags %}
+{% comment %}
+The dialogs of «Partecipa» on an event's and a festival's page (services/attend.py): the panel to
+choose the days, the confirmation to cancel a one-day participation, and «Ci sei!» once after
+joining. `share_title` and `joined_message` for the last.
+{% endcomment %}
+{% if attend.choose and attend.state == 'join' or attend.choose and attend.state == 'joined' %}
+  {% if attend.state == 'joined' %}{% trans "Update dates" as attend_label %}{% else %}{% trans "Attend" as attend_label %}{% endif %}
+  {% if attend.chosen_free %}{% trans "Cancel participation" as cancel_label %}{% endif %}
+  {% include "components/attend_days_dialog.html" with dialog_id=attend.dialog_id action=attend.join_url days=attend.days free_count=attend.free_days|length submit_label=attend_label cancel_label=cancel_label csrf_token=csrf_token only %}
+{% elif attend.state == 'joined' %}
+  {% trans "Cancel your participation?" as leave_title %}{% trans "Cancel participation" as leave_label %}
+  {% confirm_dialog attend.leave_dialog_id leave_title attend.leave_url leave_label %}
+{% endif %}
+{% if just_joined %}
+  {% joined_dialog share_title joined_message share_label=share_label %}
+{% endif %}

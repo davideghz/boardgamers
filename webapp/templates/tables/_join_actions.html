@@ -1,0 +1,44 @@
+{% load i18n custom_tags %}
+{% comment %}
+What the viewer can do about joining a table: the sidebar card and the mobile bar share it.
+Expects table, table_join (a LocationAccess), join_location (the location whose members may
+join, or None), is_player, available_seats and login_url; `bar` draws the compact mobile version.
+Leaving opens #leave-table-dialog (tables/_leave_dialog.html), included once by the page.
+{% endcomment %}
+{% if not table.is_session_active %}
+  {% button _("This table is closed") variant="secondary" type="button" disabled=True full=True %}
+
+{% elif is_player %}
+  {% if bar %}
+    {# The bar only reminds: the side column, further down, has «Lascia il tavolo» #}
+    <div class="flex items-center gap-3">
+      <div class="min-w-0 flex-1">
+        {% participation_status compact=True %}
+        <p class="mt-1 truncate text-xs text-content-muted">{{ table.date|date:"D j M" }}{% if table.time %} · {{ table.time|time:"H:i" }}{% endif %}</p>
+      </div>
+      {% button _("Add to Calendar") url=table.google_calendar_url target="_blank" icon="calendar" extra_class="flex-shrink-0" %}
+    </div>
+  {% else %}
+    <div class="flex flex-col gap-2">
+      {% participation_status full=True %}
+      {% button _("Add to Calendar") url=table.google_calendar_url target="_blank" icon="calendar" full=True %}
+      {% button _("Leave the table") variant="secondary" tone="danger" dialog="leave-table-dialog" full=True %}
+    </div>
+  {% endif %}
+
+{% elif table_join.needs_membership %}
+  {% include "partials/_members_only_notice.html" with location=join_location access=table_join %}
+
+{% elif not user.is_authenticated %}
+  {% button _("Login to join table") url=login_url full=True %}
+
+{% else %}
+  <form method="post" action="{% url 'join_table' table.slug %}{% if request.GET.from %}?from={{ request.GET.from|urlencode }}{% endif %}">
+    {% csrf_token %}
+    {% if not table.unlimited_seats and available_seats <= 0 %}
+      {% button _("Table is full") icon="user-plus" full=True disabled=True %}
+    {% else %}
+      {% button _("Join this table") icon="user-plus" full=True %}
+    {% endif %}
+  </form>
+{% endif %}

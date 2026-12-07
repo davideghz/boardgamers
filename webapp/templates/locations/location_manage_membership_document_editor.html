@@ -29,7 +29,7 @@
     <div>
       <label class="block text-xs font-semibold text-content-soft mb-1" for="{{ form.name.id_for_label }}">{{ form.name.label }}</label>
       {{ form.name }}
-      {% if form.name.errors %}<p class="mt-1 text-xs text-red-500">{{ form.name.errors|join:", " }}</p>{% endif %}
+      {% field_errors form.name %}
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-[1fr_15rem] gap-4 items-start">
@@ -85,17 +85,14 @@
         </button>
       </aside>
     </div>
-    {% if form.body.errors %}<p class="text-xs text-red-500">{{ form.body.errors|join:", " }}</p>{% endif %}
+    {% if form.body.errors %}<p class="text-xs text-danger">{{ form.body.errors|join:", " }}</p>{% endif %}
 
     <label class="flex items-center gap-2 text-xs font-semibold text-content-soft cursor-pointer select-none">
       {{ form.is_active }} {% trans "Active: members are asked to sign it" %}
     </label>
 
     <div class="flex flex-wrap gap-3">
-      <button type="submit"
-              class="flex-1 sm:flex-none rounded-full bg-elevated px-6 py-3 text-sm font-bold text-white hover:bg-slate-700 transition-colors">
-        {% trans "Save" %}
-      </button>
+      {% trans "Save" as button_label %}{% button button_label extra_class="flex-1 sm:flex-none" %}
       {% if document %}
         <a href="{% url 'location-membership-document-preview' location.slug document.uuid %}" target="_blank" rel="noopener"
            class="inline-flex items-center gap-1.5 rounded-full border border-divider px-5 py-3 text-sm font-semibold text-content hover:bg-surface-alt transition-colors text-decoration-none">
@@ -217,8 +214,8 @@
         document.execCommand('insertText', false, text);
       });
 
-      document.getElementById('load-example').addEventListener('click', function () {
-        if (editor.textContent.trim() && !window.confirm('{{ _("Replace the current text with the example?")|escapejs }}')) return;
+      document.getElementById('load-example').addEventListener('click', async function () {
+        if (editor.textContent.trim() && !(await window.confirmDialog('{{ _("Replace the current text with the example?")|escapejs }}', {label: '{{ _("Replace")|escapejs }}'}))) return;
         var html = document.getElementById('example-text').innerHTML
           .replace(/>\s+</g, '><')
           .replace(/\[\[([a-z_]+)\]\]/g, '{' + '{$1}' + '}');

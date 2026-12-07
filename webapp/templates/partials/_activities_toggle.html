@@ -1,0 +1,15 @@
+{% load i18n %}
+{% comment %}
+«In programma» / «Passati» of an «Attività» section (the home, a location's page): shows
+`prefix`tab-upcoming or `prefix`tab-past, through showTab() in base_webapp.html.
+{% endcomment %}
+<div class="flex items-center bg-surface-input rounded-lg p-0.5 gap-0.5">
+  <button type="button" id="{{ prefix }}btn-upcoming" onclick="showTab('upcoming', '{{ prefix }}')" aria-pressed="true"
+          class="px-3 py-1.5 text-xs font-semibold rounded-md transition-all bg-surface text-content shadow-sm">
+    {% trans "Upcoming" %}
+  </button>
+  <button type="button" id="{{ prefix }}btn-past" onclick="showTab('past', '{{ prefix }}')" aria-pressed="false"
+          class="px-3 py-1.5 text-xs font-semibold rounded-md transition-all bg-transparent text-content-soft hover:text-content">
+    {% trans "Past" %}
+  </button>
+</div>

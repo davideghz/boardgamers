@@ -4,7 +4,7 @@ from django.urls import path, include
 from .forms import CustomLoginForm
 from .sitemaps import LocationSitemap, GameSitemap, TableSitemap, StaticViewSitemap
 from .views import table_views, auth_views, location_views, game_views, static_page_views, profile_views, account_views, event_views, pwa_views, telegram_app_views, member_document_views
-from .views import game_loan_views
+from .views import cancellation_views, game_loan_views, festival_views, appointment_search
 from .views.table_views import AddGuestToTableView, RemoveGuestFromTableView
 from .views.location_views import FollowLocationView
 
@@ -28,7 +28,8 @@ urlpatterns = [
     path("select-language", static_page_views.select_language, name="select-language"),
 
     # TABLE
-    path("tables/", table_views.TableIndexView.as_view(), name="table-index"),
+    path("tables/", appointment_search.AppointmentSearchView.as_view(preset="tables"), name="table-index"),
+    path("tables/new/", table_views.table_new_view, name="table-new"),
     path("tables/<slug:slug>/", table_views.TableDetailView.as_view(), name="table-detail"),
     path("tables/<slug:slug>/delete/", table_views.TableDeleteView.as_view(), name="table-delete"),
     path("tables/<slug:slug>/duplicate/", table_views.table_duplicate_view, name="table-duplicate"),
@@ -50,6 +51,7 @@ urlpatterns = [
 
     # LOCATIONS
     path("locations/", location_views.index_view, name="locations-index"),
+    path("near-me/", location_views.locations_near_view, name="locations-near"),
     path("locations/<slug:slug>/", location_views.LocationDetailView.as_view(), name="location-detail"),
     path("locations/<slug:slug>/calendar/", location_views.LocationCalendarView.as_view(), name="location-calendar"),
     path("locations/new", location_views.LocationCreateView.as_view(), name="location-create"),
@@ -57,6 +59,17 @@ urlpatterns = [
 
     # LOCATION MANAGEMENT
     path("locations/<slug:slug>/manage/", location_views.LocationManageIndexView.as_view(), name="location-manage"),
+    path("locations/<slug:slug>/events/new/", event_views.organized_event_create, name="location-event-create"),
+    path("locations/<slug:slug>/manage/events/", event_views.location_manage_events, name="location-manage-events"),
+    path("locations/<slug:slug>/manage/venue-layout/", location_views.LocationVenueLayoutRequestsView.as_view(),
+         name="location-venue-layout-requests"),
+    path("locations/<slug:slug>/manage/venue-layout/<int:pk>/", location_views.LocationVenueLayoutDecisionView.as_view(),
+         name="location-venue-layout-decision"),
+    path("locations/<slug:slug>/manage/festival-invitations/", location_views.LocationFestivalInvitationsView.as_view(),
+         name="location-festival-invitations"),
+    path("locations/<slug:slug>/manage/festival-invitations/<int:pk>/",
+         location_views.LocationFestivalInvitationDecisionView.as_view(),
+         name="location-festival-invitation-decision"),
     path("locations/<slug:slug>/manage/data/", location_views.LocationManageDataView.as_view(),
          name="location-manage-data"),
     path("locations/<slug:slug>/manage/networks/", location_views.LocationManageNetworksView.as_view(),
@@ -202,7 +215,41 @@ urlpatterns = [
          name="location-table-update"),
 
     # EVENTS
-    path("events/", event_views.EventListView.as_view(), name="event-index"),
+    path("search/", appointment_search.AppointmentSearchView.as_view(), name="appointment-search"),
+    path("events/", appointment_search.AppointmentSearchView.as_view(preset="events"), name="event-index"),
+    path("festivals/", appointment_search.AppointmentSearchView.as_view(preset="festivals"),
+         name="festival-list"),
+    path("festivals/new/", festival_views.edit, name="festival-create"),
+    path("festivals/<slug:slug>/", festival_views.detail, name="festival-detail"),
+    path("festivals/<slug:slug>/manage/", festival_views.manage_index, name="festival-manage"),
+    path("festivals/<slug:slug>/manage/data/", festival_views.edit, name="festival-manage-data"),
+    path("festivals/<slug:slug>/manage/dates/", festival_views.manage_dates, name="festival-manage-dates"),
+    path("festivals/<slug:slug>/manage/events/", festival_views.manage_events, name="festival-manage-events"),
+    path("festivals/<slug:slug>/manage/sponsors/", festival_views.manage_sponsors,
+         name="festival-manage-sponsors"),
+    path("festivals/<slug:slug>/manage/managers/", festival_views.manage_managers,
+         name="festival-manage-managers"),
+    path("festivals/<slug:slug>/manage/managers/<int:pk>/remove/", festival_views.manager_remove,
+         name="festival-manager-remove"),
+    path("festivals/<slug:slug>/manage/managers/transfer/", festival_views.transfer_ownership,
+         name="festival-transfer-ownership"),
+    path("festivals/<slug:slug>/games/", festival_views.catalog, name="festival-games"),
+    path("festivals/<slug:slug>/initiatives/", festival_views.initiatives, name="festival-initiatives"),
+    path("festivals/<slug:slug>/initiatives/new/", festival_views.create_initiative,
+         name="festival-create-initiative"),
+    path("festivals/<slug:slug>/program/", festival_views.program, name="festival-program"),
+    path("festivals/<slug:slug>/register/", festival_views.register, name="festival-register"),
+    path("festivals/<slug:slug>/calendar/", festival_views.calendar, name="festival-calendar"),
+    path("festivals/<slug:slug>/events/", festival_views.link, name="festival-link"),
+    path("festivals/<slug:slug>/requests/<int:pk>/", festival_views.link_request_decision,
+         name="festival-link-request-decision"),
+    path("festivals/<slug:slug>/sponsors/new/", festival_views.sponsors, name="festival-sponsor-add"),
+    path("festivals/<slug:slug>/sponsors/<int:pk>/", festival_views.sponsors, name="festival-sponsor-edit"),
+    path("festivals/<slug:slug>/publish/", festival_views.publish, name="festival-publish"),
+    path("festivals/<slug:slug>/unpublish/", festival_views.unpublish, name="festival-unpublish"),
+    path("festivals/<slug:slug>/manage/cancel/", cancellation_views.festival_cancel, name="festival-cancel"),
+    path("festivals/<slug:slug>/manage/restore/", cancellation_views.festival_restore,
+         name="festival-restore"),
     path("events/new/", event_views.EventCreateView.as_view(), name="event-create"),
     path("events/<slug:slug>/", event_views.EventDetailView.as_view(), name="event_detail"),
     path("events/<slug:slug>/program/", event_views.EventProgramView.as_view(), name="event-program"),
@@ -213,8 +260,21 @@ urlpatterns = [
     path("events/<slug:slug>/manage/", event_views.EventManageIndexView.as_view(), name="event-manage"),
     path("events/<slug:slug>/manage/publish/", event_views.EventPublishView.as_view(), name="event-manage-publish"),
     path("events/<slug:slug>/manage/unpublish/", event_views.EventUnpublishView.as_view(), name="event-manage-unpublish"),
+    path("events/<slug:slug>/manage/cancel/", cancellation_views.event_cancel, name="event-manage-cancel"),
+    path("events/<slug:slug>/manage/restore/", cancellation_views.event_restore, name="event-manage-restore"),
     path("events/<slug:slug>/manage/participants/", event_views.EventManageParticipantsView.as_view(), name="event-manage-participants"),
     path("events/<slug:slug>/manage/data/", event_views.EventManageDataView.as_view(), name="event-manage-data"),
+    path("events/<slug:slug>/manage/venue-layout/", event_views.EventVenueLayoutRequestView.as_view(),
+         name="event-venue-layout-request"),
+    path("events/<slug:slug>/manage/festival/", event_views.EventManageFestivalView.as_view(),
+         name="event-manage-festival"),
+    path("events/<slug:slug>/manage/festival/unlink/", event_views.EventFestivalUnlinkView.as_view(),
+         name="event-festival-unlink"),
+    path("events/<slug:slug>/manage/festival/request/", event_views.EventFestivalRequestView.as_view(),
+         name="event-festival-request"),
+    path("events/<slug:slug>/manage/festival/requests/<int:pk>/",
+         event_views.EventFestivalRequestDecisionView.as_view(),
+         name="event-festival-request-decision"),
     path("events/<slug:slug>/manage/dates/", event_views.EventManageDatesView.as_view(), name="event-manage-dates"),
     path("events/<slug:slug>/manage/dates/<int:pk>/update/", event_views.EventManageDateUpdateView.as_view(), name="event-manage-date-update"),
     path("events/<slug:slug>/manage/dates/<int:pk>/delete/", event_views.EventManageDateDeleteView.as_view(), name="event-manage-date-delete"),
@@ -259,6 +319,7 @@ urlpatterns = [
     path("account/disconnect/<str:provider>/", profile_views.disconnect_social, name='disconnect-social'),
     path("account/events/", account_views.events, name="account-events"),
     path("account/locations/", account_views.locations, name="account-locations"),
+    path("account/activities/", account_views.activities, name="account-activities"),
     path("account/tables/", account_views.tables, name="account-tables"),
     path("account/notifications/", account_views.notifications, name="account-notifications"),
     path("account/notifications/edit", account_views.edit_notification_preferences, name="account-notifications-edit"),
@@ -302,6 +363,12 @@ urlpatterns = [
 
     # DEBUGGING UTILS
     path('test/debug', static_page_views.debug, name='debug'),
+    path('dev/ui/', static_page_views.ui_gallery, name='dev-ui'),
+    path('dev/personas/', static_page_views.ui_personas_view, name='dev-personas'),
+    path('dev/home-options/', static_page_views.home_options, name='dev-home-options'),  # TEMP: next activities with images
+    path('dev/calendar/', static_page_views.activity_calendar, name='dev-calendar'),  # TEMP: the home's events in FullCalendar
+    path('dev/telegram-app/', static_page_views.telegram_app_mockup, name='dev-telegram-app'),  # TEMP: Mini App on demo data
+    path('dev/table-proposal/', static_page_views.table_proposal, name='dev-table-proposal'),  # TEMP: a table's page with a banner
     path('test/widget', static_page_views.test_widget, name='test_widget'),
     path('test/telegram-login', static_page_views.test_telegram_login, name='test_telegram_login'),
     path('telegram/app/', telegram_app_views.miniapp, name='telegram-miniapp'),

@@ -1,0 +1,27 @@
+{% load i18n custom_tags %}
+{% comment %}
+One permission of a location (LocationPermissionsForm.options): a question and its choices as cards
+that the whole card ticks, each saying who it lets in. A members' choice that cannot be taken while
+the location takes no membership requests says so, with the way to open them (`members_url`).
+{% endcomment %}
+<fieldset id="{{ field.auto_id }}" class="space-y-2"{% if field.errors %} aria-describedby="{{ field.auto_id }}_error"{% endif %}>
+  <legend class="mb-2 text-sm font-bold text-content">{{ label }}</legend>
+  {% for option in options %}
+    <label class="flex items-start gap-3 rounded-xl border p-4 transition-colors
+                  {% if option.disabled %}cursor-not-allowed border-divider-soft bg-surface-alt{% else %}cursor-pointer border-divider bg-surface hover:bg-surface-alt has-[:checked]:border-primary has-[:checked]:bg-primary/5 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-focus{% endif %}">
+      <input type="radio" name="{{ field.html_name }}" value="{{ option.value }}"{% if option.checked %} checked{% endif %}{% if option.disabled %} disabled{% endif %}
+             class="mt-0.5 h-4 w-4 shrink-0 accent-primary focus:outline-none">
+      <span class="min-w-0">
+        <span class="block text-sm font-semibold {% if option.disabled %}text-content-muted{% else %}text-content{% endif %}">{{ option.label }}</span>
+        <span class="mt-0.5 block text-xs text-content-muted">{{ option.help }}</span>
+        {% if option.disabled %}
+          <span class="mt-1 block text-xs text-content-muted">
+            {% trans "Needs membership requests." %}
+            <a href="{{ members_url }}" class="font-semibold text-link hover:underline">{% trans "Activate them in the Members page." %}</a>
+          </span>
+        {% endif %}
+      </span>
+    </label>
+  {% endfor %}
+  {% field_errors field %}
+</fieldset>

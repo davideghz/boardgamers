@@ -1,0 +1,37 @@
+{% extends "base_webapp.html" %}
+{% load i18n custom_tags %}
+
+{% comment %}
+What the link of an event or a festival cancelled after it was published shows to who doesn't manage
+it (views/cancellation_views.cancelled_response): its name, its days and who organized it, and that
+it was cancelled; nothing to book or attend.
+{% endcomment %}
+
+{% block content %}
+  <section class="mx-auto mt-6 max-w-xl rounded-2xl border border-divider bg-surface px-5 py-8 sm:mt-12 sm:p-10"
+           aria-labelledby="cancelled-title">
+    {% status_badge "cancelled" %}
+    <h1 id="cancelled-title" class="mt-3 text-2xl font-extrabold text-content sm:text-3xl">{{ item.name }}</h1>
+    {% if item.schedule_label %}
+      <p class="mt-2 flex items-center gap-1.5 text-sm text-content-soft line-through">
+        {% include "components/icon.html" with name="calendar" class="w-4 h-4" only %}{{ item.schedule_label }}
+      </p>
+    {% endif %}
+    <p class="mt-4 text-sm leading-relaxed text-content-soft">
+      {% if is_festival %}{% trans "The organizers cancelled this festival." %}{% else %}{% trans "The organizers cancelled this event." %}{% endif %}
+    </p>
+    <div class="mt-6 flex flex-wrap gap-3">
+      {% if organizer %}
+        {% url 'location-detail' organizer.slug as organizer_url %}
+        {% blocktrans with name=organizer.name asvar organizer_label %}Go to {{ name }}{% endblocktrans %}
+        {% button organizer_label url=organizer_url %}
+      {% endif %}
+      {% if is_festival %}
+        {% url 'festival-list' as list_url %}{% trans "View festivals" as list_label %}
+      {% else %}
+        {% url 'event-index' as list_url %}{% trans "View events" as list_label %}
+      {% endif %}
+      {% button list_label url=list_url variant=organizer|yesno:"secondary,primary" %}
+    </div>
+  </section>
+{% endblock %}

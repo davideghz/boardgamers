@@ -1,7 +1,7 @@
 from django.test import TestCase, Client
 from django.urls import reverse
 
-from webapp.factories import UserProfileFactory
+from webapp.factories import LocationFactory, UserProfileFactory
 from webapp.forms import LocationPickerWidget, UserPickerWidget
 from webapp.models import FavoriteUser
 
@@ -43,3 +43,20 @@ class SearchPickerFavoriteStarTest(TestCase):
     def test_location_picker_has_no_star(self):
         html = LocationPickerWidget().render('location', None)
         self.assertNotIn('data-picker-favorite', html)
+
+
+class TeamFavoriteStarTest(TestCase):
+    """The star beside a favorite's name also shows in partials included with `only` (the team list)."""
+
+    def test_team_list_stars_the_owners_favorite_manager(self):
+        owner = UserProfileFactory(nickname='owner')
+        favorite = UserProfileFactory(nickname='favorite')
+        plain = UserProfileFactory(nickname='plain')
+        location = LocationFactory(creator=owner)
+        location.managers.add(favorite, plain)
+        FavoriteUser.objects.create(owner=owner, favorite=favorite)
+        self.client.force_login(owner.user)
+        html = self.client.get(reverse('location-manage-managers', args=[location.slug])).content.decode()
+        star = ' <span class="inline-flex align-text-bottom text-warning">'
+        self.assertIn('favorite' + star, html)
+        self.assertIn('plain</span>', html)

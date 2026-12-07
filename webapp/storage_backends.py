@@ -1,7 +1,10 @@
+from urllib.parse import urljoin
+
 from django.conf import settings
-from django.core.files.storage import storages
+from django.core.files.storage import FileSystemStorage, storages
 from django.core.signals import setting_changed
 from django.dispatch import receiver
+from django.utils.encoding import filepath_to_uri
 from django.utils.functional import LazyObject, empty
 from storages.backends.s3boto3 import S3Boto3Storage
 
@@ -10,6 +13,21 @@ class PublicMediaStorage(S3Boto3Storage):
     location = settings.PUBLIC_MEDIA_LOCATION
     file_overwrite = False
     default_acl = 'public-read'
+
+
+class LocalMediaStorage(FileSystemStorage):
+    """Local development: uploads stay in MEDIA_ROOT. A file a restored dump refers to but that is not
+    there is read from `fallback_url`, a bucket's public media URL; nothing is ever written to it."""
+
+    def __init__(self, *args, fallback_url='', **kwargs):
+        super().__init__(*args, **kwargs)
+        # urljoin would drop the last folder of a URL without its final slash
+        self.fallback_url = fallback_url and fallback_url.rstrip('/') + '/'
+
+    def url(self, name):
+        if self.fallback_url and name and not self.exists(name):
+            return urljoin(self.fallback_url, filepath_to_uri(name))
+        return super().url(name)
 
 
 class PrivateMediaStorage(S3Boto3Storage):

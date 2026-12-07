@@ -8,13 +8,13 @@ from django.contrib.gis.geos import Point
 from django.contrib.gis.db.models.functions import Distance as DbDistance
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.messages.views import SuccessMessageMixin
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
 from django.db.models import Exists, Prefetch, Q, Count, OuterRef, Max, Subquery
 from django.db.models.deletion import RestrictedError
 from django.db.models.functions import Coalesce
-from django.http import Http404, HttpResponse, JsonResponse
+from django.http import Http404, HttpResponse, HttpResponseBadRequest, JsonResponse
 from django.shortcuts import render, redirect, get_object_or_404
 from django.utils import timezone
 from django.utils.decorators import method_decorator
@@ -22,21 +22,31 @@ from django.urls import reverse
 from django.utils.translation import gettext, ngettext, gettext_lazy as _
 from django.views import generic, View
 from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_POST
 from django.views.generic import DetailView, CreateView
 
 from meta.views import Meta
 
 from webapp.forms import LocationForm, LocationManageDataForm, AddLocationManagerForm, TransferOwnershipForm, MemberForm, ApproveMembershipForm, \
-    MembershipRequestForm, MembershipEditForm, MembershipDocumentForm, LocationGameForm, LocationPermissionsForm, PlayAreaForm, \
+    MembershipRequestForm, MembershipEditForm, MembershipDocumentForm, LocationGameForm, LocationPermissionsForm, \
     PhysicalTableForm, LocationGameTagForm, LocationGameWithdrawalForm, BGGCollectionImportForm, AddLocationNetworkForm, \
     LocationNetworkForm, LocationGamesCSVImportForm
-from webapp.messages import MSG_INSERT_ADDRESS_TO_FIND_NEAR_LOCATIONS
 from webapp.models import Location, Table, UserProfile, Comment, Game, LocationFollower, Member, Membership, \
-    MembershipDocument, LocationGame, LocationGameTag, TelegramGroupConfig, Player, Event, PlayArea, \
-    PhysicalTable, LocationNetwork, Network, GuestProfile, ResultMode
+    MembershipDocument, LocationGame, LocationGameTag, TelegramGroupConfig, Player, Event, \
+    PhysicalTable, LocationNetwork, Network, GuestProfile, ResultMode, FestivalLinkRequest
 from webapp.services.bgg import BGGCollectionError, fetch_bgg_collection, import_games_from_bgg, normalize_bgg_id
 from webapp.services import game_loans, member_documents
+from webapp.services.appointments import ACTIVITY_CARDS, by_day, events_at, past_events
+from webapp.services.event_attendance import day_attendance
+from webapp.services.manager_todo import manager_todo
+from webapp.services.viewer import get_viewer
+from webapp.services.station_conflicts import station_conflict_ids
 from webapp.services.tables import reopen_location_leaderboards
+from webapp.views.event_views import answer_link_request, upcoming_events_queryset
+from webapp.views.ordered_items import (
+    AREAS, STATIONS, OrderedItemDeleteView, OrderedItemsReorderView, OrderedItemsView, reorder,
+)
+from webapp.views.table_views import warn_station_conflict
 
 logger = logging.getLogger(__name__)
 
@@ -63,16 +73,48 @@ def _location_map_data(locations):
     return markers
 
 
+#: Where "Near me" measures from when the user picked "Where I am now": rounded to about a
+#: kilometre, and kept in the session, never in the URL (links get shared and logged).
+NEAR_SESSION_KEY = 'locations_near_point'
+#: The params of the locations list kept across its filters.
+INDEX_PARAMS = ('q', 'network', 'view')
+
+
+def _session_point(request):
+    try:
+        lat, lng = request.session.get(NEAR_SESSION_KEY) or (None, None)
+        return Point(float(lng), float(lat), srid=4326)
+    except (TypeError, ValueError):
+        return None
+
+
+@require_POST
+def locations_near_view(request):
+    """Keep the browser's position for "Near me", then show the locations nearest to it."""
+    try:
+        lat, lng = float(request.POST['lat']), float(request.POST['lng'])
+    except (KeyError, ValueError):
+        return redirect('locations-index')
+    query = {key: request.POST[key] for key in INDEX_PARAMS if request.POST.get(key)}
+    if -90 <= lat <= 90 and -180 <= lng <= 180:
+        request.session[NEAR_SESSION_KEY] = [round(lat, 2), round(lng, 2)]
+        query['near'] = 'here'
+    return redirect(reverse('locations-index', query=query))
+
+
 def index_view(request, template_name="locations/location_index.html"):
+    if request.GET.get('new_table'):
+        return redirect('table-new')  # the old "New table" entry point (plan F2)
     user_location = None
-    user_created_locations = None
-    location_message = None
     followed_location_ids = set()
     networks = list(Network.objects.filter(is_active=True).only('name', 'slug', 'logo', 'website'))
     network_slug = request.GET.get('network', '')
     selected_network = next((network for network in networks if network.slug == network_slug), None)
     network_unavailable = bool(network_slug and not selected_network)
+    query = request.GET.get('q', '').replace('\x00', '').strip()[:100]
     nearby_locations = Location.objects.all()
+    if query:
+        nearby_locations = nearby_locations.filter(Q(name__icontains=query) | Q(city__icontains=query))
     if selected_network:
         # A network can be archived after the filter options have been loaded.
         nearby_locations = nearby_locations.filter(
@@ -81,10 +123,11 @@ def index_view(request, template_name="locations/location_index.html"):
     elif network_unavailable:
         nearby_locations = nearby_locations.none()
 
+    viewer = get_viewer(request)
+    # "Your locations", as on the home: every location the user has a tie with, with the role
+    my_locations = viewer.my_locations if not network_slug and not query else []
     if request.user.is_authenticated:
-        if not network_slug:
-            user_created_locations = request.user.user_profile.locations.all()
-        followed_location_ids = set(request.user.user_profile.followed_locations.values_list('location_id', flat=True))
+        followed_location_ids = viewer.followed_location_ids
         try:
             profile = UserProfile.objects.only('latitude', 'longitude', 'point').filter(user=request.user).first()
             if profile and profile.latitude and profile.longitude:
@@ -92,44 +135,64 @@ def index_view(request, template_name="locations/location_index.html"):
         except (TypeError, ValueError):
             pass
 
-    if user_location:
-        if user_created_locations is not None:
-            user_created_locations = user_created_locations.annotate(distance=DbDistance('point', user_location)).order_by('distance')
-        nearby_locations = nearby_locations.annotate(distance=DbDistance('point', user_location)).order_by('distance')
+    # "Near": the user's address, where the browser says they are now, or anywhere (by name).
+    # By default the address, else the position picked earlier in this session.
+    origins = {'address': user_location, 'here': _session_point(request)}
+    near = request.GET.get('near')
+    if near != 'anywhere' and not origins.get(near):
+        near = 'address' if origins['address'] else 'here' if origins['here'] else 'anywhere'
+    origin = origins.get(near)
+    if origin:
+        nearby_locations = nearby_locations.annotate(distance=DbDistance('point', origin)).order_by('distance', 'pk')
     else:
-        nearby_locations = nearby_locations.order_by('?')
-        location_message = MSG_INSERT_ADDRESS_TO_FIND_NEAR_LOCATIONS
+        nearby_locations = nearby_locations.order_by('name', 'pk')
 
     if networks:
         affiliations = Prefetch('network_affiliations', queryset=_public_affiliations(), to_attr='public_affiliations')
         nearby_locations = nearby_locations.prefetch_related(affiliations)
-        if user_created_locations is not None:
-            user_created_locations = user_created_locations.prefetch_related(affiliations)
 
     map_selected = request.GET.get('view') == 'map'
-    reset_query = {'view': 'map'} if map_selected else {}
-    if request.GET.get('new_table'):
-        reset_query['new_table'] = request.GET['new_table']
+    map_locations = _location_map_data(nearby_locations)
+    kept = {key: request.GET[key] for key in ('view', 'near') if request.GET.get(key)}
 
     context = {
         'nearby_locations': nearby_locations,
-        'location_message': location_message,
-        'user_created_locations': user_created_locations,
+        'near': near,
+        'near_address': user_location and (request.user.user_profile.city or request.user.user_profile.address),
+        'my_locations': my_locations,
         'followed_location_ids': followed_location_ids,
         'networks': networks,
         'selected_network': selected_network,
         'network_unavailable': network_unavailable,
-        'reset_network_url': reverse('locations-index', query=reset_query),
-        'map_locations': _location_map_data(nearby_locations),
+        'q': query,
+        # The filters are chips that apply at once and show their own state; "Clear all" keeps
+        # the view and where "near" measures from
+        'has_filters': bool(query or network_slug),
+        'reset_url': reverse('locations-index', query=kept),
+        'map_locations': map_locations,
         'map_selected': map_selected,
         'meta': Meta(
-            title=(_("%(name)s - Board-Gamers.com") % {'name': selected_network.name}
-                   if selected_network else _("Game Locations - Board-Gamers.com")),
+            title=(selected_network.name
+                   if selected_network else _("Game Locations")),
             description=_("Discover all board game locations near you. Find the perfect place for your next game!"),
         )
     }
 
     return render(request, template_name, context)
+
+
+def _membership_for_card(viewer, location, relation):
+    """The membership the location page shows the user: the one in force, else the pending
+    request, else the latest (expired or rejected). None for managers and visitors."""
+    if relation in ('manager', 'anonymous') or viewer.sees_as_visitor or not location.enable_membership:
+        return None
+    memberships = list(Membership.objects.filter(
+        member__location=location, member__user_profile=viewer.profile).order_by('-created_at')[:5])
+    for wanted in (('active', 'expiring'), ('pending',)):
+        found = next((membership for membership in memberships if membership.state() in wanted), None)
+        if found:
+            return found
+    return memberships[0] if memberships else None
 
 
 class LocationDetailView(DetailView):
@@ -142,29 +205,24 @@ class LocationDetailView(DetailView):
         today = timezone.localdate()
         location = self.object
 
-        # Check if user is following location
-        user_profile = self.request.user.user_profile if self.request.user.is_authenticated else None
-        is_following = False
-        is_manager = False
+        # The viewer's ties and permissions here, from the request's cached facts
+        viewer = get_viewer(self.request)
+        relation = viewer.relation(location)
         followers_count = location.followers.count()
-
-        has_pending_membership = False
-        is_active_member = False
-        if user_profile:
-            is_following = LocationFollower.objects.filter(user_profile=user_profile, location=location).exists()
-            is_manager = location.creator == user_profile or user_profile in location.managers.all()
-            if not is_manager:
-                has_pending_membership = Membership.objects.filter(
-                    member__location=location,
-                    member__user_profile=user_profile,
-                    status=Membership.PENDING,
-                ).exists()
-                if not has_pending_membership:
-                    is_active_member = Membership.objects.filter(
-                        member__location=location,
-                        member__user_profile=user_profile,
-                        status=Membership.ACTIVE,
-                    ).exists()
+        is_following = location.pk in viewer.followed_location_ids
+        if viewer.sees_as_visitor:
+            # A manager previewing the page: show what a signed-in visitor would be offered
+            # (the actions themselves still check the real permissions).
+            def visitor_access(permission):
+                return Location.decide_access(permission, signed_in=True, is_manager=False, membership=None,
+                                              is_superuser=False)
+            table_creation = visitor_access(location.table_creation_permission)
+            table_join = visitor_access(location.table_join_permission)
+            event_creation = visitor_access(location.event_creation_permission)
+        else:
+            table_creation = viewer.table_creation_access(location)
+            table_join = viewer.table_join_access(location)
+            event_creation = viewer.event_creation_access(location)
 
         # Prefetching per ottimizzare le query
         comments_prefetch = Prefetch('comments', queryset=Comment.objects.select_related('author', 'author__user'))
@@ -212,9 +270,6 @@ class LocationDetailView(DetailView):
         # Inserisco i dati nel contesto
         context = super().get_context_data(**kwargs)
         context['affiliations'] = _public_affiliations().filter(location=location)
-        context['future_tables'] = future_tables
-        # Solo gli ultimi 12 (come in home): il resto è raggiungibile da "See all tables"
-        context['past_tables'] = past_tables[:12]
         if location.show_stats:
             past_tables_count = past_tables.count()
             future_tables_count = future_tables.count()
@@ -228,22 +283,37 @@ class LocationDetailView(DetailView):
         context['has_library_games'] = location.location_games.filter(is_archived=False).exists()
         context['can_view_game_library'] = context['has_library_games'] and (
             location.enable_public_games or game_loans.can_view_game_library(
-                location, is_member=game_loans.is_active_member(location, user_profile),
+                location, is_member=table_creation.is_active_member,
             )
         )
         context['player_stats'] = player_stats
         context['is_following'] = is_following
-        context['is_manager'] = is_manager
+        context['is_manager'] = table_creation.is_manager
         context['followers_count'] = followers_count
-        context['has_pending_membership'] = has_pending_membership
-        context['is_active_member'] = is_active_member
-        context['sponsored_events'] = (
-            location.sponsored_events
-            .filter(status=Event.PUBLISHED, dates__date__gte=today)
-            .prefetch_related('dates')
-            .distinct()
-            .order_by('name')
-        )
+        context['has_pending_membership'] = table_creation.membership_pending
+        context['is_active_member'] = table_creation.is_active_member
+        context['table_creation'] = table_creation
+        context['table_join'] = table_join
+        context['relation'] = relation
+        context['sees_as_visitor'] = viewer.sees_as_visitor
+        context['membership'] = _membership_for_card(viewer, location, relation)
+        context['location_todo'] = manager_todo({location.pk}) if relation == 'manager' else []
+        context['joined_table_ids'] = viewer.upcoming_table_ids
+        context['create_table_url'] = reverse(
+            'location-calendar' if location.enable_calendar else 'location-table-create', args=[location.slug])
+        # «Attività»: the location's tables and the events it organizes, hosts or sponsors, by day, as
+        # on the home; ACTIVITY_CARDS each way, the search has the rest
+        location_events = upcoming_events_queryset().filter(pk__in=events_at([location.pk]).values('pk'))
+        upcoming_events = list(location_events[:ACTIVITY_CARDS])
+        if relation != 'manager' and not context['membership']:  # who gets the «In breve» chips
+            context['upcoming_activities_count'] = future_tables.count() + location_events.count()
+        ended_events = past_events([location.pk], limit=ACTIVITY_CARDS)
+        context['upcoming_appointments'] = by_day(
+            future_tables[:ACTIVITY_CARDS], upcoming_events, today)[:ACTIVITY_CARDS]
+        context['past_appointments'] = by_day(
+            past_tables[:ACTIVITY_CARDS], ended_events, today, past=True)[:ACTIVITY_CARDS]
+        context['event_creation'] = event_creation
+        context['day_attendance'] = day_attendance([*upcoming_events, *ended_events])
         context['today'] = today
         context['meta'] = location.as_meta(self.request)
         context['location_jsonld'] = json.dumps(
@@ -283,7 +353,7 @@ class LocationUpdateView(LoginRequiredMixin, SuccessMessageMixin, generic.Update
             return super().dispatch(request, *args, **kwargs)
         location = self.get_object()
         user_profile = request.user.user_profile
-        if location.creator != user_profile and user_profile not in location.managers.all():
+        if not location.is_manager(user_profile):
             raise PermissionDenied("You don't have permission to edit this location.")
         return super().dispatch(request, *args, **kwargs)
 
@@ -312,7 +382,7 @@ class LocationManageIndexView(LoginRequiredMixin, generic.DetailView):
         location = self.get_object()
         user_profile = request.user.user_profile
         # Check if user is owner or manager
-        if location.creator != user_profile and user_profile not in location.managers.all():
+        if not location.is_manager(user_profile):
             raise PermissionDenied("You don't have permission to manage this location.")
         return response
 
@@ -320,8 +390,9 @@ class LocationManageIndexView(LoginRequiredMixin, generic.DetailView):
         context = super().get_context_data(**kwargs)
         location = self.get_object()
         context['is_owner'] = location.creator == self.request.user.user_profile
+        context['todo'] = manager_todo([location.pk])  # on top of the panel (plan G1)
         context['meta'] = Meta(
-            title=_("Management %(name)s - Boardgamers.com") % {'name': location.name},
+            title=_("Management – %(name)s") % {'name': location.name},
             description=_("Game nights in %(address)s") % {'address': location.address},
         )
         return context
@@ -342,7 +413,7 @@ class LocationManageManagersView(LoginRequiredMixin, generic.DetailView):
         location = self.get_object()
         user_profile = request.user.user_profile
         # Check if user is owner or manager
-        if location.creator != user_profile and user_profile not in location.managers.all():
+        if not location.is_manager(user_profile):
             raise PermissionDenied("You don't have permission to manage this location.")
         return response
 
@@ -354,7 +425,7 @@ class LocationManageManagersView(LoginRequiredMixin, generic.DetailView):
         context['add_manager_form'] = AddLocationManagerForm()
         context['transfer_ownership_form'] = TransferOwnershipForm()
         context['meta'] = Meta(
-            title=_("Managers %(name)s - Boardgamers.com") % {'name': location.name},
+            title=_("Managers – %(name)s") % {'name': location.name},
             description=_("Manage managers of %(name)s location: add, remove and transfer ownership.") % {'name': location.name},
         )
         return context
@@ -372,7 +443,7 @@ class LocationManageDataView(LoginRequiredMixin, SuccessMessageMixin, generic.Up
             return super().dispatch(request, *args, **kwargs)
         location = self.get_object()
         user_profile = request.user.user_profile
-        if location.creator != user_profile and user_profile not in location.managers.all():
+        if not location.is_manager(user_profile):
             raise PermissionDenied("You don't have permission to edit this location.")
         return super().dispatch(request, *args, **kwargs)
 
@@ -392,14 +463,14 @@ class LocationManageDataView(LoginRequiredMixin, SuccessMessageMixin, generic.Up
         context = super().get_context_data(**kwargs)
         location = self.get_object()
         context['meta'] = Meta(
-            title=_("Edit %(name)s - Boardgamers.com") % {'name': location.name},
+            title=_("Edit – %(name)s") % {'name': location.name},
             description=_("Game nights in %(address)s") % {'address': location.address},
         )
         return context
 
 
 class LocationManagePermissionsView(LoginRequiredMixin, SuccessMessageMixin, generic.UpdateView):
-    """View to manage table creation/join permissions for a location."""
+    """Who may create and join the location's tables and events (LocationPermissionsForm)."""
     model = Location
     form_class = LocationPermissionsForm
     template_name = 'locations/location_manage_permissions.html'
@@ -410,7 +481,7 @@ class LocationManagePermissionsView(LoginRequiredMixin, SuccessMessageMixin, gen
             return super().dispatch(request, *args, **kwargs)
         location = self.get_object()
         user_profile = request.user.user_profile
-        if location.creator != user_profile and user_profile not in location.managers.all():
+        if not location.is_manager(user_profile):
             raise PermissionDenied
         return super().dispatch(request, *args, **kwargs)
 
@@ -419,7 +490,8 @@ class LocationManagePermissionsView(LoginRequiredMixin, SuccessMessageMixin, gen
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context['location'] = self.get_object()
+        context['location'] = self.object
+        context['meta'] = Meta(title=f"{_('Permissions')} – {self.object.name}")
         return context
 
 
@@ -435,11 +507,11 @@ class FollowLocationView(LoginRequiredMixin, View):
 
         if created:
             # Nuovo follow
-            messages.success(request, f"Hai iniziato a seguire {location.name}.")
+            messages.success(request, _("You are now following %(name)s.") % {'name': location.name})
         else:
             # Già seguiva → unfollow
             follow.delete()
-            messages.success(request, f"Hai smesso di seguire {location.name}.")
+            messages.success(request, _("You no longer follow %(name)s.") % {'name': location.name})
 
         return redirect('location-detail', slug=location.slug)
 
@@ -452,7 +524,7 @@ class AddLocationManagerView(LoginRequiredMixin, View):
         user_profile = request.user.user_profile
 
         # Allow owner and managers to add managers
-        if location.creator != user_profile and user_profile not in location.managers.all():
+        if not location.is_manager(user_profile):
             raise PermissionDenied("You don't have permission to add managers.")
 
         # Get the manager to add from POST data
@@ -487,7 +559,7 @@ class RemoveLocationManagerView(LoginRequiredMixin, View):
         manager_id = kwargs.get('manager_id')
 
         # Allow owner and managers to remove managers
-        if location.creator != user_profile and user_profile not in location.managers.all():
+        if not location.is_manager(user_profile):
             raise PermissionDenied("You don't have permission to remove managers.")
 
         try:
@@ -584,7 +656,7 @@ class LocationManageMembersView(LoginRequiredMixin, generic.DetailView):
 
         location = self.get_object()
         user_profile = request.user.user_profile
-        if location.creator != user_profile and user_profile not in location.managers.all():
+        if not location.is_manager(user_profile):
             raise PermissionDenied(_("You don't have permission to manage this location."))
         return response
 
@@ -621,7 +693,7 @@ class LocationManageMembersView(LoginRequiredMixin, generic.DetailView):
         })
         context['is_owner'] = location.creator == self.request.user.user_profile
         context['meta'] = Meta(
-            title=_("Members %(name)s - Boardgamers.com") % {'name': location.name},
+            title=_("Members – %(name)s") % {'name': location.name},
             description=_("Manage members of %(name)s location.") % {'name': location.name},
         )
         return context
@@ -637,7 +709,7 @@ class ToggleMembershipView(LoginRequiredMixin, View):
     def post(self, request, slug):
         location = get_object_or_404(Location, slug=slug)
         user_profile = request.user.user_profile
-        if location.creator != user_profile and user_profile not in location.managers.all():
+        if not location.is_manager(user_profile):
             raise PermissionDenied(_("You don't have permission to manage this location."))
 
         location.enable_membership = request.POST.get('enabled') == 'on'
@@ -676,7 +748,7 @@ class MemberDetailEditView(LoginRequiredMixin, View):
 
     def _check_permission(self, request, location):
         user_profile = request.user.user_profile
-        if location.creator != user_profile and user_profile not in location.managers.all():
+        if not location.is_manager(user_profile):
             raise PermissionDenied(_("You don't have permission to manage this location."))
 
     def get(self, request, slug, member_uuid):
@@ -702,7 +774,7 @@ class MemberDetailEditView(LoginRequiredMixin, View):
             'membership_forms': membership_forms,
             **_member_documents_context(member),
             'meta': Meta(
-                title=_("Member %(name)s - Boardgamers.com") % {'name': member.full_name},
+                title=_("Member – %(name)s") % {'name': member.full_name},
             ),
         })
 
@@ -733,7 +805,7 @@ class MemberDetailEditView(LoginRequiredMixin, View):
             'membership_forms': membership_forms,
             **_member_documents_context(member),
             'meta': Meta(
-                title=_("Member %(name)s - Boardgamers.com") % {'name': member.full_name},
+                title=_("Member – %(name)s") % {'name': member.full_name},
             ),
         })
 
@@ -743,7 +815,7 @@ class AddMemberView(LoginRequiredMixin, View):
 
     def _check_permission(self, request, location):
         user_profile = request.user.user_profile
-        if location.creator != user_profile and user_profile not in location.managers.all():
+        if not location.is_manager(user_profile):
             raise PermissionDenied(_("You don't have permission to manage this location."))
 
     def get(self, request, slug):
@@ -757,7 +829,7 @@ class AddMemberView(LoginRequiredMixin, View):
             'form': form,
             'is_new': True,
             'meta': Meta(
-                title=_("Add Member - %(name)s") % {'name': location.name},
+                title=_("Add Member – %(name)s") % {'name': location.name},
             ),
         })
 
@@ -778,7 +850,7 @@ class AddMemberView(LoginRequiredMixin, View):
             'form': form,
             'is_new': True,
             'meta': Meta(
-                title=_("Add Member - %(name)s") % {'name': location.name},
+                title=_("Add Member – %(name)s") % {'name': location.name},
             ),
         })
 
@@ -790,7 +862,7 @@ class ApproveMembershipView(LoginRequiredMixin, View):
         location = get_object_or_404(Location, slug=slug)
         user_profile = request.user.user_profile
 
-        if location.creator != user_profile and user_profile not in location.managers.all():
+        if not location.is_manager(user_profile):
             raise PermissionDenied(_("You don't have permission to manage memberships."))
 
         member = get_object_or_404(Member, uuid=member_uuid, location=location)
@@ -831,7 +903,7 @@ class EditMembershipView(LoginRequiredMixin, View):
     def post(self, request, slug, member_uuid, membership_uuid):
         location = get_object_or_404(Location, slug=slug)
         user_profile = request.user.user_profile
-        if location.creator != user_profile and user_profile not in location.managers.all():
+        if not location.is_manager(user_profile):
             raise PermissionDenied(_("You don't have permission to manage memberships."))
         member = get_object_or_404(Member, uuid=member_uuid, location=location)
         membership = get_object_or_404(Membership, uuid=membership_uuid, member=member)
@@ -859,7 +931,7 @@ class AddMembershipView(LoginRequiredMixin, View):
     def post(self, request, slug, member_uuid):
         location = get_object_or_404(Location, slug=slug)
         user_profile = request.user.user_profile
-        if location.creator != user_profile and user_profile not in location.managers.all():
+        if not location.is_manager(user_profile):
             raise PermissionDenied(_("You don't have permission to manage memberships."))
         member = get_object_or_404(Member, uuid=member_uuid, location=location)
         Membership.objects.create(member=member, status=Membership.PENDING)
@@ -874,7 +946,7 @@ class DownloadMembersCSVView(LoginRequiredMixin, View):
         import csv
         location = get_object_or_404(Location, slug=slug)
         user_profile = request.user.user_profile
-        if location.creator != user_profile and user_profile not in location.managers.all():
+        if not location.is_manager(user_profile):
             raise PermissionDenied(_("You don't have permission to manage this location."))
 
         response = HttpResponse(content_type='text/csv; charset=utf-8')
@@ -923,7 +995,7 @@ class DeleteMembershipView(LoginRequiredMixin, View):
     def post(self, request, slug, member_uuid, membership_uuid):
         location = get_object_or_404(Location, slug=slug)
         user_profile = request.user.user_profile
-        if location.creator != user_profile and user_profile not in location.managers.all():
+        if not location.is_manager(user_profile):
             raise PermissionDenied(_("You don't have permission to manage memberships."))
         member = get_object_or_404(Member, uuid=member_uuid, location=location)
         membership = get_object_or_404(Membership, uuid=membership_uuid, member=member)
@@ -937,7 +1009,7 @@ class LocationManageMembershipDocumentsView(LoginRequiredMixin, View):
 
     def _check_permission(self, request, location):
         user_profile = request.user.user_profile
-        if location.creator != user_profile and user_profile not in location.managers.all():
+        if not location.is_manager(user_profile):
             raise PermissionDenied(_("You don't have permission to manage this location."))
 
     def _render(self, request, location, form):
@@ -946,7 +1018,7 @@ class LocationManageMembershipDocumentsView(LoginRequiredMixin, View):
             'documents': location.membership_documents.all(),
             'form': form,
             'meta': Meta(
-                title=_("Membership documents %(name)s - Boardgamers.com") % {'name': location.name},
+                title=_("Membership documents – %(name)s") % {'name': location.name},
             ),
         })
 
@@ -974,7 +1046,7 @@ class MembershipDocumentActionView(LoginRequiredMixin, View):
     def post(self, request, slug, document_uuid):
         location = get_object_or_404(Location, slug=slug)
         user_profile = request.user.user_profile
-        if location.creator != user_profile and user_profile not in location.managers.all():
+        if not location.is_manager(user_profile):
             raise PermissionDenied(_("You don't have permission to manage this location."))
         document = get_object_or_404(MembershipDocument, uuid=document_uuid, location=location)
 
@@ -1007,12 +1079,8 @@ class RequestMembershipView(LoginRequiredMixin, View):
     """View for a logged-in user to request a membership for a location."""
 
     def _get_existing_membership(self, user_profile, location):
-        """Returns a blocking membership (PENDING or ACTIVE) if it exists."""
-        return Membership.objects.filter(
-            member__location=location,
-            member__user_profile=user_profile,
-            status__in=[Membership.PENDING, Membership.ACTIVE],
-        ).first()
+        """A membership that blocks the request: pending, or active and not yet renewable."""
+        return Membership.blocking_request(user_profile, location)
 
     def _build_form(self, request, location, user_profile, data=None):
         """
@@ -1045,7 +1113,7 @@ class RequestMembershipView(LoginRequiredMixin, View):
             'form': form,
             'documents': location.membership_documents.filter(is_active=True),
             'meta': Meta(
-                title=_("Request Membership - %(name)s") % {'name': location.name},
+                title=_("Request Membership – %(name)s") % {'name': location.name},
             ),
         })
 
@@ -1058,8 +1126,7 @@ class RequestMembershipView(LoginRequiredMixin, View):
 
         if form.is_valid():
             # Check if there's already a pending or active membership
-            if member is not None and member.memberships.filter(
-                    status__in=[Membership.PENDING, Membership.ACTIVE]).exists():
+            if member is not None and self._get_existing_membership(user_profile, location):
                 messages.warning(request, _("You already have a pending or active membership for this location."))
                 return redirect('location-detail', slug=location.slug)
 
@@ -1101,6 +1168,12 @@ def _check_location_manager(request, location):
     """Raise PermissionDenied if the current user is not owner or manager of the location."""
     if not location.is_manager(request.user.user_profile):
         raise PermissionDenied(_("You don't have permission to manage this location."))
+
+
+def _check_layout_manager(request, location):
+    """Like _check_location_manager, but superusers get in too: they manage the events that use the layout."""
+    if not request.user.is_superuser:
+        _check_location_manager(request, location)
 
 
 class LocationManageNetworksView(LoginRequiredMixin, View):
@@ -1662,13 +1735,7 @@ class LocationGameTagsReorderView(LoginRequiredMixin, View):
     def post(self, request, slug):
         location = get_object_or_404(Location, slug=slug)
         _check_location_manager(request, location)
-        try:
-            data = json.loads(request.body)
-            for item in data.get('tags', []):
-                LocationGameTag.objects.filter(pk=item['id'], location=location).update(order=item['order'])
-            return JsonResponse({'success': True})
-        except Exception:
-            return JsonResponse({'success': False}, status=400)
+        return reorder(request, location.game_tags.all(), key='tags')
 
 
 @method_decorator(never_cache, name='dispatch')
@@ -1762,92 +1829,126 @@ class DeleteLocationGameView(LoginRequiredMixin, View):
 
 # ---- Play Area Management Views ----
 
-class LocationManageAreasView(LoginRequiredMixin, View):
+class LocationLayoutOwner(LoginRequiredMixin):
+    """A location's areas and stations: for its managers, and superusers (_check_layout_manager)."""
+    owner_field = 'location'
+
+    def get_owner(self):
+        location = get_object_or_404(Location, slug=self.kwargs['slug'])
+        _check_layout_manager(self.request, location)
+        return location
+
+
+class LocationAreas(LocationLayoutOwner):
+    kind = AREAS
+
+
+class LocationManageAreasView(LocationAreas, OrderedItemsView):
     """List, add and reorder the location's play areas (rooms, zones)."""
-    template_name = 'locations/location_manage_areas.html'
-
-    def _render(self, request, location, form):
-        return render(request, self.template_name, {
-            'location': location,
-            'areas': location.play_areas.all(),
-            'form': form,
-            'meta': Meta(title=_("Play areas – %(name)s") % {'name': location.name}),
-        })
-
-    def get(self, request, slug):
-        location = get_object_or_404(Location, slug=slug)
-        _check_location_manager(request, location)
-        return self._render(request, location, PlayAreaForm(location=location))
-
-    def post(self, request, slug):
-        location = get_object_or_404(Location, slug=slug)
-        _check_location_manager(request, location)
-        form = PlayAreaForm(request.POST, location=location)
-        if form.is_valid():
-            area = form.save(commit=False)
-            area.location = location
-            max_order = location.play_areas.aggregate(m=Max('order'))['m'] or 0
-            area.order = max_order + 1
-            area.save()
-            messages.success(request, _("Play area added."))
-            return redirect('location-manage-areas', slug=location.slug)
-        return self._render(request, location, form)
 
 
-class LocationManageAreaDeleteView(LoginRequiredMixin, View):
-    def post(self, request, slug, pk):
-        location = get_object_or_404(Location, slug=slug)
-        _check_location_manager(request, location)
-        PlayArea.objects.filter(pk=pk, location=location).delete()
-        messages.success(request, _("Play area removed."))
-        return redirect('location-manage-areas', slug=location.slug)
+class LocationManageAreaDeleteView(LocationAreas, OrderedItemDeleteView):
+    pass
 
 
-class LocationManageAreasReorderView(LoginRequiredMixin, View):
-    def post(self, request, slug):
-        location = get_object_or_404(Location, slug=slug)
-        _check_location_manager(request, location)
-        try:
-            data = json.loads(request.body)
-            for item in data.get('areas', []):
-                PlayArea.objects.filter(pk=item['id'], location=location).update(order=item['order'])
-            return JsonResponse({'success': True})
-        except (ValueError, KeyError, TypeError):
-            return JsonResponse({'success': False}, status=400)
+class LocationManageAreasReorderView(LocationAreas, OrderedItemsReorderView):
+    pass
 
 
 # ---- Station Management Views ----
 
-class LocationManageStationsView(LoginRequiredMixin, View):
-    """List, add and reorder the location's physical stations (Table 1, 2, ...)."""
-    template_name = 'locations/location_manage_stations.html'
-
-    def _render(self, request, location, form):
-        return render(request, self.template_name, {
-            'location': location,
-            'stations': location.physical_tables.select_related('play_area'),
-            'form': form,
-            'meta': Meta(title=_("Stations – %(name)s") % {'name': location.name}),
-        })
-
+class LocationVenueLayoutRequestsView(LoginRequiredMixin, View):
     def get(self, request, slug):
         location = get_object_or_404(Location, slug=slug)
-        _check_location_manager(request, location)
-        return self._render(request, location, PhysicalTableForm(location=location))
+        _check_layout_manager(request, location)
+        requests = location.venue_layout_requests.select_related('organizer_location').prefetch_related('dates')
+        paginator = Paginator(requests.order_by('venue_layout_approved', 'name', 'pk'), 24)
+        page_obj = paginator.get_page(request.GET.get('page'))
+        return render(request, 'locations/location_venue_layout_requests.html', {
+            'location': location, 'page_obj': page_obj, 'paginator': paginator,
+            'is_paginated': page_obj.has_other_pages(),
+        })
 
-    def post(self, request, slug):
+
+class LocationVenueLayoutDecisionView(LoginRequiredMixin, View):
+    @transaction.atomic
+    def post(self, request, slug, pk):
         location = get_object_or_404(Location, slug=slug)
-        _check_location_manager(request, location)
-        form = PhysicalTableForm(request.POST, location=location)
-        if form.is_valid():
-            station = form.save(commit=False)
-            station.location = location
-            max_order = location.physical_tables.aggregate(m=Max('order'))['m'] or 0
-            station.order = max_order + 1
-            station.save()
-            messages.success(request, _("Station added."))
-            return redirect('location-manage-stations', slug=location.slug)
-        return self._render(request, location, form)
+        _check_layout_manager(request, location)
+        event = get_object_or_404(Event.objects.select_for_update(), pk=pk,
+                                  venue_location=location, venue_layout_requested_from=location)
+        action = request.POST.get('action')
+        if action == 'approve' and not event.venue_layout_approved:
+            event.venue_layout_approved = True
+            message = _('Venue layout approved for this event.')
+        elif action == 'decline' and not event.venue_layout_approved:
+            event.venue_layout_requested_from = None
+            message = _('Venue layout request declined.')
+        elif action == 'revoke' and event.venue_layout_approved:
+            event.layout_mode = Event.LayoutMode.EVENT
+            event.venue_layout_approved = False
+            event.venue_layout_requested_from = None
+            message = _('Venue layout approval revoked.')
+        elif action in ('approve', 'decline', 'revoke'):
+            # Submitted twice, or from a stale page: the list shows the current state.
+            return redirect('location-venue-layout-requests', slug=location.slug)
+        else:
+            return HttpResponseBadRequest()
+        try:
+            event.save(update_fields=['venue_layout_approved', 'venue_layout_requested_from', 'layout_mode', 'updated_at'])
+        except ValidationError:
+            messages.error(request, _('The organizer must reassign the upcoming sessions before you revoke access.'))
+        else:
+            messages.success(request, message)
+        return redirect('location-venue-layout-requests', slug=location.slug)
+
+
+class LocationFestivalInvitationsView(LoginRequiredMixin, View):
+    def get(self, request, slug):
+        location = get_object_or_404(Location, slug=slug)
+        _check_layout_manager(request, location)
+        invitations = (
+            FestivalLinkRequest.objects.awaiting_answer()
+            .filter(initiated_by=FestivalLinkRequest.FESTIVAL, event__organizer_location=location)
+            .select_related('festival__venue_location', 'event', 'created_by')
+            .prefetch_related('festival__dates')
+        )
+        paginator = Paginator(invitations, 24)
+        page_obj = paginator.get_page(request.GET.get('page'))
+        return render(request, 'locations/location_festival_invitations.html', {
+            'location': location, 'page_obj': page_obj, 'paginator': paginator,
+            'is_paginated': page_obj.has_other_pages(),
+            'meta': Meta(title=f"{_('Festival invitations')} – {location.name}"),
+        })
+
+
+class LocationFestivalInvitationDecisionView(LoginRequiredMixin, View):
+    """Answer a festival invitation from the location's page: once accepted, on to the linked event."""
+
+    def post(self, request, slug, pk):
+        location = get_object_or_404(Location, slug=slug)
+        _check_layout_manager(request, location)
+        invitation = get_object_or_404(
+            FestivalLinkRequest.objects.select_related('event'),
+            pk=pk, initiated_by=FestivalLinkRequest.FESTIVAL, event__organizer_location=location,
+        )
+        response = answer_link_request(request, invitation, FestivalLinkRequest.EVENT)
+        if response:
+            return response
+        invitation.event.refresh_from_db(fields=['festival'])
+        if invitation.event.festival_id:
+            return redirect('event-manage-festival', slug=invitation.event.slug)
+        return redirect('location-festival-invitations', slug=location.slug)
+
+
+class LocationStations(LocationLayoutOwner):
+    kind = STATIONS
+
+
+class LocationManageStationsView(LocationStations, OrderedItemsView):
+    """List, add and reorder the location's physical stations (Table 1, 2, ...)."""
+    can_hide = True
+    edit_url, assign_url = 'location-manage-station-edit', 'location-manage-station-assignment'
 
 
 class LocationManageStationEditView(LoginRequiredMixin, View):
@@ -1864,44 +1965,28 @@ class LocationManageStationEditView(LoginRequiredMixin, View):
 
     def get(self, request, slug, pk):
         location = get_object_or_404(Location, slug=slug)
-        _check_location_manager(request, location)
+        _check_layout_manager(request, location)
         station = get_object_or_404(PhysicalTable, pk=pk, location=location)
         return self._render(request, location, station, PhysicalTableForm(instance=station, location=location))
 
     def post(self, request, slug, pk):
         location = get_object_or_404(Location, slug=slug)
-        _check_location_manager(request, location)
+        _check_layout_manager(request, location)
         station = get_object_or_404(PhysicalTable, pk=pk, location=location)
         form = PhysicalTableForm(request.POST, instance=station, location=location)
         if form.is_valid():
-            station = form.save()
-            # A table keeps its station only while they share the same area.
-            station.tables.exclude(play_area_id=station.play_area_id).update(play_area=station.play_area)
+            form.save()
             messages.success(request, _("Station updated."))
             return redirect('location-manage-stations', slug=location.slug)
         return self._render(request, location, station, form)
 
 
-class LocationManageStationDeleteView(LoginRequiredMixin, View):
-    def post(self, request, slug, pk):
-        location = get_object_or_404(Location, slug=slug)
-        _check_location_manager(request, location)
-        PhysicalTable.objects.filter(pk=pk, location=location).delete()
-        messages.success(request, _("Station removed."))
-        return redirect('location-manage-stations', slug=location.slug)
+class LocationManageStationDeleteView(LocationStations, OrderedItemDeleteView):
+    pass
 
 
-class LocationManageStationsReorderView(LoginRequiredMixin, View):
-    def post(self, request, slug):
-        location = get_object_or_404(Location, slug=slug)
-        _check_location_manager(request, location)
-        try:
-            data = json.loads(request.body)
-            for item in data.get('stations', []):
-                PhysicalTable.objects.filter(pk=item['id'], location=location).update(order=item['order'])
-            return JsonResponse({'success': True})
-        except (ValueError, KeyError, TypeError):
-            return JsonResponse({'success': False}, status=400)
+class LocationManageStationsReorderView(LocationStations, OrderedItemsReorderView):
+    pass
 
 
 class LocationManageStationAssignmentView(LoginRequiredMixin, View):
@@ -1920,9 +2005,9 @@ class LocationManageStationAssignmentView(LoginRequiredMixin, View):
 
     def get(self, request, slug):
         location = get_object_or_404(Location, slug=slug)
-        _check_location_manager(request, location)
+        _check_layout_manager(request, location)
         tables = list(self._tables(location))
-        conflict_ids = _station_conflict_ids(tables)
+        conflict_ids = station_conflict_ids(tables)
         unassigned_only = request.GET.get('unassigned') == '1'
         shown = [t for t in tables if not t.physical_table_id] if unassigned_only else tables
         days = defaultdict(list)
@@ -1940,7 +2025,7 @@ class LocationManageStationAssignmentView(LoginRequiredMixin, View):
 
     def post(self, request, slug):
         location = get_object_or_404(Location, slug=slug)
-        _check_location_manager(request, location)
+        _check_layout_manager(request, location)
         table = get_object_or_404(self._tables(location), pk=request.POST.get('table'))
         station_id = request.POST.get('physical_table')
         if station_id:
@@ -1951,31 +2036,12 @@ class LocationManageStationAssignmentView(LoginRequiredMixin, View):
             table.physical_table = None
         table.save(update_fields=['physical_table', 'play_area', 'updated_at'])
 
-        if table.physical_table_id and table.id in _station_conflict_ids(list(self._tables(location))):
-            messages.warning(request, _(
-                "Warning: this station is already booked by another table at an overlapping time."))
-        else:
+        if not warn_station_conflict(request, table):
             messages.success(request, _("Station of «%(title)s» updated.") % {'title': table.title})
         url = reverse('location-manage-station-assignment', kwargs={'slug': location.slug})
         if request.POST.get('unassigned') == '1':
             url += '?unassigned=1'
         return redirect(f"{url}#table-{table.pk}")
-
-
-def _station_conflict_ids(tables):
-    """Ids of the tables that share a station with another table at an
-    overlapping time on the same date."""
-    by_slot = defaultdict(list)
-    for table in tables:
-        if table.physical_table_id:
-            by_slot[(table.date, table.physical_table_id)].append(table)
-    conflict_ids = set()
-    for same_station in by_slot.values():
-        for i, a in enumerate(same_station):
-            for b in same_station[i + 1:]:
-                if a.overlaps_with(b):
-                    conflict_ids.update((a.id, b.id))
-    return conflict_ids
 
 
 class LocationManageWidgetView(LoginRequiredMixin, View):
@@ -2268,13 +2334,7 @@ class LocationCalendarView(View):
                 })
             rows.append({'table': pt, 'cells': cells})
 
-        is_manager = False
-        if request.user.is_authenticated:
-            try:
-                up = request.user.user_profile
-                is_manager = location.creator == up or up in location.managers.all()
-            except Exception:
-                pass
+        is_manager = request.user.is_authenticated and location.is_manager(request.user.user_profile)
 
         return render(request, self.template_name, {
             'location': location,
@@ -2282,4 +2342,5 @@ class LocationCalendarView(View):
             'rows': rows,
             'today': today,
             'is_manager': is_manager,
+            'meta': Meta(title=_('Calendar – %(name)s') % {'name': location.name}),
         })

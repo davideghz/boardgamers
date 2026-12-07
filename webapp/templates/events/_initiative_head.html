@@ -1,0 +1,22 @@
+{% load i18n custom_tags %}
+{% comment %}
+The head of an event's page inside its festival, first in the main column, under the festival's band
+and bar (festivals/_festival_band.html): the event's own cover when it has one (`hero_image`, from
+views.event_views._event_hero), its organizer on top (a link) or its city, its name, the lines of
+the hero (events/_hero_meta.html) and, on phones, «Partecipa»: from lg up it heads the side column.
+{% endcomment %}
+<section>
+  {% if hero_image %}
+    <img src="{{ hero_image }}" alt="" class="mb-5 block aspect-video w-full rounded-2xl border border-divider object-cover">
+  {% endif %}
+  {% if hero_kicker %}
+    <p class="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-link">
+      {% if hero_kicker_icon %}{% include "components/icon.html" with name=hero_kicker_icon class="w-3.5 h-3.5" only %}{% endif %}
+      {% if hero_kicker_url %}<a href="{{ hero_kicker_url }}" class="hover:underline">{{ hero_kicker }}</a>{% else %}{{ hero_kicker }}{% endif %}
+    </p>
+  {% endif %}
+  <h1 class="mb-3 text-2xl font-extrabold leading-tight text-content lg:text-3xl">{{ event.name }}</h1>
+  <div class="space-y-2">{% include "events/_hero_meta.html" with hero_image=True hero_light=True %}</div>
+  {# hero_image: the colors for a light ground #}
+  <div class="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center lg:hidden">{% include "partials/_attend_action.html" with hero_image=True %}</div>
+</section>

@@ -1,0 +1,34 @@
+{% load i18n custom_tags %}
+{% comment %}
+An «Attività» section (the home, a location's page): the title with «In programma» / «Passati»
+(_activities_toggle.html), `intro_template` under it, the cards of `upcoming_appointments` and
+`past_appointments` (_card_strip.html), `empty_template` when nothing is coming up, and «Vedi tutte»
+under the cards to `see_all_url`, or `see_all_past_url` on «Passati». `prefix` names the tabs,
+`title_id` the heading. The included templates see the page's context.
+{% endcomment %}
+<section aria-labelledby="{{ title_id }}"{% if section_class %} class="{{ section_class }}"{% endif %}>
+  <div class="flex items-center justify-between mb-1 gap-3">
+    <h2 id="{{ title_id }}" class="text-lg font-bold text-content">{% trans "Activities" context "navigation" %}</h2>
+    {% include "partials/_activities_toggle.html" with prefix=prefix only %}
+  </div>
+
+  {% include intro_template %}
+
+  <div id="{{ prefix }}tab-upcoming">
+    {% if upcoming_appointments %}
+      {% include "partials/_card_strip.html" with items=upcoming_appointments %}
+    {% else %}
+      {% include empty_template %}
+    {% endif %}
+  </div>
+
+  <div id="{{ prefix }}tab-past" style="display:none">
+    {% if past_appointments %}
+      {% include "partials/_card_strip.html" with items=past_appointments %}
+    {% else %}
+      <p class="text-sm text-content-muted italic">{% trans "No past tables or events yet." %}</p>
+    {% endif %}
+  </div>
+
+  {% see_all see_all_url aria_label=_("See all activities") feminine=True tabs=prefix past_url=see_all_past_url %}
+</section>

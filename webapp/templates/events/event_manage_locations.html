@@ -16,26 +16,14 @@
       <div class="px-4 py-3 border-b border-divider-soft">
         <p class="text-xs font-bold uppercase tracking-widest text-content-muted">{% trans "Locations" %}</p>
       </div>
-      <ul class="divide-y divide-divider-soft">
+      <ul class="space-y-2 p-3">
         {% for loc in sponsor_locations %}
-          <li class="flex items-center gap-3 px-4 py-3">
-            <img src="{{ loc.cover_url }}" alt="{{ loc.name }}"
-                 class="w-9 h-9 rounded-lg object-cover flex-shrink-0 border border-divider">
-            <div class="flex-1 min-w-0">
-              <p class="text-sm font-semibold text-content truncate">{{ loc.name }}</p>
-              {% if loc.city %}<p class="text-xs text-content-muted truncate">{{ loc.city }}</p>{% endif %}
-            </div>
-            <button type="button"
-                    data-remove-url="{% url 'event-manage-location-remove' event.slug loc.id %}"
-                    data-name="{{ loc.name }}"
-                    class="js-remove flex-shrink-0 p-1.5 rounded-lg text-content-muted hover:text-red-500 hover:bg-red-50 transition-colors">
-              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
-              </svg>
-            </button>
+          <li>
+            {% url 'event-manage-location-remove' event.slug loc.id as remove_url %}
+            {% include "components/location_row.html" with location=loc remove_url=remove_url only %}
           </li>
         {% empty %}
-          <li class="px-4 py-5 text-sm text-content-muted text-center">{% trans "No sponsor locations added yet." %}</li>
+          <li class="px-1 py-2 text-sm text-content-muted text-center">{% trans "No sponsor locations added yet." %}</li>
         {% endfor %}
       </ul>
     </div>
@@ -46,13 +34,7 @@
       <form method="post" class="flex flex-col gap-2">
         {% csrf_token %}
         <div>{{ form.location }}</div>
-        <button type="submit"
-                class="w-full flex items-center justify-center gap-1.5 rounded-full bg-elevated px-4 py-2.5 text-sm font-bold text-white hover:bg-slate-700 transition-colors">
-          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-          </svg>
-          {% trans "Add" %}
-        </button>
+        {% trans "Add" as button_label %}{% button button_label icon="plus" full=True %}
       </form>
     </div>
 
@@ -71,9 +53,7 @@
         </button>
         <form method="post" id="remove-form">
           {% csrf_token %}
-          <button type="submit" class="rounded-full bg-red-500 px-4 py-2.5 text-sm font-bold text-white hover:bg-red-600 transition-colors">
-            {% trans "Remove" %}
-          </button>
+          {% trans "Remove" as button_label %}{% button button_label variant="danger" %}
         </form>
       </div>
     </div>

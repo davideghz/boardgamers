@@ -1,0 +1,10 @@
+{% load i18n %}
+{# The user's locations, their tie to each (owner, manager, member, pending membership, follower) and a shortcut to manage them #}
+<section aria-labelledby="home-my-locations">
+  <h2 id="home-my-locations" class="mb-3 text-lg font-bold text-content">{% trans "Your locations" %}</h2>
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+    {% for location, role in quick_locations %}
+      {% include "components/location_row.html" with location=location role=role only %}
+    {% endfor %}
+  </div>
+</section>

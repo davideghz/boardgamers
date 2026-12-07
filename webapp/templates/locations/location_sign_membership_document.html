@@ -1,5 +1,5 @@
 {% extends "base_webapp.html" %}
-{% load i18n %}
+{% load i18n custom_tags %}
 
 {% block content %}
 <div class="max-w-2xl">
@@ -14,11 +14,11 @@
   </div>
 
   {% if in_person %}
-    <div class="rounded-xl border border-amber-300 bg-amber-50 p-4 mb-6">
-      <p class="text-sm font-bold text-amber-800">
+    <div class="rounded-xl border border-warning/30 bg-warning-soft p-4 mb-6">
+      <p class="text-sm font-bold text-content">
         {% blocktrans with name=member.full_name %}Hand this device to {{ name }}{% endblocktrans %}
       </p>
-      <p class="text-xs text-amber-800 mt-0.5">
+      <p class="text-xs text-content mt-0.5">
         {% trans "They check their details, read the document and sign in the box with a finger." %}
       </p>
     </div>
@@ -34,7 +34,7 @@
     {% csrf_token %}
 
     {% if form.non_field_errors %}
-      <p class="text-xs text-red-500">{{ form.non_field_errors|join:", " }}</p>
+      <p class="text-xs text-danger">{{ form.non_field_errors|join:", " }}</p>
     {% endif %}
 
     {% if form.data_fields %}
@@ -51,7 +51,7 @@
                 {% if not field.field.required %}<span class="font-normal text-content-muted">({% trans "optional" %})</span>{% endif %}
               </label>
               {{ field }}
-              {% if field.errors %}<p class="mt-1 text-xs text-red-500">{{ field.errors|join:", " }}</p>{% endif %}
+              {% field_errors field %}
             </div>
           {% endfor %}
         </div>
@@ -74,7 +74,7 @@
                   {% if field.name == 'minor_fiscal_code' %}<span class="font-normal text-content-muted">({% trans "optional" %})</span>{% endif %}
                 </label>
                 {{ field }}
-                {% if field.errors %}<p class="mt-1 text-xs text-red-500">{{ field.errors|join:", " }}</p>{% endif %}
+                {% field_errors field %}
               </div>
             {% endfor %}
           </div>
@@ -99,7 +99,7 @@
                 </label>
               {% endfor %}
             </div>
-            {% if field.errors %}<p class="mt-1 text-xs text-red-500">{{ field.errors|join:", " }}</p>{% endif %}
+            {% field_errors field %}
           </fieldset>
         {% endfor %}
       </div>
@@ -123,7 +123,7 @@
         <div class="pointer-events-none absolute left-6 right-6 bottom-10 border-b border-slate-300"></div>
       </div>
       {{ form.signature }}
-      {% if form.signature.errors %}<p class="mt-2 text-xs text-red-500">{{ form.signature.errors|join:", " }}</p>{% endif %}
+      {% if form.signature.errors %}<p class="mt-2 text-xs text-danger">{{ form.signature.errors|join:", " }}</p>{% endif %}
     </div>
 
     <div>
@@ -131,17 +131,13 @@
         {{ form.accept }}
         <span>{{ form.accept.label }}</span>
       </label>
-      {% if form.accept.errors %}<p class="mt-1 text-xs text-red-500">{{ form.accept.errors|join:", " }}</p>{% endif %}
+      {% field_errors form.accept %}
       <p class="text-[11px] text-content-muted mt-2">
         {% trans "Confirming creates a PDF of the document with your details and your signature, kept by the association. The date, time and IP address of the signature are recorded in it." %}
       </p>
     </div>
 
-    <button type="submit"
-            class="w-full flex items-center justify-center gap-2 rounded-full bg-elevated px-4 py-3 text-sm font-bold text-white hover:bg-slate-700 transition-colors">
-      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4"><path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Z" /></svg>
-      {% trans "Sign the document" %}
-    </button>
+    {% trans "Sign the document" as button_label %}{% button button_label icon="pencil" full=True %}
   </form>
 
 </div>

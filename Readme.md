@@ -76,9 +76,14 @@ With `boardGames.local_settings`, uploads go to `media/` by default. Django serv
 
 To test uploads against `boardgamers-staging-public`, set `USE_S3=True` in `.env` and configure
 staging credentials with `AWS_S3_ACCESS_KEY_ID` and `AWS_S3_SECRET_ACCESS_KEY`. The selected
-backend also reads existing uploads. If a local database references files that exist only in S3,
-use staging S3 or copy the files you need into `media/`, preserving their paths relative to the
-bucket's `media/` prefix. Missing local files return 404.
+backend also reads existing uploads.
+
+If a local database references files that exist only in S3, as a restored production dump does,
+set `MEDIA_FALLBACK_URL` to the bucket's public media URL, for example
+`MEDIA_FALLBACK_URL=https://boardgamers-prod-public.s3.amazonaws.com/media/`. Files missing from
+`media/` are then read from the bucket, while uploads still go to `media/`: nothing is written to
+S3 and no credentials are needed. Without it, missing local files return 404; you can also copy
+the files you need into `media/`, preserving their paths relative to the bucket's `media/` prefix.
 
 Uploaded images use `ManagedImageField` together with `ManagedImagesModel` (already inherited
 by `DateTimeModel`). Covers, game images, avatars and affiliation logos share this lifecycle.
@@ -329,11 +334,39 @@ The database is also backed up daily at 03:00 UTC by the `Heroku PG Backup` GitH
 Run with `python manage.py [command-name]`
 
 - `setup_ses_template`
-  - Used to update AWS SES templates for new table notifications.
-  - **Usage**: Run this ONLY if the base template or the `email_notification_new_table` template has been modified.
+  - Creates or updates the AWS SES templates of the bulk emails, one per language (new table, tables
+    added, events and festivals).
+  - **Usage**: Run this after deploying a change to the base email template, to the templates of
+    those emails or to their translations, and before the first send of a new template.
 
 - `populate_db`
   - **Usage**: Run this **only locally** to generate test data in your local database.
+
+- `seed_ui_personas [--reset]`
+  - Creates one demo user for each audience (newcomer, player, member, location manager and a
+    festival organizer who manages no location) and three locations: a shop open to everyone,
+    an association with members-only tables and one that runs its nights as events. Adds tables,
+    events, a festival and a pending membership. Runs only
+    with `DEBUG`. The emails are printed at the end; the password is in
+    `webapp/services/ui_personas.py`. `--reset` deletes the demo data and creates it again.
+
+- `audit_legacy_events [--output FILE | --check-ready]` and `map_legacy_events <file> [--apply]`
+  - Move the events created before organizing locations (legacy events) to the new model. The audit
+    writes a JSON report with a blank `mapping` for each event; once reviewed, `map_legacy_events`
+    checks it (dry run by default) and with `--apply` writes it in one transaction. Events keep
+    their IDs, URLs, tables, catalog and participants. `--check-ready` fails while any event still
+    has no organizer.
+  - **Mapping**: `organizer_location_id` and a `classification`:
+    - `standalone`: an event of its own;
+    - `festival_child` with a `festival_slug`: an initiative of that festival;
+    - `new_festival`: creates the festival equivalent to the event (name, description, cover,
+      venue, days, contacts, owner, managers and sponsors), with the event as its first
+      initiative. Optional: `festival_slug` (the event's slug by default), `festival_type`
+      (`festival`, `fair` or `convention`) and `site_banner` (an inactive site banner, for a
+      festival still to come). A published event makes a published festival, which needs
+      `--approved-by <admin username>`, opening and closing times and a complete venue
+      (`venue_location_id`, or `venue_name` with the event's address and coordinates).
+      `festival_child` rows in the same report can join it. No notifications are sent.
 
 - `send_test_new_table_email <recipient>`
   - Sends a test "new table" email through the SES template, to check subject/body after `setup_ses_template`.

@@ -1,0 +1,40 @@
+{% load i18n custom_tags %}
+{% comment %}
+The hero of an event's or a festival's page. With `hero_image`: on phones a card (the whole image,
+the details under it); from lg up the image aligned right, faded into the dark blue diagonally from
+the left. Without: the brand gradient. On top `hero_kicker` (a link to `hero_kicker_url`, or with a
+pin `hero_kicker_icon`), then `hero_title`, the lines of `hero_meta` and the action of
+`hero_action` (two templates of the page). `hero_festival`: a festival's, the kicker in the
+festivals' violet (`festival`), as their rows and cards. With `hero_compact` (a festival's other pages) a band:
+the same kicker, title and lines, smaller and without the action, the image faded in on the right.
+{% endcomment %}
+{% if hero_compact %}
+<section class="mb-4">{% include "partials/_hero_band.html" %}</section>
+{% else %}
+<section class="mb-4">
+  {% if hero_image %}
+  <div class="overflow-hidden rounded-2xl border border-divider bg-surface lg:relative lg:border-0 lg:bg-slate-900 lg:px-10 lg:pt-24 lg:pb-9">
+    <img src="{{ hero_image }}" alt=""
+         class="hero-cover block w-full h-auto lg:absolute lg:inset-y-0 lg:right-0 lg:h-full lg:w-3/4 lg:object-cover pointer-events-none">
+    <div class="hidden lg:block absolute inset-0 pointer-events-none bg-brand-fade"></div>
+    <div class="relative p-5 lg:p-0">
+  {% else %}
+  <div class="rounded-2xl px-6 lg:px-10 pt-16 lg:pt-24 pb-7 lg:pb-9 bg-brand-gradient">
+    <div>
+  {% endif %}
+    {% if hero_kicker %}
+      <p class="mb-2 lg:mb-3 flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest {% if hero_festival %}{% if hero_image %}text-festival lg:text-violet-300{% else %}text-violet-300{% endif %}{% elif hero_image %}text-link lg:text-blue-300{% else %}text-blue-300{% endif %}">
+        {% if hero_kicker_icon %}{% include "components/icon.html" with name=hero_kicker_icon class="w-3.5 h-3.5" only %}{% endif %}
+        {% if hero_kicker_url %}<a href="{{ hero_kicker_url }}" class="hover:underline">{{ hero_kicker }}</a>{% else %}{{ hero_kicker }}{% endif %}
+      </p>
+    {% endif %}
+
+    <h1 class="text-2xl lg:text-4xl font-extrabold {% if hero_image %}text-content lg:text-white{% else %}text-white{% endif %} leading-tight mb-3 lg:mb-4">{{ hero_title }}</h1>
+
+    <div class="mb-5 lg:mb-7 space-y-2 lg:space-y-3">{% include hero_meta %}</div>
+
+    <div class="flex flex-col sm:flex-row sm:items-center gap-3">{% include hero_action %}</div>
+    </div>
+  </div>
+</section>
+{% endif %}

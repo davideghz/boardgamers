@@ -228,18 +228,18 @@ class LocationNetworksTest(TestCase):
         without_coordinates = LocationFactory(name='No coordinates', latitude=None, longitude=None)
         LocationNetwork.objects.create(location=without_coordinates, network=self.network)
         self.client.force_login(self.owner.user)
-        response = self.client.get(self.index_url, {'network': self.network.slug, 'new_table': '1', 'view': 'map'})
+        response = self.client.get(self.index_url, {'network': self.network.slug, 'view': 'map'})
 
         self.assertEqual(response.context['nearby_locations'][0], self.location)
         self.assertCountEqual(response.context['nearby_locations'], [self.location, without_coordinates])
-        self.assertIsNone(response.context['user_created_locations'])
+        self.assertEqual(response.context['my_locations'], [])
         self.assertEqual(response.context['map_locations'], [{
             'name': 'Magno Fato', 'lat': 45.0, 'lng': 9.0, 'url': self.detail_url,
             'affiliations': ['FederLudo', 'TdG Vicenza'],
         }])
-        self.assertContains(response, 'id="network-filter"')
-        self.assertContains(response, f'value="{self.network.slug}" selected')
-        self.assertContains(response, 'name="new_table" value="1"')
+        self.assertContains(response, 'popovertarget="locations-network-menu"')  # the network chip, on
+        self.assertRegex(response.content.decode(),
+                         rf'href="\?network={self.network.slug}&amp;view=map"[^>]*aria-current="true"')
         self.assertContains(response, 'id="locations-list" hidden')
         self.assertContains(response, 'TdG Vicenza')
         self.assertNotContains(response, self.other_location.name)
@@ -267,13 +267,14 @@ class LocationNetworksTest(TestCase):
         self.federludo.save(update_fields=['logo', 'website'])
 
         response = self.client.get(self.index_url, {'network': self.federludo.slug})
-        self.assertContains(response, '<h1 class="text-2xl font-extrabold text-content">FederLudo</h1>', html=True)
+        self.assertContains(response, '<h2 class="text-base font-bold text-content">FederLudo</h2>', html=True)
+        self.assertContains(response, 'Rete nazionale: </span>FederLudo')  # the chip, on
         self.assertContains(response, f'src="{self.federludo.logo.url}"')
         self.assertContains(response, f'href="{self.federludo.website}"')
         self.assertFalse(response.context['nearby_locations'])
 
         response = self.client.get(self.index_url)
-        self.assertNotContains(response, self.federludo.logo.url)
+        self.assertContains(response, self.federludo.logo.url, count=1)  # only in the network chip's menu
         self.assertNotContains(response, self.federludo.website)
 
         self.federludo.is_active = False
@@ -332,7 +333,7 @@ class LocationNetworksTest(TestCase):
         response = self.client.get(self.index_url, {'network': self.network.slug})
         self.assertFalse(response.context['network_unavailable'])
         self.assertFalse(response.context['nearby_locations'])
-        self.assertContains(response, 'data-reset-network')
+        self.assertEqual(response.context['reset_url'], self.index_url)  # Clear all removes the network
 
         Network.objects.all().update(is_active=False)
         self.client.force_login(self.manager.user)

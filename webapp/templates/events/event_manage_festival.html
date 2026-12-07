@@ -1,0 +1,29 @@
+{% extends "base_webapp.html" %}
+{% load custom_tags %}
+{% load i18n %}
+
+{% comment %}
+A page of the event's management panel, «Festival» (EventManageFestivalView): the festival it is
+linked to, to leave it; else the invitations and requests waiting and «Link to a festival».
+{% endcomment %}
+
+{% block content %}
+  {% url 'event-manage' event.slug as panel_url %}
+  {% trans "Manage" as back_label %}
+  <div class="max-w-xl space-y-4">
+    {% page_header _("Festival") subtitle=event.name back_url=panel_url back_label=back_label %}
+    {% if event.festival %}
+      {% include "events/_event_festival_link.html" %}
+    {% elif festival_link_requests or festival_request_form %}
+      {% include "events/_event_festival_panel.html" %}
+    {% else %}
+      {% trans "No festival to come right now." as empty_msg %}
+      {% trans "When one is announced, you can ask to link this event to it from here." as empty_detail %}
+      {% empty_state empty_msg detail=empty_detail icon="link" %}
+    {% endif %}
+  </div>
+{% endblock content %}
+
+{% block extrabodyjs %}
+  {% if festival_request_form %}{{ festival_request_form.media.js }}{% endif %}
+{% endblock %}

@@ -90,6 +90,9 @@ class TableCommentsTest(TestCase):
             self.manager.id: COMMENT_BADGE_MANAGER,
             self.participant.id: None,
         })
+        # Another person's role: role_badge, with the words of the glossary
+        self.assertContains(response, '>Organizzatore</span>')
+        self.assertContains(response, '>Gestore</span>', count=2)
 
     def test_badges_cost_no_query_when_no_author_may_be_a_manager(self):
         Comment.objects.create(table=self.table, author=self.author, content='Ciao')
