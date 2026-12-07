@@ -1,0 +1,7 @@
+{% load i18n custom_tags %}
+{# Confirmation before leaving a table, opened by the "Leave" buttons of tables/_join_actions.html #}
+{% url 'leave_table' table.slug as leave_url %}
+{% trans "Leave this table?" as leave_title %}
+{% trans "Leave the table" as leave_label %}
+{% trans "Your seat goes back to the other players." as leave_message %}
+{% confirm_dialog "leave-table-dialog" leave_title leave_url leave_label message=leave_message %}

@@ -1,0 +1,56 @@
+{% load i18n l10n %}
+{% comment %}
+«Dove» in an event's and a festival's side column (`place`): the venue (just «at the location» when
+it is the organizing one), its address to the maps and the map. The coordinates go to the script
+unlocalized: a festival's are decimals, «45,46» in Italian.
+{% endcomment %}
+{% if place.venue_label or place.venue_address_line %}
+  <div>
+    <h3 class="text-sm font-bold text-content mb-2 flex items-center gap-1.5">
+      {% include "components/icon.html" with name="map-pin" class="w-4 h-4 text-content-muted" only %}
+      {% trans "Where" context "event venue" %}
+    </h3>
+    <div class="space-y-1.5">
+      {% if place.is_at_organizer_location %}
+        <p class="text-sm font-semibold text-content">{% trans "At the organizing location" context "event venue" %}</p>
+      {% elif place.venue_location_id %}
+        <a href="{% url 'location-detail' place.venue_location.slug %}" class="block text-sm font-semibold text-link hover:underline">{{ place.venue_label }}</a>
+      {% elif place.venue_label %}
+        <p class="text-sm font-semibold text-content">{{ place.venue_label }}</p>
+      {% endif %}
+      {% if place.venue_address_line %}
+        <a href="https://www.google.com/maps/search/?api=1&query={{ place.venue_address_line|urlencode }}"
+           target="_blank" rel="noopener noreferrer"
+           class="block text-sm text-content-muted text-decoration-none hover:text-primary transition-colors">
+          {{ place.venue_address_line }}
+        </a>
+      {% endif %}
+    </div>
+    {% if place.venue_address_line %}
+    {% if place.venue.latitude and place.venue.longitude %}
+      <div class="mt-3 rounded-lg overflow-hidden" id="gmp-map" style="height:140px"></div>
+      <script>
+        async function initMap() {
+          const {Map} = google.maps;
+          const map = new Map(document.getElementById('gmp-map'), {
+            center: {lat: {{ place.venue.latitude|unlocalize }}, lng: {{ place.venue.longitude|unlocalize }}},
+            zoom: 16, fullscreenControl: false, mapTypeControl: false,
+            streetViewControl: false, zoomControl: false, mapId: 'DEMO_MAP_ID'
+          });
+          const latLng = new google.maps.LatLng({{ place.venue.latitude|unlocalize }}, {{ place.venue.longitude|unlocalize }});
+          new google.maps.marker.AdvancedMarkerElement({map, position: latLng});
+        }
+      </script>
+      <script src="https://maps.googleapis.com/maps/api/js?key={{ maps_api_key }}&libraries=places,marker&callback=initMap&loading=async"
+              async defer></script>
+    {% else %}
+      <div class="mt-3 rounded-lg bg-surface-input flex items-center justify-center gap-1 text-xs text-content-muted"
+           style="height:90px">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4"><path stroke-linecap="round" stroke-linejoin="round" d="M9 6.75V15m6-6v8.25m.503 3.498 4.875-2.437c.381-.19.622-.58.622-1.006V4.82c0-.836-.88-1.38-1.628-1.006l-3.869 1.934c-.317.159-.69.159-1.006 0L9.503 3.252a1.125 1.125 0 0 0-1.006 0L3.622 5.689C3.24 5.88 3 6.27 3 6.695V19.18c0 .836.88 1.38 1.628 1.006l3.869-1.934c.317-.159.69-.159 1.006 0l4.994 2.497c.317.158.69.158 1.006 0Z" /></svg>
+        {% trans "Map not available" %}
+      </div>
+    {% endif %}
+    {% endif %}
+  </div>
+{% endif %}
+

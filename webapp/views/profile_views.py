@@ -14,6 +14,8 @@ from django.views.generic.detail import DetailView
 
 from django.conf import settings as django_settings
 
+from meta.views import Meta
+
 from boardGames.settings import env
 from webapp.forms import UserProfileAvatarForm, UserProfileForm
 from webapp.models import UserProfile, Game, Player, Table, FavoriteUser
@@ -35,7 +37,7 @@ class UserProfileDetailView(DetailView):
         user_profile = self.get_object()
 
         # Sottoquery per contare le partite giocate per ogni gioco
-        played_count = Table.objects.filter(
+        played_count = Table.objects.public().filter(
             game=OuterRef('pk'),
             players=user_profile
         ).values('game').annotate(
@@ -43,7 +45,7 @@ class UserProfileDetailView(DetailView):
         ).values('count')
 
         # Sottoquery per contare le vittorie per ogni gioco
-        win_count = Table.objects.filter(
+        win_count = Table.objects.public().filter(
             game=OuterRef('pk'),
             players=user_profile,
             player__position=1
@@ -58,7 +60,7 @@ class UserProfileDetailView(DetailView):
         ).filter(play_count__gt=0).order_by('-win_count', '-play_count')
 
         context.update({
-            'tables': Table.objects.filter(players=user_profile).annotate(
+            'tables': Table.objects.public().filter(players=user_profile).annotate(
                 is_win=Exists(Player.objects.filter(table=OuterRef('pk'), user_profile=user_profile, position=1))
             ).order_by('-is_win', '-date'),
             'form': UserProfileAvatarForm(instance=user_profile),
@@ -110,6 +112,7 @@ class UserProfileUpdateView(LoginRequiredMixin, SuccessMessageMixin, UpdateView)
 
         context['has_usable_password'] = has_password
         context['connected_providers'] = connected
+        context['meta'] = Meta(title=_("Edit profile"))
 
         # password counts as a fallback login method only if the user also has an email
         # (Telegram users may have a password but no email, so they can't use email/password login)

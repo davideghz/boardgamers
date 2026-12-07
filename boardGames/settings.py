@@ -135,6 +135,7 @@ TEMPLATES = [
                 'webapp.context_processors.telegram_config',
                 'webapp.context_processors.vapid_public_key',
                 'webapp.context_processors.site_banners',
+                'webapp.context_processors.viewer',
             ],
         },
     },
@@ -247,6 +248,9 @@ MAPS_API_KEY = env('MAPS_API_KEY', default='')
 # Password validation
 # https://docs.djangoproject.com/en/5.0/ref/settings/#auth-password-validators
 
+# Tests run with a fast password hasher (webapp/test_runner.py)
+TEST_RUNNER = 'webapp.test_runner.TestRunner'
+
 AUTH_PASSWORD_VALIDATORS = [
     # {
     #     'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator',
@@ -299,6 +303,7 @@ STATICFILES_FINDERS = (
 
 DEFAULT_AVATAR_URL = 'images/avatar.webp'
 DEFAULT_LOCATION_COVER_URL = 'images/location_cover.webp'
+DEFAULT_FESTIVAL_COVER_URL = 'images/festival_cover.webp'
 DEFAULT_GAME_COVER_URL = 'images/game.webp'
 
 # Default primary key field type
@@ -312,6 +317,9 @@ DOMAIN_URL = DOMAIN_PROTOCOL + "://" + DOMAIN
 
 # EMAILS
 ENABLE_EMAIL_SIGNALS = True
+# Up to this many recipients a notification's email leaves at once; more go in bulk through AWS SES
+# (send_queued_notifications). See webapp/services/notification_emails.py.
+EMAIL_BULK_THRESHOLD = 10
 DEFAULT_FROM_EMAIL = "Board-Gamers <info@board-gamers.com>"
 # Receives the admin notifications (new events to approve). Empty = none sent.
 ADMIN_PERSONAL_EMAIL = env('ADMIN_PERSONAL_EMAIL', default='')
@@ -365,7 +373,8 @@ RECAPTCHA_PUBLIC_KEY = env('RECAPTCHA_PUBLIC_KEY')
 RECAPTCHA_PRIVATE_KEY = env('RECAPTCHA_PRIVATE_KEY')
 
 # SEO
-META_USE_TITLE_TAG = True
+# base.html renders <title> itself, adding the site name to meta.title.
+META_USE_TITLE_TAG = False
 META_SITE_PROTOCOL = SITE_PROTOCOL
 META_SITE_DOMAIN = SITE_DOMAIN
 META_USE_JSON_LD_SCHEMA = False

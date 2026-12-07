@@ -4,15 +4,13 @@ import json
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
-from django.contrib.gis.geoip2 import GeoIP2, GeoIP2Exception
-from django.contrib.gis.geos import Point
 from django.contrib.gis.measure import Distance
-from django.contrib.gis.db.models.functions import Distance as DbDistance
-from geoip2.errors import AddressNotFoundError
 from django.contrib.messages.views import SuccessMessageMixin
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
-from django.db.models import Count, Prefetch, Q
+from django.db.models.deletion import RestrictedError
+from django.db.models import Prefetch, Q
+from django.db.models.functions import Lower
 from django.forms import inlineformset_factory
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -23,10 +21,13 @@ from django.utils.translation import gettext_lazy as _, ngettext
 from django.views import generic, View
 from meta.views import Meta
 
-from webapp.forms import TableForm, TableLinkFormSet, TableDuplicateForm, DuplicateTableLinkForm, CustomLoginForm, CommentForm, AddTablePlayerForm
+from webapp.forms import TableForm, TableLinkFormSet, TableDuplicateForm, DuplicateTableLinkForm, CommentForm, AddTablePlayerForm, \
+    CreatableLocationPickerWidget
 from webapp.messages import MSG_VERIFY_EMAIL_BEFORE_PROCEEDING
-from webapp.models import Table, TableLink, Comment, Player, UserProfile, Game, Location, CommentType, GuestProfile, Membership, \
+from webapp.models import Event, Table, TableLink, Comment, Player, UserProfile, Location, CommentType, GuestProfile, LocationAccess, \
     GameOutcome, PlayerOutcome, ResultMode
+from webapp.services.station_conflicts import station_conflict_ids
+from webapp.services.viewer import get_viewer
 from webapp.services.tables import (
     MAX_TABLE_DUPLICATES, TableActionError, add_guest, can_comment, can_duplicate_table, can_edit_leaderboard, can_manage_roster,
     comment_badges, duplicate_draft, duplicate_table, is_table_host, join_table,
@@ -44,7 +45,7 @@ class IsAuthorOrAdminTestMixin(UserPassesTestMixin):
         location = getattr(obj, 'location', None)
         if location and user.is_authenticated:
             up = user.user_profile
-            if location.creator_id == up.id or location.managers.filter(id=up.id).exists():
+            if location.is_manager(up):
                 return True
         return False
 
@@ -66,93 +67,6 @@ class IsNotClosedMixin(UserPassesTestMixin):
         if obj and obj.status == self.closed_status:
             raise PermissionDenied("Non è possibile eliminare un tavolo chiuso.")
         return super().handle_no_permission()
-
-
-def _location_picker_sections(request):
-    """Default cards for the location filter modal: the user's own and followed
-    locations, falling back to the busiest ones (anonymous visitors included)."""
-    if request.user.is_authenticated:
-        profile = request.user.user_profile
-        own = list(Location.objects
-                   .filter(Q(creator=profile) | Q(managers=profile))
-                   .distinct().order_by('name'))
-        followed = list(Location.objects
-                        .filter(followers__user_profile=profile)
-                        .exclude(id__in=[location.id for location in own])
-                        .distinct().order_by('name'))
-        sections = [(title, locations) for title, locations in
-                    [(_("Your locations"), own), (_("Followed locations"), followed)] if locations]
-        if sections:
-            return sections
-    popular = list(Location.objects
-                   .annotate(tables_count=Count('tables'))
-                   .filter(tables_count__gt=0)
-                   .order_by('-tables_count', 'name')[:6])
-    return [(_("Most active locations"), popular)] if popular else []
-
-
-class TableIndexView(generic.ListView):
-    template_name = "tables/table_index.html"
-    context_object_name = "tables"
-    paginate_by = 15
-
-    def get_queryset(self):
-        g = GeoIP2()
-        x_forwarded_for = self.request.META.get('HTTP_X_FORWARDED_FOR')
-        if x_forwarded_for:
-            user_ip = x_forwarded_for.split(',')[0]
-        else:
-            user_ip = self.request.META.get('REMOTE_ADDR')
-        if user_ip == '127.0.0.1':
-            user_ip = '93.66.88.167'
-        try:
-            user_point = g.geos(user_ip)
-        except (AddressNotFoundError, GeoIP2Exception, ValueError):
-            # IP not in the GeoIP database (e.g. datacenter/bot) or malformed:
-            # fall back to a default point so table ordering by distance still works.
-            user_point = Point(9.19, 45.46, srid=4326)
-
-        today = timezone.localdate()
-        comments_prefetch = Prefetch('comments', queryset=Comment.objects.select_related('author', 'author__user'))
-        players_prefetch = Prefetch('player_set', queryset=Player.objects.select_related('user_profile__user', 'guest_profile'))
-        games_prefetch = Prefetch('game', queryset=Game.objects.all())
-
-        qs = (Table.objects
-              .filter(event__isnull=True)
-              .select_related('author', 'author__user', 'location')
-              .prefetch_related(comments_prefetch, players_prefetch, games_prefetch)
-              .annotate(distance=DbDistance('location__point', user_point)))
-
-        self.tab = 'past' if self.request.GET.get('tab') == 'past' else 'upcoming'
-        self.location_slug = self.request.GET.get('location', '').strip()
-        self.q = self.request.GET.get('q', '').strip()
-
-        if self.location_slug:
-            qs = qs.filter(location__slug=self.location_slug)
-        if self.q:
-            qs = qs.filter(Q(title__icontains=self.q) | Q(description__icontains=self.q))
-
-        if self.tab == 'past':
-            secondary_order = '-time' if self.location_slug else 'distance'
-            return qs.filter(date__lt=today).order_by('-date', secondary_order)
-        secondary_order = 'time' if self.location_slug else 'distance'
-        return qs.filter(date__gte=today).order_by('date', secondary_order)
-
-    def get_context_data(self, **kwargs):
-        context = super(TableIndexView, self).get_context_data(**kwargs)
-        context['tab'] = self.tab
-        context['q'] = self.q
-        context['selected_location'] = self.location_slug
-        context['selected_location_obj'] = (
-            Location.objects.filter(slug=self.location_slug).first() if self.location_slug else None)
-        context['location_picker_sections'] = _location_picker_sections(self.request)
-        context['has_filters'] = bool(self.q or self.location_slug)
-        context['login_form'] = CustomLoginForm()
-        context['meta'] = Meta(
-            title=_("Game Tables - Board-Gamers.com"),
-            description=_("Discover all available game tables and join the game!"),
-        )
-        return context
 
 
 def _leaderboard_context(table, players, profile, can_edit):
@@ -229,7 +143,7 @@ class BaseTableDetailView(generic.DetailView):
 
     def get_queryset(self):
         comments_prefetch = Prefetch('comments', queryset=Comment.objects.select_related('author', 'author__user'))
-        return super().get_queryset().prefetch_related(comments_prefetch)
+        return super().get_queryset().visible_to(self.request.user).prefetch_related(comments_prefetch)
 
     def get_comment_redirect(self):
         raise NotImplementedError
@@ -284,6 +198,9 @@ class BaseTableDetailView(generic.DetailView):
         context.update({
             'comment_form': CommentForm(),
             'can_comment': can_comment(profile, table, is_host=self.is_table_host),
+            'is_player': bool(profile) and players.filter(user_profile=profile).exists(),
+            'just_joined': self.request.session.pop('table_just_joined', None) == table.pk,
+            'login_url': f"{reverse('login')}?{urlencode({'next': self.request.path})}",
             'comments': comments,
             'available_seats': max_players - current_players,
             'available_seats_range': range(max(0, max_players - current_players)),
@@ -321,13 +238,21 @@ class BaseTableDetailView(generic.DetailView):
         return self.render_to_response(context)
 
 
+#: The pages a table's page leads back to when opened from them (?from=): a festival's page and
+#: its program; otherwise the table's event or location
+TABLE_BACK_PAGES = ('festival', 'festival-program')
+
+
 class TableDetailView(BaseTableDetailView):
     template_name = "tables/table_detail.html"
 
     def dispatch(self, request, *args, **kwargs):
-        table = get_object_or_404(Table.objects.select_related('event'), slug=kwargs['slug'])
+        table = get_object_or_404(Table.objects.visible_to(request.user).select_related('event'), slug=kwargs['slug'])
         if table.event_id:
-            return redirect('event_table_detail', event_slug=table.event.slug, table_slug=table.slug)
+            # Keeping where it was opened from (a festival's page or program), for the way back
+            url = reverse('event_table_detail', kwargs={'event_slug': table.event.slug, 'table_slug': table.slug})
+            came_from = request.GET.get('from')
+            return redirect(f'{url}?from={came_from}' if came_from in TABLE_BACK_PAGES else url)
         return super().dispatch(request, *args, **kwargs)
 
     def get_comment_redirect(self):
@@ -337,28 +262,11 @@ class TableDetailView(BaseTableDetailView):
         context = super().get_context_data(**kwargs)
         table = self.object
 
-        is_active_member = False
-        has_pending_membership = False
-        is_location_manager = self.is_table_host  # a location table: its host is the location
-        if self.request.user.is_authenticated and table.location:
-            up = self.request.user.user_profile
-            loc = table.location
-            if not is_location_manager:
-                has_pending_membership = Membership.objects.filter(
-                    member__location=loc,
-                    member__user_profile=up,
-                    status=Membership.PENDING,
-                ).exists()
-                is_active_member = Membership.objects.filter(
-                    member__location=loc,
-                    member__user_profile=up,
-                    status=Membership.ACTIVE,
-                ).exists()
+        table_join = get_viewer(self.request).table_join_access(table.location) if table.location else LocationAccess()
 
         context.update({
-            'is_active_member': is_active_member,
-            'has_pending_membership': has_pending_membership,
-            'is_location_manager': is_location_manager,
+            'table_join': table_join,
+            'join_location': table.location,
             # Mirrors the service rule, so the template never offers a control
             # the action would then refuse.
             'can_manage_roster': (
@@ -371,7 +279,7 @@ class TableDetailView(BaseTableDetailView):
 
 @login_required
 def table_players_view(request, slug):
-    table = get_object_or_404(Table, slug=slug)
+    table = get_object_or_404(Table.objects.visible_to(request.user), slug=slug)
 
     if not can_manage_roster(request.user.user_profile, table):
         messages.error(request, "You do not have permission to manage players for this table.", extra_tags="danger")
@@ -392,7 +300,7 @@ class AddTablePlayerView(LoginRequiredMixin, View):
     """View to manually add a player to a table (author/admin only)"""
 
     def post(self, request, *args, **kwargs):
-        table = get_object_or_404(Table, slug=kwargs['slug'])
+        table = get_object_or_404(Table.objects.visible_to(request.user), slug=kwargs['slug'])
 
         if not can_manage_roster(request.user.user_profile, table):
             messages.error(request, _("You do not have permission to add players to this table."), extra_tags="danger")
@@ -432,7 +340,7 @@ class AddTablePlayerView(LoginRequiredMixin, View):
 
 @login_required
 def remove_player_view(request, slug, player_id):
-    table = get_object_or_404(Table, slug=slug)
+    table = get_object_or_404(Table.objects.visible_to(request.user), slug=slug)
     player = get_object_or_404(Player, id=player_id, table=table)
 
     if not can_manage_roster(request.user.user_profile, table):
@@ -480,24 +388,46 @@ def _table_creation_refusal(request, location):
         messages.error(request, MSG_VERIFY_EMAIL_BEFORE_PROCEEDING, extra_tags="danger")
         return redirect("location-detail", location.slug)
 
-    user_profile = request.user.user_profile
-    is_manager = location.creator == user_profile or user_profile in location.managers.all()
-    if not is_manager and not request.user.is_superuser:
-        perm = location.table_creation_permission
-        if perm == location.PERM_MANAGERS_ONLY:
-            messages.error(request, _("Only owners and managers can create tables here."), extra_tags="danger")
-            return redirect("location-detail", location.slug)
-        elif perm == location.PERM_MEMBERS_ONLY:
-            from webapp.models import Membership
-            is_member = Membership.objects.filter(
-                member__location=location,
-                member__user_profile=user_profile,
-                status=Membership.ACTIVE,
-            ).exists()
-            if not is_member:
-                messages.error(request, _("Only members can create tables here."), extra_tags="danger")
-                return redirect("location-detail", location.slug)
+    access = location.table_creation_access(request.user.user_profile)
+    if access.managers_only:
+        messages.error(request, _("Only owners and managers can create tables here."), extra_tags="danger")
+        return redirect("location-detail", location.slug)
+    if access.needs_membership:
+        messages.error(request, _("Only members can create tables here."), extra_tags="danger")
+        return redirect("location-detail", location.slug)
     return None
+
+
+@login_required
+def table_new_view(request):
+    """"New table" (plan F2): straight to the table form when the location is known, from
+    the context (?location=, ?event=, with an optional ?date=) or because it is the only one
+    the user may use; otherwise a chooser of the locations where they may create tables."""
+    profile = request.user.user_profile
+    date_query = {'date': request.GET['date']} if request.GET.get('date') else None
+    creatable = Location.table_creation_locations(request.user)
+
+    if event_slug := request.GET.get('event', '').replace('\x00', ''):
+        event = Event.objects.filter(slug=event_slug).first()
+        if event and event.can_create_table(profile):
+            return redirect(reverse('event-table-create', args=[event.slug], query=date_query))
+    if location_slug := request.GET.get('location', '').replace('\x00', ''):
+        location = creatable.filter(slug=location_slug).first()
+        if location:
+            return redirect(reverse('location-table-create', args=[location.slug], query=date_query))
+
+    first_two = list(creatable.order_by('pk')[:2])
+    if len(first_two) == 1:
+        return redirect(reverse('location-table-create', args=[first_two[0].slug], query=date_query))
+
+    viewer = get_viewer(request)
+    yours = list(creatable.filter(pk__in=viewer.own_location_ids).order_by(Lower('name'), 'pk'))
+    picker = CreatableLocationPickerWidget().render('location', '')
+    return render(request, 'tables/table_new.html', {
+        'has_choices': bool(first_two), 'your_locations': yours, 'picker': picker,
+        'date': request.GET.get('date', ''),
+        'meta': Meta(title=_('New table')),
+    })
 
 
 @login_required
@@ -528,6 +458,7 @@ def table_create_view(request, location_slug):
                     table.players.add(request.user.user_profile)
 
             messages.success(request, _("Table was created successfully"))
+            warn_station_conflict(request, table)
             return redirect(reverse("table-detail", kwargs={"slug": table.slug}))
     else:
         if date_param := request.GET.get('date'):
@@ -540,6 +471,7 @@ def table_create_view(request, location_slug):
         "link_formset": link_formset,
         "links_formset_open": _links_formset_open(link_formset),
         "location": location,
+        "meta": Meta(title=_("New table")),
     }
 
     return render(request, "tables/table_add_or_edit.html", context)
@@ -549,7 +481,7 @@ def table_create_view(request, location_slug):
 @only_admin_can_edit_closed_table
 @only_author_or_admin_can_edit
 def table_update_view(request, location_slug, table_slug):
-    table = get_object_or_404(Table, slug=table_slug)
+    table = get_object_or_404(Table.objects.visible_to(request.user), slug=table_slug, location__slug=location_slug)
 
     if table.location is None:  # Controllo di sicurezza per evitare problemi
         table.location = get_object_or_404(Location, slug=location_slug)
@@ -567,6 +499,7 @@ def table_update_view(request, location_slug, table_slug):
             form.save_m2m()  # Per salvare correttamente i giochi
             link_formset.save()
             messages.success(request, _("Table was updated successfully"))
+            warn_station_conflict(request, table)
             return redirect(reverse("table-detail", kwargs={"slug": table.slug}))
     else:
         form = TableForm(instance=table, location=location, user=request.user)
@@ -578,8 +511,33 @@ def table_update_view(request, location_slug, table_slug):
         "links_formset_open": _links_formset_open(link_formset),
         "location": location,
         "table": table,
+        "meta": Meta(title=_("Edit table")),
     }
     return render(request, "tables/table_add_or_edit.html", context)
+
+
+def warn_station_conflict(request, table):
+    if not table.physical_table_id:
+        return False
+    user = request.user
+    public_only = not (user.is_superuser or is_table_host(user.user_profile, table))
+    if not station_conflict_ids([table], public_only=public_only):
+        return False
+    messages.warning(request, _(
+        "Warning: this station is already booked by another table at an overlapping time."))
+    return True
+
+
+def remove_layout_resource(request, queryset, success_message):
+    try:
+        with transaction.atomic():
+            resource = queryset.select_for_update().first()
+            if resource is not None:
+                resource.delete()
+    except RestrictedError:
+        messages.error(request, _('Reassign upcoming event sessions before removing this play area or station.'))
+    else:
+        messages.success(request, success_message)
 
 
 def _duplicate_link_formset(source, data=None):
@@ -601,7 +559,7 @@ def _next_weekly_date(table):
 
 @login_required
 def table_duplicate_view(request, slug):
-    source = get_object_or_404(Table.objects.select_related('location', 'game', 'author'), slug=slug)
+    source = get_object_or_404(Table.objects.visible_to(request.user).select_related('location', 'game', 'author'), slug=slug)
     profile = request.user.user_profile
     if not can_duplicate_table(profile, source):
         messages.error(request, _("You don't have permission to duplicate this table."), extra_tags="danger")
@@ -616,14 +574,18 @@ def table_duplicate_view(request, slug):
         if form.is_valid() and link_formset.is_valid():
             links = [(f.cleaned_data['label'], f.cleaned_data['url']) for f in link_formset.forms
                      if f.cleaned_data and not f.cleaned_data.get('DELETE')]
-            copies = duplicate_table(
-                source, form.instance, form.cleaned_data['dates'], links,
-                copy_players=form.cleaned_data['copy_players'], by=profile,
-            )
-            messages.success(request, ngettext(
-                "%(count)d table was created", "%(count)d tables were created", len(copies),
-            ) % {'count': len(copies)})
-            return redirect("table-detail", slug=copies[0].slug)
+            try:
+                copies = duplicate_table(
+                    source, form.instance, form.cleaned_data['dates'], links,
+                    copy_players=form.cleaned_data['copy_players'], by=profile,
+                )
+            except ValidationError as error:
+                form.add_error(None, error)
+            else:
+                messages.success(request, ngettext(
+                    "%(count)d table was created", "%(count)d tables were created", len(copies),
+                ) % {'count': len(copies)})
+                return redirect("table-detail", slug=copies[0].slug)
     else:
         form = TableDuplicateForm(instance=draft)
         link_formset = _duplicate_link_formset(source)
@@ -657,7 +619,7 @@ def table_duplicate_view(request, slug):
 @login_required
 @author_or_admin_required
 def add_external_player(request, slug, available_seats):
-    table = get_object_or_404(Table, slug=slug)
+    table = get_object_or_404(Table.objects.visible_to(request.user), slug=slug)
 
     if request.method == "POST":
         if available_seats > 0 or table.unlimited_seats:
@@ -670,7 +632,7 @@ def add_external_player(request, slug, available_seats):
 @login_required
 @author_or_admin_required
 def remove_external_player(request, slug):
-    table = get_object_or_404(Table, slug=slug)
+    table = get_object_or_404(Table.objects.visible_to(request.user), slug=slug)
 
     if request.method == "POST":
         if table.external_players > 0:
@@ -683,7 +645,7 @@ def remove_external_player(request, slug):
 @login_required
 @author_or_admin_required
 def clear_external_players(request, slug):
-    table = get_object_or_404(Table, slug=slug)
+    table = get_object_or_404(Table.objects.visible_to(request.user), slug=slug)
 
     if request.method == "POST":
         if table.external_players > 0:
@@ -703,10 +665,21 @@ class TableDeleteView(
     model = Table
     template_name = "tables/table_delete.html"
 
+    def get_queryset(self):
+        return super().get_queryset().visible_to(self.request.user)
+
     slug_field = "slug"
     slug_url_kwarg = "slug"
 
-    success_message = "Table was deleted successfully"
+    def test_func(self):
+        table = self.get_object()
+        if table.status == Table.CLOSED:
+            return False
+        if table.event_id and table.event.organizer_location_id:
+            return can_manage_roster(self.request.user.user_profile, table)
+        return super().test_func()
+
+    success_message = _("Table was deleted successfully")
 
     def get_success_url(self):
         if self.object.event_id:
@@ -739,7 +712,7 @@ def _report_table_action_error(request, error):
 
 class JoinTableView(LoginRequiredMixin, View):
     def post(self, request, *args, **kwargs):
-        table = get_object_or_404(Table, slug=self.kwargs['slug'])
+        table = get_object_or_404(Table.objects.visible_to(request.user), slug=self.kwargs['slug'])
 
         try:
             result = join_table(request.user.user_profile, table)
@@ -747,18 +720,21 @@ class JoinTableView(LoginRequiredMixin, View):
             _report_table_action_error(request, error)
             return redirect('table-detail', slug=self.kwargs['slug'])
 
-        messages.success(request, 'Table joined!')
+        # Shown once by the table page as the "You're in!" dialog, with the share button
+        request.session['table_just_joined'] = table.pk
         for warning in result.warnings:
             messages.warning(request, warning.message)
 
-        return redirect('table-detail', slug=self.kwargs['slug'])
+        came_from = request.GET.get('from')
+        url = reverse('table-detail', kwargs={'slug': self.kwargs['slug']})
+        return redirect(f'{url}?from={came_from}' if came_from in TABLE_BACK_PAGES else url)
 
 
 class SaveTableResultView(LoginRequiredMixin, View):
     """JSON endpoint of the leaderboard editor: validates and stores the whole result."""
 
     def post(self, request, *args, **kwargs):
-        table = get_object_or_404(Table, slug=self.kwargs['slug'])
+        table = get_object_or_404(Table.objects.visible_to(request.user), slug=self.kwargs['slug'])
         try:
             data = json.loads(request.body)
         except (ValueError, TypeError):
@@ -776,7 +752,7 @@ class SaveTableResultView(LoginRequiredMixin, View):
 
 class LeaveTableView(LoginRequiredMixin, View):
     def post(self, request, *args, **kwargs):
-        table = get_object_or_404(Table, slug=self.kwargs['slug'])
+        table = get_object_or_404(Table.objects.visible_to(request.user), slug=self.kwargs['slug'])
 
         try:
             leave_table(request.user.user_profile, table)
@@ -788,7 +764,7 @@ class LeaveTableView(LoginRequiredMixin, View):
 
 class AddGuestToTableView(LoginRequiredMixin, View):
     def post(self, request, *args, **kwargs):
-        table = get_object_or_404(Table, slug=kwargs['slug'])
+        table = get_object_or_404(Table.objects.visible_to(request.user), slug=kwargs['slug'])
         guest = get_object_or_404(
             GuestProfile, id=request.POST.get('guest_id'), owner=request.user.user_profile)
 
@@ -802,7 +778,7 @@ class AddGuestToTableView(LoginRequiredMixin, View):
 
 class RemoveGuestFromTableView(LoginRequiredMixin, View):
     def post(self, request, *args, **kwargs):
-        table = get_object_or_404(Table, slug=kwargs['slug'])
+        table = get_object_or_404(Table.objects.visible_to(request.user), slug=kwargs['slug'])
         player = get_object_or_404(
             Player, id=kwargs['player_id'], table=table, guest_profile__isnull=False)
 

@@ -1,6 +1,7 @@
 from django.contrib import admin, messages
 from django.contrib.admin.widgets import AdminFileWidget
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.forms import BaseInlineFormSet, ModelForm
 from django.shortcuts import redirect
 from django.template.response import TemplateResponse
 from django.urls import path, reverse
@@ -14,13 +15,13 @@ from django_json_widget.widgets import JSONEditorWidget
 from modeltranslation.admin import TabbedTranslationAdmin
 
 from webapp.fields import NetworkLogoImageField
-from webapp.forms import BannerChangeListForm, BannerForm, NetworkForm, NetworkLogoField
+from webapp.forms import BannerChangeListForm, BannerForm, LocationPermissionsForm, NetworkForm, NetworkLogoField, SponsorForm
 from webapp.models import UserProfile, Table, TableLink, Comment, Player, Location, Game, LocationFollower, FavoriteUser, Notification, Member, \
     Membership, MembershipDocument, SignedMembershipDocument, GuestProfile, LocationGame, FAQCategory, FAQ, TelegramGroupConfig, \
-    TelegramSetupToken, Event, PlayArea, EventDate, PushSubscription, \
+    TelegramSetupToken, Event, Festival, Sponsor, PlayArea, EventDate, PushSubscription, \
     PhysicalTable, EventParticipant, EventGame, EventGameTag, LocationGameTag, LocationNetwork, Network, Banner
 from webapp.services import games as game_services
-from webapp.services import profile_merge
+from webapp.services import cancellation, profile_merge
 from webapp.services.tables import sync_legacy_result
 
 
@@ -216,8 +217,14 @@ class LocationNetworkInline(admin.TabularInline):
         return super().get_queryset(request).select_related('network')
 
 
+class LocationAdminForm(LocationPermissionsForm):
+    class Meta(LocationPermissionsForm.Meta):
+        fields = '__all__'
+
+
 @admin.register(Location)
 class LocationAdmin(admin.ModelAdmin):
+    form = LocationAdminForm
     list_display = ("name", "city", "creator", "enable_membership", "enable_calendar", "created_at")
     list_filter = ("city", "network_affiliations__network", "enable_membership", "enable_calendar", "created_at")
     list_editable = ("enable_membership", "enable_calendar")
@@ -514,7 +521,40 @@ class PlayAreaInline(admin.TabularInline):
     fields = ('name', 'order')
 
 
+class EventDateInlineFormSet(BaseInlineFormSet):
+    def clean(self):
+        super().clean()
+        if not self.instance.organizer_location_id or any(self.errors):
+            return
+        days = []
+        for form in self.forms:
+            data = form.cleaned_data
+            if not data.get('DELETE') and data.get('date'):
+                self.instance.validate_festival_day(data['date'])
+                days.append(data['date'])
+            if form.instance.pk and (data.get('DELETE') or 'date' in form.changed_data):
+                old = EventDate.objects.get(pk=form.instance.pk)
+                old.check_removal(replacing=True)
+        if self.instance.is_published and not days:
+            raise ValidationError(_('A published event needs at least one date.'))
+
+    @transaction.atomic
+    def save(self, commit=True):
+        if not commit or not self.instance.organizer_location_id:
+            return super().save(commit=commit)
+        event = Event.objects.select_for_update().get(pk=self.instance.pk)
+        # Django deletes existing inlines before saving new ones. Check the
+        # last-day rule against the result of the whole calendar edit.
+        for form in self.deleted_forms:
+            form.instance._defer_last_date_check = True
+        dates = super().save()
+        if event.is_published and not event.dates.exists():
+            raise ValidationError(_('A published event needs at least one date.'))
+        return dates
+
+
 class EventDateInline(admin.TabularInline):
+    formset = EventDateInlineFormSet
     model = EventDate
     extra = 1
     fields = ('date',)
@@ -525,18 +565,80 @@ class PhysicalTableInline(admin.TabularInline):
     extra = 1
     fields = ('name', 'play_area', 'order')
 
+    def formfield_for_foreignkey(self, db_field, request, **kwargs):
+        if db_field.name == 'play_area':
+            # Only the event's own areas, each named without a query of its own
+            event_id = request.resolver_match.kwargs.get('object_id')
+            kwargs['queryset'] = (PlayArea.objects.filter(event_id=event_id).select_related('event')
+                                  if event_id else PlayArea.objects.none())
+        return super().formfield_for_foreignkey(db_field, request, **kwargs)
+
+
+class EventStatusForm(ModelForm):
+    """Cancelling or restoring goes through the list's actions (services/cancellation.py), which tell
+    the people attending and the festival's managers and drop the link requests: not the status field."""
+
+    def clean_status(self):
+        status = self.cleaned_data['status']
+        before = self.instance.status if self.instance.pk else None
+        if status != before and Event.CANCELLED in (status, before):
+            raise ValidationError(_('Cancel or restore it with the actions of the list: they notify its people.'))
+        return status
+
+
+class EventAdminForm(EventStatusForm):
+    class Meta:
+        model = Event
+        fields = '__all__'
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if 'organizer_location' in self.fields:
+            self.fields['organizer_location'].required = (
+                self.instance._state.adding or self.instance.organizer_location_id is not None
+            )
+
+
+def _apply(model_admin, request, queryset, action, done):
+    """Cancel or restore each one through services/cancellation.py, as its panel does."""
+    for item in queryset:
+        try:
+            action(item, request.user)
+        except (PermissionDenied, ValidationError) as error:
+            reason = ' '.join(error.messages) if isinstance(error, ValidationError) else _('Not allowed.')
+            model_admin.message_user(request, f'{item}: {reason}', messages.ERROR)
+        else:
+            model_admin.message_user(request, done % {'name': item.name}, messages.SUCCESS)
+
 
 @admin.register(Event)
 class EventAdmin(admin.ModelAdmin):
-    # Not editable until the event pages show them.
-    exclude = ('organizer_location', 'venue_location', 'venue_name')
+    form = EventAdminForm
+    # The users are searched, not listed: a select of every user makes the page slow
+    autocomplete_fields = ('organizer_location', 'venue_location', 'creator', 'managers', 'allowed_table_creators')
     list_display = ('name', 'city', 'creator', 'status', 'participant_count', 'created_at')
     list_filter = ('status', 'city')
     list_editable = ('status',)
     search_fields = ('name', 'city', 'creator__nickname')
-    filter_horizontal = ('managers', 'sponsor_locations', 'allowed_table_creators')
-    readonly_fields = ('created_at', 'updated_at')
+    filter_horizontal = ('sponsor_locations',)
+    readonly_fields = ('created_at', 'updated_at', 'venue_layout_requested_from', 'venue_layout_approved', 'festival')
     inlines = [PlayAreaInline, EventDateInline, PhysicalTableInline]
+    actions = ('cancel', 'restore')
+
+    def has_delete_permission(self, request, obj=None):
+        # Deleting takes its tables and the players' history with it: cancel it instead
+        return request.user.is_superuser
+
+    def get_changelist_form(self, request, **kwargs):
+        return super().get_changelist_form(request, form=EventStatusForm, **kwargs)
+
+    @admin.action(description=_('Cancel'), permissions=['change'])
+    def cancel(self, request, queryset):
+        _apply(self, request, queryset, cancellation.cancel_event, _('%(name)s was cancelled.'))
+
+    @admin.action(description=_('Restore as draft'), permissions=['change'])
+    def restore(self, request, queryset):
+        _apply(self, request, queryset, cancellation.restore_event, _('%(name)s is a draft again.'))
 
     @admin.display(description=_('Participants'), ordering='_participant_count')
     def participant_count(self, obj):
@@ -545,6 +647,80 @@ class EventAdmin(admin.ModelAdmin):
     def get_queryset(self, request):
         return super().get_queryset(request).annotate(
             _participant_count=models.Count('participants', distinct=True))
+
+    @transaction.atomic
+    def save_model(self, request, obj, form, change):
+        if change:
+            # A legacy mapping may have run while the admin form was being validated.
+            current = Event.objects.select_for_update().only('festival_id', 'organizer_location_id').get(pk=obj.pk)
+            obj.festival_id = current.festival_id
+            if obj.organizer_location_id is None:
+                obj.organizer_location_id = current.organizer_location_id
+        super().save_model(request, obj, form, change)
+
+
+@admin.register(Sponsor)
+class SponsorAdmin(admin.ModelAdmin):
+    form = SponsorForm
+    fields = ('name', 'logo', 'website', 'location')
+    list_display = ('name', 'website', 'location')
+    list_select_related = ('location',)
+    search_fields = ('name',)
+    autocomplete_fields = ('location',)
+
+
+@admin.register(Festival)
+class FestivalAdmin(admin.ModelAdmin):
+    list_display = ('name', 'creator', 'status', 'approved_by', 'approved_at')
+    list_filter = ('status',)
+    search_fields = ('name',)
+    readonly_fields = ('slug', 'status', 'approved_by', 'approved_at')
+    raw_id_fields = ('creator',)
+    filter_horizontal = ('managers', 'sponsors')
+    actions = ('approve_publication', 'back_to_draft', 'block', 'cancel', 'restore')
+
+    def has_delete_permission(self, request, obj=None):
+        return request.user.is_superuser
+
+    @admin.action(description=_('Cancel'), permissions=['change'])
+    def cancel(self, request, queryset):
+        _apply(self, request, queryset, cancellation.cancel_festival, _('%(name)s was cancelled.'))
+
+    @admin.action(description=_('Restore as draft'), permissions=['change'])
+    def restore(self, request, queryset):
+        _apply(self, request, queryset, cancellation.restore_festival, _('%(name)s is a draft again.'))
+
+    def get_readonly_fields(self, request, obj=None):
+        if obj is None or obj.can_manage(request.user):
+            return self.readonly_fields
+        return (*self.readonly_fields, 'managers', 'sponsors', 'creator')
+
+    def save_related(self, request, form, formsets, change):
+        super().save_related(request, form, formsets, change)
+        # The owner is always one of its managers
+        if form.instance.creator_id:
+            form.instance.managers.add(form.instance.creator_id)
+
+    @admin.action(description=_('Approve publication'), permissions=['change'])
+    def approve_publication(self, request, queryset):
+        for festival in queryset:
+            try:
+                if festival.publish(request.user):
+                    self.message_user(request, _('%(name)s was published.') % {'name': festival.name}, messages.SUCCESS)
+            except ValidationError as error:
+                self.message_user(request, f"{festival}: {' '.join(error.messages)}", messages.ERROR)
+
+    @admin.action(description=_('Back to draft'), permissions=['change'])
+    def back_to_draft(self, request, queryset):
+        for festival in queryset:
+            if festival.withdraw(request.user, Event.DRAFT):
+                self.message_user(request, _('%(name)s is back to draft.') % {'name': festival.name}, messages.SUCCESS)
+
+    @admin.action(description=_('Block'), permissions=['change'])
+    def block(self, request, queryset):
+        for festival in queryset:
+            if festival.withdraw(request.user, Event.BLOCKED):
+                self.message_user(request, _('%(name)s was blocked.') % {'name': festival.name}, messages.SUCCESS)
 
 
 @admin.register(EventGameTag)
@@ -559,7 +735,7 @@ class EventGameTagAdmin(admin.ModelAdmin):
 class EventGameAdmin(admin.ModelAdmin):
     list_display = ('game', 'event', 'created_at')
     search_fields = ('game__name', 'event__name')
-    autocomplete_fields = ('event', 'game')
+    autocomplete_fields = ('event', 'game', 'source_location_game')
     filter_horizontal = ('tags', 'sponsor_locations')
     readonly_fields = ('uuid', 'created_at', 'updated_at')
 

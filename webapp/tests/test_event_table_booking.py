@@ -36,7 +36,7 @@ class EventTableBookingTest(TestCase):
         self.event.save()
         self.assertEqual(self.client.get(self.program_url).status_code, 200)
         response = self.client.get(self.detail_url)
-        self.assertContains(response, f'href="{self.program_url}"')
+        self.assertContains(response, 'id="event-tables"')  # the tables are on the event page
 
     def test_event_page_hides_program_link(self):
         self.client.force_login(UserProfileFactory().user)
@@ -54,10 +54,8 @@ class EventTableBookingTest(TestCase):
         content = self.client.get(self.detail_url).content.decode()
         self.assertIn('href="https://example.com/tickets" target="_blank"', content)
         self.assertIn('Buy them online', content)
-        # After the hero CTA, the first card is the custom button, then the program card
-        hero_cta = content.index(f'href="{self.program_url}"')
-        program_card = content.index(f'href="{self.program_url}"', hero_cta + 1)
-        self.assertLess(content.index('https://example.com/tickets'), program_card)
+        # The custom button comes first, then the tables
+        self.assertLess(content.index('https://example.com/tickets'), content.index('id="event-tables"'))
 
     def test_custom_button_hidden_without_url(self):
         self.event.custom_button_title = 'Tickets'

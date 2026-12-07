@@ -1,0 +1,95 @@
+{% extends "base_webapp.html" %}
+{% load i18n custom_tags static %}
+
+{% block content %}
+  {% url 'festival-initiatives' festival.slug as initiatives_url %}
+  {% trans "Initiatives" as back_label %}
+  <div class="max-w-xl">
+    {% page_header page_title subtitle=festival.name back_url=initiatives_url back_label=back_label %}
+
+    {# Festival context: venue and linking behaviour #}
+    <div class="mb-6 flex items-start gap-3 rounded-xl border border-divider bg-surface-alt p-4 text-sm">
+      {% include "components/icon.html" with name="map-pin" class="mt-0.5 w-4 h-4 flex-shrink-0 text-link" only %}
+      <div class="space-y-1 min-w-0">
+        <p class="text-content">
+          {% if festival.venue_label %}
+            {% blocktrans with name=festival.name venue=festival.venue_label %}Pre-filled with the venue of <strong>{{ name }}</strong> ({{ venue }}), its dates, own spaces and selected games.{% endblocktrans %}
+          {% else %}
+            {% blocktrans with name=festival.name %}Pre-filled with the venue and dates of <strong>{{ name }}</strong>, own spaces and selected games.{% endblocktrans %}
+          {% endif %}
+        </p>
+        <p class="text-xs text-content-muted">
+          {% if can_manage_festival %}
+            {% trans "The event starts as a draft already linked to the festival. You can edit its spaces, games and venue from its management panel." %}
+          {% else %}
+            {% trans "The event starts as a draft and a link request is sent to the festival organizers. It will appear in the festival once accepted and published." %}
+          {% endif %}
+        </p>
+      </div>
+    </div>
+
+    <form method="post" enctype="multipart/form-data" class="space-y-5">
+      {% csrf_token %}
+      {% error_summary form %}
+
+      {% if single_location %}
+        <input type="hidden" name="organizer_location" value="{{ single_location.pk }}">
+        <div>
+          <p class="mb-1.5 text-xs font-semibold text-content-soft">{% translate "Organizing location" %}</p>
+          {% include "components/location_row.html" with location=single_location plain=True only %}
+        </div>
+      {% else %}
+        {% include "events/_form_field.html" with field=form.organizer_location only %}
+      {% endif %}
+
+      {% include "events/_form_field.html" with field=form.name only %}
+      {% include "events/_form_field.html" with field=form.type only %}
+      {% include "events/_form_field.html" with field=form.description only %}
+
+      <div>
+        <p class="text-xs font-semibold text-content-soft mb-2">{% translate "Cover image" %} <span class="font-normal text-content-muted">({% translate "optional" %})</span></p>
+        {% translate "Preview" as cover_preview %}
+        {% translate "Choose a landscape image. Without a cover, the event uses the location image or the default image." as cover_help %}
+        {% include "partials/_cover_field.html" with field=form.cover saved_image=form.initial.cover crop_ratio="1.7777777777777777" preview_ratio="video" preview_caption=cover_preview help_text=cover_help only %}
+      </div>
+
+      <fieldset class="space-y-2.5 rounded-xl border border-divider bg-surface p-4">
+        <legend class="px-1 text-sm font-bold text-content">{% trans "Festival dates" %}</legend>
+        <p class="text-xs text-content-muted">{% trans "Choose the days your initiative will run. Opening hours are copied from the festival and can be edited afterwards." %}</p>
+        {% if days_without_hours %}
+          <p class="flex items-start gap-2 rounded-lg border border-warning/30 bg-warning-soft px-3 py-2 text-xs text-content">
+            {% include "components/icon.html" with name="exclamation" class="mt-0.5 w-4 h-4 flex-shrink-0 text-warning" only %}
+            <span>{% trans "Some days have no opening hours yet: set them in the initiative's Dates before publishing it." %}</span>
+          </p>
+        {% endif %}
+        {% if form.dates.errors %}
+          <p class="text-xs font-semibold text-danger">{{ form.dates.errors|join:", " }}</p>
+        {% endif %}
+        <div class="space-y-2">
+          {% with selected_pks=form.dates.value %}
+            {% for day in form.fields.dates.queryset %}
+              <label class="flex cursor-pointer items-center gap-3 rounded-lg border border-divider bg-surface-alt/40 px-3 py-2.5 text-sm hover:bg-surface-alt">
+                <input type="checkbox" name="dates" value="{{ day.pk }}"
+                       {% if day.pk in selected_pks or day.pk|stringformat:"s" in selected_pks %}checked{% endif %}
+                       class="h-4 w-4 rounded accent-primary">
+                <span class="font-semibold text-content">{{ day.date|date:"l j F Y"|capfirst }}</span>
+                {% if day.opening_time and day.closing_time %}
+                  <span class="ml-auto whitespace-nowrap text-xs tabular-nums text-content-muted">{{ day.opening_time|time:"H:i" }}–{{ day.closing_time|time:"H:i" }}</span>
+                {% else %}
+                  <span class="ml-auto whitespace-nowrap text-xs font-semibold text-warning">{% trans "Hours to be set" %}</span>
+                {% endif %}
+              </label>
+            {% endfor %}
+          {% endwith %}
+        </div>
+      </fieldset>
+
+      {% if can_manage_festival %}{% trans "Create initiative" as submit_label %}{% else %}{% trans "Propose initiative" as submit_label %}{% endif %}
+      {% include "events/_form_actions.html" with cancel_url=initiatives_url submit_label=submit_label only %}
+    </form>
+  </div>
+{% endblock %}
+
+{% block extrabodyjs %}
+  {{ form.media.js }}
+{% endblock %}

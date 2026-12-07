@@ -56,6 +56,7 @@ six==1.17.0
 social-auth-app-django==7.2.0
 social-auth-core==6.2.0
 sqlparse==0.6.0
+tblib==3.2.2
 typing_extensions==4.12.2
 urllib3==2.8.0
 whitenoise==6.11.0

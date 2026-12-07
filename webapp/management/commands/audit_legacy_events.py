@@ -46,8 +46,9 @@ def audit_event(event):
         'name': event.name,
         'status': event.status,
         # Even a single sponsor is not evidence that they organized the event.
-        'mapping': {'organizer_location_id': None, 'classification': None, 'master_slug': None},
+        'mapping': {'organizer_location_id': None, 'classification': None, 'festival_slug': None},
         'venue': {
+            'name': event.venue_name, 'location_id': event.venue_location_id,
             'address': event.address, 'city': event.city,
             'latitude': event.latitude, 'longitude': event.longitude,
         },
@@ -84,14 +85,25 @@ def audit_event(event):
 class Command(BaseCommand):
     help = (
         'Audit legacy events and prepare a JSON mapping for review. All organizer and classification '
-        'choices are left blank. Review each as standalone or master_child (with a master_slug). '
+        'choices are left blank. Review each as standalone, festival_child (with a festival_slug) or '
+        'new_festival (creates the festival equivalent to the event). '
+        'Apply a reviewed report with map_legacy_events. '
         'Booking dates are evidence from tables, not explicit selections.'
     )
 
     def add_arguments(self, parser):
-        parser.add_argument('--output', metavar='FILE', help='Write clean JSON to this file.')
+        mode = parser.add_mutually_exclusive_group()
+        mode.add_argument('--output', metavar='FILE', help='Write clean JSON to this file.')
+        mode.add_argument('--check-ready', action='store_true', help='Fail if any event has no organizer.')
 
     def handle(self, *args, **options):
+        if options['check_ready']:
+            unassigned = Event.objects.filter(organizer_location__isnull=True).count()
+            if unassigned:
+                raise CommandError(f'{unassigned} event(s) still need an organizer.')
+            self.stdout.write('All events have an organizer.')
+            return
+
         events = [audit_event(event) for event in events_for_audit().iterator(chunk_size=100)]
         summary = {
             'event_count': len(events),

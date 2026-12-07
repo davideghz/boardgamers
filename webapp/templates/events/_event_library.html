@@ -1,0 +1,52 @@
+{% load i18n custom_tags %}
+{% comment %}
+«Ludoteca» on the event page, after «Tavoli»: only an event's own library (EventDetailView; an
+event that uses its location's library shows none, the location's page has it); and on a
+festival's page, the games of all its events, each saying who brings it. The page gives
+`library_url` («Vedi tutti»), `games_program_url` (a game's tables) and `game_query`. The number of
+games and «Vedi tutti» by the title, then the first games (services.event_games.library_preview),
+those featured first: a strip on phones, a grid from tablets. Under a game, its tables still to
+be played, when there are some. Its managers see why there is no library instead.
+{% endcomment %}
+{% if library_games %}
+<section id="event-library" aria-labelledby="event-library-title" class="scroll-mt-20">
+  <div class="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+    <h2 id="event-library-title" class="text-lg font-bold text-content">{% trans "Library" %} <span class="font-semibold text-content-muted">{{ library_total }}</span></h2>
+    {% see_all library_url below=False %}
+  </div>
+  <ul class="flex gap-3 overflow-x-auto snap-x snap-mandatory pb-2 sm:grid sm:grid-cols-3 lg:grid-cols-6 sm:overflow-visible sm:pb-0"
+      style="scrollbar-width: thin">
+    {% for entry in library_games %}
+      {% url 'game-detail' entry.game.slug as game_url %}
+      <li class="w-28 flex-shrink-0 snap-start sm:w-auto min-w-0">
+        <a href="{{ game_url }}{{ game_query }}" class="group block text-decoration-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus rounded-xl">
+          <div class="relative aspect-square overflow-hidden rounded-xl border border-divider bg-surface-input">
+            <img src="{{ entry.game.cover_url }}" alt="" loading="lazy" decoding="async"
+                 class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105">
+            {% for tag in entry.tags %}{% if tag.show_on_event_page %}
+              <span class="absolute left-1.5 top-1.5 rounded-full bg-surface px-2 py-0.5 text-[10px] font-bold text-content shadow-sm">{{ tag.name }}</span>
+            {% endif %}{% endfor %}
+          </div>
+          <p class="mt-1.5 truncate text-sm font-bold text-content group-hover:text-link">{{ entry.game.name }}</p>
+          {% if entry.game.min_players or entry.game.min_playtime %}
+            <p class="truncate text-xs text-content-muted">
+              {% if entry.game.min_players %}{% if entry.game.max_players and entry.game.max_players != entry.game.min_players %}{{ entry.game.min_players }}–{{ entry.game.max_players }}{% else %}{{ entry.game.min_players }}{% endif %}{% endif %}{% if entry.game.min_players and entry.game.min_playtime %} · {% endif %}{% if entry.game.min_playtime %}{{ entry.game.min_playtime }} min{% endif %}
+            </p>
+          {% endif %}
+        </a>
+        {# Who brings it: the sponsor locations, or at a festival the events' locations #}
+        {% if entry.sponsor_locations %}<p class="truncate text-xs text-content-muted">{% for location in entry.sponsor_locations %}{{ location.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+        {% if entry.table_count and not is_concluded and can_view_program %}
+          <a href="{{ games_program_url }}?game={{ entry.game_id }}&amp;date={{ entry.first_table_date|date:'Y-m-d' }}"
+             class="text-xs font-semibold text-link hover:underline">{% blocktrans count counter=entry.table_count %}{{ counter }} table{% plural %}{{ counter }} tables{% endblocktrans %} →</a>
+        {% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+</section>
+{% elif library_hint %}
+<p class="rounded-xl border border-divider bg-surface-alt px-4 py-3 text-sm text-content-muted">
+  {% if library_hint == 'private' %}{% trans "The event's library is not visible to the public." %}{% else %}{% trans "The event's library has no games yet." %}{% endif %}
+  <a href="{% url 'event-manage-games' event.slug %}" class="font-semibold text-link hover:underline">{% trans "Manage the library" %}</a>
+</p>
+{% endif %}

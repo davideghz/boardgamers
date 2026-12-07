@@ -1,6 +1,7 @@
 {% load i18n static %}
 {# BGG Game Search Modal — reusable partial. Include at the end of the content block. #}
 {# Requires window.bggSelectCallback = function(gameId, gameName) defined by the including page. #}
+{# Optional `library_games` (id, name, year_published, min_players, max_players, is_expansion) and `library_name`: a venue's games, listed before any search. #}
 
 <div id="bgg-modal" class="fixed inset-0 z-50 items-center justify-center p-4" style="display:none">
   <div class="absolute inset-0 bg-black/60" onclick="closeBggModal()"></div>
@@ -33,7 +34,7 @@
         <input id="bgg-search-input" type="text" autocomplete="off"
                placeholder="{% trans "Search for a game..." %}"
                class="w-full pl-10 pr-4 py-3 rounded-xl border border-divider bg-surface text-sm text-content placeholder:text-content-muted
-                      focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-colors">
+ focus:outline-none focus:ring-2 focus:ring-focus/20 focus:border-focus transition-colors">
       </div>
     </div>
 
@@ -53,7 +54,7 @@
 
       {# Loading state #}
       <div id="bgg-loading" class="hidden flex flex-col items-center justify-center py-14 gap-3">
-        <svg class="animate-spin w-7 h-7 text-blue-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+        <svg class="animate-spin w-7 h-7 text-link" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
           <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
           <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
         </svg>
@@ -75,6 +76,7 @@
   </div>
 </div>
 
+{% if library_games %}{{ library_games|json_script:"bgg-library-games" }}{{ library_name|json_script:"bgg-library-name" }}{% endif %}
 <script>
 (function () {
   var modal = document.getElementById('bgg-modal');
@@ -84,9 +86,13 @@
   var resultsList = document.getElementById('bgg-results-list');
   var debounceTimer = null;
   var searchToken = 0;  // increments on each new search to discard stale responses
+  var libraryEl = document.getElementById('bgg-library-games');
+  var libraryGames = libraryEl ? JSON.parse(libraryEl.textContent) : [];
+  var libraryName = libraryEl ? JSON.parse(document.getElementById('bgg-library-name').textContent) : '';
   var localGamesById = {};  // id → {min_players, max_players} for locally listed games
 
   window.openBggModal = function () {
+    showEmpty();
     modal.style.display = 'flex';
     document.body.style.overflow = 'hidden';
     setTimeout(function () { input.focus(); }, 50);
@@ -102,7 +108,16 @@
     if (e.key === 'Escape') closeBggModal();
   });
 
-  function showEmpty()   { emptyState.classList.remove('hidden'); loading.classList.add('hidden'); resultsList.classList.add('hidden'); }
+  function showEmpty() {
+    if (libraryGames.length) {
+      // A one-character text already narrows the library, the full search needs two.
+      localGamesById = {};
+      resultsList.innerHTML = librarySection() || '<p class="text-center text-sm text-content-muted py-6">{% trans "Type at least 2 characters" %}</p>';
+      showResults();
+      return;
+    }
+    emptyState.classList.remove('hidden'); loading.classList.add('hidden'); resultsList.classList.add('hidden');
+  }
   function showLoading() { emptyState.classList.add('hidden'); loading.classList.remove('hidden'); resultsList.classList.add('hidden'); }
   function showResults() { emptyState.classList.add('hidden'); loading.classList.add('hidden'); resultsList.classList.remove('hidden'); }
 
@@ -126,20 +141,20 @@
 
   function makeRow(name, year, onclick, rowId, extraClass, isExpansion) {
     var yearStr = year ? '<span class="text-xs text-content-muted">' + year + '</span>' : '';
-    var expansionBadge = isExpansion ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-100 text-purple-700">{% trans "Expansion" %}</span>' : '';
+    var expansionBadge = isExpansion ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-surface-input text-content-soft">{% trans "Expansion" %}</span>' : '';
     var idAttr = rowId ? ' id="' + rowId + '"' : '';
     return '<button type="button"' + idAttr + ' onclick="' + onclick + '" class="w-full flex items-center justify-between gap-3 p-3.5 rounded-xl border transition-colors text-left cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ' + (extraClass || 'border-divider-soft bg-surface hover:bg-surface-alt') + '">'
       + '<div class="min-w-0"><p class="text-sm font-semibold text-content">' + escHtml(name) + '</p>'
       + '<div class="flex items-center gap-2 mt-0.5">' + yearStr + expansionBadge + '</div></div>'
-      + '<span class="flex-shrink-0 text-lg font-bold text-green-600 leading-none">+</span>'
+      + '<span class="flex-shrink-0 text-lg font-bold text-success leading-none">+</span>'
       + '</button>';
   }
 
-  var spinnerSvg = '<svg class="animate-spin w-4 h-4 text-blue-400 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg>';
+  var spinnerSvg = '<svg class="animate-spin w-4 h-4 text-link flex-shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg>';
 
   function localRow(g) {
     localGamesById[g.id] = {min_players: g.min_players, max_players: g.max_players};
-    return makeRow(g.name, g.year_published, 'bggSelect(' + g.id + ', \'' + escHtml(g.name).replace(/'/g, "\\'") + '\')', '', 'border-green-200 bg-green-50 hover:bg-green-100', g.is_expansion);
+    return makeRow(g.name, g.year_published, 'bggSelect(' + g.id + ', \'' + escHtml(g.name).replace(/'/g, "\\'") + '\')', '', 'border-success/30 bg-success-soft hover:bg-success/20', g.is_expansion);
   }
 
   // BGG is searched only on demand: a discreet link under the local results,
@@ -148,20 +163,27 @@
     var html = '<div id="bgg-external" class="mt-4">';
     if (hasLocal) {
       html += '<p class="text-center text-xs text-content-muted py-2">{% trans "Not finding it?" %} '
-        + '<button type="button" onclick="bggSearchExternal()" class="font-semibold text-blue-600 hover:underline bg-transparent border-0 p-0 cursor-pointer">{% trans "Search on BoardGameGeek" %}</button></p>';
+        + '<button type="button" onclick="bggSearchExternal()" class="font-semibold text-link hover:underline bg-transparent border-0 p-0 cursor-pointer">{% trans "Search on BoardGameGeek" %}</button></p>';
     } else {
       html += '<div class="flex flex-col items-center gap-3 py-8">'
         + '<p class="text-sm text-content-muted">{% trans "No games found on board-gamers" %}</p>'
-        + '<button type="button" onclick="bggSearchExternal()" class="inline-flex items-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2.5 border-0 cursor-pointer transition-colors">{% trans "Search on BoardGameGeek" %}</button>'
+        + '<button type="button" onclick="bggSearchExternal()" class="inline-flex items-center gap-2 rounded-xl bg-primary hover:bg-primary/90 text-white text-sm font-semibold px-4 py-2.5 border-0 cursor-pointer transition-colors">{% trans "Search on BoardGameGeek" %}</button>'
         + '</div>';
     }
     return html + '</div>';
   }
 
+  function librarySection() {
+    var q = input.value.trim().toLowerCase();
+    var games = libraryGames.filter(function (g) { return g.name.toLowerCase().indexOf(q) !== -1; });
+    return games.length ? sectionTitle(escHtml(libraryName)) + games.map(localRow).join('') : '';
+  }
+
   function renderLocalResults(localData) {
-    var html = '';
     localGamesById = {};
-    if (localData && localData.length) {
+    var html = librarySection();
+    localData = (localData || []).filter(function (g) { return !localGamesById[g.id]; });
+    if (localData.length) {
       html += sectionTitle('{% trans "Already on board-gamers" %}');
       localData.forEach(function (g) { html += localRow(g); });
     }

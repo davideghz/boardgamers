@@ -24,7 +24,7 @@
       {% if game.year_published or game.is_expansion %}
         <div class="flex items-center gap-2 mt-0.5">
           {% if game.year_published %}<p class="text-sm text-content-muted">{{ game.year_published }}</p>{% endif %}
-          {% if game.is_expansion %}<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-600 text-white">{% trans "Expansion" %}</span>{% endif %}
+          {% if game.is_expansion %}{% trans "Expansion" as expansion_label %}{% badge expansion_label %}{% endif %}
         </div>
       {% endif %}
     </div>
@@ -88,11 +88,11 @@
           <div class="flex items-baseline gap-1.5">
             <p class="text-sm font-semibold text-content">{{ game.weight }}/5</p>
             {% if game.weight < 2.5 %}
-              <p class="text-xs text-emerald-600 font-medium">{% trans "Light" %}</p>
+              <p class="text-xs text-success font-medium">{% trans "Light" %}</p>
             {% elif game.weight < 3.5 %}
-              <p class="text-xs text-amber-600 font-medium">{% trans "Medium" %}</p>
+              <p class="text-xs text-warning font-medium">{% trans "Medium" %}</p>
             {% else %}
-              <p class="text-xs text-red-600 font-medium">{% trans "Heavy" %}</p>
+              <p class="text-xs text-danger font-medium">{% trans "Heavy" %}</p>
             {% endif %}
           </div>
         </div>
@@ -155,35 +155,14 @@
     <div class="px-5 pt-4 pb-3">
       <h2 class="text-xs font-semibold text-content-muted uppercase tracking-wider">{% trans "Played at" %}</h2>
     </div>
-    <div class="divide-y divide-divider-soft">
+    <ul class="space-y-2 px-3 pb-3">
       {% for location in locations %}
-      <a href="{% url 'location-detail' location.slug %}"
-         class="flex items-center gap-3 px-5 py-3 hover:bg-surface-alt transition-colors text-decoration-none group">
-        {% if location.cover %}
-          <img src="{{ location.cover.url }}" alt="{{ location.name }}"
-               class="w-8 h-8 rounded-lg object-cover flex-shrink-0 border border-divider-soft">
-        {% else %}
-          <div class="w-8 h-8 rounded-lg bg-surface-input flex items-center justify-center flex-shrink-0">
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4 text-content-muted">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
-              <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z" />
-            </svg>
-          </div>
-        {% endif %}
-        <div class="flex-1 min-w-0">
-          <p class="text-sm font-semibold text-content truncate group-hover:text-blue-700 transition-colors">{{ location.name }}</p>
-          {% if location.city %}<p class="text-xs text-content-muted truncate">{{ location.city }}</p>{% endif %}
-        </div>
-        <div class="text-right flex-shrink-0">
-          <p class="text-sm font-bold text-content">{{ location.game_table_count }}</p>
-          <p class="text-xs text-content-muted">{% trans "tables" %}</p>
-        </div>
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-3.5 h-3.5 text-content-muted group-hover:text-content-muted flex-shrink-0 transition-colors">
-          <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
-        </svg>
-      </a>
+        <li>
+          {% blocktrans count counter=location.game_table_count asvar tables_label %}{{ counter }} table{% plural %}{{ counter }} tables{% endblocktrans %}
+          {% include "components/location_row.html" with location=location aside=tables_label only %}
+        </li>
       {% endfor %}
-    </div>
+    </ul>
   </div>
   {% endif %}
 

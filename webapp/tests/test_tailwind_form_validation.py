@@ -60,7 +60,8 @@ class ErrorStyleTest(TestCase):
         form = TableForm(data={'title': 'x', 'time': '20:30'})
         form.is_valid()
 
-        self.assertIn('title', form.errors)
-        self.assertEqual(form.fields['title'].widget.attrs['class'], _TW_INPUT_ERR)
+        self.assertIn('min_players', form.errors)  # required; the title is optional
+        self.assertTrue(form.fields['min_players'].widget.attrs['class'].startswith(_TW_INPUT_ERR))
         self.assertEqual(form.fields['time'].widget.attrs['class'], _TW_INPUT)
-        self.assertTrue(form.fields['description'].widget.attrs['class'].startswith(_TW_INPUT_ERR))
+        self.assertNotIn('title', form.errors)
+        self.assertEqual(form.fields['title'].widget.attrs['class'], _TW_INPUT)

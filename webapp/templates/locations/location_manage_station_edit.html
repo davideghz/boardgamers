@@ -17,12 +17,12 @@
         <div>
           <label class="block text-xs font-semibold text-content-soft mb-1" for="{{ form.name.id_for_label }}">{{ form.name.label }}</label>
           {{ form.name }}
-          {% if form.name.errors %}<p class="mt-1 text-xs text-red-500">{{ form.name.errors|join:", " }}</p>{% endif %}
+          {% field_errors form.name %}
         </div>
         <div>
           <label class="block text-xs font-semibold text-content-soft mb-1" for="{{ form.play_area.id_for_label }}">{{ form.play_area.label }}</label>
           {{ form.play_area }}
-          {% if form.play_area.errors %}<p class="mt-1 text-xs text-red-500">{{ form.play_area.errors|join:", " }}</p>{% endif %}
+          {% field_errors form.play_area %}
         </div>
         <div>
           <label class="flex items-center gap-2 text-sm text-content" for="{{ form.is_visible.id_for_label }}">
@@ -35,10 +35,7 @@
              class="flex-1 flex items-center justify-center rounded-full border border-divider px-4 py-2.5 text-sm font-bold text-content hover:bg-surface-input transition-colors">
             {% trans "Cancel" %}
           </a>
-          <button type="submit"
-                  class="flex-1 flex items-center justify-center rounded-full bg-elevated px-4 py-2.5 text-sm font-bold text-white hover:bg-slate-700 transition-colors">
-            {% trans "Save" %}
-          </button>
+          {% trans "Save" as button_label %}{% button button_label extra_class="flex-1" %}
         </div>
       </form>
     </div>

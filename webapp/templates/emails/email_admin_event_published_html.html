@@ -3,15 +3,17 @@
 {% load i18n %}
 
 {% block title %}
-  {% trans "A new event has been published" %}
+  {% if is_festival %}{% trans "A new festival has been published" %}{% else %}{% trans "A new event has been published" %}{% endif %}
 {% endblock title %}
 
 {% block main_content %}
-    <strong>{% trans "Event" %}</strong><br>
+    <strong>{% if is_festival %}{% trans "Festival" %}{% else %}{% trans "Event" %}{% endif %}</strong><br>
     <a href="{{ event_href }}">{{ name }}</a>{% if city %} ({{ city }}){% endif %}<br><br>
 
-    <strong>{% trans "Created by" %}</strong><br>
-    {{ creator }}<br><br>
+    {% if creator %}
+      <strong>{% trans "Created by" %}</strong><br>
+      {{ creator }}<br><br>
+    {% endif %}
 
     <strong>{% trans "Published by" %}</strong><br>
     {{ published_by }}<br><br>

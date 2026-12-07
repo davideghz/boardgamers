@@ -15,8 +15,10 @@ class AddressPromptTest(TestCase):
 
     def _get(self, url_name, **profile_fields):
         profile = UserProfileFactory(preferred_language='en', **profile_fields)
-        self.client.force_login(profile.user)
+        # The login activates the user's language (signals.on_user_logged_in): inside the override,
+        # so it does not stay on for the tests after this one.
         with translation.override('en'):
+            self.client.force_login(profile.user)
             return self.client.get(reverse(url_name))
 
     def test_located_profile_without_city_is_not_asked_for_an_address(self):
@@ -26,7 +28,10 @@ class AddressPromptTest(TestCase):
                                      latitude='45.44', longitude='11.98')
 
                 self.assertNotContains(response, 'Set your address')
-                self.assertContains(response, '<strong>Via Roma 1, Vigonza</strong>', html=True)
+                if url_name == 'home':
+                    self.assertContains(response, '<strong>Via Roma 1, Vigonza</strong>', html=True)
+                else:  # the "Near" chip names it
+                    self.assertContains(response, 'Near Via Roma 1, Vigonza')
 
     def test_located_profile_shows_the_city(self):
         response = self._get('home', address='Via Roma 1, Padova', city='Padova',

@@ -3,7 +3,7 @@ Ciao {{ user_profile.nickame }},
 Hai {{ total_unread }} nuovi messaggi non letti nei seguenti tavoli:
 
 {% for detail in table_details %}
-  - Tavolo: {{ detail.table.title }} ({{ detail.count }} nuovi messaggi)
+  - Tavolo: {{ detail.table.display_title }} ({{ detail.count }} nuovi messaggi)
   Link: {{ detail.link }}
 {% endfor %}
 

@@ -1,0 +1,12 @@
+{% load i18n %}{% autoescape off %}
+{% if kind == 'invitation' %}{% blocktrans %}{{ festival_name }} invited your event "{{ event_name }}" to take part in the festival.{% endblocktrans %}
+{% trans "Open the event to accept or decline the invitation" %}: {{ button_href }}
+{% elif kind == 'request' %}{% blocktrans %}{{ location_name }} asked to link its event "{{ event_name }}" to {{ festival_name }}.{% endblocktrans %}
+{% trans "Open the festival's linked events to accept or decline the request" %}: {{ button_href }}
+{% elif kind == 'invitation_accepted' %}{% blocktrans %}{{ location_name }} accepted: "{{ event_name }}" is now an initiative of {{ festival_name }}.{% endblocktrans %}
+{% trans "Open the festival's linked events" %}: {{ button_href }}
+{% else %}{% blocktrans %}{{ festival_name }} accepted: "{{ event_name }}" is now one of its initiatives.{% endblocktrans %}
+{% trans "Open the event" %}: {{ button_href }}
+{% endif %}
+Board-Gamers.com
+{% endautoescape %}

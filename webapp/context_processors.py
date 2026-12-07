@@ -1,6 +1,7 @@
 from django.conf import settings
+from django.utils.functional import SimpleLazyObject
 
-from webapp.models import Banner, Notification
+from webapp.models import Banner, Notification, Table
 
 
 def maps_api_key(request):
@@ -11,9 +12,9 @@ def site_banners(request):
     match = request.resolver_match
     if not match or match.namespace == 'admin':
         return {}
-    return {'site_banners': Banner.objects.visible(
-        authenticated=request.user.is_authenticated, home=match.url_name == 'home',
-    )[:20]}
+    from webapp.services.viewer import get_viewer
+    return {'site_banners': SimpleLazyObject(
+        lambda: Banner.objects.visible(get_viewer(request), home=match.url_name == 'home')[:20])}
 
 
 def telegram_config(request):
@@ -46,8 +47,16 @@ def unread_notifications_count(request):
     if request.user.is_authenticated:
         try:
             user_profile = request.user.user_profile
-            count = Notification.objects.filter(recipient=user_profile, is_read=False).count()
+            count = Notification.objects.filter(
+                Table.public_condition('table__'), recipient=user_profile, is_read=False,
+            ).count()
             return {'unread_notifications_count': count}
         except Exception:
             pass
     return {'unread_notifications_count': 0}
+
+
+def viewer(request):
+    """The request's Viewer (services/viewer.py), built only if a template reads it."""
+    from webapp.services.viewer import get_viewer
+    return {'viewer': SimpleLazyObject(lambda: get_viewer(request))}

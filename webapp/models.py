@@ -3,6 +3,7 @@ import string
 import uuid
 import random
 import datetime
+from dataclasses import dataclass
 from urllib.parse import urlparse
 from zoneinfo import ZoneInfo
 
@@ -16,12 +17,14 @@ from django.contrib.gis.geos import Point
 from django.contrib.gis.db import models
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator, URLValidator
+from django.db import transaction
 from django.urls import reverse, translate_url
 from django.utils import timezone, translation
 from django.utils.encoding import force_bytes
+from django.utils.formats import date_format
 from django.utils.functional import cached_property
 from django.utils.http import urlsafe_base64_encode, url_has_allowed_host_and_scheme
-from django.utils.translation import get_language, gettext_lazy as _
+from django.utils.translation import get_language, gettext_lazy as _, pgettext_lazy
 from django.utils.text import slugify
 from meta.models import ModelMeta
 from model_utils import FieldTracker
@@ -67,6 +70,8 @@ class SlugModel(models.Model):
     slug_field_name = None
     random_string_length = 6
     regenerate_slug_on_rename = True
+    #: Slugs taken by other pages under the same URL prefix.
+    reserved_slugs = ()
 
     class Meta:
         abstract = True
@@ -91,7 +96,7 @@ class SlugModel(models.Model):
         qs = self.__class__.objects.filter(slug=base_slug)
         if self.pk:
             qs = qs.exclude(pk=self.pk)
-        if not qs.exists():
+        if base_slug not in self.reserved_slugs and not qs.exists():
             return base_slug
         prefix = base_slug[:max_length - self.random_string_length - 1].rstrip('-')
         while True:
@@ -166,7 +171,7 @@ class Game(DateTimeModel, ModelMeta, SlugModel):
     }
 
     def get_meta_title(self):
-        return _("%(name)s - Board-Gamers.com") % {'name': self.name}
+        return self.name
 
     def get_meta_description(self):
         return _plain_text(self.description)
@@ -183,6 +188,62 @@ class Game(DateTimeModel, ModelMeta, SlugModel):
 
     class Meta:
         ordering = ['name']
+
+
+@dataclass(frozen=True)
+class LocationAccess:
+    """Whether a user may create or join the tables or the events of a location
+    and, if not, why.
+
+    Built by `Location.table_creation_access`, `table_join_access`,
+    `event_creation_access` and `event_join_access`, which also report what they
+    looked up, so callers don't query it again.
+    """
+    LOGIN = 'login'
+    MEMBERS_ONLY = 'members_only'
+    MEMBERSHIP_PENDING = 'membership_pending'
+    MANAGERS_ONLY = 'managers_only'
+
+    reason: str | None = None
+    is_manager: bool = False
+    #: `Membership.ACTIVE`, `Membership.PENDING` or None; None for managers.
+    membership: str | None = None
+
+    @property
+    def allowed(self):
+        return self.reason is None
+
+    @property
+    def needs_login(self):
+        return self.reason == self.LOGIN
+
+    @property
+    def needs_membership(self):
+        return self.reason in (self.MEMBERS_ONLY, self.MEMBERSHIP_PENDING)
+
+    @property
+    def membership_pending(self):
+        return self.membership == Membership.PENDING
+
+    @property
+    def managers_only(self):
+        return self.reason == self.MANAGERS_ONLY
+
+    @property
+    def is_active_member(self):
+        return self.membership == Membership.ACTIVE
+
+
+#: A location's or a festival's Facebook page and Instagram profile
+FACEBOOK_URL_VALIDATOR = RegexValidator(
+    r'\Ahttps?://(?:(?:www|m|web)\.)?(?:facebook\.com|fb\.com)/'
+    r'(?:[\w.-]+|(?:people|pages|p)/[^/?#]+(?:/\d+)?|share/[\w-]+)/?(?:[?#]|\Z)',
+    _('Enter a Facebook profile URL.'), flags=re.IGNORECASE,
+)
+INSTAGRAM_URL_VALIDATOR = RegexValidator(
+    r'\Ahttps?://(?:www\.)?instagram\.com/[\w.]+/?(?:[?#]|\Z)',
+    _('Enter an Instagram profile URL.'), flags=re.IGNORECASE,
+)
 
 
 class Location(DateTimeModel, ModelMeta, SlugModel):
@@ -228,20 +289,9 @@ class Location(DateTimeModel, ModelMeta, SlugModel):
     )
     website = models.URLField(null=True, blank=True)
     facebook_url = models.URLField(
-        _('Facebook profile'), blank=True, max_length=500,
-        validators=[RegexValidator(
-            r'\Ahttps?://(?:(?:www|m|web)\.)?(?:facebook\.com|fb\.com)/'
-            r'(?:[\w.-]+|(?:people|pages|p)/[^/?#]+(?:/\d+)?|share/[\w-]+)/?(?:[?#]|\Z)',
-            _('Enter a Facebook profile URL.'), flags=re.IGNORECASE,
-        )],
-    )
+        _('Facebook profile'), blank=True, max_length=500, validators=[FACEBOOK_URL_VALIDATOR])
     instagram_url = models.URLField(
-        _('Instagram profile'), blank=True, max_length=500,
-        validators=[RegexValidator(
-            r'\Ahttps?://(?:www\.)?instagram\.com/[\w.]+/?(?:[?#]|\Z)',
-            _('Enter an Instagram profile URL.'), flags=re.IGNORECASE,
-        )],
-    )
+        _('Instagram profile'), blank=True, max_length=500, validators=[INSTAGRAM_URL_VALIDATOR])
     opening_hours = models.JSONField(null=True, blank=True)
     default_table_time = models.TimeField(
         default=datetime.time(20, 30),
@@ -271,6 +321,18 @@ class Location(DateTimeModel, ModelMeta, SlugModel):
         ('anyone', _('Anyone')),
         ('members_only', _('Members only')),
     ]
+    EVENT_CREATION_CHOICES = [
+        (PERM_MANAGERS_ONLY, _('Owners and managers only')),
+        (PERM_MEMBERS_ONLY, _('Members only')),
+    ]
+    event_creation_permission = models.CharField(
+        max_length=20, choices=EVENT_CREATION_CHOICES, default=PERM_MANAGERS_ONLY, db_default=PERM_MANAGERS_ONLY,
+        verbose_name=_('Who can create events'),
+    )
+    event_join_permission = models.CharField(
+        max_length=20, choices=TABLE_JOIN_CHOICES, default=PERM_ANYONE, db_default=PERM_ANYONE,
+        verbose_name=_('Who can join events'),
+    )
 
     table_creation_permission = models.CharField(
         max_length=20,
@@ -295,8 +357,105 @@ class Location(DateTimeModel, ModelMeta, SlugModel):
         return bool(user_profile and (
             self.creator_id == user_profile.pk or self.managers.filter(pk=user_profile.pk).exists()))
 
+    def membership_status(self, user_profile):
+        """`Membership.ACTIVE` while a membership covers today, else `Membership.PENDING`
+        for a request awaiting approval, else None."""
+        if not user_profile:
+            return None
+        if Membership.active_for(user_profile).filter(member__location=self).exists():
+            return Membership.ACTIVE
+        if Membership.objects.filter(
+                member__location=self, member__user_profile=user_profile, status=Membership.PENDING).exists():
+            return Membership.PENDING
+        return None
+
+    # Who may create or join tables and events here: a `LocationAccess`;
+    # `user_profile` is None for visitors.
+    def table_creation_access(self, user_profile):
+        return self._access(user_profile, self.table_creation_permission)
+
+    def table_join_access(self, user_profile):
+        return self._access(user_profile, self.table_join_permission)
+
+    def event_creation_access(self, user_profile):
+        return self._access(user_profile, self.event_creation_permission)
+
+    def event_join_access(self, user_profile):
+        return self._access(user_profile, self.event_join_permission)
+
+    def _access(self, user_profile, permission):
+        if user_profile and self.is_manager(user_profile):
+            return LocationAccess(is_manager=True)
+        return self.decide_access(
+            permission, signed_in=bool(user_profile), is_manager=False,
+            membership=self.membership_status(user_profile),
+            is_superuser=bool(user_profile and user_profile.user.is_superuser),
+        )
+
+    @classmethod
+    def decide_access(cls, permission, *, signed_in, is_manager, membership, is_superuser):
+        """The rule behind every *_access method, from facts the caller already has
+        (the request's Viewer reads them from its cached sets, without queries)."""
+        if is_manager:
+            return LocationAccess(is_manager=True)
+        if permission == cls.PERM_ANYONE:
+            reason = None if signed_in else LocationAccess.LOGIN
+        elif is_superuser:
+            reason = None
+        elif permission == cls.PERM_MEMBERS_ONLY:
+            reason = {
+                Membership.ACTIVE: None,
+                Membership.PENDING: LocationAccess.MEMBERSHIP_PENDING,
+            }.get(membership, LocationAccess.MEMBERS_ONLY)
+        else:
+            reason = LocationAccess.MANAGERS_ONLY
+        return LocationAccess(reason, membership=membership)
+
+    @classmethod
+    def managed_by(cls, user_profile):
+        """The locations `user_profile` created or manages."""
+        return cls.objects.filter(models.Q(creator=user_profile) | models.Q(managers=user_profile)).distinct()
+
+    @classmethod
+    def event_creation_locations(cls, user):
+        """The locations where `user` may create events: the queryset form of
+        `event_creation_access`, for pickers."""
+        if not user.is_authenticated:
+            return cls.objects.none()
+        if user.is_superuser:
+            return cls.objects.all()
+        profile = user.user_profile
+        managed = models.Q(creator=profile) | models.Q(managers=profile)
+        member = models.Q(
+            event_creation_permission=cls.PERM_MEMBERS_ONLY,
+            pk__in=Membership.active_for(profile).values('member__location_id'),
+        )
+        return cls.objects.filter(managed | member).distinct()
+
+    @classmethod
+    def table_creation_locations(cls, user):
+        """The locations where `user` may create tables: the queryset form of
+        `table_creation_access` (plan F2's location chooser)."""
+        if not user.is_authenticated:
+            return cls.objects.none()
+        if user.is_superuser:
+            return cls.objects.all()
+        profile = user.user_profile
+        managed = models.Q(creator=profile) | models.Q(managers=profile)
+        member = models.Q(
+            table_creation_permission=cls.PERM_MEMBERS_ONLY,
+            pk__in=Membership.active_for(profile).values('member__location_id'),
+        )
+        return cls.objects.filter(managed | member | models.Q(table_creation_permission=cls.PERM_ANYONE)).distinct()
+
+    def can_create_events(self, user):
+        return self.event_creation_access(user.user_profile if user.is_authenticated else None).allowed
+
+    def can_join_events(self, profile):
+        return self.event_join_access(profile).allowed
+
     def get_meta_title(self):
-        return _("%(name)s - Board-Gamers.com") % {'name': self.name}
+        return self.name
 
     def get_meta_description(self):
         return _("Game nights in %(address)s") % {'address': self.address}
@@ -454,10 +613,15 @@ class UserProfile(DateTimeModel, ModelMeta, SlugModel):
     notification_new_table = models.BooleanField(default=True, verbose_name="Notification New Table")
     notification_new_player = models.BooleanField(default=False, verbose_name="Notification New Player")
     notification_new_comments = models.BooleanField(default=True, verbose_name="Notification New Comments")
+    notification_new_event = models.BooleanField(default=True, db_default=True, verbose_name="Notification New Event")
+    notification_festival_links = models.BooleanField(
+        default=True, db_default=True, verbose_name="Notification Festival Links")
 
     # Notifications (push)
     push_notification_new_table = models.BooleanField(default=True, verbose_name="Push Notification New Table")
     push_notification_new_player = models.BooleanField(default=True, verbose_name="Push Notification New Player")
+    push_notification_new_event = models.BooleanField(
+        default=True, db_default=True, verbose_name="Push Notification New Event")
     notification_leaderboard_reminder = models.BooleanField(
         default=True, verbose_name="Notification Leaderboard Reminder")
     notification_leaderboard_update = models.BooleanField(default=True, verbose_name="Notification Leaderboard Update")
@@ -469,7 +633,7 @@ class UserProfile(DateTimeModel, ModelMeta, SlugModel):
     }
 
     def get_meta_title(self):
-        return _("%(nickname)s - Board-Gamers.com") % {'nickname': self.nickname}
+        return self.nickname
 
     def get_meta_description(self):
         return _("Profile of %(nickname)s on Board-Gamers.com") % {'nickname': self.nickname}
@@ -523,7 +687,39 @@ class GuestProfile(DateTimeModel):
         return self.name
 
 
+class TableQuerySet(models.QuerySet):
+    def public(self):
+        return self.filter(Table.public_condition())
+
+    def visible_to(self, user):
+        if user.is_superuser:
+            return self
+        if not user.is_authenticated:
+            return self.public()
+        return self.filter(Table.public_condition() | models.Q(event__in=Event.objects.managed_by(user.user_profile)))
+
+
+def clear_unreserved_layout_assignment(collector, field, sub_objs, using):
+    """Keep scheduled event assignments; release other references on deletion."""
+    scheduled = sub_objs.filter(event__isnull=False, date__gte=timezone.localdate())
+    models.RESTRICT(collector, field, scheduled, using)
+    models.SET_NULL(collector, field, sub_objs, using)
+
+
 class Table(DateTimeModel, ModelMeta, SlugModel):
+    objects = TableQuerySet.as_manager()
+    reserved_slugs = ('new',)  # /tables/new/ is "New table" (plan F2)
+
+    @classmethod
+    def public_condition(cls, prefix=''):
+        return models.Q(**{f'{prefix}event__isnull': True}) | models.Q(**{
+            f'{prefix}event__status': Event.PUBLISHED, f'{prefix}event__table_booking_enabled': True,
+        })
+
+    @property
+    def is_public(self):
+        return not self.event_id or (self.event.is_published and self.event.table_booking_enabled)
+
     OPEN = 'open'
     ONGOING = 'ongoing'
     CLOSED = 'closed'
@@ -582,13 +778,13 @@ class Table(DateTimeModel, ModelMeta, SlugModel):
         'Event', on_delete=models.CASCADE, related_name='tables', null=True, blank=True, verbose_name=_('Event'))
     play_area = models.ForeignKey(
         'PlayArea',
-        on_delete=models.SET_NULL, related_name='tables', null=True, blank=True, verbose_name=_('Play Area'))
+        on_delete=clear_unreserved_layout_assignment, related_name='tables', null=True, blank=True, verbose_name=_('Play Area'))
     category = models.ForeignKey(
         'EventTableCategory',
         on_delete=models.SET_NULL, related_name='tables', null=True, blank=True, verbose_name=_('Category'))
     physical_table = models.ForeignKey(
         'PhysicalTable',
-        on_delete=models.SET_NULL, related_name='tables', null=True, blank=True, verbose_name=_('Station'))
+        on_delete=clear_unreserved_layout_assignment, related_name='tables', null=True, blank=True, verbose_name=_('Station'))
 
     min_players = models.SmallIntegerField(null=False, blank=True, default=2, verbose_name=_('Minimum players'))
     max_players = models.SmallIntegerField(null=False, blank=True, default=5, verbose_name=_('Maximum players'))
@@ -786,13 +982,96 @@ class Table(DateTimeModel, ModelMeta, SlugModel):
         self.leaderboard_status = new_leaderboard_status
         return changed
 
+    def _event_date_changed(self):
+        """Tables already outside the calendar (e.g. of an event that got its organizer
+        later) must still be saved by the cron and the other actions."""
+        if not self.event_id:
+            return False
+        return not Table.objects.filter(pk=self.pk, event_id=self.event_id, date=self.date).exists()
+
+    _LAYOUT_FIELDS = ('event', 'location', 'play_area', 'physical_table', 'date', 'time', 'duration')
+
+    def _placement_for_save(self, fields):
+        if fields is None or self._state.adding:
+            return self
+        placement = Table.objects.filter(pk=self.pk).only(*self._LAYOUT_FIELDS).first()
+        if placement is None:
+            return self
+        for name in self._LAYOUT_FIELDS:
+            attribute = self._meta.get_field(name).attname
+            if name in fields or attribute in fields:
+                setattr(placement, attribute, getattr(self, attribute))
+        return placement
+
+    def _layout_assignment_changed(self):
+        if not (self.play_area_id or self.physical_table_id):
+            return False
+        if self._state.adding:
+            return True
+        assignment = {name: getattr(self, name) for name in (
+            'event_id', 'location_id', 'play_area_id', 'physical_table_id', 'date', 'time', 'duration',
+        )}
+        return not Table.objects.filter(pk=self.pk, **assignment).exists()
+
+    def _validate_layout_assignment(self, event, *, lock=False):
+        if event:
+            owner = event.layout_owner()
+        else:
+            owner = {'location_id': self.location_id} if self.location_id is not None else None
+        station = None
+        if self.physical_table_id:
+            station = PhysicalTable.objects.filter(pk=self.physical_table_id, **owner).first() if owner else None
+            if station is None:
+                raise ValidationError(_('Choose a station from this schedule’s layout.'))
+            if self.play_area_id is None:
+                self.play_area_id = station.play_area_id
+            elif self.play_area_id != station.play_area_id:
+                raise ValidationError(_('The selected station does not belong to the selected area.'))
+        if self.play_area_id:
+            areas = PlayArea.objects.select_for_update() if lock else PlayArea.objects.all()
+            if not owner or not areas.filter(pk=self.play_area_id, **owner).exists():
+                raise ValidationError(_('Choose a play area from this schedule’s layout.'))
+        # Take the area lock before the station lock, as deleting an area can update its stations.
+        if lock and station and not PhysicalTable.objects.select_for_update().filter(
+                pk=station.pk, play_area_id=station.play_area_id, **owner).exists():
+            raise ValidationError(_('The selected station changed. Choose the station again.'))
+
+    def clean(self):
+        super().clean()
+        if self.date and self.event_id and self.event.organizer_location_id and self._event_date_changed():
+            try:
+                self.event.validate_table_date(self.date)
+            except ValidationError as error:
+                raise ValidationError({'date': error}) from error
+        if self._layout_assignment_changed():
+            self._validate_layout_assignment(self.event if self.event_id else None)
+
     def save(self, *args, **kwargs):
         # Keep both statuses in sync with the lifecycle on every save, so that
         # editing the date/time immediately realigns them (no drift waiting for
         # the cron). Set `_skip_status_recompute = True` to bypass if ever needed.
         if not getattr(self, '_skip_status_recompute', False):
             self.recompute_statuses()
-        super().save(*args, **kwargs)
+        fields = kwargs.get('update_fields')
+        if fields is not None and not {name.removesuffix('_id') for name in fields}.intersection(self._LAYOUT_FIELDS):
+            return super().save(*args, **kwargs)
+        placement = self._placement_for_save(fields)
+        date_changed = (fields is None or {'event', 'event_id', 'date'}.intersection(fields)) and placement._event_date_changed()
+        layout_changed = placement._layout_assignment_changed()
+        if not date_changed and not layout_changed:
+            return super().save(*args, **kwargs)
+        with transaction.atomic():
+            event = Event.objects.select_for_update().get(pk=placement.event_id) if placement.event_id else None
+            if date_changed and event.organizer_location_id:
+                event.validate_table_date(placement.date)
+            if layout_changed:
+                area_id = placement.play_area_id
+                placement._validate_layout_assignment(event, lock=True)
+                if area_id != placement.play_area_id:
+                    self.play_area_id = placement.play_area_id
+                    if fields is not None:
+                        kwargs['update_fields'] = {*fields, 'play_area'}
+            return super().save(*args, **kwargs)
 
     @property
     def start_datetime(self):
@@ -829,8 +1108,13 @@ class Table(DateTimeModel, ModelMeta, SlugModel):
             params['location'] = self.location.address
         return 'https://www.google.com/calendar/render?' + urllib.parse.urlencode(params)
 
+    @property
+    def display_title(self):
+        """What names the table: its title, optional, else its game, else «Game TBD»."""
+        return self.title or (str(self.game) if self.game_id else str(_('Game TBD')))
+
     def __str__(self):
-        return self.title
+        return self.display_title
 
     _metadata = {
         'title': 'get_meta_title',
@@ -840,12 +1124,12 @@ class Table(DateTimeModel, ModelMeta, SlugModel):
 
     def get_meta_title(self):
         if self.game:
-            return _("%(game)s - %(date)s - Board-Gamers.com") % {
+            return _("%(game)s – %(date)s") % {
                 'game': self.game.name,
                 'date': self.date.strftime('%d/%m/%Y')
             }
         else:
-            return _("%(title)s - %(date)s - Board-Gamers.com") % {
+            return _("%(title)s – %(date)s") % {
                 'title': self.title,
                 'date': self.date.strftime('%d/%m/%Y')
             }
@@ -1097,12 +1381,18 @@ class NotificationType(models.TextChoices):
     TABLE_DELETED = 'table_deleted', _('Table deleted')
     NEW_COMMENT = 'new_comment', _('New comment')
     TABLES_ADDED = 'tables_added', _('Added to new sessions')
+    EVENT_CANCELLED = 'event_cancelled', _('Event cancelled')
+    FESTIVAL_CANCELLED = 'festival_cancelled', _('Festival cancelled')
+    NEW_EVENT = 'new_event', _('New event')
+    FESTIVAL_LINK = 'festival_link', _('Festivals and initiatives')
 
 
 class Notification(DateTimeModel):
     recipient = models.ForeignKey(UserProfile, on_delete=models.CASCADE, related_name='notifications')
     table = models.ForeignKey(Table, null=True, blank=True, on_delete=models.CASCADE)
     location = models.ForeignKey(Location, null=True, blank=True, on_delete=models.CASCADE)
+    event = models.ForeignKey('Event', null=True, blank=True, on_delete=models.CASCADE, related_name='+')
+    festival = models.ForeignKey('Festival', null=True, blank=True, on_delete=models.CASCADE, related_name='+')
 
     subject = models.CharField(max_length=255, blank=True, null=True)
     message = models.TextField(blank=True, null=True)
@@ -1122,6 +1412,56 @@ class Notification(DateTimeModel):
 
     def __str__(self):
         return f"To {self.recipient.nickname} [{self.notification_type}]"
+
+    # FESTIVAL_LINK: what happened, in `message` (services/festivals.notify_link_request)
+    LINK_INVITATION, LINK_REQUEST = 'invitation', 'request'
+    LINK_INVITATION_ACCEPTED, LINK_REQUEST_ACCEPTED = 'invitation_accepted', 'request_accepted'
+
+    @property
+    def title(self):
+        """What the notifications list shows in bold: the type, or what it says more precisely."""
+        if self.notification_type == NotificationType.FESTIVAL_LINK:
+            from webapp import messages
+            return {
+                self.LINK_INVITATION: messages.EMAIL_SUBJECT_FESTIVAL_INVITATION,
+                self.LINK_REQUEST: messages.EMAIL_SUBJECT_INITIATIVE_REQUEST,
+                self.LINK_INVITATION_ACCEPTED: messages.EMAIL_SUBJECT_FESTIVAL_INVITATION_ACCEPTED,
+                self.LINK_REQUEST_ACCEPTED: messages.EMAIL_SUBJECT_INITIATIVE_REQUEST_ACCEPTED,
+            }.get(self.message, self.get_notification_type_display())
+        if self.notification_type == NotificationType.NEW_EVENT and not self.event_id:
+            return _('New festival')
+        if self.is_initiative_cancelled:
+            return _('Initiative cancelled')
+        return self.get_notification_type_display()
+
+    @property
+    def is_initiative_cancelled(self):
+        """EVENT_CANCELLED to a festival's managers: one of its initiatives was cancelled
+        (services/cancellation.cancel_event)."""
+        return self.notification_type == NotificationType.EVENT_CANCELLED and self.festival_id is not None
+
+    @property
+    def link_path(self):
+        """Where a notification about an event or a festival leads, the same in the list, its email and
+        its push: a cancelled festival's page (also for its initiatives' managers), a cancelled
+        initiative's festival's initiatives for that festival's managers, else the event or festival."""
+        if self.notification_type == NotificationType.FESTIVAL_LINK:
+            return self.festival_link_url
+        if self.is_initiative_cancelled:
+            return reverse('festival-manage-events', kwargs={'slug': self.festival.slug})
+        if self.notification_type == NotificationType.FESTIVAL_CANCELLED:
+            return self.festival.get_absolute_url()
+        item = self.event or self.festival
+        return item.get_absolute_url() if item else ''
+
+    @property
+    def festival_link_url(self):
+        """Where a FESTIVAL_LINK leads, as its email: the event's «Festival» for its managers, the
+        festival's initiatives for the festival's."""
+        if self.message in (self.LINK_INVITATION, self.LINK_REQUEST_ACCEPTED):
+            return reverse('event-manage-festival', kwargs={'slug': self.event.slug})
+        url = reverse('festival-manage-events', kwargs={'slug': self.festival.slug})
+        return url + '#incoming-requests' if self.message == self.LINK_REQUEST else url
 
 
 #: Soft check on the Italian fiscal code: shape only (16 chars, letters and
@@ -1281,6 +1621,43 @@ class Membership(DateTimeModel):
         verbose_name=_('Approved By')
     )
     uuid = models.UUIDField(unique=True, default=uuid.uuid4, editable=False, db_index=True)
+
+    #: Days before the end date from which a membership can be renewed.
+    RENEWAL_WINDOW_DAYS = 30
+
+    def state(self, today=None):
+        """How the member sees it: 'active', 'expiring' (within the renewal window),
+        'expired', 'pending' or 'rejected'."""
+        if self.status in (self.PENDING, self.REJECTED, self.EXPIRED):
+            return {self.PENDING: 'pending', self.REJECTED: 'rejected', self.EXPIRED: 'expired'}[self.status]
+        if not self.end_date:
+            return 'active'
+        today = today or timezone.localdate()
+        if self.end_date < today:
+            return 'expired'
+        return 'expiring' if (self.end_date - today).days <= self.RENEWAL_WINDOW_DAYS else 'active'
+
+    @property
+    def can_renew(self):
+        return self.state() in ('expiring', 'expired')
+
+    @classmethod
+    def blocking_request(cls, profile, location):
+        """The membership that stops a new request: a pending one, or an active one not yet
+        in its renewal window. None when the user may ask (again)."""
+        memberships = cls.objects.filter(
+            member__location=location, member__user_profile=profile, status__in=[cls.PENDING, cls.ACTIVE])
+        return next((membership for membership in memberships
+                     if membership.status == cls.PENDING or not membership.can_renew), None)
+
+    @classmethod
+    def active_for(cls, profile):
+        today = timezone.localdate()
+        return cls.objects.filter(
+            models.Q(start_date__isnull=True) | models.Q(start_date__lte=today),
+            models.Q(end_date__isnull=True) | models.Q(end_date__gte=today),
+            member__user_profile=profile, status=cls.ACTIVE,
+        )
 
     class Meta:
         verbose_name = _('Membership')
@@ -1602,17 +1979,39 @@ def validate_banner_link(value):
 
 
 class BannerQuerySet(models.QuerySet):
-    def visible(self, *, authenticated, home, at=None):
+    def visible(self, viewer, *, home, at=None):
+        """The banners `viewer` (services.viewer.Viewer) should see now, highest priority first,
+        as a list. One query; the viewer's facts are read only for the audiences that have a
+        banner right now, so pages without targeted banners pay nothing for them."""
         at = at or timezone.now()
-        audiences = [Banner.Audience.EVERYONE,
-                     Banner.Audience.AUTHENTICATED if authenticated else Banner.Audience.ANONYMOUS]
+        Audience = Banner.Audience
+        if viewer.is_authenticated:
+            audiences = [Audience.EVERYONE, Audience.AUTHENTICATED, *Banner.TARGETED_AUDIENCES]
+        else:
+            audiences = [Audience.EVERYONE, Audience.ANONYMOUS]
         placements = [Banner.Placement.SITE]
         if home:
             placements.append(Banner.Placement.HOME)
-        return self.filter(is_active=True, audience__in=audiences, placement__in=placements).filter(
+        candidates = self.filter(is_active=True, audience__in=audiences, placement__in=placements).filter(
             models.Q(starts_at__isnull=True) | models.Q(starts_at__lte=at),
             models.Q(ends_at__isnull=True) | models.Q(ends_at__gt=at),
         )
+        in_audience = {
+            Audience.ACTIVE_PLAYERS: lambda: any(viewer.upcoming_participations),
+            Audience.MEMBERS: lambda: bool(viewer.member_location_ids),
+            Audience.MANAGERS: lambda: bool(viewer.managed_location_ids),
+            Audience.NO_ACTIVITY: lambda: not viewer.has_activity,
+        }
+        answers = {}
+
+        def shown(banner):
+            if banner.audience not in in_audience:
+                return True
+            if banner.audience not in answers:
+                answers[banner.audience] = in_audience[banner.audience]()
+            return answers[banner.audience]
+
+        return [banner for banner in candidates if shown(banner)]
 
 
 class Banner(DateTimeModel):
@@ -1620,6 +2019,13 @@ class Banner(DateTimeModel):
         EVERYONE = 'everyone', _('Everyone')
         ANONYMOUS = 'anonymous', _('Anonymous visitors')
         AUTHENTICATED = 'authenticated', _('Authenticated users')
+        ACTIVE_PLAYERS = 'active_players', _('Active players')
+        MEMBERS = 'members', _('Members')
+        MANAGERS = 'managers', _('Location managers')
+        NO_ACTIVITY = 'no_activity', _('Users without activity')
+
+    #: Signed-in audiences decided from the user's activity and roles (see BannerQuerySet.visible).
+    TARGETED_AUDIENCES = (Audience.ACTIVE_PLAYERS, Audience.MEMBERS, Audience.MANAGERS, Audience.NO_ACTIVITY)
 
     class Placement(models.TextChoices):
         HOME = 'home', _('Home page')
@@ -1641,7 +2047,11 @@ class Banner(DateTimeModel):
     action_url = models.CharField(_('Link URL'), max_length=500, blank=True, validators=[validate_banner_link],
                                   help_text=_('An internal path starting with / or an http(s) URL.'))
     is_active = models.BooleanField(_('Active'), default=False, db_index=True)
-    audience = models.CharField(_('Audience'), max_length=20, choices=Audience.choices, default=Audience.EVERYONE)
+    audience = models.CharField(
+        _('Audience'), max_length=20, choices=Audience.choices, default=Audience.EVERYONE,
+        help_text=_('Active players: signed-in users with an upcoming table or event. Members: with a '
+                    'membership in force at some location. Location managers: owners and managers of a '
+                    'location. Users without activity: signed in, but never joined a table or an event.'))
     placement = models.CharField(_('Display on'), max_length=10, choices=Placement.choices, default=Placement.HOME)
     priority = models.PositiveIntegerField(_('Priority'), default=0, help_text=_('Higher values are shown first.'))
     starts_at = models.DateTimeField(_('Visible from'), null=True, blank=True)
@@ -1725,16 +2135,125 @@ class FAQ(DateTimeModel):
         return self.question or ''
 
 
-class Event(DateTimeModel, ModelMeta, SlugModel):
-    # Managers publish their own events. Only an admin can block one, and a
-    # blocked event can't be published again from the management pages.
+class EventQuerySet(models.QuerySet):
+    def managed_by(self, profile):
+        if not profile:
+            return self.none()
+        legacy_staff = models.Q(organizer_location__isnull=True) & (
+            models.Q(creator=profile) | models.Q(managers=profile)
+        )
+        return self.filter(legacy_staff | models.Q(organizer_location__creator=profile)
+                           | models.Q(organizer_location__managers=profile)).distinct()
+
+    def with_public_catalog(self):
+        return self.filter(enable_public_games=True).filter(
+            ~Event.location_catalog_condition() | models.Q(organizer_location__enable_public_games=True),
+        )
+
+
+class ScheduleMixin:
+    """The days of an event or a festival, read from its `dates` (prefetch them for lists)."""
+
+    @cached_property
+    def sorted_dates(self):
+        # Uses the prefetched `dates` cache when available (the date models already
+        # order by date, but sort defensively to stay correct without prefetch).
+        return sorted(self.dates.all(), key=lambda d: d.date)
+
+    @property
+    def start_date(self):
+        dates = self.sorted_dates
+        return dates[0].date if dates else None
+
+    @property
+    def end_date(self):
+        dates = self.sorted_dates
+        return dates[-1].date if dates else None
+
+    @property
+    def schedule_label(self):
+        """Its days as one span: «12 Oct 2026», «12 – 13 Oct 2026», across years «30 Dec 2026 – 2 Jan 2027»."""
+        start, end = self.start_date, self.end_date
+        if start is None:
+            return ''
+        if start == end:
+            return date_format(start, 'j M Y')
+        return f"{date_format(start, 'j M' if start.year == end.year else 'j M Y')} – {date_format(end, 'j M Y')}"
+
+    def is_upcoming(self, today=None):
+        """True if it has at least one date today or in the future."""
+        if today is None:
+            today = timezone.localdate()
+        return any(d.date >= today for d in self.sorted_dates)
+
+    def is_concluded(self, today=None):
+        """True if it has dates and all of them are in the past.
+
+        Without any date it is not considered concluded (it is simply
+        undated / still being set up).
+        """
+        if today is None:
+            today = timezone.localdate()
+        dates = self.sorted_dates
+        return bool(dates) and all(d.date < today for d in dates)
+
+
+class VenueMixin:
+    """Where an event or a festival takes place: a registered location, or its own fields."""
+
+    @property
+    def venue(self):
+        return self.venue_location or self
+
+    @property
+    def venue_address_line(self):
+        """The venue's address with its city, the city once: what the page shows under «Dove»."""
+        address, city = (self.venue.address or '').strip(), (self.venue.city or '').strip()
+        if city and city.lower() not in address.lower():
+            return f'{address}, {city}' if address else city
+        return address
+
+
+class CancellableModel(models.Model):
+    """An event or a festival its organizers cancel (services/cancellation.py): `status` becomes
+    `cancelled`, so it leaves the lists, the search and the bookings like a draft. One cancelled
+    once published keeps a page that says so; restored, it is a draft again."""
+    CANCELLED = 'cancelled'
+
+    cancelled_at = models.DateTimeField(null=True, blank=True, editable=False, verbose_name=_('Cancelled at'))
+    cancelled_by = models.ForeignKey(
+        'UserProfile', on_delete=models.SET_NULL, null=True, blank=True, editable=False, related_name='+',
+        verbose_name=_('Cancelled by'))
+    #: What it was when cancelled: a published one's page tells its visitors, a draft's stays hidden
+    status_before_cancellation = models.CharField(max_length=20, blank=True, default='', db_default='',
+                                                  editable=False)
+
+    class Meta:
+        abstract = True
+
+    @property
+    def is_cancelled(self):
+        return self.status == self.CANCELLED
+
+    @property
+    def cancelled_publicly(self):
+        """Cancelled after it was published: its page stays, saying so."""
+        return self.is_cancelled and self.status_before_cancellation == 'published'
+
+
+class Event(VenueMixin, ScheduleMixin, CancellableModel, DateTimeModel, ModelMeta, SlugModel):
+    objects = EventQuerySet.as_manager()
+    # Managers publish their own events and cancel them (CancellableModel). Only an admin can
+    # block one, and a blocked event can't be published again from the management pages.
     DRAFT = 'draft'
     PUBLISHED = 'published'
     BLOCKED = 'blocked'
+    CANCELLED = CancellableModel.CANCELLED
     STATUS_CHOICES = [
         (DRAFT, _('Draft')),
         (PUBLISHED, _('Published')),
         (BLOCKED, _('Blocked')),
+        (CANCELLED, _('Cancelled')),
     ]
 
     slug_field_name = 'name'
@@ -1744,6 +2263,46 @@ class Event(DateTimeModel, ModelMeta, SlugModel):
     cover = ManagedImageField(
         upload_to='event-covers', null=True, blank=True, max_side=COVER_MAX_SIDE,
         verbose_name=_('Cover'))
+
+    CATALOG_LOCATION = 'location'
+    CATALOG_SELECTED = 'selected'
+    catalog_mode = models.CharField(
+        max_length=12, blank=True, default='', db_default='',
+        choices=[
+            ('', _('Automatic for the venue')),
+            (CATALOG_LOCATION, _('Organizing location library')),
+            (CATALOG_SELECTED, _('Event selection')),
+        ],
+        verbose_name=_('Game catalog'),
+    )
+
+    class LayoutMode(models.TextChoices):
+        EVENT = 'event', _('Event layout')
+        VENUE = 'venue', _('Venue layout')
+
+    class Type(models.TextChoices):
+        """What kind of event it is, the word its cards and rows show in place of «Evento». A
+        tournament is only a word for now: docs/tournaments-plan.md hangs its features here."""
+        EVENT = 'event', pgettext_lazy('event type', 'Event')
+        GAME_NIGHT = 'game_night', pgettext_lazy('event type', 'Game night')
+        MEETUP = 'meetup', pgettext_lazy('event type', 'Meetup')
+        TOURNAMENT = 'tournament', pgettext_lazy('event type', 'Tournament')
+
+    #: The types whose word is feminine in Italian, for the states said next to it («Annullata»)
+    FEMININE_TYPES = frozenset({Type.GAME_NIGHT})
+
+    type = models.CharField(
+        max_length=12, choices=Type.choices, default=Type.EVENT, db_default=Type.EVENT, verbose_name=_('Type'))
+
+    layout_mode = models.CharField(
+        max_length=5, choices=LayoutMode.choices, default=LayoutMode.EVENT, db_default=LayoutMode.EVENT,
+        verbose_name=_('Play areas and stations'),
+    )
+
+    festival = models.ForeignKey(
+        'Festival', on_delete=models.SET_NULL, related_name='events', null=True, blank=True,
+        editable=False, verbose_name=_('Festival'),
+    )
 
     # PROTECT also stops the deletion of the profile that created the location
     # (Location.creator cascades): reassign its events first.
@@ -1755,6 +2314,11 @@ class Event(DateTimeModel, ModelMeta, SlugModel):
         Location, on_delete=models.PROTECT, related_name='events_at_venue', null=True, blank=True,
         verbose_name=_('Venue location'),
     )
+    venue_layout_requested_from = models.ForeignKey(
+        Location, on_delete=models.PROTECT, related_name='venue_layout_requests', null=True, blank=True,
+        verbose_name=_('Layout requested from'),
+    )
+    venue_layout_approved = models.BooleanField(default=False, db_default=False, verbose_name=_('Venue layout approved'))
     venue_name = models.CharField(max_length=255, blank=True, default='', db_default='', verbose_name=_('Venue name'))
     address = models.CharField(max_length=255, null=True, blank=True, verbose_name=_('Address'))
     city = models.CharField(max_length=144, null=True, blank=True, verbose_name=_('City'))
@@ -1774,9 +2338,20 @@ class Event(DateTimeModel, ModelMeta, SlugModel):
         'UserProfile', related_name='managed_events', blank=True, verbose_name=_('Managers'))
     sponsor_locations = models.ManyToManyField(
         Location, related_name='sponsored_events', blank=True, verbose_name=_('Sponsor locations'))
+    # The table staff: volunteers, demonstrators, guest game masters. They create tables in the
+    # event, and run their own, without managing the location (see `table_creation_access`)
     allowed_table_creators = models.ManyToManyField(
         'UserProfile', related_name='event_table_creation_allowed', blank=True,
-        verbose_name=_('Additional table creators'))
+        verbose_name=_('Table staff'))
+    TABLE_CREATION_STAFF = 'staff'
+    TABLE_CREATION_CHOICES = [
+        (Location.PERM_MANAGERS_ONLY, _('Managers only')),
+        (TABLE_CREATION_STAFF, _('Managers and table staff')),
+        (Location.PERM_MEMBERS_ONLY, _('Members, table staff and managers')),
+    ]
+    table_creation_permission = models.CharField(
+        max_length=20, choices=TABLE_CREATION_CHOICES, default=Location.PERM_MANAGERS_ONLY,
+        db_default=Location.PERM_MANAGERS_ONLY, verbose_name=_('Who can create tables'))
     leaderboard_enabled = models.BooleanField(
         default=True, verbose_name=_('Leaderboard'),
         help_text=_('When off, the tables of this event have no leaderboard.'))
@@ -1788,6 +2363,17 @@ class Event(DateTimeModel, ModelMeta, SlugModel):
     # no link to it.
     table_booking_enabled = models.BooleanField(
         default=True, db_default=True, verbose_name=_('Table booking'))
+    # Off: no «Partecipa» on its page, which only informs; the tables open to the public stay bookable
+    participation_enabled = models.BooleanField(
+        default=True, db_default=True, verbose_name=_('Participation'),
+        help_text=_('On: people say they attend with «Attend» on the event page. '
+                    'Off: the page only informs; the tables open to the public can still be booked.'))
+    # Off: the people attending (the list, the counts on its page, cards and rows) are for its
+    # managers only, in the management panel
+    show_participants = models.BooleanField(
+        default=True, db_default=True, verbose_name=_('Show participants'),
+        help_text=_('On: everyone sees how many people attend and, on the event page, who they are. '
+                    'Off: only the managers see them, in the management panel.'))
     # Optional button shown first among the event page cards (e.g. the organizers'
     # own program or ticket shop). Hidden unless both title and URL are set.
     custom_button_title = models.CharField(
@@ -1804,7 +2390,7 @@ class Event(DateTimeModel, ModelMeta, SlugModel):
     }
 
     def get_meta_title(self):
-        return _("%(name)s - Board-Gamers.com") % {'name': self.name}
+        return self.name
 
     def get_meta_description(self):
         description = _plain_text(self.description)
@@ -1816,7 +2402,25 @@ class Event(DateTimeModel, ModelMeta, SlugModel):
     def cover_url(self):
         if self.cover and hasattr(self.cover, 'url'):
             return self.cover.url
+        if self.organizer_location_id:
+            return self.organizer_location.cover_url
         return settings.STATIC_URL + settings.DEFAULT_LOCATION_COVER_URL
+
+    @property
+    def venue_label(self):
+        if self.venue_location_id:
+            return self.venue_location.name
+        return self.venue_name or self.city or self.address or ''
+
+    @property
+    def place_label(self):
+        """Who and where in one line, the same on the event's cards and rows: the organizing
+        location, and the venue only when it is another one."""
+        if not self.organizer_location_id:
+            return self.venue_label
+        if self.is_at_organizer_location or not self.venue_label:
+            return self.organizer_location.name
+        return f'{self.organizer_location.name} · {self.venue_label}'
 
     def structured_data(self, request=None):
         """schema.org/Event JSON-LD payload for search-engine rich results, or
@@ -1880,23 +2484,191 @@ class Event(DateTimeModel, ModelMeta, SlugModel):
     def is_at_organizer_location(self):
         return self.organizer_location_id is not None and self.organizer_location_id == self.venue_location_id
 
+    @property
+    def has_external_venue(self):
+        return bool(self.organizer_location_id and self.venue_location_id and not self.is_at_organizer_location)
+
+    @property
+    def can_use_venue_layout(self):
+        return self.is_at_organizer_location or (
+            self.has_external_venue and self.venue_layout_approved
+            and self.venue_layout_requested_from_id == self.venue_location_id
+        )
+
+    _LAYOUT_ACCESS_FIELDS = ('venue_layout_requested_from', 'venue_layout_approved')
+    _LAYOUT_FIELDS = ('layout_mode', 'organizer_location', 'venue_location', *_LAYOUT_ACCESS_FIELDS)
+
+    def layout_owner(self):
+        if self.layout_mode == self.LayoutMode.VENUE:
+            return {'location_id': self.venue_location_id} if self.can_use_venue_layout else None
+        return {'event_id': self.pk} if self.pk else None
+
+    def effective_play_areas(self):
+        owner = self.layout_owner()
+        return PlayArea.objects.filter(**owner) if owner else PlayArea.objects.none()
+
+    def effective_physical_tables(self):
+        owner = self.layout_owner()
+        return PhysicalTable.objects.filter(**owner) if owner else PhysicalTable.objects.none()
+
+    def can_manage_venue_layout(self, user):
+        return bool(self.venue_location_id and user and user.is_authenticated and (
+            user.is_superuser or self.venue_location.is_manager(user.user_profile)
+        ))
+
+    def layout_stations_for(self, user, *, include=()):
+        stations = self.effective_physical_tables()
+        if self.layout_mode == self.LayoutMode.VENUE and not self.can_manage_venue_layout(user):
+            stations = stations.filter(models.Q(is_visible=True) | models.Q(pk__in=include))
+        return stations
+
+    def _clear_layout_access_on_move(self, previous, fields=None):
+        if not previous or previous.venue_layout_requested_from_id is None:
+            return False
+        for name in ('organizer_location', 'venue_location'):
+            attribute = f'{name}_id'
+            if ((fields is None or name in fields or attribute in fields)
+                    and getattr(self, attribute) != getattr(previous, attribute)):
+                self.venue_layout_requested_from_id = None
+                self.venue_layout_approved = False
+                return True
+        return False
+
+    def _validate_layout_change(self, previous, fields=None):
+        def proposed(name):
+            source = self if fields is None or name in fields or name.removesuffix('_id') in fields else previous
+            return getattr(source, name)
+
+        mode = proposed('layout_mode')
+        organizer = proposed('organizer_location_id')
+        venue = proposed('venue_location_id')
+        requested_from = proposed('venue_layout_requested_from_id')
+        approved = proposed('venue_layout_approved')
+        if requested_from is not None and (organizer is None or organizer == venue or requested_from != venue):
+            raise ValidationError(_('Layout requests must go to the event’s current external venue.'))
+        if approved and requested_from is None:
+            raise ValidationError(_('Venue approval requires a layout request.'))
+        if mode == self.LayoutMode.VENUE and (organizer is None or (organizer != venue and not approved)):
+            raise ValidationError(_('Choose the organizing location or get approval from the external venue to use its layout.'))
+        if previous is None or (previous.layout_mode == mode and
+                (mode == self.LayoutMode.EVENT or previous.venue_location_id == venue)):
+            return
+
+        field, owner_id = ('location_id', venue) if mode == self.LayoutMode.VENUE else ('event_id', self.pk)
+        assigned = self.tables.filter(date__gte=timezone.localdate()).filter(
+            (models.Q(play_area__isnull=False) & ~models.Q(**{f'play_area__{field}': owner_id})) |
+            (models.Q(physical_table__isnull=False) & ~models.Q(**{f'physical_table__{field}': owner_id}))
+        ).order_by('date', 'time', 'pk')
+        titles = list(assigned.values_list('title', flat=True)[:6])
+        if titles:
+            sessions = ', '.join(titles[:5]) + (' …' if len(titles) > 5 else '')
+            raise ValidationError(_('Reassign these upcoming sessions before changing the layout: %(sessions)s') % {
+                'sessions': sessions,
+            })
+
+    def clean(self):
+        super().clean()
+        if self.festival_id and not self.organizer_location_id:
+            raise ValidationError({'organizer_location': _('A linked event needs an organizing location.')})
+        previous = Event.objects.filter(pk=self.pk).only(*self._LAYOUT_FIELDS).first() if self.pk else None
+        self._clear_layout_access_on_move(previous)
+        self._validate_layout_change(previous)
+
     def get_absolute_url(self):
         return reverse('event_detail', kwargs={'slug': self.slug})
 
     def save(self, *args, **kwargs):
         if self.latitude and self.longitude:
             self.point = Point(float(self.longitude), float(self.latitude), srid=4326)
-        super().save(*args, **kwargs)
+        with transaction.atomic():
+            update_fields = kwargs.get('update_fields')
+            if update_fields is None or {name.removesuffix('_id') for name in update_fields}.intersection(self._LAYOUT_FIELDS):
+                previous = None
+                if self.pk:
+                    previous = Event.objects.select_for_update().filter(pk=self.pk).only(*self._LAYOUT_FIELDS).first()
+                if self._clear_layout_access_on_move(previous, update_fields) and update_fields is not None:
+                    update_fields = kwargs['update_fields'] = {*update_fields, *self._LAYOUT_ACCESS_FIELDS}
+                self._validate_layout_change(previous, update_fields if previous else None)
+            super().save(*args, **kwargs)
+            # The sources of the selected games belong to the organizing location.
+            if update_fields is None or {'organizer_location', 'organizer_location_id'} & set(update_fields):
+                stale = self.games.filter(source_location_game__isnull=False)
+                if self.organizer_location_id:
+                    stale = stale.exclude(source_location_game__location_id=self.organizer_location_id)
+                stale.update(source_location_game=None)
 
     def is_manager(self, user_profile):
-        return self.creator == user_profile or user_profile in self.managers.all()
+        if self.organizer_location_id:
+            return self.organizer_location.is_manager(user_profile)
+        return bool(user_profile and (self.creator_id == user_profile.pk or user_profile in self.managers.all()))
+
+    def table_creation_access(self, user_profile):
+        """Whether `user_profile` may create tables in this event, a `LocationAccess`: its managers
+        always; per `table_creation_permission` the table staff and the members of the organizing
+        location too, while the event is published with its tables open to the public. A legacy
+        event (no organizing location) lets its table staff in, always."""
+        if user_profile and self.is_manager(user_profile):
+            return LocationAccess(is_manager=True)
+        if not user_profile:
+            return LocationAccess(LocationAccess.LOGIN)
+        if not self.organizer_location_id:
+            permission = self.TABLE_CREATION_STAFF
+        else:
+            permission = self.table_creation_permission
+            if permission == Location.PERM_MANAGERS_ONLY or not (self.is_published and self.table_booking_enabled):
+                return LocationAccess(LocationAccess.MANAGERS_ONLY)
+        if self.allowed_table_creators.filter(pk=user_profile.pk).exists():
+            return LocationAccess()
+        if permission == Location.PERM_MEMBERS_ONLY:
+            return Location.decide_access(
+                permission, signed_in=True, is_manager=False,
+                membership=self.organizer_location.membership_status(user_profile),
+                is_superuser=user_profile.user.is_superuser)
+        return LocationAccess(LocationAccess.MANAGERS_ONLY)
 
     def can_create_table(self, user_profile):
-        return self.is_manager(user_profile) or user_profile in self.allowed_table_creators.all()
+        return self.table_creation_access(user_profile).allowed
 
     @property
     def is_published(self):
         return self.status == self.PUBLISHED
+
+    @property
+    def uses_location_library(self):
+        return self.organizer_location_id is not None and (
+            self.catalog_mode == self.CATALOG_LOCATION or (not self.catalog_mode and self.is_at_organizer_location)
+        )
+
+    @classmethod
+    def location_catalog_condition(cls, prefix=''):
+        return models.Q(**{f'{prefix}organizer_location__isnull': False}) & (
+            models.Q(**{f'{prefix}catalog_mode': cls.CATALOG_LOCATION})
+            | models.Q(**{
+                f'{prefix}catalog_mode': '',
+                f'{prefix}venue_location__isnull': False,
+                f'{prefix}venue_location': models.F(f'{prefix}organizer_location'),
+            })
+        )
+
+    @property
+    def catalog_is_public(self):
+        return self.enable_public_games and (
+            not self.uses_location_library or self.organizer_location.enable_public_games
+        )
+
+    def can_view_catalog(self, user):
+        return (self.is_published and self.catalog_is_public) or (
+            user.is_authenticated and (user.is_superuser or self.is_manager(user.user_profile))
+        )
+
+    def validate_table_date(self, date):
+        if not self.dates.filter(date=date).exists():
+            raise ValidationError(_('Choose one of the event dates.'))
+
+    def validate_festival_day(self, date):
+        if self.festival_id and not FestivalDate.objects.filter(
+                festival_id=self.festival_id, date=date).exists():
+            raise ValidationError(_('Choose a date in the festival calendar.'))
 
     def missing_publish_requirements(self):
         """What the event still lacks before it can be published: an undated event
@@ -1904,6 +2676,12 @@ class Event(DateTimeModel, ModelMeta, SlugModel):
         missing = []
         if not self.dates.exists():
             missing.append(_('Add at least one date'))
+        if self.organizer_location_id:
+            if not self.venue_location_id and not all(
+                    value not in (None, '') for value in (self.venue_name, self.address, self.latitude, self.longitude)):
+                missing.append(_('Choose a venue or enter its name, address and coordinates'))
+            if self.dates.filter(models.Q(opening_time__isnull=True) | models.Q(closing_time__isnull=True)).exists():
+                missing.append(_('Set opening and closing times for each date'))
         if not self.description.strip():
             missing.append(_('Write a description'))
         return missing
@@ -1915,39 +2693,6 @@ class Event(DateTimeModel, ModelMeta, SlugModel):
             return True
         return user.is_authenticated and (user.is_superuser or self.is_manager(user.user_profile))
 
-    @cached_property
-    def sorted_dates(self):
-        # Uses the prefetched `dates` cache when available (EventDate.Meta already
-        # orders by date, but sort defensively to stay correct without prefetch).
-        return sorted(self.dates.all(), key=lambda d: d.date)
-
-    @property
-    def start_date(self):
-        dates = self.sorted_dates
-        return dates[0].date if dates else None
-
-    @property
-    def end_date(self):
-        dates = self.sorted_dates
-        return dates[-1].date if dates else None
-
-    def is_upcoming(self, today=None):
-        """True if the event has at least one date today or in the future."""
-        if today is None:
-            today = timezone.localdate()
-        return any(d.date >= today for d in self.sorted_dates)
-
-    def is_concluded(self, today=None):
-        """True if the event has dates and all of them are in the past.
-
-        An event without any date is not considered concluded (it is simply
-        undated / still being set up).
-        """
-        if today is None:
-            today = timezone.localdate()
-        dates = self.sorted_dates
-        return bool(dates) and all(d.date < today for d in dates)
-
     def __str__(self):
         return self.name
 
@@ -1955,11 +2700,347 @@ class Event(DateTimeModel, ModelMeta, SlugModel):
         verbose_name = _('Event')
         verbose_name_plural = _('Events')
         ordering = ['-created_at']
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(festival__isnull=True) | models.Q(organizer_location__isnull=False),
+                name='linked_event_requires_organizer',
+            ),
+            models.CheckConstraint(
+                condition=(models.Q(venue_layout_requested_from__isnull=True, venue_layout_approved=False) | (
+                    models.Q(venue_layout_requested_from__isnull=False, organizer_location__isnull=False,
+                             venue_location__isnull=False, venue_layout_requested_from=models.F('venue_location'))
+                    & ~models.Q(organizer_location=models.F('venue_location'))
+                )),
+                name='event_layout_request_matches_external_venue',
+            ),
+            models.CheckConstraint(
+                condition=(~models.Q(layout_mode='venue') | (
+                    models.Q(organizer_location__isnull=False, venue_location__isnull=False) & (
+                        models.Q(organizer_location=models.F('venue_location')) | models.Q(venue_layout_approved=True)
+                    )
+                )),
+                name='event_venue_layout_requires_access',
+            ),
+        ]
+
+
+class Sponsor(DateTimeModel):
+    name = models.CharField(max_length=255, verbose_name=_('Name'))
+    logo = NetworkLogoImageField(upload_to='sponsor-logos', blank=True, verbose_name=_('Logo'))
+    website = models.URLField(blank=True, validators=[URLValidator(schemes=['http', 'https'])], verbose_name=_('Website'))
+    location = models.ForeignKey(
+        Location, on_delete=models.SET_NULL, related_name='sponsor_profiles',
+        null=True, blank=True, verbose_name=_('Location'),
+    )
+
+    class Meta:
+        ordering = ['name', 'pk']
+        verbose_name = _('Sponsor')
+        verbose_name_plural = _('Sponsors')
+
+    def __str__(self):
+        return self.name
+
+    # As a location row shows it (components/location_row.html): image, second line, link
+    @cached_property
+    def cover_url(self):
+        """Its logo, else its location's cover, else a location's default."""
+        if self.logo:
+            return self.logo.url
+        if self.location_id:
+            return self.location.cover_url
+        return settings.STATIC_URL + settings.DEFAULT_LOCATION_COVER_URL
+
+    @property
+    def city(self):
+        """Its location's: a sponsor of its own has none, and its row only its name."""
+        return self.location.city if self.location_id else ''
+
+    @property
+    def link(self):
+        """Its website, else its location's page; none without either."""
+        if self.website:
+            return self.website
+        return reverse('location-detail', args=[self.location.slug]) if self.location_id else ''
+
+
+class Festival(VenueMixin, ScheduleMixin, CancellableModel, DateTimeModel, SlugModel):
+    slug_field_name = 'name'
+    regenerate_slug_on_rename = False
+    reserved_slugs = ('new',)
+    name = models.CharField(max_length=255, verbose_name=_('Name'))
+    slug = models.SlugField(max_length=144, unique=True, blank=True)
+    description = models.TextField(blank=True, verbose_name=_('Description'))
+    cover = ManagedImageField(
+        upload_to='festival-covers', null=True, blank=True, max_side=COVER_MAX_SIDE,
+        verbose_name=_('Cover'))
+    venue_location = models.ForeignKey(Location, on_delete=models.PROTECT, related_name='festivals_at_venue',
+                                       null=True, blank=True, verbose_name=_('Venue location'))
+    venue_name = models.CharField(max_length=255, blank=True, verbose_name=_('Venue name'))
+    address = models.CharField(max_length=255, blank=True, verbose_name=_('Address'))
+    city = models.CharField(max_length=144, blank=True, verbose_name=_('City'))
+    latitude = models.DecimalField(max_digits=11, decimal_places=8, null=True, blank=True, verbose_name=_('Latitude'),
+                                   validators=[MinValueValidator(-90), MaxValueValidator(90)])
+    longitude = models.DecimalField(max_digits=11, decimal_places=8, null=True, blank=True, verbose_name=_('Longitude'),
+                                    validators=[MinValueValidator(-180), MaxValueValidator(180)])
+    managers = models.ManyToManyField(UserProfile, related_name='managed_festivals', blank=True)
+    #: Its owner («titolare»), always one of the managers too: only the owner removes managers and
+    #: hands the festival over to someone else (transfer_ownership), as a location's
+    creator = models.ForeignKey(UserProfile, on_delete=models.SET_NULL, null=True, blank=True,
+                                related_name='owned_festivals', verbose_name=_('Owner'))
+    sponsors = models.ManyToManyField(Sponsor, related_name='festivals', blank=True, verbose_name=_('Sponsors'))
+
+    class Type(models.TextChoices):
+        """What kind of festival it is, the word its cards, rows and pages show in place of
+        «Manifestazione». All feminine in Italian."""
+        FESTIVAL = 'festival', pgettext_lazy('festival type', 'Festival')
+        FAIR = 'fair', pgettext_lazy('festival type', 'Fair')
+        CONVENTION = 'convention', pgettext_lazy('festival type', 'Convention')
+
+    FEMININE_TYPES = frozenset(Type)
+
+    type = models.CharField(
+        max_length=12, choices=Type.choices, default=Type.FESTIVAL, db_default=Type.FESTIVAL,
+        verbose_name=_('Type'))
+    # Its own pages on the web: shown on the festival page, each only when set
+    website = models.URLField(_('Website'), blank=True, validators=[URLValidator(schemes=['http', 'https'])])
+    facebook_url = models.URLField(_('Facebook profile'), blank=True, max_length=500, validators=[FACEBOOK_URL_VALIDATOR])
+    instagram_url = models.URLField(
+        _('Instagram profile'), blank=True, max_length=500, validators=[INSTAGRAM_URL_VALIDATOR])
+    # Who to ask about it: «Contatti» on its page, as an event's
+    phone = PhoneNumberField(null=True, blank=True, region='IT', verbose_name=_('Phone'))
+    email = models.EmailField(blank=True, verbose_name=_('Email'))
+    # Off: no «Partecipa» on its page, which only informs; its events gather their own participants
+    participation_enabled = models.BooleanField(
+        default=True, db_default=True, verbose_name=_('Participation'),
+        help_text=_('On: people say which days they come with «Attend» on the festival page. '
+                    'Off: the page only informs; its events keep their own participation.'))
+    # Off: the people expected (by day and in all) are for its managers only
+    show_participants = models.BooleanField(
+        default=True, db_default=True, verbose_name=_('Show participants'),
+        help_text=_('On: everyone sees how many people attend and, choosing the days, how many are '
+                    'expected each day. Off: only the managers see them, in the management panel.'))
+    status = models.CharField(max_length=20, choices=Event.STATUS_CHOICES, default=Event.DRAFT)
+    approved_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, editable=False)
+    approved_at = models.DateTimeField(null=True, blank=True, editable=False)
+
+    class Meta:
+        verbose_name = _('Festival')
+        verbose_name_plural = _('Festivals')
+        ordering = ['name', 'pk']
+
+    def __str__(self):
+        return self.name
+
+    def get_absolute_url(self):
+        return reverse('festival-detail', args=[self.slug])
+
+    @cached_property
+    def cover_url(self):
+        if self.cover and hasattr(self.cover, 'url'):
+            return self.cover.url
+        return settings.STATIC_URL + settings.DEFAULT_FESTIVAL_COVER_URL
+
+    def can_manage(self, user):
+        return user.is_authenticated and (user.is_superuser or self.managers.filter(user=user).exists())
+
+    def is_owner(self, user):
+        """The owner, or a superuser: removes managers and transfers the ownership."""
+        return user.is_authenticated and (user.is_superuser or (
+            self.creator_id is not None and self.creator_id == user.user_profile.pk))
+
+    @transaction.atomic
+    def transfer_ownership(self, user, new_owner, *, stay_manager=False):
+        """Hand the festival over to `new_owner`, who becomes a manager too; the old owner stays a
+        manager only with `stay_manager`."""
+        from django.core.exceptions import PermissionDenied
+        if not self.is_owner(user):
+            raise PermissionDenied
+        festival = Festival.objects.select_for_update().get(pk=self.pk)
+        old_owner_id = festival.creator_id
+        festival.creator = new_owner
+        festival.save(update_fields=['creator', 'updated_at'])
+        festival.managers.add(new_owner)
+        if old_owner_id and old_owner_id != new_owner.pk and not stay_manager:
+            festival.managers.remove(old_owner_id)
+        self.creator = new_owner
+
+    @staticmethod
+    def can_approve(user):
+        return user.is_staff and user.has_perm('webapp.change_festival')
+
+    @property
+    def is_published(self):
+        return self.status == Event.PUBLISHED
+
+    @property
+    def venue_label(self):
+        return self.venue_location.name if self.venue_location_id else self.venue_name
+
+    def validate_unused_dates(self, dates):
+        if FestivalDateParticipant.objects.filter(
+                festival_date__festival=self, festival_date__date__in=dates).exists():
+            raise ValidationError(_('This date has registrations.'))
+        if self.events.filter(dates__date__in=dates).exists():
+            raise ValidationError(_('A linked event uses this date.'))
+
+    def clean(self):
+        super().clean()
+        if self.is_published and (not self.description.strip() or not (
+                self.venue_location_id or (self.venue_name.strip() and self.address.strip()
+                                          and self.latitude is not None and self.longitude is not None))):
+            raise ValidationError(_('Publication requires a description and a complete venue.'))
+
+    def can_publish(self, user):
+        """Its managers publish it, as an event's do; staff reviewers can too, from its page."""
+        return self.can_manage(user) or self.can_approve(user)
+
+    def missing_publish_requirements(self):
+        """What the festival still lacks before it can be published, as Event.missing_publish_requirements."""
+        missing = []
+        if not self.dates.exists():
+            missing.append(_('Add at least one date'))
+        if not (self.venue_location_id or (self.venue_name.strip() and self.address.strip()
+                                           and self.latitude is not None and self.longitude is not None)):
+            missing.append(_('Choose a venue or enter its name, address and coordinates'))
+        # Its initiatives copy them, and an organized event can't be published without them
+        if self.dates.filter(models.Q(opening_time__isnull=True) | models.Q(closing_time__isnull=True)).exists():
+            missing.append(_('Set opening and closing times for each date'))
+        if not self.description.strip():
+            missing.append(_('Write a description'))
+        return missing
+
+    @transaction.atomic
+    def publish(self, user):
+        """Publish a draft: False when it already is. A festival an admin blocked stays hidden."""
+        from django.core.exceptions import PermissionDenied
+        if not self.can_publish(user):
+            raise PermissionDenied
+        festival = Festival.objects.select_for_update().get(pk=self.pk)
+        if festival.is_published:
+            return False
+        if festival.is_cancelled:
+            raise ValidationError(_('This festival was cancelled: restore it before publishing it.'))
+        if festival.status != Event.DRAFT:
+            raise ValidationError(_("This festival was hidden by an admin and can't be published."))
+        if missing := festival.missing_publish_requirements():
+            raise ValidationError(_('Before publishing: %(missing)s.') % {
+                'missing': ', '.join(str(item).lower() for item in missing)})
+        festival.status = Event.PUBLISHED
+        festival.approved_by = user
+        festival.approved_at = timezone.now()
+        festival.save(update_fields=['status', 'approved_by', 'approved_at', 'updated_at'])
+        self.status = festival.status
+        return True
+
+    @transaction.atomic
+    def withdraw(self, user, status):
+        """Hide the festival from the public: back to draft (its managers, or an admin) or blocked
+        (an admin only). To be seen again it has to be published again."""
+        from django.core.exceptions import PermissionDenied
+        festival = Festival.objects.select_for_update().get(pk=self.pk)
+        by_manager = status == Event.DRAFT and festival.is_published and self.can_manage(user)
+        if not (self.can_approve(user) or by_manager):
+            raise PermissionDenied
+        if festival.status == status:
+            return False
+        festival.status = status
+        festival.approved_by = festival.approved_at = None
+        festival.save(update_fields=['status', 'approved_by', 'approved_at', 'updated_at'])
+        self.status = festival.status
+        return True
+
+
+class FestivalDate(models.Model):
+    festival = models.ForeignKey(Festival, on_delete=models.CASCADE, related_name='dates')
+    date = models.DateField(verbose_name=_('Date'))
+    opening_time = models.TimeField(null=True, blank=True, verbose_name=_('Opening time'))
+    closing_time = models.TimeField(null=True, blank=True, verbose_name=_('Closing time'))
+
+    class Meta:
+        ordering = ['date']
+        constraints = [models.UniqueConstraint(fields=('festival', 'date'), name='festival_date_once')]
+
+    def __str__(self):
+        return f'{self.festival} — {self.date}'
+
+    def save(self, *args, **kwargs):
+        with transaction.atomic():
+            festival = Festival.objects.select_for_update().only('pk').get(pk=self.festival_id)
+            previous = FestivalDate.objects.only('festival', 'date').filter(pk=self.pk).first() if self.pk else None
+            if previous:
+                if previous.festival_id != festival.pk:
+                    raise ValidationError(_('A date cannot be moved to another festival.'))
+                if previous.date != self.date:
+                    festival.validate_unused_dates([previous.date])
+            return super().save(*args, **kwargs)
+
+
+class FestivalDateParticipant(DateTimeModel):
+    """Someone at a festival on a day: chosen in its panel, or brought by one of its initiatives
+    (services/presence.py), then the day is locked there."""
+    festival_date = models.ForeignKey(FestivalDate, on_delete=models.CASCADE, related_name='participants')
+    user_profile = models.ForeignKey(UserProfile, on_delete=models.CASCADE, related_name='festival_registrations')
+    #: Ticked by the user; else there because an initiative holds the day, and gone with it
+    chosen = models.BooleanField(default=True, db_default=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=('festival_date', 'user_profile'),
+                                    name='festival_participant_day_once'),
+        ]
+
+
+class FestivalLinkRequestQuerySet(models.QuerySet):
+    def awaiting_answer(self, today=None):
+        """The requests still worth an answer: a published festival and an event that can join it
+        (not blocked, with an organizing location), both with a day still to come. The others wait
+        for nobody: accepting them would fail, so lists and to-dos leave them out."""
+        today = today or timezone.localdate()
+        return self.filter(
+            models.Exists(FestivalDate.objects.filter(festival_id=models.OuterRef('festival_id'),
+                                                         date__gte=today)),
+            models.Exists(EventDate.objects.filter(event_id=models.OuterRef('event_id'), date__gte=today)),
+            festival__status=Event.PUBLISHED, event__status__in=[Event.DRAFT, Event.PUBLISHED],
+            event__organizer_location__isnull=False, event__festival__isnull=True,
+        )
+
+
+class FestivalLinkRequest(DateTimeModel):
+    """A pending invitation from a festival or request from an event to join it.
+
+    Exists only while waiting for the other side's decision: accepting links the event
+    and deletes its pending requests; declining or withdrawing deletes the row.
+    """
+    objects = FestivalLinkRequestQuerySet.as_manager()
+
+    FESTIVAL = 'festival'
+    EVENT = 'event'
+    INITIATOR_CHOICES = [
+        (FESTIVAL, _('Festival')),
+        (EVENT, _('Event')),
+    ]
+
+    festival = models.ForeignKey(Festival, on_delete=models.CASCADE, related_name='link_requests')
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name='festival_link_requests')
+    initiated_by = models.CharField(max_length=10, choices=INITIATOR_CHOICES)
+    created_by = models.ForeignKey(
+        UserProfile, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='festival_link_requests',
+    )
+
+    class Meta:
+        ordering = ['-created_at', 'pk']
+        constraints = [
+            models.UniqueConstraint(fields=('festival', 'event'), name='festival_link_request_once'),
+        ]
+
+    def __str__(self):
+        return f'{self.event} ↔ {self.festival} ({self.initiated_by})'
 
 
 class PlayArea(DateTimeModel):
-    """A room or zone where tables are played. Belongs to either an event or a
-    location: the two sets are independent (events don't inherit location areas)."""
+    """A room or zone where tables are played, owned by an event or a location."""
     event = models.ForeignKey(
         Event, on_delete=models.CASCADE, related_name='play_areas',
         null=True, blank=True, verbose_name=_('Event'))
@@ -1995,6 +3076,29 @@ class EventDate(DateTimeModel):
     date = models.DateField(verbose_name=_('Date'))
     opening_time = models.TimeField(null=True, blank=True, verbose_name=_('Opening time'))
     closing_time = models.TimeField(null=True, blank=True, verbose_name=_('Closing time'))
+
+    def check_removal(self, *, replacing=False, removed=None):
+        if self.attendances.exists():
+            raise ValidationError(_('This date has registrations.'))
+        if self.event.tables.filter(date=self.date).exists():
+            raise ValidationError(_('Move the tables scheduled on this date first.'))
+        if not replacing and self.event.is_published and not self.event.dates.exclude(
+                pk__in=removed if removed is not None else [self.pk]).exists():
+            raise ValidationError(_('A published event needs at least one date.'))
+
+    def save(self, *args, **kwargs):
+        with transaction.atomic():
+            event = Event.objects.select_for_update().get(pk=self.event_id)
+            if event.festival_id:
+                Festival.objects.select_for_update().only('pk').get(pk=event.festival_id)
+                event.validate_festival_day(self.date)
+            if self.pk:
+                old = EventDate.objects.get(pk=self.pk)
+                if old.event_id != self.event_id:
+                    raise ValidationError(_('An event date cannot change event.'))
+                if old.date != self.date and old.event.organizer_location_id:
+                    old.check_removal(replacing=True)
+            return super().save(*args, **kwargs)
 
     def __str__(self):
         return f"{self.event.name} — {self.date}"
@@ -2044,7 +3148,12 @@ class EventGameTag(DateTimeModel):
 
 
 class EventGame(DateTimeModel):
-    """A game in an event's library, optionally brought by its sponsor locations."""
+    """A selected title keeps its identity when the organizer rearranges its inventory."""
+    source_location_game = models.ForeignKey(
+        LocationGame, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name='event_selections', verbose_name=_('Source in the organizing library'),
+    )
+
     event = models.ForeignKey(
         Event, on_delete=models.CASCADE, related_name='games', verbose_name=_('Event'))
     game = models.ForeignKey(
@@ -2055,6 +3164,17 @@ class EventGame(DateTimeModel):
         Location, related_name='event_games', blank=True, verbose_name=_('Sponsor locations'))
     uuid = models.UUIDField(unique=True, default=uuid.uuid4, editable=False, db_index=True)
 
+    def clean(self):
+        super().clean()
+        if self.source_location_game_id and self.event_id and (
+                self.source_location_game.game_id != self.game_id or
+                self.source_location_game.location_id != self.event.organizer_location_id):
+            raise ValidationError({'source_location_game': _('Choose this title from the organizing location.')})
+
+    def save(self, *args, **kwargs):
+        self.clean()
+        return super().save(*args, **kwargs)
+
     def __str__(self):
         return f"{self.game.name} @ {self.event.name}"
 
@@ -2063,6 +3183,15 @@ class EventGame(DateTimeModel):
         verbose_name_plural = _('Event Games')
         unique_together = [('event', 'game')]
         ordering = ['game__name']
+
+
+def clear_unreserved_station_area(collector, field, sub_objs, using):
+    # Older sessions may store only the station. Protect its area in that case too.
+    sessions = Table.objects.using(using).filter(
+        physical_table__in=sub_objs, event__isnull=False, date__gte=timezone.localdate(),
+    )
+    models.RESTRICT(collector, Table._meta.get_field('physical_table'), sessions, using)
+    models.SET_NULL(collector, field, sub_objs, using)
 
 
 class PhysicalTable(DateTimeModel):
@@ -2079,12 +3208,32 @@ class PhysicalTable(DateTimeModel):
         Location, on_delete=models.CASCADE, related_name='physical_tables',
         null=True, blank=True, verbose_name=_('Location'))
     play_area = models.ForeignKey(
-        PlayArea, on_delete=models.SET_NULL, related_name='physical_tables',
+        PlayArea, on_delete=clear_unreserved_station_area, related_name='physical_tables',
         null=True, blank=True, verbose_name=_('Play Area'))
     name = models.CharField(max_length=144, verbose_name=_('Name'),
                             help_text=_('On-site label, e.g. "Table 1"'))
     is_visible = models.BooleanField(default=True, verbose_name=_('Selectable by all users'))
     order = models.PositiveIntegerField(default=0, verbose_name=_('Order'))
+
+    def clean(self):
+        super().clean()
+        if self.play_area_id and (self.play_area.event_id, self.play_area.location_id) != (self.event_id, self.location_id):
+            raise ValidationError({'play_area': _('Choose a play area from this station’s layout.')})
+        if self.pk and self.tables.filter(event__isnull=False, date__gte=timezone.localdate()).exists():
+            if not PhysicalTable.objects.filter(pk=self.pk, event_id=self.event_id, location_id=self.location_id).exists():
+                raise ValidationError(_('Reassign upcoming event sessions before transferring this station.'))
+
+    def save(self, *args, **kwargs):
+        fields = kwargs.get('update_fields')
+        if self._state.adding or (fields is not None and not {'play_area', 'play_area_id'}.intersection(fields)):
+            return super().save(*args, **kwargs)
+        with transaction.atomic():
+            if self.play_area_id:
+                PlayArea.objects.select_for_update().only('pk').get(pk=self.play_area_id)
+            old_area = PhysicalTable.objects.select_for_update().values_list('play_area_id', flat=True).get(pk=self.pk)
+            super().save(*args, **kwargs)
+            if old_area != self.play_area_id:
+                self.tables.exclude(play_area_id=self.play_area_id).update(play_area_id=self.play_area_id)
 
     def __str__(self):
         owner = self.event or self.location
@@ -2109,8 +3258,7 @@ class PhysicalTable(DateTimeModel):
 class EventParticipant(DateTimeModel):
     """A user registered to attend an event ("iscritto all'evento").
 
-    Created either via the event "Partecipa" button or automatically when a user
-    joins a table belonging to the event.
+    Explicit registrations keep their selected days. Older records may be undated.
     """
     event = models.ForeignKey(
         Event, on_delete=models.CASCADE, related_name='participants', verbose_name=_('Event'))
@@ -2126,6 +3274,27 @@ class EventParticipant(DateTimeModel):
         verbose_name_plural = _('Event Participants')
         ordering = ['-created_at']
         unique_together = [('event', 'user_profile')]
+
+
+class EventParticipantDate(models.Model):
+    """Someone at an event on a day: chosen in its panel, or brought by a seat at one of its tables
+    open to the public (services/presence.py), then the day is locked there."""
+    participant = models.ForeignKey(EventParticipant, on_delete=models.CASCADE, related_name='selected_dates')
+    event_date = models.ForeignKey(EventDate, on_delete=models.CASCADE, related_name='attendances')
+    #: Ticked by the user; else there because a table holds the day, and gone with it
+    chosen = models.BooleanField(default=True, db_default=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=('participant', 'event_date'), name='event_participant_day_once')]
+
+    def clean(self):
+        super().clean()
+        if self.participant_id and self.event_date_id and self.participant.event_id != self.event_date.event_id:
+            raise ValidationError(_('Choose one of the event dates.'))
+
+    def save(self, *args, **kwargs):
+        self.clean()
+        return super().save(*args, **kwargs)
 
 
 class PushSubscription(DateTimeModel):

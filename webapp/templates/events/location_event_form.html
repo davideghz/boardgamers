@@ -1,0 +1,84 @@
+{% extends "base_webapp.html" %}
+{% load i18n custom_tags static %}
+
+{% block content %}
+  <div class="max-w-xl">
+    {% if date_form %}
+      {% if can_manage_location_events %}
+        {% url 'location-manage-events' location.slug as cancel_url %}{% trans "Organized events" as back_label %}
+      {% else %}
+        {% url 'location-detail' location.slug as cancel_url %}
+      {% endif %}
+      {% trans "Create location event" as page_title %}{% trans "Create event" as submit_label %}
+      {% translate "Organizing location" as organizer_label %}
+      {% page_header page_title subtitle=organizer_label|add:" · "|add:location.name back_url=cancel_url back_label=back_label|default:location.name %}
+    {% else %}
+      {% url 'event-manage' event.slug as cancel_url %}
+      {% trans "General info" as page_title %}{% trans "Save changes" as submit_label %}{% trans "Manage" as back_label %}
+      {% page_header page_title subtitle=event.name back_url=cancel_url back_label=back_label %}
+    {% endif %}
+
+    <form method="post" enctype="multipart/form-data" class="space-y-5">
+      {% csrf_token %}
+      {% error_summary form %}
+      {% include "events/_form_field.html" with field=form.name only %}
+      {% include "events/_form_field.html" with field=form.type only %}
+      {% include "events/_form_field.html" with field=form.description only %}
+      <div>
+        <p class="text-xs font-semibold text-content-soft mb-2">{% translate "Cover image" %} <span class="font-normal text-content-muted">({% translate "optional" %})</span></p>
+        {% translate "Preview" as cover_preview %}
+        {% translate "Choose a landscape image. Without a cover, the event uses the location image or the default image." as cover_help %}
+        {% include "partials/_cover_field.html" with field=form.cover saved_image=form.initial.cover crop_ratio="1.7777777777777777" preview_ratio="video" preview_caption=cover_preview help_text=cover_help only %}
+      </div>
+      {% if date_form %}
+        {% comment %}
+        Creating: the event takes place at the organizing location, with its tables and its game
+        library (organized_event_create); the management page changes them.
+        {% endcomment %}
+        <div class="flex items-start gap-3 rounded-xl border border-divider bg-surface-alt p-4 text-sm">
+          {% include "components/icon.html" with name="map-pin" class="mt-0.5 w-4 h-4 flex-shrink-0 text-link" only %}
+          <div class="space-y-1">
+            <p class="text-content">
+              {% blocktrans with name=location.name %}It takes place at <strong>{{ name }}</strong>, with its tables and its game library.{% endblocktrans %}
+            </p>
+            <p class="text-xs text-content-muted">
+              {% if can_manage_location_events %}
+                {% trans "For another venue or other tables and games, change them after creating it, from the event's management." %}
+              {% else %}
+                {% trans "The location's managers can change the venue, the tables or the games after it is created." %}
+              {% endif %}
+            </p>
+          </div>
+        </div>
+      {% else %}
+        {% include "partials/_event_venue.html" %}
+      {% endif %}
+      {% for field in form %}
+        {% if field.name == 'table_booking_enabled' %}
+          {% include "events/_table_booking_toggle.html" with field=field only %}
+        {% elif field.name == 'participation_enabled' or field.name == 'show_participants' %}
+          {% include "components/switch_field.html" with field=field only %}
+        {% elif field.name == 'leaderboard_enabled' %}
+          {% trans "Leaderboard in the event tables" as title %}{% trans "When off, the tables of this event don't show the leaderboard and nobody can fill it in." as help %}
+          {% include "components/switch_field.html" with field=field title=title help=help only %}
+        {% elif field.name not in form.venue_fields and field.name != 'name' and field.name != 'type' and field.name != 'description' and field.name != 'cover' %}
+          {% include "events/_form_field.html" with field=field only %}
+        {% endif %}
+      {% endfor %}
+      {% if date_form %}
+        <fieldset class="space-y-4 rounded-xl border border-divider bg-surface p-4">
+          <legend class="px-1 text-sm font-bold text-content">{% trans "Date and time" %}</legend>
+          {% include "events/_location_event_schedule_fields.html" with schedule=date_form only %}
+        </fieldset>
+      {% endif %}
+      {% include "events/_form_actions.html" with cancel_url=cancel_url submit_label=submit_label only %}
+    </form>
+  </div>
+{% endblock %}
+
+{% block extrabodyjs %}
+  {{ form.media.js }}
+  <script src="{% static 'js/event_venue.js' %}"></script>
+  {% if maps_api_key %}{% include "partials/google-maps-form.html" %}{% endif %}
+  {% if form.phone %}{% include "partials/intl_tel_input.html" %}{% endif %}
+{% endblock %}

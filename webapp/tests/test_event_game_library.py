@@ -9,7 +9,7 @@ from django.utils.html import escape
 
 from webapp.factories import UserProfileFactory, LocationFactory, GameFactory
 from webapp.models import Event, EventDate, EventGame, EventGameTag, Table
-from webapp.services.event_games import FEATURED_GAMES_LIMIT, featured_games
+from webapp.services.event_games import EVENT_PAGE_GAMES, featured_games, library_preview
 from webapp.services.games import merge_games
 
 
@@ -39,47 +39,76 @@ class LibraryTestCase(TestCase):
             date=self.today + datetime.timedelta(days=days), time=datetime.time(20, 0), **kwargs)
 
 
-class FeaturedGamesTest(LibraryTestCase):
-    def test_only_games_with_a_flagged_tag(self):
-        self.entry("Featured", self.flagged)
-        self.entry("Not featured", self.plain)
-        self.entry("Untagged")
-        response = self.client.get(self.detail_url)
-        self.assertContains(response, "Featured")
-        self.assertNotContains(response, "Not featured")
-        self.assertNotContains(response, "Untagged")
+class EventPageLibraryTest(LibraryTestCase):
+    """«Ludoteca» on the event page: only the event's own library, its first games with the
+    featured ones first, the count and «See all»; an event using its location's library shows none."""
 
-    def test_game_with_two_flagged_tags_appears_once_with_all_its_tags(self):
+    def names(self, response):
+        return [entry.game.name for entry in response.context['library_games']]
+
+    def test_featured_first_then_the_others(self):
+        self.entry("Untagged")
+        self.entry("Not featured", self.plain)
+        self.entry("Featured", self.flagged)
+        response = self.client.get(self.detail_url)
+        self.assertEqual(self.names(response), ["Featured", "Not featured", "Untagged"])
+        self.assertEqual(response.context['library_total'], 3)
+        self.assertContains(response, 'id="event-library"')
+
+    def test_only_the_tags_for_the_event_page_are_on_the_cover(self):
         other = EventGameTag.objects.create(event=self.event, name="New", show_on_event_page=True)
         self.entry("Twice", self.flagged, other, self.plain)
-        entries = featured_games(self.event)
-        self.assertEqual(len(entries), 1)
+        self.assertEqual(len(featured_games(self.event)), 1)
         response = self.client.get(self.detail_url)
-        for name in ("Preview", "New", "Family"):
-            self.assertContains(response, name)
+        self.assertEqual(self.names(response), ["Twice"])
+        for name in ("Preview", "New"):
+            self.assertContains(response, f'>{name}</span>')
+        self.assertNotContains(response, '>Family</span>')
 
-    def test_capped_and_see_all_is_always_there(self):
-        self.entry("Only one", self.flagged)
-        self.assertContains(self.client.get(self.detail_url), "See all")
-        for i in range(FEATURED_GAMES_LIMIT + 3):
-            self.entry(f"Game {i:02d}", self.flagged)
+    def test_capped_and_see_all(self):
+        for i in range(EVENT_PAGE_GAMES + 3):
+            self.entry(f"Game {i:02d}", self.flagged if i == EVENT_PAGE_GAMES + 2 else self.plain)
         response = self.client.get(self.detail_url)
-        self.assertEqual(len(response.context['featured_games']), FEATURED_GAMES_LIMIT)
-        self.assertContains(response, "See all")
+        names = self.names(response)
+        self.assertEqual(len(names), EVENT_PAGE_GAMES)
+        self.assertEqual(names[0], f"Game {EVENT_PAGE_GAMES + 2:02d}")  # the featured one, though last by name
+        self.assertEqual(response.context['library_total'], EVENT_PAGE_GAMES + 3)
+        self.assertContains(response, f'href="{self.library_url}"')
 
-    def test_section_hidden_without_featured_games(self):
-        self.entry("Untagged")
-        response = self.client.get(self.detail_url)
-        self.assertNotContains(response, "Featured games")
-        self.assertContains(response, self.library_url)  # the library is still reachable
-
-    def test_no_library_link_when_the_library_is_empty(self):
+    def test_nothing_when_the_library_is_empty(self):
         self.assertNotContains(self.client.get(self.detail_url), self.library_url)
+
+    def test_a_locations_library_stays_on_the_locations_page(self):
+        location = LocationFactory()
+        location.location_games.create(game=GameFactory(name="Shop game"))
+        self.event.organizer_location = location
+        self.event.catalog_mode = Event.CATALOG_LOCATION
+        self.event.save()
+        response = self.client.get(self.detail_url)
+        self.assertEqual(response.context['library_games'], [])
+        self.assertNotContains(response, 'id="event-library"')
+        self.assertNotContains(response, self.library_url)
+
+    def test_its_managers_learn_why_there_is_none(self):
+        manage = reverse('event-manage-games', kwargs={'slug': self.event.slug})
+        self.event.catalog_mode = Event.CATALOG_SELECTED
+        self.event.save()
+        self.client.force_login(self.owner.user)
+        self.assertEqual(self.client.get(self.detail_url).context['library_hint'], 'empty')
+        self.entry("Private")
+        Event.objects.filter(pk=self.event.pk).update(enable_public_games=False)
+        response = self.client.get(self.detail_url)
+        self.assertEqual(response.context['library_hint'], 'private')
+        self.assertContains(response, manage)
+        self.client.force_login(self.outsider.user)
+        response = self.client.get(self.detail_url)
+        self.assertIsNone(response.context['library_hint'])
+        self.assertNotContains(response, manage)
 
     def test_game_descriptions_are_not_loaded(self):
         self.entry("Long", self.flagged)
         with CaptureQueriesContext(connection) as ctx:
-            featured_games(self.event)
+            library_preview(self.event)
         self.assertFalse([q for q in ctx.captured_queries if '"description"' in q['sql']])
 
     def test_query_count_does_not_grow_with_the_games(self):
@@ -94,31 +123,36 @@ class FeaturedGamesTest(LibraryTestCase):
         entry.sponsor_locations.add(location)
         self.table(entry.game)
         one_game = count()
-        for i in range(FEATURED_GAMES_LIMIT - 1):
+        for i in range(EVENT_PAGE_GAMES - 1):
             entry = self.entry(f"Game {i:02d}", self.flagged, self.plain)
             entry.sponsor_locations.add(location)
             self.table(entry.game)
         self.assertEqual(count(), one_game)
 
 
-class BookingIndicatorTest(LibraryTestCase):
+class TablesOfAGameTest(LibraryTestCase):
+    """Under a game, on the event page and in the library: its tables still to be played, when
+    there are some; nothing otherwise."""
+
     def setUp(self):
         super().setUp()
         self.game_entry = self.entry("Catan", self.flagged)
         self.game = self.game_entry.game
 
-    def test_no_tables(self):
-        response = self.client.get(self.detail_url)
-        self.assertContains(response, "Reservation not needed")
-        self.assertNotContains(response, f"game={self.game.pk}")
+    def test_no_tables_no_words(self):
+        for url in (self.detail_url, self.library_url):
+            response = self.client.get(url)
+            self.assertNotContains(response, f"game={self.game.pk}")
+            self.assertNotContains(response, "Reservation not needed")
 
-    def test_link_points_to_the_first_day_with_tables(self):
+    def test_the_count_points_to_the_first_day_with_tables(self):
         self.table(self.game, days=5)
         self.table(self.game, days=3)
         first = (self.today + datetime.timedelta(days=3)).isoformat()
-        response = self.client.get(self.detail_url)
-        self.assertContains(response, f"?game={self.game.pk}&amp;date={first}")
-        self.assertNotContains(response, "Reservation not needed")
+        for url in (self.detail_url, self.library_url):
+            response = self.client.get(url)
+            self.assertContains(response, f"?game={self.game.pk}&amp;date={first}")
+            self.assertContains(response, "2 tables")
 
     def test_link_finds_the_table_in_the_program(self):
         table = self.table(self.game, days=5)
@@ -130,16 +164,14 @@ class BookingIndicatorTest(LibraryTestCase):
     def test_past_and_closed_tables_do_not_count(self):
         self.table(self.game, days=-1)
         Table.objects.filter(pk=self.table(self.game, days=2).pk).update(status=Table.CLOSED)
-        self.assertContains(self.client.get(self.detail_url), "Reservation not needed")
+        self.assertNotContains(self.client.get(self.detail_url), f"game={self.game.pk}")
 
     def test_hidden_once_the_event_is_over(self):
         self.event.dates.all().delete()
         EventDate.objects.create(event=self.event, date=self.today - datetime.timedelta(days=1))
         self.table(self.game, days=1)
         for url in (self.detail_url, self.library_url):
-            response = self.client.get(url)
-            self.assertNotContains(response, "Reservation not needed")
-            self.assertNotContains(response, "See the tables")
+            self.assertNotContains(self.client.get(url), f"game={self.game.pk}")
 
     def test_concluded_box_on_the_event_page(self):
         self.event.dates.all().delete()
@@ -258,7 +290,7 @@ class LibraryFlagTest(LibraryTestCase):
 
     def test_hidden_from_the_event_page(self):
         response = self.client.get(self.detail_url)
-        self.assertEqual(response.context['featured_games'], [])
+        self.assertEqual(response.context['library_games'], [])
         self.assertNotContains(response, "Azul")
         self.assertNotContains(response, self.library_url)
 

@@ -1,0 +1,15 @@
+{% extends "festivals/base_festival.html" %}
+{% load i18n custom_tags %}
+
+{% comment %}
+A festival's program (festival_views.program): the event program's page with all its events'
+public tables, its events in the place of the areas (events/_program.html).
+{% endcomment %}
+
+{% block festival_content %}
+  <div class="mb-6">
+    <h1 class="text-2xl font-extrabold text-content">{% trans "Bookable tables" %}</h1>
+  </div>
+
+  {% include "events/_program.html" %}
+{% endblock %}

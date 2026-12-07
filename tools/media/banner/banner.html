@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+  *{margin:0;box-sizing:border-box}
+  body{width:2560px;height:1440px;overflow:hidden;font-family:Inter,system-ui,sans-serif;color:#fff;
+    background:radial-gradient(1200px 700px at 50% 50%,rgba(59,130,246,.28),transparent 70%),
+               linear-gradient(135deg,#0f172a 0%,#1e3a5f 60%,#1e40af 100%);position:relative}
+  /* decorative board-game shapes, outside and around the safe area */
+  .deco{position:absolute;opacity:.13}
+  .deco svg{display:block}
+  /* safe area for every device: 1546x423 centered */
+  .safe{position:absolute;left:507px;top:508px;width:1546px;height:423px;display:flex;align-items:center;gap:56px;padding:0 30px}
+  .safe img{width:300px;height:300px;flex:none;filter:drop-shadow(0 18px 40px rgba(0,0,0,.45))}
+  h1{font-size:128px;font-weight:800;letter-spacing:-4px;line-height:1}
+  p.tag{margin-top:22px;font-size:44px;white-space:nowrap;font-weight:500;line-height:1.25;color:#cbd5e1}
+  p.url{margin-top:28px;display:inline-block;font-size:38px;font-weight:700;color:#0f172a;background:#fff;border-radius:999px;padding:12px 34px}
+  .guide{display:none;position:absolute;left:507px;top:508px;width:1546px;height:423px;outline:4px dashed #f43f5e}
+  body.debug .guide{display:block}
+</style></head>
+<body>
+  <!-- meeple / pawn / hex / card shapes, drawn here -->
+  <div id="decos"></div>
+  <div class="safe">
+    <img src="../../../boardGames/static/images/logo/board-gamers-dice.svg" alt="">
+    <div>
+      <h1>Board Gamers</h1>
+      <p class="tag">Trova e organizza partite di giochi da tavolo vicino a te</p>
+      <p class="url">board-gamers.com</p>
+    </div>
+  </div>
+  <div class="guide"></div>
+<script>
+const shapes = {
+  meeple: '<svg viewBox="0 0 100 100" width="S" height="S"><path fill="#fff" d="M50 6c10 0 17 8 17 17 0 5-2 9-5 12 12 3 32 8 32 19 0 6-8 7-18 6l14 30c2 5 0 8-5 8H64L50 76 36 104H15c-5 0-7-3-5-8l14-30c-10 1-18 0-18-6 0-11 20-16 32-19-3-3-5-7-5-12 0-9 7-17 17-17z" transform="scale(.92)"/></svg>',
+  pawn: '<svg viewBox="0 0 100 100" width="S" height="S"><circle cx="50" cy="22" r="16" fill="#fff"/><path fill="#fff" d="M38 40h24l8 38H30zM20 82h60v12H20z"/></svg>',
+  hex: '<svg viewBox="0 0 100 100" width="S" height="S"><path fill="none" stroke="#fff" stroke-width="6" d="M50 5l39 22.5v45L50 95 11 72.5v-45z"/></svg>',
+  die: '<svg viewBox="0 0 100 100" width="S" height="S"><rect x="6" y="6" width="88" height="88" rx="18" fill="none" stroke="#fff" stroke-width="6"/><circle cx="30" cy="30" r="8" fill="#fff"/><circle cx="50" cy="50" r="8" fill="#fff"/><circle cx="70" cy="70" r="8" fill="#fff"/></svg>',
+  card: '<svg viewBox="0 0 100 100" width="S" height="S"><rect x="22" y="6" width="56" height="88" rx="8" fill="none" stroke="#fff" stroke-width="6"/><path d="M50 32l10 18-10 18-10-18z" fill="#fff"/></svg>',
+};
+// [shape, x, y, size, rotation] — kept away from the safe area
+const items = [
+  ['meeple',120,90,220,-12],['hex',470,150,170,8],['die',860,70,150,18],['card',1240,110,170,-8],['pawn',1620,60,160,10],
+  ['hex',1960,140,200,-6],['meeple',2300,80,190,14],['die',2380,420,140,-20],['card',110,420,170,14],['pawn',300,700,150,-6],
+  ['die',90,1020,190,10],['hex',380,1200,180,0],['meeple',760,1080,200,-18],['card',1120,1180,170,12],['die',1500,1060,150,-10],
+  ['pawn',1860,1150,170,6],['hex',2180,1010,190,12],['meeple',2380,1220,170,-8],['card',2250,700,160,-14],['die',640,1000,110,30],
+];
+document.getElementById('decos').innerHTML = items.map(([k,x,y,s,r]) =>
+  `<div class="deco" style="left:${x}px;top:${y}px;transform:rotate(${r}deg)">${shapes[k].replace(/S/g, s)}</div>`).join('');
+if (location.search === '?debug') document.body.classList.add('debug');
+</script>
+</body></html>

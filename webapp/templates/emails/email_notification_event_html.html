@@ -1,0 +1,34 @@
+{% extends "emails/base/base_email_html.html" %}
+
+{% load i18n %}
+
+{% comment %}
+An event's or a festival's notification (services/notification_emails.py): every sentence that
+changes is a value. The same file is the SES template (setup_ses_template), with placeholders.
+{% endcomment %}
+
+{% block title %}
+  {{ title }}
+{% endblock title %}
+
+{% block main_content %}
+  {% trans "Hey" %} {{ name }},<br>
+  {{ intro }}<br><br>
+
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:12px; background-color:#f9f9f9; border-radius:4px;">
+    <tr>
+      <td style="padding:12px 16px; font-family:sans-serif; font-size:14px; line-height:1.4;">
+        <strong>{% trans "When:" %}</strong> {{ when }}<br>
+        <strong>{% trans "Where:" %}</strong> {{ place }}
+      </td>
+    </tr>
+  </table>
+{% endblock main_content %}
+
+{% block cta_label %}
+  {{ cta }}
+{% endblock cta_label %}
+
+{% block cta_href %}
+  {{ button_href }}
+{% endblock cta_href %}

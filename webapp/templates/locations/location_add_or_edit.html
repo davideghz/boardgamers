@@ -5,7 +5,7 @@
 {% block content %}
 
   <div class="mb-6">
-    {% back_link 'account-locations' label=_("Locations") %}
+    {% back_link 'account-locations' label=_("My Locations") %}
     <h1 class="text-2xl font-extrabold text-content">
       {% if form.instance.pk %}{% trans "Edit location" %}{% else %}{% trans "New location" %}{% endif %}
     </h1>
@@ -13,6 +13,7 @@
 
   <form enctype="multipart/form-data" action="" method="post" class="max-w-xl space-y-5">
     {% csrf_token %}
+    {% error_summary form %}
     {{ form.city }}
     {{ form.latitude }}
     {{ form.longitude }}
@@ -21,20 +22,22 @@
     <div>
       <label class="block text-xs font-semibold text-content-soft mb-1" for="{{ form.name.id_for_label }}">{{ form.name.label }}</label>
       {{ form.name }}
-      {% if form.name.errors %}<p class="mt-1 text-xs text-red-500">{{ form.name.errors|join:", " }}</p>{% endif %}
+      {% field_errors form.name %}
     </div>
 
     {# ── Description ─────────────────────────────────────────────────── #}
     <div>
       <label class="block text-xs font-semibold text-content-soft mb-1" for="{{ form.description.id_for_label }}">{{ form.description.label }}</label>
       {{ form.description }}
-      {% if form.description.errors %}<p class="mt-1 text-xs text-red-500">{{ form.description.errors|join:", " }}</p>{% endif %}
+      {% field_errors form.description %}
     </div>
 
     {# ── Cover image ─────────────────────────────────────────────────── #}
     <div>
       <p class="text-xs font-semibold text-content-soft mb-2">{% trans "Cover image" %} <span class="font-normal text-content-muted">({% trans "optional" %})</span></p>
-      {% include 'partials/_cover_field.html' with field=form.cover variant="location" crop_ratio="1" saved_image=form.initial.cover %}
+      {% trans "Preview in the location list" as cover_preview %}
+      {% trans "For the list, choose a square image. If it's a logo, leave some space around it." as cover_help %}
+      {% include 'partials/_cover_field.html' with field=form.cover crop_ratio="1" saved_image=form.initial.cover preview_caption=cover_preview help_text=cover_help only %}
     </div>
 
     {# ── Address ─────────────────────────────────────────────────────── #}
@@ -42,7 +45,7 @@
       <label class="block text-xs font-semibold text-content-soft mb-1" for="{{ form.address.id_for_label }}">{{ form.address.label }}</label>
       {{ form.address }}
       <p class="mt-1 text-[11px] text-content-muted">{% trans "We'll use this to show the location on the map." %}</p>
-      {% if form.address.errors %}<p class="mt-1 text-xs text-red-500">{{ form.address.errors|join:", " }}</p>{% endif %}
+      {% field_errors form.address %}
     </div>
 
     {# ── Map ─────────────────────────────────────────────────────────── #}
@@ -54,7 +57,7 @@
         {{ form.website.label }} <span class="font-normal text-content-muted">({% trans "optional" %})</span>
       </label>
       {{ form.website }}
-      {% if form.website.errors %}<p class="mt-1 text-xs text-red-500">{{ form.website.errors|join:", " }}</p>{% endif %}
+      {% field_errors form.website %}
     </div>
 
     {# ── Submit / Cancel ─────────────────────────────────────────────── #}
@@ -64,11 +67,7 @@
         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" /></svg>
         {% trans "Cancel" %}
       </a>
-      <button type="submit"
-              class="flex-1 flex items-center justify-center gap-2 rounded-full bg-elevated px-4 py-3 text-sm font-bold text-white hover:bg-slate-700 transition-colors">
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" /></svg>
-        {% if form.instance.pk %}{% trans "Save changes" %}{% else %}{% trans "Create location" %}{% endif %}
-      </button>
+      {% if form.instance.pk %}{% trans "Save changes" as button_label %}{% else %}{% trans "Create location" as button_label %}{% endif %}{% button button_label icon="check" extra_class="flex-1" %}
     </div>
 
   </form>

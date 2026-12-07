@@ -413,9 +413,10 @@
         button.type = 'button';
         button.addEventListener('click', function () {
           button.disabled = true;
+          // The id first, as a whole path segment: the slug may hold the same digit
           post(GUEST_REMOVE_URL
-                .replace(SLUG_PLACEHOLDER, encodeURIComponent(table.slug))
-                .replace(ID_PLACEHOLDER, player.id))
+                .replace('/' + ID_PLACEHOLDER + '/', '/' + player.id + '/')
+                .replace(SLUG_PLACEHOLDER, encodeURIComponent(table.slug)))
             .then(function (body) { renderDetail(body.table); })
             .catch(function (error) { button.disabled = false; fail(error); });
         });

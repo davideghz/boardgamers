@@ -58,6 +58,21 @@ class EventProgramAllDaysTest(TestCase):
         self.assertEqual(response.context['view_mode'], 'list')
         self.assertIsNone(response.context['grid'])
 
+    def test_all_days_grid_opens_the_first_day_with_tables(self):
+        first, second = self.add_days(1, 2)
+        self.table(second)
+        response = self.client.get(self.url)
+        self.assertTrue(response.context['all_days'])
+        self.assertEqual(response.context['grid_date'], second)
+        self.assertContains(response, f'?date={second.isoformat()}&amp;view=grid')
+        self.assertContains(response, 'Griglia')
+
+    def test_all_days_grid_without_tables_opens_the_first_day(self):
+        first, _ = self.add_days(1, 2)
+        response = self.client.get(self.url, {'date': 'all'})
+        self.assertEqual(response.context['grid_date'], first)
+        self.assertContains(response, f'?date={first.isoformat()}&amp;view=grid')
+
     def test_all_days_hides_past_days_unless_asked(self):
         past, future = self.add_days(-1, 1)
         self.table(past)

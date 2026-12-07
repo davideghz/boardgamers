@@ -1,0 +1,11 @@
+{% load i18n %}
+{# Under a location's «Attività» title (partials/_activities_section.html): who may join or propose #}
+<div class="mb-4 space-y-1 text-xs text-content-muted">
+  {% if table_join.needs_membership %}<p>{% trans "Only members of this location can join its tables." %}</p>{% endif %}
+  {% if event_creation.needs_membership %}
+    <p>
+      {% trans "Only members can propose events here." %}
+      {% if event_creation.membership_pending %}{% trans "Your membership request is pending." %}{% endif %}
+    </p>
+  {% endif %}
+</div>

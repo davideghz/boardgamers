@@ -14,15 +14,11 @@
     {% csrf_token %}
     <label for="membership-enabled"
            class="flex items-start justify-between gap-4 p-4 rounded-xl border cursor-pointer transition-colors
-                  {% if location.enable_membership %}border-green-200 bg-green-50{% else %}border-divider bg-surface hover:bg-surface-alt{% endif %}">
+ {% if location.enable_membership %}border-success/30 bg-success-soft{% else %}border-divider bg-surface hover:bg-surface-alt{% endif %}">
       <div>
         <p class="text-sm font-semibold text-content">
           {% trans "Membership requests" %}
-          {% if location.enable_membership %}
-            <span class="ml-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-green-100 text-green-700">{% trans "Active" %}</span>
-          {% else %}
-            <span class="ml-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-surface-input text-content-muted">{% trans "Not active" %}</span>
-          {% endif %}
+          {% if location.enable_membership %}{% trans "Active" as requests_label %}{% badge requests_label "success" %}{% else %}{% trans "Not active" as requests_label %}{% badge requests_label %}{% endif %}
         </p>
         <p class="text-xs text-content-muted mt-0.5">
           {% if location.enable_membership %}
@@ -37,7 +33,7 @@
                class="sr-only peer" onchange="this.form.submit()"
                {% if location.enable_membership %}checked{% endif %}>
         <div class="w-11 h-6 rounded-full bg-surface-input
-                    peer-checked:bg-blue-500
+ peer-checked:bg-primary
                     after:content-[''] after:absolute after:top-0.5 after:left-0.5
                     after:bg-surface after:rounded-full after:h-5 after:w-5
                     after:transition-all after:shadow-sm
@@ -45,7 +41,7 @@
       </div>
     </label>
     <noscript>
-      <button type="submit" class="mt-2 text-sm font-semibold text-blue-600 hover:underline">{% trans "Save" %}</button>
+      <button type="submit" class="mt-2 text-sm font-semibold text-link hover:underline">{% trans "Save" %}</button>
     </noscript>
   </form>
 
@@ -56,11 +52,7 @@
 
       {# Mobile actions (hidden on lg+) #}
       <div class="flex gap-2 mb-4 lg:hidden">
-        <a href="{% url 'location-add-member' location.slug %}"
-           class="flex items-center gap-1.5 bg-elevated text-white text-sm font-semibold px-4 py-2.5 rounded-xl hover:bg-slate-700 transition-colors text-decoration-none">
-          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4 flex-shrink-0"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
-          {% trans "Add" %}
-        </a>
+        {% url 'location-add-member' location.slug as button_url %}{% trans "Add" as button_label %}{% button button_label url=button_url icon="plus" %}
         <a href="{% url 'location-membership-documents' location.slug %}"
            class="flex items-center gap-1.5 border border-divider text-content-soft text-sm font-semibold px-4 py-2.5 rounded-xl hover:bg-surface-alt transition-colors text-decoration-none">
           <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4 flex-shrink-0"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" /></svg>
@@ -79,16 +71,13 @@
         <div class="flex gap-2">
           {% trans "Search by name, email, code…" as search_placeholder %}
           {% include "partials/_search_input.html" with placeholder=search_placeholder %}
-          <button type="submit"
-                  class="bg-elevated text-white text-sm font-bold px-4 py-2.5 rounded-xl hover:bg-slate-700 transition-colors">
-            {% trans "Search" %}
-          </button>
+          {% trans "Search" as button_label %}{% button button_label %}
         </div>
         {% if has_documents %}
           <label class="mt-2 flex items-center gap-2 text-xs font-semibold text-content-soft cursor-pointer select-none">
             <input type="checkbox" id="member-unsigned-filter" name="unsigned" value="1"
                    onchange="this.form.requestSubmit()" {% if only_unsigned %}checked{% endif %}
-                   class="w-4 h-4 rounded border-divider text-blue-600 focus:ring-blue-500 cursor-pointer">
+                   class="w-4 h-4 rounded border-divider text-link focus:ring-focus cursor-pointer">
             {% trans "Only members without a signed form" %}
           </label>
         {% endif %}
@@ -99,7 +88,7 @@
           <span>
             {% blocktrans count counter=paginator.count %}{{ counter }} member found{% plural %}{{ counter }} members found{% endblocktrans %}
           </span>
-          <a href="{% querystring q=None unsigned=None page=None %}" class="font-semibold text-blue-600 hover:underline">{% trans "Clear filters" %}</a>
+          <a href="{% querystring q=None unsigned=None page=None %}" class="font-semibold text-link hover:underline">{% trans "Clear filters" %}</a>
         </div>
       {% endif %}
 
@@ -120,24 +109,16 @@
               <div class="flex items-center gap-2">
                 <p class="text-sm font-bold text-content truncate">{{ member.full_name }}</p>
                 {% with membership=member.active_membership %}
-                  {% if membership %}
-                    <span class="flex-shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-green-100 text-green-700">{% trans "Active" %}</span>
+                  {% if membership %}{% status_badge "active" %}
                   {% else %}
                     {% with pending=member.memberships.first %}
-                      {% if pending and pending.status == 'pending' %}
-                        <span class="flex-shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">{% trans "Pending" %}</span>
-                      {% elif pending and pending.status == 'expired' %}
-                        <span class="flex-shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-surface-input text-content-muted">{% trans "Expired" %}</span>
-                      {% elif pending and pending.status == 'rejected' %}
-                        <span class="flex-shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-600">{% trans "Rejected" %}</span>
-                      {% else %}
-                        <span class="flex-shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-surface-input text-content-muted">{% trans "No membership" %}</span>
-                      {% endif %}
+                      {% if pending.status == 'pending' or pending.status == 'expired' or pending.status == 'rejected' %}{% status_badge pending.status %}
+                      {% else %}{% trans "No membership" as none_label %}{% badge none_label %}{% endif %}
                     {% endwith %}
                   {% endif %}
                 {% endwith %}
                 {% if has_documents and member.needs_signed_document %}
-                  <span class="flex-shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full border border-divider text-content-muted">{% trans "Signed form missing" %}</span>
+                  {% trans "Signed form missing" as signed_label %}{% badge signed_label "warning" %}
                 {% endif %}
               </div>
               {% if member.user_profile %}
@@ -154,13 +135,13 @@
                       <button type="button"
                               data-member-uuid="{{ member.uuid }}"
                               data-member-name="{{ member.full_name }}"
-                              class="js-approve-btn p-1.5 rounded-lg text-content-muted hover:text-green-600 hover:bg-green-50 transition-colors">
+                              class="js-approve-btn p-1.5 rounded-lg text-content-muted hover:text-success hover:bg-success-soft transition-colors">
                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" /></svg>
                       </button>
                       <form method="post" action="{% url 'location-approve-membership' location.slug member.uuid %}" class="relative z-10">
                         {% csrf_token %}
                         <input type="hidden" name="action" value="reject">
-                        <button type="submit" class="p-1.5 rounded-lg text-content-muted hover:text-red-500 hover:bg-red-50 transition-colors">
+                        <button type="submit" class="p-1.5 rounded-lg text-content-muted hover:text-danger hover:bg-danger-soft transition-colors">
                           <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
                         </button>
                       </form>
@@ -188,11 +169,7 @@
               </div>
               <p class="text-sm font-semibold text-content">{% trans "No members yet" %}</p>
               <p class="text-xs text-content-muted mt-1 mb-4">{% trans "Add the first member manually or wait for membership requests." %}</p>
-              <a href="{% url 'location-add-member' location.slug %}"
-                 class="flex items-center gap-1.5 bg-elevated text-white text-sm font-bold px-4 py-2.5 rounded-full hover:bg-slate-700 transition-colors text-decoration-none">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
-                {% trans "Add member" %}
-              </a>
+              {% url 'location-add-member' location.slug as button_url %}{% trans "Add member" as button_label %}{% button button_label url=button_url icon="plus" %}
             </div>
           {% endif %}
         {% endfor %}
@@ -203,11 +180,7 @@
 
     {# ── Sidebar ─────────────────────────────────────────────────────── #}
     <aside class="hidden lg:flex flex-col gap-2 w-44 flex-shrink-0 sticky top-6 self-start">
-      <a href="{% url 'location-add-member' location.slug %}"
-         class="flex items-center gap-2 bg-elevated text-white text-sm font-semibold px-4 py-2.5 rounded-xl hover:bg-slate-700 transition-colors text-decoration-none">
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4 flex-shrink-0"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
-        {% trans "Add member" %}
-      </a>
+      {% url 'location-add-member' location.slug as button_url %}{% trans "Add member" as button_label %}{% button button_label url=button_url icon="plus" %}
       <a href="{% url 'location-membership-documents' location.slug %}"
          class="flex items-center gap-2 border border-divider text-content-soft text-sm font-semibold px-4 py-2.5 rounded-xl hover:bg-surface-alt transition-colors text-decoration-none">
         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4 flex-shrink-0"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" /></svg>
@@ -235,21 +208,21 @@
         <div>
           <label class="block text-xs font-semibold text-content-soft mb-1" for="id_start_date">{% trans "Start date" %}</label>
           <input type="date" name="start_date" id="id_start_date" required
-                 class="w-full rounded-xl border border-divider px-4 py-3 text-sm text-content focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 bg-surface transition-colors">
+                 class="w-full rounded-xl border border-divider px-4 py-3 text-sm text-content focus:outline-none focus:ring-2 focus:ring-focus/20 focus:border-focus bg-surface transition-colors">
         </div>
         <div>
           <label class="block text-xs font-semibold text-content-soft mb-1" for="id_end_date">{% trans "End date" %}</label>
           <input type="date" name="end_date" id="id_end_date" required
-                 class="w-full rounded-xl border border-divider px-4 py-3 text-sm text-content focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 bg-surface transition-colors">
+                 class="w-full rounded-xl border border-divider px-4 py-3 text-sm text-content focus:outline-none focus:ring-2 focus:ring-focus/20 focus:border-focus bg-surface transition-colors">
         </div>
         <div>
           <label class="block text-xs font-semibold text-content-soft mb-1" for="id_notes">{% trans "Notes" %} <span class="font-normal text-content-muted">({% trans "optional" %})</span></label>
           <textarea name="notes" id="id_notes" rows="2"
-                    class="w-full rounded-xl border border-divider px-4 py-3 text-sm text-content focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 bg-surface transition-colors resize-none"></textarea>
+                    class="w-full rounded-xl border border-divider px-4 py-3 text-sm text-content focus:outline-none focus:ring-2 focus:ring-focus/20 focus:border-focus bg-surface transition-colors resize-none"></textarea>
         </div>
         <label class="flex items-start gap-2 text-xs font-semibold text-content-soft cursor-pointer select-none">
           <input type="checkbox" name="signed_document" value="on"
-                 class="w-4 h-4 mt-0.5 rounded border-divider text-blue-600 focus:ring-blue-500 cursor-pointer">
+                 class="w-4 h-4 mt-0.5 rounded border-divider text-link focus:ring-focus cursor-pointer">
           <span>
             {% trans "Signed document received" %}
             <span class="block font-normal text-content-muted mt-0.5">{% trans "You can approve without it and tick this later." %}</span>
@@ -261,10 +234,7 @@
                   class="flex-1 rounded-full border border-divider px-4 py-2.5 text-sm font-semibold text-content hover:bg-surface-alt transition-colors">
             {% trans "Cancel" %}
           </button>
-          <button type="submit"
-                  class="flex-1 rounded-full bg-green-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-green-700 transition-colors">
-            {% trans "Approve" %}
-          </button>
+          {% trans "Approve" as button_label %}{% button button_label extra_class="flex-1" %}
         </div>
       </form>
     </div>

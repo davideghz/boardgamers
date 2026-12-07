@@ -1,0 +1,5 @@
+{% load i18n %}
+{# The lines of a festival's card (tags/festival_feature_card.html), from `s`: days, where, initiatives #}
+{% if s.range %}<p class="flex items-center gap-1.5 font-semibold">{% include "components/icon.html" with name="calendar" class="w-3.5 h-3.5" only %}{{ s.range }}</p>{% endif %}
+{% if s.place or s.detail %}<p class="flex items-center gap-1.5 font-semibold">{% include "components/icon.html" with name="map-pin" class="w-3.5 h-3.5" only %}{{ s.place }}{% if s.place and s.detail %} · {% endif %}{{ s.detail }}</p>{% endif %}
+{% if s.event_count %}<p class="flex items-center gap-1.5 font-semibold">{% include "components/icon.html" with name="squares" class="w-3.5 h-3.5" only %}{% blocktrans count counter=s.event_count %}{{ counter }} initiative{% plural %}{{ counter }} initiatives{% endblocktrans %}</p>{% endif %}

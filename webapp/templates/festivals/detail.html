@@ -1,0 +1,140 @@
+{% extends "festivals/base_festival.html" %}
+{% load i18n custom_tags %}
+
+{% comment %}
+A festival's overview (festivals/base_festival.html with the whole banner): «Informazioni» first, in
+a few lines to unfold (partials/_about.html, as a location's and an event's); «Your festival», the
+user's tables and events there; what one can do (book a table, the library, the initiatives) and
+«Sponsor» and «In collaborazione con», the locations running its initiatives; the side column, as an event's: the days (yours ticked), «Dove», «Contatti» and its links.
+{% endcomment %}
+
+{% block festival_content %}
+  {# ── Actions, and the publication while it is a draft (an event's note) ─────────── #}
+  {% if can_manage or not festival.is_published %}
+  <div class="mb-8">
+    {% if not festival.is_published %}
+      {% if can_manage %}{% url 'festival-manage' festival.slug as manage_url %}{% elif can_publish %}{% url 'festival-publish' festival.slug as publish_url %}{% endif %}
+      {% trans "Only its managers see this festival. Publish it when it's ready." as draft_text %}
+      {% trans "An admin hid this festival: it is not visible to the public. Contact us if you think it's a mistake." as blocked_text %}
+      {% trans "Cancelled" context "festival" as cancelled_title %}
+      {% if festival.cancelled_publicly %}{% trans "Only its managers see this page: whoever else opens the link sees that the festival was cancelled." as cancelled_text %}{% else %}{% trans "Only its managers see this festival. Its owner can restore it from its panel." as cancelled_text %}{% endif %}
+      {% include "partials/_draft_note.html" with status=festival.status draft_text=draft_text blocked_text=blocked_text cancelled_title=cancelled_title cancelled_text=cancelled_text manage_url=manage_url publish_url=publish_url only %}
+    {% endif %}
+    {% if can_manage %}
+      {% url 'festival-manage-data' festival.slug as edit_url %}{% url 'festival-manage' festival.slug as manage_url %}
+      {% action_bar festival.name edit_url=edit_url manage_url=manage_url share=False %}
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <div class="grid grid-cols-1 gap-8 lg:grid-cols-3">
+
+    {# ── Main column ─────────────────────────────────────── #}
+    <div class="min-w-0 space-y-8 lg:col-span-2">
+
+      {% if festival.description %}
+        <section>
+          <h2 class="mb-3 text-lg font-bold text-content">{% trans "About" %}</h2>
+          {% include "partials/_about.html" with text=festival.description dom_id="festival-description" only %}
+        </section>
+      {% endif %}
+
+      {% if my_activities %}
+        <section id="festival-mine" aria-labelledby="festival-mine-title">
+          <h2 id="festival-mine-title" class="mb-3 text-lg font-bold text-content">{% trans "Your festival" %}</h2>
+          <ul class="space-y-2">
+            {% for kind, activity in my_activities %}
+              <li>{% appointment_row kind activity mine=True compact=True edit=False %}</li>
+            {% endfor %}
+          </ul>
+        </section>
+      {% endif %}
+
+      {# What one can do here: the festival's other pages, with what they hold #}
+      {% if open_tables or library_total or festival_nav.event_count %}
+        <section aria-labelledby="festival-todo">
+          <h2 id="festival-todo" class="mb-3 text-lg font-bold text-content">{% trans "What you can do" %}</h2>
+          <div class="grid gap-3 sm:grid-cols-2">
+            {% if open_tables %}
+              {% url 'festival-program' festival.slug as program_url %}
+              {% trans "Book a table" as title %}
+              {% blocktrans count counter=open_tables asvar description %}{{ counter }} table with free seats{% plural %}{{ counter }} tables with free seats{% endblocktrans %}
+              {% include "components/manage_tile.html" with url=program_url icon="calendar" title=title description=description only %}
+            {% endif %}
+            {% if library_total %}
+              {% url 'festival-games' festival.slug as library_url %}
+              {% trans "Discover the library" as title %}
+              {% blocktrans count counter=library_total asvar description %}{{ counter }} game to play{% plural %}{{ counter }} games to play{% endblocktrans %}
+              {% include "components/manage_tile.html" with url=library_url icon="book" title=title description=description only %}
+            {% endif %}
+            {% if festival_nav.event_count %}
+              {% url 'festival-initiatives' festival.slug as initiatives_url %}
+              {% trans "See the initiatives" as title %}
+              {% blocktrans count counter=festival_nav.event_count asvar description %}{{ counter }} initiative at the festival{% plural %}{{ counter }} initiatives at the festival{% endblocktrans %}
+              {% include "components/manage_tile.html" with url=initiatives_url icon="squares" title=title description=description only %}
+            {% endif %}
+          </div>
+        </section>
+      {% endif %}
+
+
+      {% if sponsors %}
+        <section id="festival-sponsors" aria-labelledby="festival-sponsors-title" class="scroll-mt-16">
+          <h2 id="festival-sponsors-title" class="mb-3 text-lg font-bold text-content">{% translate "Sponsors" %}</h2>
+          {# As location rows: the logo, the name, its location's city; to its website, else its location #}
+          <ul class="grid gap-2 sm:grid-cols-2">
+            {% for sponsor in sponsors %}
+              <li class="min-w-0">
+                {% if sponsor.link %}
+                  {% include "components/location_row.html" with location=sponsor url=sponsor.link sponsored=sponsor.website logo=True only %}
+                {% else %}
+                  {% include "components/location_row.html" with location=sponsor plain=True logo=True only %}
+                {% endif %}
+              </li>
+            {% endfor %}
+          </ul>
+        </section>
+      {% endif %}
+
+      {# The locations running its initiatives, as location rows #}
+      {% if collaborators %}
+        <section id="festival-collaborators" aria-labelledby="festival-collaborators-title" class="scroll-mt-16">
+          <h2 id="festival-collaborators-title" class="mb-3 text-lg font-bold text-content">{% translate "In partnership with" %}</h2>
+          <ul class="grid gap-2 sm:grid-cols-2">
+            {% for location in collaborators %}
+              <li class="min-w-0">{% include "components/location_row.html" with location=location only %}</li>
+            {% endfor %}
+          </ul>
+        </section>
+      {% endif %}
+    </div>
+
+    {# ── Side column: as an event's, with the same sections ─────────────── #}
+    <div class="lg:col-span-1">
+      <div class="sticky top-6 space-y-5 rounded-xl border border-divider bg-surface p-5">
+        {% include "partials/_attend_side.html" with share_title=festival.name %}
+        {% if days %}
+          {% include "partials/_side_dates.html" with dates=days today=today count=unique_people only %}
+        {% endif %}
+        {% if festival.venue_label %}
+          {% if days %}<hr class="border-divider-soft">{% endif %}
+          {% include "partials/_side_where.html" with place=festival %}
+        {% endif %}
+        {% if festival.phone or festival.email %}
+          {% if days or festival.venue_label %}<hr class="border-divider-soft">{% endif %}
+          {% include "partials/_side_contacts.html" with place=festival only %}
+        {% endif %}
+        {% if festival.website or festival.facebook_url or festival.instagram_url %}
+          <hr class="border-divider-soft">
+          <div>
+            <h3 class="mb-2 flex items-center gap-1.5 text-sm font-bold text-content">
+              {% include "components/icon.html" with name="link" class="w-4 h-4 text-content-muted" only %}
+              {% trans "Links" %}
+            </h3>
+            {% include "partials/_web_links.html" with owner=festival class="" only %}
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+{% endblock %}
