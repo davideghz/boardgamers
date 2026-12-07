@@ -38,7 +38,7 @@ DUPLICATED_EVENT_FIELDS = (
     'name', 'type', 'description', 'organizer_location_id', 'venue_location_id', 'venue_name', 'address', 'city',
     'latitude', 'longitude', 'point', 'phone', 'email', 'catalog_mode', 'layout_mode', 'table_creation_permission',
     'leaderboard_enabled', 'enable_public_games', 'table_booking_enabled', 'participation_enabled',
-    'show_participants', 'custom_button_title', 'custom_button_subtitle', 'custom_button_url',
+    'show_participants', 'comments_enabled', 'custom_button_title', 'custom_button_subtitle', 'custom_button_url',
 )
 
 
