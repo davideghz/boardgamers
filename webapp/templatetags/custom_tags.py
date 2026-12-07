@@ -520,7 +520,8 @@ def appointment_row(context, kind, item, past=False, status=None, mine=False, ur
         viewer = context.get('viewer')
         if edit and kind == 'event' and viewer and item.organizer_location_id in viewer.managed_location_ids:
             actions.append((_('Edit'), reverse('event-manage-data', args=[item.slug]), 'pencil'))
-            actions.append((_('Duplicate event'), reverse('event-duplicate', args=[item.slug]), 'copy'))
+            if item.status != 'blocked':
+                actions.append((_('Duplicate event'), reverse('event-duplicate', args=[item.slug]), 'copy'))
     day, count = getattr(item, 'matching_date', None) or day, None
     if kind == 'event' and day and item.status == 'published':
         count = getattr(item, 'row_attendance', None)

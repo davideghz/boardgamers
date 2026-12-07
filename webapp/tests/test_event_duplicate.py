@@ -203,6 +203,16 @@ class DuplicateEventViewTest(TestCase):
         self.client.force_login(self.manager.user)
         self.assertEqual(self.client.get(reverse('event-duplicate', args=[legacy.slug])).status_code, 403)
 
+    def test_a_blocked_event_is_refused(self):
+        """Its copies would be drafts the managers could publish, around the admin's block."""
+        Event.objects.filter(pk=self.source.pk).update(status=Event.BLOCKED)
+        self.client.force_login(self.manager.user)
+
+        self.assertEqual(self.client.get(self.url).status_code, 403)
+        self.assertEqual(self.post([future(7)]).status_code, 403)
+        self.assertNotContains(self.client.get(reverse('event_detail', args=[self.source.slug])), self.url)
+        self.assertFalse(self.copies().exists())
+
     def test_post_creates_one_draft_per_date(self):
         self.client.force_login(self.manager.user)
 

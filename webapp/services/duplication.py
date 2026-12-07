@@ -44,8 +44,9 @@ DUPLICATED_EVENT_FIELDS = (
 
 def can_duplicate_event(profile, event):
     """A location's event, for its managers (who may always create events there) and superusers.
-    Legacy events, with no organizing location, are left out."""
-    return bool(profile and event.organizer_location_id) and (
+    Legacy events, with no organizing location, are left out, and so are blocked ones: their copies
+    would be drafts that the managers could publish, around the admin's block."""
+    return bool(profile and event.organizer_location_id and event.status != Event.BLOCKED) and (
         profile.user.is_superuser or event.is_manager(profile))
 
 
