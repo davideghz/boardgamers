@@ -71,6 +71,21 @@ def can_comment(profile, table, is_host=None):
     return is_host or table.players.filter(pk=profile.pk).exists()
 
 
+def can_comment_event(profile, event, is_manager=None):
+    """An event's participants, its author and its managers may comment on its page, as a table's
+    players do on the table's.
+
+    `is_manager` is an `event.is_manager` result the caller already has, to skip its query.
+    """
+    if profile is None:
+        return False
+    if event.creator_id == profile.id:
+        return True
+    if is_manager is None:
+        is_manager = event.is_manager(profile)
+    return is_manager or event.participants.filter(user_profile=profile).exists()
+
+
 COMMENT_BADGE_ORGANIZER = 'organizer'
 COMMENT_BADGE_MANAGER = 'manager'
 
@@ -80,19 +95,29 @@ def comment_badges(table, comments):
 
     Returns {author id: badge}. One query at most, only when some author may be a manager.
     """
-    author_ids = {c.author_id for c in comments if c.comment_type == CommentType.USER and c.author_id}
     host = table.location if table.location_id else table.event if table.event_id else None
     if table.event_id and table.event.organizer_location_id:
         host = table.event.organizer_location
+    return _comment_badges(comments, table.author_id, host)
+
+
+def event_comment_badges(event, comments):
+    """`comment_badges` on an event's page: its author organizes it, its location's managers (or
+    its own, without one) manage it."""
+    return _comment_badges(comments, event.creator_id, event.organizer_location or event)
+
+
+def _comment_badges(comments, organizer_id, host):
+    author_ids = {c.author_id for c in comments if c.comment_type == CommentType.USER and c.author_id}
     host_ids = set()
     if host is not None:
         host_ids.add(host.creator_id)
-        others = author_ids - {table.author_id, host.creator_id}
+        others = author_ids - {organizer_id, host.creator_id}
         if others:
             host_ids.update(host.managers.filter(id__in=others).values_list('id', flat=True))
     badges = {}
     for author_id in author_ids:
-        if author_id == table.author_id:
+        if author_id == organizer_id:
             badges[author_id] = COMMENT_BADGE_ORGANIZER
         elif author_id in host_ids:
             badges[author_id] = COMMENT_BADGE_MANAGER

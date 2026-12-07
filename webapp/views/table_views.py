@@ -14,7 +14,7 @@ from django.db.models.functions import Lower
 from django.forms import inlineformset_factory
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
-from django.urls import reverse, reverse_lazy
+from django.urls import reverse
 from urllib.parse import urlencode
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _, ngettext
@@ -138,16 +138,45 @@ def _leaderboard_context(table, players, profile, can_edit):
     }
 
 
-class BaseTableDetailView(generic.DetailView):
+class CommentPostMixin:
+    """Posting a comment from the page it goes on: a table's (in `table`) or an event's (in
+    `event`), named by `comment_field`; who may is the subclass's `can_comment`."""
+    comment_field = None
+
+    def can_comment(self, profile):
+        raise NotImplementedError
+
+    def get_comment_redirect(self):
+        raise NotImplementedError
+
+    def post(self, request, *args, **kwargs):
+        self.object = self.get_object()
+        if 'comment_form' in request.POST:
+            profile = request.user.user_profile if request.user.is_authenticated else None
+            if not self.can_comment(profile):
+                raise PermissionDenied
+            form = CommentForm(request.POST)
+            if form.is_valid():
+                comment = form.save(commit=False)
+                setattr(comment, self.comment_field, self.object)
+                comment.author = profile
+                comment.save()
+                return self.get_comment_redirect()
+        context = self.get_context_data(object=self.object)
+        return self.render_to_response(context)
+
+
+class BaseTableDetailView(CommentPostMixin, generic.DetailView):
     """Shared logic for both location-table and event-table detail pages."""
     model = Table
+    comment_field = 'table'
 
     def get_queryset(self):
         comments_prefetch = Prefetch('comments', queryset=Comment.objects.select_related('author', 'author__user'))
         return super().get_queryset().visible_to(self.request.user).prefetch_related(comments_prefetch)
 
-    def get_comment_redirect(self):
-        raise NotImplementedError
+    def can_comment(self, profile):
+        return can_comment(profile, self.object)
 
     def get_context_data(self, **kwargs):
         table = self.get_object()
@@ -221,22 +250,6 @@ class BaseTableDetailView(generic.DetailView):
                 json.dumps(table_data, ensure_ascii=False) if table_data else None),
         })
         return context
-
-    def post(self, request, *args, **kwargs):
-        self.object = self.get_object()
-        if 'comment_form' in request.POST:
-            profile = request.user.user_profile if request.user.is_authenticated else None
-            if not can_comment(profile, self.object):
-                raise PermissionDenied
-            form = CommentForm(request.POST)
-            if form.is_valid():
-                comment = form.save(commit=False)
-                comment.table = self.object
-                comment.author = profile
-                comment.save()
-                return self.get_comment_redirect()
-        context = self.get_context_data(object=self.object)
-        return self.render_to_response(context)
 
 
 #: The pages a table's page leads back to when opened from them (?from=): a festival's page and
@@ -702,8 +715,7 @@ class CommentDeleteView(LoginRequiredMixin, IsAuthorOrAdminTestMixin, SuccessMes
         return get_object_or_404(Comment, uuid=uuid)
 
     def get_success_url(self):
-        table = self.get_object().table
-        return reverse_lazy('table-detail', kwargs={'slug': table.slug})
+        return self.object.get_absolute_url()
 
 
 def _report_table_action_error(request, error):

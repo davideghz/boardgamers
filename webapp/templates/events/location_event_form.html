@@ -66,7 +66,7 @@
       {% if not duplicate_source %}{% for field in form %}
         {% if field.name == 'table_booking_enabled' %}
           {% include "events/_table_booking_toggle.html" with field=field only %}
-        {% elif field.name == 'participation_enabled' or field.name == 'show_participants' %}
+        {% elif field.name == 'participation_enabled' or field.name == 'show_participants' or field.name == 'comments_enabled' %}
           {% include "components/switch_field.html" with field=field only %}
         {% elif field.name == 'leaderboard_enabled' %}
           {% trans "Leaderboard in the event tables" as title %}{% trans "When off, the tables of this event don't show the leaderboard and nobody can fill it in." as help %}

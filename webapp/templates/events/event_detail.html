@@ -119,6 +119,12 @@
         </section>
       {% endif %}
 
+      {# ── Comments: when the event has them on, not on the preview of a proposed draft ── #}
+      {% if event.comments_enabled and not previewed_by_proposer %}
+        {% trans "Only the participants and the managers can comment on this event." as locked_note %}
+        {% include "partials/_comments.html" with locked_note=locked_note large=True %}
+      {% endif %}
+
     </div>{# /main col #}
 
     {# ── SIDEBAR (1/3) ──────────────────────────────────── #}

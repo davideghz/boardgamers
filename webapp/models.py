@@ -1324,8 +1324,10 @@ class CommentType(models.TextChoices):
 
 
 class Comment(DateTimeModel):
+    """A comment on a table's page or on an event's: one of the two."""
     uuid = models.UUIDField(unique=True, default=uuid.uuid4, editable=False)
     table = models.ForeignKey(Table, related_name='comments', on_delete=models.CASCADE, null=True)
+    event = models.ForeignKey('Event', related_name='comments', on_delete=models.CASCADE, null=True, blank=True)
     author = models.ForeignKey(UserProfile, on_delete=models.CASCADE, related_name='comments', null=True, blank=True)
     content = models.TextField()
     comment_type = models.CharField(max_length=10, choices=CommentType.choices, default=CommentType.USER)
@@ -1337,6 +1339,18 @@ class Comment(DateTimeModel):
         verbose_name = "Comment"
         verbose_name_plural = "Comments"
         ordering = ['-created_at']
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(table__isnull=True) | models.Q(event__isnull=True),
+                name='comment_table_or_event',
+            ),
+        ]
+
+    def get_absolute_url(self):
+        """The page the comment is on."""
+        if self.event_id:
+            return reverse('event_detail', kwargs={'slug': self.event.slug})
+        return reverse('table-detail', kwargs={'slug': self.table.slug})
 
 
 class LocationFollower(DateTimeModel):
@@ -2374,6 +2388,11 @@ class Event(VenueMixin, ScheduleMixin, CancellableModel, DateTimeModel, ModelMet
         default=True, db_default=True, verbose_name=_('Show participants'),
         help_text=_('On: everyone sees how many people attend and, on the event page, who they are. '
                     'Off: only the managers see them, in the management panel.'))
+    # On: its page has comments (partials/_comments.html), as a table's; off by default
+    comments_enabled = models.BooleanField(
+        default=False, db_default=False, verbose_name=_('Comments'),
+        help_text=_('On: the participants and the managers comment on the event page, and everyone reads '
+                    'the comments. Off: the page has no comments.'))
     # Optional button shown first among the event page cards (e.g. the organizers'
     # own program or ticket shop). Hidden unless both title and URL are set.
     custom_button_title = models.CharField(

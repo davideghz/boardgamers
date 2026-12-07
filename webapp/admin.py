@@ -186,7 +186,7 @@ class TableAdmin(admin.ModelAdmin):
 
 @admin.register(Comment)
 class CommentAdmin(admin.ModelAdmin):
-    list_display = ("uuid", "table", "author", "content")
+    list_display = ("uuid", "table", "event", "author", "content")
 
 
 @admin.register(Player)
