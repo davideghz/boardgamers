@@ -98,16 +98,16 @@ class LocationGameLoanTest(TestCase):
                 if viewer:
                     self.client.force_login(viewer.user)
                 response = self.client.get(url)
-                entry = response.context['location_games'][0]
+                entry = response.context['entries'][0].location_game
                 self.assertTrue(entry.is_on_loan)
                 self.assertFalse(hasattr(entry, 'loan_due_date'))
                 self.assertFalse(hasattr(entry, 'borrower_nickname'))
                 self.assertNotContains(response, 'loan-borrower')
         self.client.force_login(self.borrower.user)
         response = self.client.get(url)
-        self.assertEqual(response.context['location_games'][0].borrower_nickname, 'loan-borrower')
+        self.assertEqual(response.context['entries'][0].location_game.borrower_nickname, 'loan-borrower')
         self.assertNotContains(response, self.member.full_name)
-        self.assertEqual(response.context['location_games'][0].loan_due_date, timezone.localdate() + timedelta(days=7))
+        self.assertEqual(response.context['entries'][0].location_game.loan_due_date, timezone.localdate() + timedelta(days=7))
         self.assertIn('no-store', response.headers['Cache-Control'])
 
     def test_private_catalogue_shows_dates_to_members_without_sharing_nickname(self):
@@ -121,8 +121,8 @@ class LocationGameLoanTest(TestCase):
         self.client.force_login(self.borrower.user)
         response = self.client.get(url)
         self.assertContains(self.client.get(self.url('location-detail')), url)
-        self.assertTrue(response.context['location_games'][0].loan_due_date)
-        self.assertFalse(hasattr(response.context['location_games'][0], 'borrower_nickname'))
+        self.assertTrue(response.context['entries'][0].location_game.loan_due_date)
+        self.assertFalse(hasattr(response.context['entries'][0].location_game, 'borrower_nickname'))
 
     def test_self_service_uses_signed_in_member_and_configured_duration(self):
         self.enable_self_service()
@@ -198,7 +198,7 @@ class LocationGameLoanTest(TestCase):
         self.client.post(url)
         loan.refresh_from_db()
         self.assertEqual(loan.returned_at, returned_at)
-        self.assertFalse(self.client.get(self.url('location-games')).context['location_games'][0].is_on_loan)
+        self.assertFalse(self.client.get(self.url('location-games')).context['entries'][0].location_game.is_on_loan)
         response = self.client.get(self.url('location-manage-game-loans'), {'status': 'returned'})
         self.assertEqual(list(response.context['page_obj']), [loan])
 

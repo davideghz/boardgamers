@@ -195,7 +195,12 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
   (`services.event_games.library_preview`), the featured first with their tag on the cover: a
   strip on phones, a grid from tablets. Under a game, «N tavoli» only when it has tables still to
   be played, here and in the library page; no word when it has none. Its managers, when the
-  library is private or still empty, get a line saying so with «Gestisci la ludoteca».
+  library is private or still empty, get a line saying so with «Gestisci la ludoteca». A
+  location's page has the same section after «Attività» (`location_library_preview`). A game of
+  a location's library says where it is with the same word there and on its events
+  (`game_loans.availability`: «In prestito», «A casa di un socio», «Da portare» at another venue,
+  none on site); its library page adds, for the active members, the loan's dates and «Prendi in
+  prestito», and tells the others why they can't.
 - **The festival's pages** (`festivals/base_festival.html`, `festival_context` in the views) are
   four, each with the festival's banner (`partials/_hero.html` with `festivals/_hero_meta.html` and
   `partials/_attend_action.html`: «Manifestazione», name, dates, venue, «Partecipa»), whole on the

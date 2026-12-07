@@ -1,10 +1,11 @@
-{% load i18n %}
+{% load i18n custom_tags favorites %}
 {% comment %}
 A game as a square cover tile with its details below, in every list of games: «Giochi»
-(games/game_list.html) and the libraries of an event and a festival (events/_library.html).
+(games/game_list.html) and the libraries of an event, a festival and a location (events/_library.html).
 `game` and, in a library, its `entry` (a CatalogEntry, services/event_games.py): its tags on the cover,
-whether it is on site or to be brought, who brings it, its tables still to be played (with
-`games_program_url`, `is_concluded`, `can_view_program`; `event` for a location's title).
+where it is (`availability`, none when on site), who brings it, its tables still to be played (with
+`games_program_url`, `is_concluded`, `can_view_program`); in a location's library, for its active
+members, the loan's dates, who has it and «Prendi in prestito».
 `game_query` is appended to the game's link; `activity` shows its tables and players on the
 site («Giochi») instead of how many play it and for how long.
 {% endcomment %}
@@ -54,12 +55,18 @@ site («Giochi») instead of how many play it and for how long.
         {% endif %}
       </div>
     {% endif %}
-    {% if entry.location_game %}
-      <p class="text-xs text-content-muted">
-        {% if entry.location_game.is_on_loan %}{% translate "On loan" %}
-        {% elif entry.location_game.physical_location == 'home' or not event.is_at_organizer_location %}{% translate "To be brought" %}
-        {% else %}{% translate "At the association" %}{% endif %}
-      </p>
+    {# Where it is, the same word on a location's library and on its events' (game_loans.availability) #}
+    {% if entry.availability %}<p class="text-xs text-content-muted">{{ entry.availability }}</p>{% endif %}
+    {% with title=entry.location_game %}
+      {% if title.loan_due_date %}
+        <p class="text-xs text-content-muted">{% blocktrans with loan_date=title.loaned_at|date:"DATE_FORMAT" due_date=title.loan_due_date|date:"DATE_FORMAT" %}Loaned on {{ loan_date }} · Due {{ due_date }}{% endblocktrans %}</p>
+        {% if title.borrower_nickname %}
+          <p class="text-xs text-content-muted break-words">{% blocktrans with nickname=title.borrower_nickname %}Borrowed by {{ nickname }}{% endblocktrans %}{% favorite_star title.borrower_profile_id %}</p>
+        {% endif %}
+      {% endif %}
+    {% endwith %}
+    {% if entry.borrow_url %}
+      <div class="mt-1">{% trans "Borrow game" as borrow_label %}{% button borrow_label url=entry.borrow_url variant="secondary" size="sm" %}</div>
     {% endif %}
     {% if entry.sponsor_locations %}
       {# Where to find the game at the event: the clubs that bring it #}

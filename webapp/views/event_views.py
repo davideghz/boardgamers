@@ -400,6 +400,7 @@ class EventDetailView(EventPublicAccessMixin, CommentPostMixin, DetailView):
             'library_hint': library_hint,
             **_event_hero(event),
             'library_url': reverse('event-games', args=[event.slug]),
+            'library_manage_url': reverse('event-manage-games', args=[event.slug]),
             'games_program_url': reverse('event-program', args=[event.slug]),
             'game_query': f'?from_event={event.slug}',
             'can_view_program': event.can_view_program(self.request.user),

@@ -19,6 +19,7 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.urls import reverse
+from django.utils.http import urlencode
 from django.utils.translation import gettext, ngettext, gettext_lazy as _
 from django.views import generic, View
 from django.views.decorators.cache import never_cache
@@ -38,11 +39,12 @@ from webapp.services.bgg import BGGCollectionError, fetch_bgg_collection, import
 from webapp.services import game_loans, member_documents
 from webapp.services.appointments import ACTIVITY_CARDS, by_day, events_at, past_events
 from webapp.services.event_attendance import day_attendance
+from webapp.services.event_games import location_entries, location_library, location_library_preview
 from webapp.services.manager_todo import manager_todo
 from webapp.services.viewer import get_viewer
 from webapp.services.station_conflicts import station_conflict_ids
 from webapp.services.tables import reopen_location_leaderboards
-from webapp.views.event_views import answer_link_request, upcoming_events_queryset
+from webapp.views.event_views import answer_link_request, library_context, upcoming_events_queryset
 from webapp.views.ordered_items import (
     AREAS, STATIONS, OrderedItemDeleteView, OrderedItemsReorderView, OrderedItemsView, reorder,
 )
@@ -280,12 +282,22 @@ class LocationDetailView(DetailView):
                 Q(joined_tables__location=location) | Q(created_tables__location=location)
             ).distinct().count()
         context['popular_games'] = popular_games
-        context['has_library_games'] = location.location_games.filter(is_archived=False).exists()
-        context['can_view_game_library'] = context['has_library_games'] and (
-            location.enable_public_games or game_loans.can_view_game_library(
-                location, is_member=table_creation.is_active_member,
-            )
-        )
+        # «Ludoteca», as on an event's page (events/_event_library.html): its first games, or why
+        # there are none for its managers
+        library_games, library_total, library_hint = [], 0, None
+        if game_loans.can_view_game_library(location, is_member=table_creation.is_active_member):
+            library_games, library_total = location_library_preview(location)
+        if table_creation.is_manager and not library_games:
+            library_hint = 'private' if location.location_games.filter(is_archived=False).exists() else 'empty'
+        context.update({
+            'library_games': library_games,
+            'library_total': library_total,
+            'library_hint': library_hint,
+            'library_id': 'location-library',
+            'library_url': reverse('location-games', args=[location.slug]),
+            'library_manage_url': reverse('location-manage-games', args=[location.slug]),
+            'game_query': f"?{urlencode({'from_location': location.slug})}",
+        })
         context['player_stats'] = player_stats
         context['is_following'] = is_following
         context['is_manager'] = table_creation.is_manager
@@ -1287,7 +1299,8 @@ class TogglePublicGamesView(LoginRequiredMixin, View):
 
 @method_decorator(never_cache, name='dispatch')
 class LocationGamesView(View):
-    """Browse the library, with loan details for the location's active members."""
+    """Browse the library, the event library's page (events/_library.html, library_context), with
+    loan details for the location's active members. Its tags are the managers' only: no filter."""
 
     def get(self, request, slug):
         location = get_object_or_404(Location, slug=slug)
@@ -1295,27 +1308,25 @@ class LocationGamesView(View):
         is_member = game_loans.is_active_member(location, profile)
         if not game_loans.can_view_game_library(location, is_member=is_member):
             raise Http404
-        q = request.GET.get('q', '').strip()
-        location_games = location.location_games.filter(is_archived=False).select_related('game')
-        total_count = location_games.count()
-        if q:
-            location_games = location_games.filter(game__name__icontains=q)
-        location_games = game_loans.with_game_loan_status(
-            location_games, include_dates=is_member,
-            include_borrower=is_member and location.show_game_loan_borrower,
+        member_loans = location.enable_game_loans and location.enable_member_game_loans
+        context = library_context(
+            request, games=location_library(location),
+            entries=lambda games: location_entries(
+                location, games, include_dates=is_member,
+                include_borrower=is_member and location.show_game_loan_borrower,
+                can_borrow=is_member and member_loans),
         )
-        # pk as tie-breaker keeps pages stable across games with the same name
-        paginator = Paginator(location_games.order_by('game__name', 'pk'), 16)
-        page_obj = paginator.get_page(request.GET.get('page'))
+        # Back from a game to the same search and page
+        back = {key: value for key, value in (('q', context['q']), ('page', context['page_obj'].number))
+                if value and value != 1}
         return render(request, 'locations/location_games.html', {
+            **context,
             'location': location,
-            'location_games': page_obj.object_list,
-            'can_borrow': is_member and location.enable_game_loans and location.enable_member_game_loans,
-            'total_count': total_count,
-            'q': q,
-            'paginator': paginator,
-            'page_obj': page_obj,
-            'is_paginated': page_obj.has_other_pages(),
+            # Who may not borrow learns why: sign in, or members only (its managers record the loans)
+            'borrow_hint': (None if is_member or not member_loans or (profile and location.is_manager(profile))
+                            else 'member' if profile else 'login'),
+            'login_url': f"{reverse('login')}?{urlencode({'next': request.get_full_path()})}",
+            'game_query': f"?{urlencode({'from_location': location.slug, **back})}",
             'meta': Meta(
                 title=_("Library – %(name)s") % {'name': location.name},
                 description=_("Board games available at %(name)s.") % {'name': location.name},

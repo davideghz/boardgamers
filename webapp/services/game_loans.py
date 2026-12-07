@@ -53,6 +53,19 @@ def with_game_loan_status(games, *, include_dates=False, include_borrower=False)
     return games
 
 
+def availability(location_game, *, elsewhere=False):
+    """Where a game of a location's library is, in one word: the same on the location's library
+    and on its events' (`elsewhere` for an event held at another venue). None for the usual case,
+    on site. `location_game` comes from with_game_loan_status."""
+    if getattr(location_game, 'is_on_loan', False):
+        return _('On loan')
+    if elsewhere:
+        return _('To be brought')
+    if location_game.physical_location == LocationGame.AT_HOME:
+        return _("At member's home")
+    return None
+
+
 def default_loan_due_date(location, on_date=None):
     return (on_date or timezone.localdate()) + timedelta(days=location.game_loan_days)
 

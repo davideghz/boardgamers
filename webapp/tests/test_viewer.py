@@ -145,6 +145,11 @@ CARD_ATTENDANCE_QUERIES = {'home': 2, 'circolo': 2, 'associazione': 2}
 # with the days prefetched, where the old sections read the organized and the sponsored ones.
 LOCATION_ACTIVITIES_QUERIES = {'home': 0, 'circolo': 1, 'associazione': 1}
 
+# A location's «Ludoteca» as an event's (services.event_games.location_library_preview): its first
+# games with their loans in one query, where the old link read whether it had any, then how many
+# it has when they are more than those shown (the Circolo's CLUB_GAMES).
+LOCATION_LIBRARY_QUERIES = {'home': 0, 'circolo': 1, 'associazione': 0}
+
 # The «In breve» chips of a location's page, for who has no tie to it: its upcoming tables and
 # events, counted together.
 VISITOR_INTRO_QUERIES = 2
@@ -172,6 +177,7 @@ class PageQueriesTest(TestCase):
                 with CaptureQueriesContext(connection) as ctx:
                     response = self.client.get(urls[page])
                 self.assertLessEqual(len(ctx), budget + CARD_ATTENDANCE_QUERIES[page] + LOCATION_ACTIVITIES_QUERIES[page]
+                                     + LOCATION_LIBRARY_QUERIES[page]
                                      + (HOME_MODULES_QUERIES if page == 'home' else 0)
                                      + (VISITOR_INTRO_QUERIES if 'upcoming_activities_count' in response.context else 0)
                                      + (FAVORITES_QUERIES if persona != 'anonymous' and page != 'home' else 0))

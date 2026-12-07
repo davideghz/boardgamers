@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-07 16:36+0100\n"
+"POT-Creation-Date: 2026-12-07 18:05+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1957,6 +1957,12 @@ msgstr "Il CSV deve contenere una colonna chiamata ID BGG o BGG ID."
 msgid "The CSV has more than %(max)s rows. Split it into smaller files."
 msgstr "Il CSV ha più di %(max)s righe. Dividilo in file più piccoli."
 
+msgid "On loan"
+msgstr "In prestito"
+
+msgid "To be brought"
+msgstr "Da portare"
+
 msgid ""
 "Ask a manager to record this loan. Your account is linked to more than one "
 "active member record."
@@ -3073,11 +3079,16 @@ msgid_plural "%(counter)s players"
 msgstr[0] "%(counter)s giocatore"
 msgstr[1] "%(counter)s giocatori"
 
-msgid "On loan"
-msgstr "In prestito"
+#, python-format
+msgid "Loaned on %(loan_date)s · Due %(due_date)s"
+msgstr "Consegnato il %(loan_date)s · Rientro previsto il %(due_date)s"
 
-msgid "To be brought"
-msgstr "Da portare"
+#, python-format
+msgid "Borrowed by %(nickname)s"
+msgstr "In prestito a %(nickname)s"
+
+msgid "Borrow game"
+msgstr "Prendi in prestito"
 
 msgid "Where to find it:"
 msgstr "Dove trovarlo:"
@@ -3478,11 +3489,11 @@ msgstr "Invia richiesta"
 msgid "Library"
 msgstr "Ludoteca"
 
-msgid "The event's library is not visible to the public."
-msgstr "La ludoteca dell'evento non è visibile al pubblico."
+msgid "The library is not visible to the public."
+msgstr "La ludoteca non è visibile al pubblico."
 
-msgid "The event's library has no games yet."
-msgstr "La ludoteca dell'evento non ha ancora giochi."
+msgid "The library has no games yet."
+msgstr "La ludoteca non ha ancora giochi."
 
 msgid "Manage the library"
 msgstr "Gestisci la ludoteca"
@@ -4817,12 +4828,6 @@ msgstr "Nessun gioco giocato in questa associazione."
 msgid "Games played"
 msgstr "Giochi giocati"
 
-msgid "View library"
-msgstr "Vedi la ludoteca"
-
-msgid "Add your games to the library"
-msgstr "Aggiungi i tuoi giochi alla ludoteca"
-
 msgid "Stats"
 msgstr "Statistiche"
 
@@ -4913,9 +4918,6 @@ msgstr "Nessun risultato registrato per questo gioco."
 msgid "Record loan"
 msgstr "Registra prestito"
 
-msgid "Borrow game"
-msgstr "Prendi in prestito"
-
 #, python-format
 msgid "Return by %(date)s."
 msgstr "Da restituire entro il %(date)s."
@@ -4962,22 +4964,11 @@ msgstr ""
 msgid "Confirm withdrawal"
 msgstr "Conferma uscita"
 
-msgid "At home"
-msgstr "A casa"
+msgid "Members can borrow the games kept at the association."
+msgstr "I soci possono prendere in prestito i giochi che restano in associazione."
 
-msgid "On site"
-msgstr "In associazione"
-
-msgid "players"
-msgstr "giocatori"
-
-#, python-format
-msgid "Loaned on %(loan_date)s · Due %(due_date)s"
-msgstr "Consegnato il %(loan_date)s · Rientro previsto il %(due_date)s"
-
-#, python-format
-msgid "Borrowed by %(nickname)s"
-msgstr "In prestito a %(nickname)s"
+msgid "Only members with an active membership can borrow the games."
+msgstr "Solo i soci con l’adesione attiva possono prendere in prestito i giochi."
 
 msgid "Name or city"
 msgstr "Nome o città"
@@ -5213,6 +5204,9 @@ msgstr "Importa da BoardGameGeek"
 
 msgid "Import from CSV"
 msgstr "Importa da CSV"
+
+msgid "At home"
+msgstr "A casa"
 
 msgid "No withdrawn games yet."
 msgstr "Nessun gioco uscito dalla ludoteca."
@@ -7388,6 +7382,9 @@ msgstr "Elimina tavolo"
 msgid "This table is closed and cannot be deleted."
 msgstr "Questo tavolo è chiuso e non può essere eliminato."
 
+msgid "players"
+msgstr "giocatori"
+
 msgid "up to"
 msgstr "fino a"
 
@@ -8765,6 +8762,15 @@ msgstr ""
 
 msgid "Connect account"
 msgstr "Collega account"
+
+#~ msgid "View library"
+#~ msgstr "Vedi la ludoteca"
+
+#~ msgid "Add your games to the library"
+#~ msgstr "Aggiungi i tuoi giochi alla ludoteca"
+
+#~ msgid "On site"
+#~ msgstr "In associazione"
 
 #~ msgctxt "activities"
 #~ msgid "See all"

@@ -147,14 +147,16 @@ class EffectiveCatalogTest(TestCase):
         self.assertCountEqual([entry.game for entry in page.context['entries']], [self.game, extra])
 
     def test_titles_must_be_brought_to_an_external_venue(self):
-        at_club, to_bring = gettext('At the association'), gettext('To be brought')
-        self.assertContains(self.client.get(self.library), at_club)
+        """On site is the usual case and says nothing, as on the location's library; at another
+        venue every title is to be brought (game_loans.availability)."""
+        page = self.client.get(self.library)
+        self.assertEqual([entry.availability for entry in page.context['entries']], [None])
         self.event.venue_location = LocationFactory()
         self.event.catalog_mode = Event.CATALOG_LOCATION
         self.event.save()
         page = self.client.get(self.library)
-        self.assertContains(page, to_bring)
-        self.assertNotContains(page, at_club)
+        self.assertEqual([str(entry.availability) for entry in page.context['entries']], [gettext('To be brought')])
+        self.assertContains(page, gettext('To be brought'))
 
     def test_the_source_follows_the_game(self):
         outside = GameFactory()
