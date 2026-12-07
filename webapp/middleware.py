@@ -6,6 +6,8 @@ from django.urls import Resolver404, resolve
 from django.utils.translation import get_language, gettext
 from django.conf import settings
 from meta.views import Meta
+from social_core.exceptions import AuthSessionError
+from social_django.middleware import SocialAuthExceptionMiddleware
 
 
 class MaintenanceModeMiddleware:
@@ -134,3 +136,26 @@ class UserLanguageRedirectMiddleware:
                     return redirect(new_path)
 
         return self.get_response(request)
+
+
+class SocialAuthErrorMiddleware(SocialAuthExceptionMiddleware):
+    """
+    SocialAuthExceptionMiddleware (production only) with errors a user can act on.
+
+    A login callback that reaches us twice (a reload, a phone restoring the tab) succeeds the first
+    time and finds no OAuth state the second, since the login replaced the session: the user is
+    signed in, so we send them on instead of showing «The authentication session is unavailable».
+    The messages of social_core are English only: ours are translated.
+    """
+
+    def process_exception(self, request, exception):
+        if isinstance(exception, AuthSessionError) and request.user.is_authenticated:
+            if self.raise_exception(request, exception):
+                return None
+            return redirect(settings.LOGIN_REDIRECT_URL)
+        return super().process_exception(request, exception)
+
+    def get_message(self, request, exception):
+        if isinstance(exception, AuthSessionError):
+            return gettext('The login took too long or was opened in another tab. Please try again.')
+        return gettext('Login failed. Please try again.')

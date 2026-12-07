@@ -83,3 +83,13 @@ class AccountIndexByRoleTest(TestCase):
 
         self.assertNotIn('in programma', html)
         self.assertNotIn('0 attive', html)
+
+    def test_who_has_no_password_is_offered_to_set_one(self):
+        # Signed up with Google or Telegram: the password page sets one instead of changing it
+        persona = self.data.profile('newcomer').user
+        persona.set_unusable_password()
+        persona.save()
+        html = self.page('newcomer')
+        self.assertIn(italian('Set a password'), html)
+        self.assertNotIn(f">{italian('Change password')}<", html)
+        self.assertIn(italian('Change password'), self.page('player'))

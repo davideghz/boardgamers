@@ -27,7 +27,7 @@ if DATABASES['default']['ENGINE'] == 'django.db.backends.postgresql':
     DATABASES['default']['ENGINE'] = 'django.contrib.gis.db.backends.postgis'
 
 MIDDLEWARE.append('whitenoise.middleware.WhiteNoiseMiddleware')
-MIDDLEWARE.append('social_django.middleware.SocialAuthExceptionMiddleware')
+MIDDLEWARE.append('webapp.middleware.SocialAuthErrorMiddleware')
 
 DOMAIN = "board-gamers.com"
 DOMAIN_PROTOCOL = 'https'
