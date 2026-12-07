@@ -259,10 +259,10 @@ def social_auth_url(context, backend):
 
 @register.inclusion_tag("components/button.html")
 def button(label, url=None, variant="primary", size="md", type="submit", icon=None, full=False,
-           disabled=False, extra_class="", target=None, dialog=None, tone=None, label_id=None):
+           disabled=False, extra_class="", target=None, dialog=None, tone=None, label_id=None, name=None, value=None):
     return {"label": label, "label_id": label_id, "url": url, "variant": variant, "size": size, "type": type, "icon": icon,
             "full": full, "disabled": disabled, "extra_class": extra_class, "target": target,
-            "dialog": dialog, "tone": tone}
+            "dialog": dialog, "tone": tone, "name": name, "value": value}
 
 
 @register.inclusion_tag("components/icon.html")
@@ -291,6 +291,7 @@ STATUS_BADGES = {
     "cancelled": (pgettext_lazy("status", "Cancelled"), "danger"),
     "expired": (pgettext_lazy("status", "Expired"), "neutral"),
     "blocked": (pgettext_lazy("status", "Blocked"), "danger"),
+    "overdue": (pgettext_lazy("status", "Overdue"), "danger"),
 }
 #: The states said of an event or a festival whose type is feminine in Italian (Event.FEMININE_TYPES)
 FEMININE_STATES = {

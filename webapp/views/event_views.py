@@ -26,7 +26,7 @@ from webapp import emails
 from webapp.forms import (
     EventTableForm, EventManageDataForm, OrganizedEventCreateForm, OrganizedEventForm, EventDateForm, EventDateTimesForm,
     AddEventManagerForm, AddSponsorLocationForm, AddTableCreatorForm, EventTableCreationForm, RequestFestivalLinkForm, TableLinkFormSet,
-    EventDuplicateForm, EventGameForm, EventGameTagForm,
+    EventDuplicateForm, EventGameForm, EventGameTagForm, PublicLibraryForm,
 )
 from webapp.views.table_views import _links_formset_open, duplicate_dates_context
 from meta.views import Meta
@@ -1416,14 +1416,35 @@ class EventManageCategoriesReorderView(EventCategories, OrderedItemsReorderView)
     pass
 
 
+#: Games a page of a library's management list (an event's, a location's)
+LIBRARY_MANAGE_PAGE = 30
+
+
+def _library_meta(event, title):
+    """The title of a page of the event's library management: «Ludoteca – Evento Demo»."""
+    return Meta(title=_("%(game)s – %(name)s") % {'game': title, 'name': event.name})
+
+
 class EventManageGamesView(EventManagerMixin, View):
     """The event's library and its tags, managed on the same page."""
 
     def get(self, request, slug):
         event = self._get_event()
+        q = request.GET.get('q', '').strip()
+        entries = library_queryset(event)
+        if q:
+            entries = entries.filter(game__name__icontains=q)
+        paginator = Paginator(entries, LIBRARY_MANAGE_PAGE)
+        page_obj = paginator.get_page(request.GET.get('page'))
         return render(request, 'events/event_manage_games.html', {
             'event': event,
-            'entries': library_queryset(event),
+            'entries': page_obj.object_list,
+            'paginator': paginator,
+            'page_obj': page_obj,
+            'is_paginated': page_obj.has_other_pages(),
+            'q': q,
+            'public_form': PublicLibraryForm(initial={'enabled': event.enable_public_games}),
+            'meta': _library_meta(event, _('Library')),
             'tags': event.game_tags.all(),
             'tag_form': EventGameTagForm(event=event),
         })
@@ -1452,6 +1473,7 @@ class EventManageGameAddView(EventManagerMixin, View):
         event = self._get_event()
         return render(request, self.template_name, {
             'event': event, 'entry': None, 'form': EventGameForm(event=event), 'is_new': True,
+            'meta': _library_meta(event, _('Add game')),
         })
 
     def post(self, request, slug):
@@ -1468,6 +1490,7 @@ class EventManageGameAddView(EventManagerMixin, View):
             return redirect('event-manage-games', slug=slug)
         return render(request, self.template_name, {
             'event': event, 'entry': None, 'form': form, 'is_new': True,
+            'meta': _library_meta(event, _('Add game')),
         })
 
 
@@ -1479,6 +1502,7 @@ class EventManageGameDetailView(EventManagerMixin, View):
         entry = get_object_or_404(EventGame.objects.select_related('game'), uuid=game_uuid, event=event)
         return render(request, self.template_name, {
             'event': event, 'entry': entry, 'form': EventGameForm(instance=entry, event=event), 'is_new': False,
+            'meta': _library_meta(event, entry.game.name),
         })
 
     def post(self, request, slug, game_uuid):
@@ -1491,6 +1515,7 @@ class EventManageGameDetailView(EventManagerMixin, View):
             return redirect('event-manage-games', slug=slug)
         return render(request, self.template_name, {
             'event': event, 'entry': entry, 'form': form, 'is_new': False,
+            'meta': _library_meta(event, entry.game.name),
         })
 
 

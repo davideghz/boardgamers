@@ -1,0 +1,38 @@
+{% load i18n custom_tags %}
+{% comment %}
+The game of a library's entry, a location's or an event's: «Seleziona un gioco» opens the search
+(_bgg_game_modal.html, which the page includes), then its name with «Cambia» (`can_change`). `field`
+is the form's game field, `selected_game` the game already chosen.
+{% endcomment %}
+<div>
+  <p class="block text-xs font-semibold text-content-soft mb-1">{% trans "Game" %}</p>
+  <input type="hidden" name="{{ field.html_name }}" id="game-input" value="{{ selected_game.pk|default:'' }}">
+
+  <div id="game-empty-state"{% if selected_game %} hidden{% endif %}>
+    <button type="button" onclick="openBggModal()"
+            class="w-full flex items-center justify-center gap-2 rounded-xl border-2 border-dashed border-divider px-4 py-3 text-sm font-semibold text-content-muted hover:border-primary/60 hover:text-link transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
+      {% include "components/icon.html" with name="magnifying-glass" only %}
+      {% trans "Select a game" %}
+    </button>
+  </div>
+
+  <div id="game-selected-state"{% if not selected_game %} hidden{% endif %}>
+    <div class="flex items-center gap-3 p-3 rounded-xl border border-divider bg-surface-alt">
+      {% include "components/icon.html" with name="puzzle" class="w-5 h-5 text-content-muted" only %}
+      <p id="game-selected-name" class="text-sm font-semibold text-content flex-1 min-w-0 truncate">{{ selected_game.name }}</p>
+      {% if can_change %}
+        <button type="button" onclick="openBggModal()"
+                class="flex-shrink-0 rounded text-xs font-semibold text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">{% trans "Change" %}</button>
+      {% endif %}
+    </div>
+  </div>
+  {% field_errors field %}
+  <script>
+    window.bggSelectCallback = function (gameId, gameName) {
+      document.getElementById('game-input').value = gameId;
+      document.getElementById('game-selected-name').textContent = gameName;
+      document.getElementById('game-empty-state').hidden = true;
+      document.getElementById('game-selected-state').hidden = false;
+    };
+  </script>
+</div>

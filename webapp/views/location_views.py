@@ -18,6 +18,7 @@ from django.http import Http404, HttpResponse, HttpResponseBadRequest, JsonRespo
 from django.shortcuts import render, redirect, get_object_or_404
 from django.utils import timezone
 from django.utils.decorators import method_decorator
+from django.utils.formats import date_format
 from django.urls import reverse
 from django.utils.http import urlencode
 from django.utils.translation import gettext, ngettext, gettext_lazy as _
@@ -31,7 +32,7 @@ from meta.views import Meta
 from webapp.forms import LocationForm, LocationManageDataForm, AddLocationManagerForm, TransferOwnershipForm, MemberForm, ApproveMembershipForm, \
     MembershipRequestForm, MembershipEditForm, MembershipDocumentForm, LocationGameForm, LocationPermissionsForm, \
     PhysicalTableForm, LocationGameTagForm, LocationGameWithdrawalForm, BGGCollectionImportForm, AddLocationNetworkForm, \
-    LocationNetworkForm, LocationGamesCSVImportForm
+    LocationNetworkForm, LocationGamesCSVImportForm, PublicLibraryForm
 from webapp.models import Location, Table, UserProfile, Comment, Game, LocationFollower, Member, Membership, \
     MembershipDocument, LocationGame, LocationGameTag, TelegramGroupConfig, Player, Event, \
     PhysicalTable, LocationNetwork, Network, GuestProfile, ResultMode, FestivalLinkRequest
@@ -44,7 +45,9 @@ from webapp.services.manager_todo import manager_todo
 from webapp.services.viewer import get_viewer
 from webapp.services.station_conflicts import station_conflict_ids
 from webapp.services.tables import reopen_location_leaderboards
-from webapp.views.event_views import answer_link_request, library_context, upcoming_events_queryset
+from webapp.views.event_views import (
+    LIBRARY_MANAGE_PAGE, answer_link_request, library_context, upcoming_events_queryset,
+)
 from webapp.views.ordered_items import (
     AREAS, STATIONS, OrderedItemDeleteView, OrderedItemsReorderView, OrderedItemsView, reorder,
 )
@@ -1270,12 +1273,31 @@ class LocationManageGamesView(LoginRequiredMixin, View):
         location = get_object_or_404(Location, slug=slug)
         _check_location_manager(request, location)
         show_archived = request.GET.get('status') == 'archived'
-        location_games = location.location_games.filter(is_archived=show_archived).select_related(
-            'game', 'owner_member').prefetch_related('tags')
+        q = request.GET.get('q', '').strip()
+        location_games = location.location_games.filter(is_archived=show_archived)
+        if q:  # by the game, its owner or a tag
+            words = Q(game__name__icontains=q) | Q(tags__name__icontains=q)
+            for word in q.split():
+                words |= Q(owner_member__first_name__icontains=word) | Q(owner_member__last_name__icontains=word)
+            location_games = location_games.filter(pk__in=location_games.filter(words).values('pk'))
+        location_games = game_loans.with_game_loan_status(location_games.select_related(
+            'game', 'owner_member').prefetch_related('tags').defer('game__description').order_by('game__name', 'pk'))
+        paginator = Paginator(location_games, LIBRARY_MANAGE_PAGE)
+        page_obj = paginator.get_page(request.GET.get('page'))
+        for lg in page_obj:
+            lg.availability = game_loans.availability(lg)
+            # Why and when it was withdrawn, as its page says it
+            lg.withdrawal_label = ' · '.join(filter(None, (
+                lg.get_withdrawal_reason_display(), lg.withdrawn_on and date_format(lg.withdrawn_on)))) or _("Withdrawn")
         return render(request, 'locations/location_manage_games.html', {
             'location': location,
-            'location_games': game_loans.with_game_loan_status(location_games),
+            'location_games': page_obj.object_list,
+            'paginator': paginator,
+            'page_obj': page_obj,
+            'is_paginated': page_obj.has_other_pages(),
+            'q': q,
             'show_archived': show_archived,
+            'public_form': PublicLibraryForm(initial={'enabled': location.enable_public_games}),
             'tags': location.game_tags.all(),
             'tag_form': LocationGameTagForm(location=location),
             'meta': Meta(title=_("Library – %(name)s") % {'name': location.name}),

@@ -2031,6 +2031,12 @@ class EventGameTagForm(_GameTagNameMixin, ModelForm, TailwindForm):
         return self.event.game_tags.all()
 
 
+class PublicLibraryForm(Form):
+    """«Ludoteca pubblica» on a location's and an event's library management page, a switch that
+    sends itself (partials/_library_public_toggle.html); the page says what on and off do."""
+    enabled = BooleanField(required=False, label=_('Public library'))
+
+
 class LocationGameTagForm(_GameTagNameMixin, ModelForm, TailwindForm):
     class Meta:
         model = LocationGameTag
