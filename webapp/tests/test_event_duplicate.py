@@ -6,6 +6,7 @@ participants, tables, festival or the approval of another location's spaces. Dra
 """
 
 import datetime
+import re
 
 from django.db import connection
 from django.test import TestCase
@@ -195,6 +196,27 @@ class DuplicateEventViewTest(TestCase):
         self.assertContains(response, 'id="details-summary"')
         self.assertContains(response, 'id="duplicate-submit-label"')
         self.assertEqual(response.context['repeat_start'], future(4).isoformat())
+
+    def test_the_rule_fields_never_stop_the_page_from_being_sent(self):
+        """A date half typed in «Aggiungi una data», or an occurrence count out of range, made the
+        browser refuse to send the page without a word: the rule's fields belong to no form, and
+        the rule is posted from hidden fields the script keeps."""
+        self.client.force_login(self.manager.user)
+        html = self.client.get(self.url).content.decode()
+
+        for field_id in ('repeat-start', 'repeat-count', 'extra-date'):
+            tag = re.search(rf'<input\b[^>]*\bid="{field_id}"[^>]*>', html)[0]
+            self.assertIn('form="duplicate-dates-rule"', tag)
+            self.assertNotIn('name=', tag)
+        self.assertNotIn('id="duplicate-dates-rule"', html)
+        self.assertIn('name="repeat_start" id="repeat-start-value"', html)
+        self.assertIn('name="repeat_count" id="repeat-count-value"', html)
+        self.assertIn('id="extra-date-error"', html)
+
+        # After an error the page comes back with the rule that was sent
+        response = self.post([], repeat_start=future(9).isoformat(), repeat_freq='weekly', repeat_count='3')
+        self.assertEqual((response.context['repeat_start'], response.context['repeat_freq'],
+                          response.context['repeat_count']), (future(9).isoformat(), 'weekly', '3'))
 
     def test_others_and_legacy_events_are_refused(self):
         self.client.force_login(UserProfileFactory().user)
