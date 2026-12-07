@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-07 16:15+0100\n"
+"POT-Creation-Date: 2026-12-07 16:36+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -6372,6 +6372,12 @@ msgstr "Crea 1 tavolo"
 #, python-brace-format
 msgid "Create {count} tables"
 msgstr "Crea {count} tavoli"
+
+msgid "Enter a complete date, with the year in four digits."
+msgstr "Inserisci una data completa, con l'anno a quattro cifre."
+
+msgid "Pick a date from today on."
+msgstr "Scegli una data da oggi in poi."
 
 msgid "First date"
 msgstr "Prima data"
