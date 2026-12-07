@@ -165,6 +165,9 @@ DATABASES = {
 LOGIN_REDIRECT_URL = 'home'
 LOGIN_URL = 'login'
 SOCIAL_AUTH_USERNAME_IS_FULL_EMAIL = True
+# Django's default is two weeks from the login, and users were asked to sign in again that often.
+# The expiry still runs from the login (no SESSION_SAVE_EVERY_REQUEST: no write on every request).
+SESSION_COOKIE_AGE = 60 * 60 * 24 * 45
 SOCIAL_AUTH_JSONFIELD_ENABLED = True
 AUTHENTICATION_BACKENDS = (
     'social_core.backends.google.GoogleOAuth2',
