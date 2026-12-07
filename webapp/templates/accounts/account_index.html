@@ -50,7 +50,10 @@
     {% manage_tile url title description icon="users" %}
     {% url 'account-notifications-edit' as url %}{% trans "Notification preferences" as title %}{% trans "Choose notification preferences and how you want to be contacted" as description %}
     {% manage_tile url title description icon="bell" %}
-    {% url 'password_change' as url %}{% trans "Change password" as title %}{% trans "Update your login password" as description %}
+    {# Who signed up with Google or Telegram has no password yet: the same page sets one #}
+    {% url 'password_change' as url %}
+    {% if user.has_usable_password %}{% trans "Change password" as title %}{% trans "Update your login password" as description %}
+    {% else %}{% trans "Set a password" as title %}{% trans "Sign in with your email and a password too" as description %}{% endif %}
     {% manage_tile url title description icon="lock" %}
   </div>
 
