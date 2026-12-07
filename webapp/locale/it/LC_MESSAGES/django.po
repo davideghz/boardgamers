@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-05 10:44+0100\n"
+"POT-Creation-Date: 2026-12-07 15:37+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3688,6 +3688,9 @@ msgstr "Numero di telefono"
 msgid "Save number"
 msgstr "Salva numero"
 
+msgid "Only the participants and the managers can comment on this event."
+msgstr "Solo i partecipanti e i gestori possono commentare questo evento."
+
 msgid "Internal program (managers only)"
 msgstr "Programma interno (solo gestori)"
 
@@ -6183,6 +6186,48 @@ msgstr ""
 msgid "Back to %(label)s"
 msgstr "Torna a %(label)s"
 
+msgid "Comments"
+msgstr "Commenti"
+
+msgid "Write a comment..."
+msgstr "Scrivi un commento..."
+
+msgid "Send comment"
+msgstr "Invia commento"
+
+#, python-format
+msgid "%(nickname)s joined the table"
+msgstr "%(nickname)s si è unito al tavolo"
+
+#, python-format
+msgid "%(nickname)s left the table"
+msgstr "%(nickname)s ha lasciato il tavolo"
+
+#, python-format
+msgid "%(nickname)s added to the table"
+msgstr "%(nickname)s aggiunto al tavolo"
+
+#, python-format
+msgid "%(nickname)s removed from the table"
+msgstr "%(nickname)s rimosso dal tavolo"
+
+#, python-format
+msgid "%(name)s (guest) joined the table"
+msgstr "%(name)s (ospite) si è unito al tavolo"
+
+#, python-format
+msgid "%(name)s (guest) left the table"
+msgstr "%(name)s (ospite) ha lasciato il tavolo"
+
+msgid "There are no comments yet."
+msgstr "Non ci sono ancora commenti."
+
+msgid "Confirm delete"
+msgstr "Conferma eliminazione"
+
+msgid "Are you sure you want to delete the comment?"
+msgstr "Sei sicuro di voler eliminare il commento?"
+
 msgid "Remove current image"
 msgstr "Rimuovi immagine"
 
@@ -6978,53 +7023,6 @@ msgstr "Vuoi lasciare il tavolo?"
 msgid "Your seat goes back to the other players."
 msgstr "Il tuo posto torna libero per gli altri giocatori."
 
-msgid "Comments"
-msgstr "Commenti"
-
-msgid "Write a comment..."
-msgstr "Scrivi un commento..."
-
-msgid "Send comment"
-msgstr "Invia commento"
-
-msgid "Only players, the organizer and the managers can comment on this page."
-msgstr ""
-"Solo i giocatori, l'organizzatore e i gestori possono commentare in questa "
-"pagina."
-
-#, python-format
-msgid "%(nickname)s joined the table"
-msgstr "%(nickname)s si è unito al tavolo"
-
-#, python-format
-msgid "%(nickname)s left the table"
-msgstr "%(nickname)s ha lasciato il tavolo"
-
-#, python-format
-msgid "%(nickname)s added to the table"
-msgstr "%(nickname)s aggiunto al tavolo"
-
-#, python-format
-msgid "%(nickname)s removed from the table"
-msgstr "%(nickname)s rimosso dal tavolo"
-
-#, python-format
-msgid "%(name)s (guest) joined the table"
-msgstr "%(name)s (ospite) si è unito al tavolo"
-
-#, python-format
-msgid "%(name)s (guest) left the table"
-msgstr "%(name)s (ospite) ha lasciato il tavolo"
-
-msgid "There are no comments yet."
-msgstr "Non ci sono ancora commenti."
-
-msgid "Confirm delete"
-msgstr "Conferma eliminazione"
-
-msgid "Are you sure you want to delete the comment?"
-msgstr "Sei sicuro di voler eliminare il commento?"
-
 msgid "Not enabled for this game."
 msgstr "Non abilitata per questo gioco."
 
@@ -7329,6 +7327,11 @@ msgstr "liberi"
 
 msgid "Play area"
 msgstr "Area di gioco"
+
+msgid "Only players, the organizer and the managers can comment on this page."
+msgstr ""
+"Solo i giocatori, l'organizzatore e i gestori possono commentare in questa "
+"pagina."
 
 msgid "max"
 msgstr "max"

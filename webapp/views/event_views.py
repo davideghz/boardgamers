@@ -44,13 +44,13 @@ from webapp.services.festivals import (
     decide_link_request, linkable_festivals, open_festivals, request_or_link, set_festival, unrequested,
 )
 from webapp.services.station_conflicts import station_conflict_ids
-from webapp.services.tables import can_manage_roster
+from webapp.services.tables import can_comment_event, can_manage_roster, event_comment_badges
 from webapp.services.cancellation import event_cancel_blocker
 from webapp.views.cancellation_views import Cancelled, cancelled_response
 from webapp.views.ordered_items import (
     AREAS, CATEGORIES, STATIONS, OrderedItemDeleteView, OrderedItemsReorderView, OrderedItemsView, reorder,
 )
-from webapp.views.table_views import TABLE_BACK_PAGES, BaseTableDetailView, warn_station_conflict
+from webapp.views.table_views import TABLE_BACK_PAGES, BaseTableDetailView, CommentPostMixin, warn_station_conflict
 
 logger = logging.getLogger(__name__)
 
@@ -306,13 +306,27 @@ def tables_section(request, tables, days, today, user_profile):
     }
 
 
-class EventDetailView(EventPublicAccessMixin, DetailView):
+class EventDetailView(EventPublicAccessMixin, CommentPostMixin, DetailView):
     """Slim event landing page: intro, sponsors, contacts + CTA to the program."""
     queryset = Event.objects.select_related('creator', 'organizer_location', 'venue_location', 'festival')
     template_name = 'events/event_detail.html'
     slug_field = 'slug'
     slug_url_kwarg = 'slug'
     proposer_preview = True
+    comment_field = 'event'
+
+    def post(self, request, *args, **kwargs):
+        try:
+            return super().post(request, *args, **kwargs)
+        except Cancelled as cancelled:
+            return cancelled_response(request, cancelled.item)
+
+    def can_comment(self, profile, is_manager=None):
+        # The member previewing the draft they proposed has no comments yet
+        return not self.previewed_by_proposer and can_comment_event(profile, self.object, is_manager)
+
+    def get_comment_redirect(self):
+        return redirect('event_detail', slug=self.object.slug)
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -362,7 +376,14 @@ class EventDetailView(EventPublicAccessMixin, DetailView):
                 reverse('event-program', kwargs={'slug': event.slug})
                 if event.table_booking_enabled and not self.previewed_by_proposer else None),
             'show_custom_button': bool(event.custom_button_title and event.custom_button_url),
+            'can_comment': self.can_comment(user_profile, is_manager),
         })
+        if not self.previewed_by_proposer:
+            comments = list(event.comments.select_related('author', 'author__user'))
+            badges = event_comment_badges(event, comments)
+            for comment in comments:
+                comment.badge = badges.get(comment.author_id)
+            context['comments'] = comments
         if event.organizer_location_id:
             context['registration_dates'] = [day for day in event_dates if day.date >= today]
             # The user's days: chosen, or held by their seats (services/presence.py)

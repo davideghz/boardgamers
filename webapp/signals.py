@@ -166,7 +166,8 @@ def register_event_participation_on_join(sender, instance, created, **kwargs):
 
 @receiver(post_save, sender=Comment)
 def notify_players_on_new_comments(sender, instance, created, **kwargs):
-    if created and instance.comment_type == CommentType.USER and instance.table.is_public:
+    # An event's comments notify nobody yet: only a table's players hear of theirs
+    if created and instance.comment_type == CommentType.USER and instance.table_id and instance.table.is_public:
         players = instance.table.players.exclude(id=instance.author.id)
         for player in players:
             Notification.objects.create(

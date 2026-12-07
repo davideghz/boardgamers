@@ -1324,8 +1324,10 @@ class CommentType(models.TextChoices):
 
 
 class Comment(DateTimeModel):
+    """A comment on a table's page or on an event's: one of the two."""
     uuid = models.UUIDField(unique=True, default=uuid.uuid4, editable=False)
     table = models.ForeignKey(Table, related_name='comments', on_delete=models.CASCADE, null=True)
+    event = models.ForeignKey('Event', related_name='comments', on_delete=models.CASCADE, null=True, blank=True)
     author = models.ForeignKey(UserProfile, on_delete=models.CASCADE, related_name='comments', null=True, blank=True)
     content = models.TextField()
     comment_type = models.CharField(max_length=10, choices=CommentType.choices, default=CommentType.USER)
@@ -1337,6 +1339,18 @@ class Comment(DateTimeModel):
         verbose_name = "Comment"
         verbose_name_plural = "Comments"
         ordering = ['-created_at']
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(table__isnull=True) | models.Q(event__isnull=True),
+                name='comment_table_or_event',
+            ),
+        ]
+
+    def get_absolute_url(self):
+        """The page the comment is on."""
+        if self.event_id:
+            return reverse('event_detail', kwargs={'slug': self.event.slug})
+        return reverse('table-detail', kwargs={'slug': self.table.slug})
 
 
 class LocationFollower(DateTimeModel):

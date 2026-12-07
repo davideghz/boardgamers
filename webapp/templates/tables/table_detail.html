@@ -164,7 +164,8 @@ side column; the location's, the location's card and «Duplica».
       {% endif %}
 
       {# ── Comments ──────────────────────────────────────────────── #}
-      {% include "tables/_table_comments.html" %}
+      {% trans "Only players, the organizer and the managers can comment on this page." as locked_note %}
+      {% include "partials/_comments.html" with locked_note=locked_note %}
 
     </div>{# /main col #}
 
