@@ -16,10 +16,10 @@ game libraries, shops). Main concepts, all in `webapp/models.py`:
 
 ## Things that are easy to get wrong
 
-- PRs target `dev`: branch off `dev` and pass `--base dev` to `gh pr create`. Only emergency
-  hotfixes branch off `master` and target it.
-- `master` deploys to production on every commit. Never push to `dev` or `master`; PRs to
-  `dev` need the maintainer's approval, and only the maintainer merges into `master`.
+- There is no `dev` branch any more: branch off `master` and open PRs against `master`
+  (`--base master` to `gh pr create`).
+- `master` deploys to production on every commit. Never push to `master`; PRs need the
+  maintainer's approval, and only the maintainer merges them.
 - Any change to the interface follows the `ui-change` skill (`.claude/skills/ui-change/SKILL.md`):
   personas, components, page patterns and the checks to run before calling it done.
 - The frontend is **Tailwind via the Play CDN**, not Bootstrap, and has no build step.
