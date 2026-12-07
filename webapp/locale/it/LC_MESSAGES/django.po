@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-05 10:44+0100\n"
+"POT-Creation-Date: 2026-12-07 14:36+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -255,12 +255,12 @@ msgstr "Data non valida."
 msgid "Pick at least one date."
 msgstr "Scegli almeno una data."
 
+msgid "Dates cannot be in the past."
+msgstr "Le date non possono essere nel passato."
+
 #, python-format
 msgid "You can create at most %(max)d tables at once."
 msgstr "Puoi creare al massimo %(max)d tavoli alla volta."
-
-msgid "Dates cannot be in the past."
-msgstr "Le date non possono essere nel passato."
 
 msgid "Select a date"
 msgstr "Seleziona una data"
@@ -415,6 +415,10 @@ msgstr ""
 
 msgid "Required for a public venue."
 msgstr "Campo obbligatorio per pubblicare il luogo."
+
+#, python-format
+msgid "You can create at most %(max)d events at once."
+msgstr "Puoi creare al massimo %(max)d eventi alla volta."
 
 msgid "Logo"
 msgstr "Logo"
@@ -3390,6 +3394,27 @@ msgstr ""
 "completare la configurazione del tuo account."
 
 msgid ""
+"The copies are drafts, to publish one by one: they take the venue, the "
+"settings, the categories, the spaces and the game library of this event."
+msgstr "Le copie sono bozze, da pubblicare una per una: prendono la sede, le impostazioni, le categorie, gli spazi e la ludoteca di questo evento."
+
+msgid "Participants and tables are not copied."
+msgstr "Partecipanti e tavoli non vengono copiati."
+
+#, python-format
+msgid "The copies are not part of %(festival)s."
+msgstr "Le copie non fanno parte di %(festival)s."
+
+#, python-format
+msgid ""
+"The spaces of %(venue)s were approved for this event only: the copies use "
+"their own, and can ask for them again from their management."
+msgstr "Gli spazi di %(venue)s sono stati approvati solo per questo evento: le copie usano spazi propri e possono richiederli di nuovo dalla loro gestione."
+
+msgid "Event details"
+msgstr "Dettagli dell'evento"
+
+msgid ""
 "This event is linked to the festival and its dates must be in the festival "
 "calendar."
 msgstr ""
@@ -4085,6 +4110,12 @@ msgstr "Gestione a cura di %(venue)s."
 
 msgid "No resources available."
 msgstr "Nessuna risorsa disponibile."
+
+msgid "Duplicate event"
+msgstr "Duplica evento"
+
+msgid "Create events"
+msgstr "Crea eventi"
 
 msgid "Organized events"
 msgstr "Eventi organizzati"
@@ -6238,6 +6269,93 @@ msgstr "Vai alla pubblicazione"
 msgid "Publish"
 msgstr "Pubblica"
 
+#, python-brace-format
+msgid "You can create at most {max} events at once."
+msgstr "Puoi creare al massimo {max} eventi alla volta."
+
+msgid "1 event will be created"
+msgstr "Verrà creato 1 evento"
+
+#, python-brace-format
+msgid "{count} events will be created"
+msgstr "Verranno creati {count} eventi"
+
+msgid "Create 1 event"
+msgstr "Crea 1 evento"
+
+#, python-brace-format
+msgid "Create {count} events"
+msgstr "Crea {count} eventi"
+
+#, python-brace-format
+msgid "You can create at most {max} tables at once."
+msgstr "Puoi creare al massimo {max} tavoli alla volta."
+
+msgid "1 table will be created"
+msgstr "Verrà creato 1 tavolo"
+
+#, python-brace-format
+msgid "{count} tables will be created"
+msgstr "Verranno creati {count} tavoli"
+
+msgid "Create 1 table"
+msgstr "Crea 1 tavolo"
+
+#, python-brace-format
+msgid "Create {count} tables"
+msgstr "Crea {count} tavoli"
+
+msgid "First date"
+msgstr "Prima data"
+
+#, python-format
+msgid ""
+"The event lasts %(days)s day: each date is the first day of a copy, which "
+"takes the same days with their hours."
+msgid_plural ""
+"The event lasts %(days)s days: each date is the first day of a copy, which "
+"takes the same days with their hours."
+msgstr[0] "L'evento dura %(days)s giorno: ogni data è il primo giorno di una copia, che prende gli stessi giorni con i loro orari."
+msgstr[1] "L'evento dura %(days)s giorni: ogni data è il primo giorno di una copia, che prende gli stessi giorni con i loro orari."
+
+msgid "The copies keep the event's hours."
+msgstr "Le copie mantengono gli orari dell'evento."
+
+msgid "Repeat"
+msgstr "Ripeti"
+
+msgid "Does not repeat"
+msgstr "Non si ripete"
+
+msgid "Every week"
+msgstr "Ogni settimana"
+
+msgid "Every 2 weeks"
+msgstr "Ogni 2 settimane"
+
+msgid "Every month"
+msgstr "Ogni mese"
+
+msgid "Occurrences"
+msgstr "Occorrenze"
+
+msgid "Uncheck the dates to skip, or add more by hand."
+msgstr "Togli la spunta alle date da saltare, o aggiungine altre a mano."
+
+msgid "Add a date"
+msgstr "Aggiungi una data"
+
+#, python-brace-format
+msgid "Every month on the {nth} {weekday}"
+msgstr "Ogni mese: {nth} {weekday}"
+
+#, python-brace-format
+msgid "Every month on day {day}"
+msgstr "Ogni mese il giorno {day}"
+
+msgid "Edit details"
+msgstr "Modifica dettagli"
+
 msgid "Choose a suggestion to fill in the city and the coordinates."
 msgstr "Scegli un suggerimento per compilare città e coordinate."
 
@@ -6897,66 +7015,6 @@ msgstr "Modulo di contatto"
 msgid "Select language"
 msgstr "Seleziona lingua"
 
-msgid "First date"
-msgstr "Prima data"
-
-msgid "Repeat"
-msgstr "Ripeti"
-
-msgid "Does not repeat"
-msgstr "Non si ripete"
-
-msgid "Every week"
-msgstr "Ogni settimana"
-
-msgid "Every 2 weeks"
-msgstr "Ogni 2 settimane"
-
-msgid "Every month"
-msgstr "Ogni mese"
-
-msgid "Occurrences"
-msgstr "Occorrenze"
-
-msgid "Uncheck the dates to skip, or add more by hand."
-msgstr "Togli la spunta alle date da saltare, o aggiungine altre a mano."
-
-msgid "Add a date"
-msgstr "Aggiungi una data"
-
-#, python-brace-format
-msgid "Every month on the {nth} {weekday}"
-msgstr "Ogni mese: {nth} {weekday}"
-
-#, python-brace-format
-msgid "Every month on day {day}"
-msgstr "Ogni mese il giorno {day}"
-
-#, python-brace-format
-msgid "You can create at most {max} tables at once."
-msgstr "Puoi creare al massimo {max} tavoli alla volta."
-
-msgid "1 table will be created"
-msgstr "Verrà creato 1 tavolo"
-
-#, python-brace-format
-msgid "{count} tables will be created"
-msgstr "Verranno creati {count} tavoli"
-
-#, python-brace-format
-msgid "Create {count} tables"
-msgstr "Crea {count} tavoli"
-
-msgid "Create 1 table"
-msgstr "Crea 1 tavolo"
-
-msgid "Game not decided yet"
-msgstr "Gioco non ancora deciso"
-
-#, python-format
-msgid "%(min)s–%(max)s players"
-msgstr "%(min)s–%(max)s giocatori"
-
 msgid "This table is closed"
 msgstr "Questo tavolo è chiuso"
 
@@ -7240,11 +7298,15 @@ msgstr "Riceveranno una sola notifica per tutte le nuove sessioni."
 msgid "This table has no participants to copy."
 msgstr "Questo tavolo non ha partecipanti da copiare."
 
+#, python-format
+msgid "%(min)s–%(max)s players"
+msgstr "%(min)s–%(max)s giocatori"
+
+msgid "Game not decided yet"
+msgstr "Gioco non ancora deciso"
+
 msgid "Table details"
 msgstr "Dettagli del tavolo"
-
-msgid "Edit details"
-msgstr "Modifica dettagli"
 
 msgid "Station assigned by the staff"
 msgstr "Postazione assegnata dallo staff"
@@ -7695,6 +7757,12 @@ msgstr "Non hai il permesso di modificare questo tavolo."
 
 msgid "Event created as a draft."
 msgstr "Evento creato in bozza."
+
+#, python-format
+msgid "%(count)d event was created as a draft"
+msgid_plural "%(count)d events were created as drafts"
+msgstr[0] "%(count)d evento creato in bozza"
+msgstr[1] "%(count)d eventi creati in bozza"
 
 msgid "Drafts"
 msgstr "Bozze"

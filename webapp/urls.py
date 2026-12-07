@@ -257,6 +257,7 @@ urlpatterns = [
     path("events/<slug:slug>/join/", event_views.EventJoinView.as_view(), name="event-join"),
     path("events/<slug:slug>/leave/", event_views.EventLeaveView.as_view(), name="event-leave"),
     path("events/<slug:slug>/save-phone/", event_views.EventSavePhoneView.as_view(), name="event-save-phone"),
+    path("events/<slug:slug>/duplicate/", event_views.event_duplicate_view, name="event-duplicate"),
     path("events/<slug:slug>/manage/", event_views.EventManageIndexView.as_view(), name="event-manage"),
     path("events/<slug:slug>/manage/publish/", event_views.EventPublishView.as_view(), name="event-manage-publish"),
     path("events/<slug:slug>/manage/unpublish/", event_views.EventUnpublishView.as_view(), name="event-manage-unpublish"),

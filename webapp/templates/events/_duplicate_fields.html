@@ -1,0 +1,29 @@
+{% load i18n %}
+{% comment %}
+The top of an event's duplicate page (location_event_form.html with `duplicate_source`): the dates
+of the copies, what they take from the event, and the summary of the details they may change.
+{% endcomment %}
+{% include "partials/_duplicate_dates.html" with kind="event" %}
+
+<div class="flex items-start gap-3 rounded-xl border border-divider bg-surface-alt p-4 text-sm">
+  {% include "components/icon.html" with name="copy" class="mt-0.5 w-4 h-4 flex-shrink-0 text-link" only %}
+  <div class="space-y-1">
+    <p class="text-content">
+      {% trans "The copies are drafts, to publish one by one: they take the venue, the settings, the categories, the spaces and the game library of this event." %}
+    </p>
+    <p class="text-xs text-content-muted">
+      {% trans "Participants and tables are not copied." %}
+      {% if duplicate_source.festival_id %}
+        {% blocktrans with festival=duplicate_source.festival.name %}The copies are not part of {{ festival }}.{% endblocktrans %}
+      {% endif %}
+      {% if loses_venue_layout %}
+        {% blocktrans with venue=duplicate_source.venue_location.name %}The spaces of {{ venue }} were approved for this event only: the copies use their own, and can ask for them again from their management.{% endblocktrans %}
+      {% endif %}
+    </p>
+  </div>
+</div>
+
+{% with draft=form.instance %}
+  {% trans "Event details" as heading %}
+  {% include "partials/_duplicate_details.html" with heading=heading cover_url=draft.cover_url title=draft.name line=draft.get_type_display|add:" · "|add:draft.place_label description=draft.description details_unlocked=details_unlocked only %}
+{% endwith %}

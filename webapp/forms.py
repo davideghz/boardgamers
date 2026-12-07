@@ -16,6 +16,7 @@ from django_recaptcha.fields import ReCaptchaField
 from django_recaptcha.widgets import ReCaptchaV2Checkbox, ReCaptchaV2Invisible
 
 from webapp.models import Table, TableLink, UserProfile, Comment, Player, Location, GuestProfile, Member, Membership, MembershipDocument, Game, LocationGame, PlayArea, Festival, FestivalDate, Sponsor, Event, EventDate, PhysicalTable, EventTableCategory, EventGame, EventGameTag, LocationGameTag, LocationNetwork, Network, Banner
+from webapp.services.duplication import MAX_DUPLICATES
 from webapp.services.game_library_csv import read_game_library_csv
 from webapp.services.game_loans import active_members, default_loan_due_date
 from webapp.services.images import COVER_MAX_SIDE, COVER_UPLOAD_MAX_BYTES, COVER_UPLOAD_MAX_JPEG_PIXELS, COVER_UPLOAD_MAX_PIXELS, \
@@ -576,30 +577,36 @@ TableLinkFormSet = inlineformset_factory(
 )
 
 
-class TableDuplicateForm(TableForm):
-    """The table form of the duplicate page: one date becomes a list of dates
-    (filled by the recurrence picker) and the copies may take the participants."""
+class DuplicateDatesForm(Form):
+    """The dates of a duplicate page (partials/_duplicate_dates.html), one copy each: at least one,
+    none in the past, at most MAX_DUPLICATES. `too_many_dates` says the limit for the copies'
+    kind; the form of the copied item comes after this one in the bases."""
     dates = Field(required=False, widget=MultipleHiddenInput)
-    copy_players = BooleanField(required=False)
-
-    class Meta(TableForm.Meta):
-        fields = ['title', 'description', 'game', 'custom_cover', 'min_players', 'max_players',
-                  'unlimited_seats', 'time']
+    too_many_dates = ''
 
     def clean_dates(self):
-        from webapp.services.tables import MAX_TABLE_DUPLICATES  # local import: avoid import cycles
         try:
             dates = {datetime.date.fromisoformat(value) for value in self.cleaned_data['dates'] or []}
         except (TypeError, ValueError):
             raise ValidationError(_("Invalid date."))
         if not dates:
             raise ValidationError(_("Pick at least one date."))
-        if len(dates) > MAX_TABLE_DUPLICATES:
-            raise ValidationError(_("You can create at most %(max)d tables at once.") % {
-                'max': MAX_TABLE_DUPLICATES})
+        if len(dates) > MAX_DUPLICATES:
+            raise ValidationError(self.too_many_dates % {'max': MAX_DUPLICATES})
         if min(dates) < timezone.localdate():
             raise ValidationError(_("Dates cannot be in the past."))
         return sorted(dates)
+
+
+class TableDuplicateForm(DuplicateDatesForm, TableForm):
+    """The table form of the duplicate page: one date becomes a list of dates
+    (filled by the recurrence picker) and the copies may take the participants."""
+    copy_players = BooleanField(required=False)
+    too_many_dates = _("You can create at most %(max)d tables at once.")
+
+    class Meta(TableForm.Meta):
+        fields = ['title', 'description', 'game', 'custom_cover', 'min_players', 'max_players',
+                  'unlimited_seats', 'time']
 
 
 class DuplicateTableLinkForm(TableLinkForm):
@@ -1193,6 +1200,12 @@ class OrganizedEventCreateForm(EventForm):
 
     class Meta(EventForm.Meta):
         fields = ['name', 'type', 'description', 'cover']
+
+
+class EventDuplicateForm(DuplicateDatesForm, OrganizedEventCreateForm):
+    """The event form of the duplicate page: the first day of each copy, and the details a copy
+    may change; the rest is copied as it is (services.duplication)."""
+    too_many_dates = _("You can create at most %(max)d events at once.")
 
 
 class SponsorForm(ModelForm, TailwindForm):

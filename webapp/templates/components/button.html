@@ -1,7 +1,8 @@
 {% comment %}
 Button: a link when `url` is given (`target` "_blank" opens it in a new tab), else a <button>, which
 with `dialog` opens that <dialog>. variant: primary · secondary · danger · on_dark (outlined on a
-banner's dark blue); `tone` colours a secondary one's text: danger (leaving) · link. size: md · sm.
+banner's dark blue); `tone` colours a secondary one's text: danger (leaving) · link. `label_id`
+wraps the label in a span with that id, for a script that changes it. size: md · sm.
 Buttons are always rounded-full (cards and fields are rounded-xl).
 {% endcomment %}
 {% if url %}<a href="{{ url }}"{% if target %} target="{{ target }}" rel="noopener noreferrer"{% endif %}{% elif dialog %}<button type="button" onclick="document.getElementById('{{ dialog }}').showModal()"{% else %}<button type="{{ type|default:'submit' }}"{% if disabled %} disabled{% endif %}{% endif %}
@@ -13,5 +14,5 @@ Buttons are always rounded-full (cards and fields are rounded-xl).
           {% else %}bg-primary text-primary-foreground hover:bg-primary/90{% endif %}
           {% if full %}w-full{% endif %} {{ extra_class }}">
   {% if icon %}{% include "components/icon.html" with name=icon class="w-4 h-4" only %}{% endif %}
-  {{ label }}
+  {% if label_id %}<span id="{{ label_id }}">{{ label }}</span>{% else %}{{ label }}{% endif %}
 {% if url %}</a>{% else %}</button>{% endif %}
