@@ -15,11 +15,11 @@
     {% include "partials/_hero.html" with hero_title=event.name hero_meta="events/_hero_meta.html" hero_action="partials/_attend_action.html" %}
   {% endif %}
 
-  {# ── Actions (plan F3): Edit and Manage; Share is in the side column ─── #}
+  {# ── Actions (plan F3): Edit, Manage and Duplicate; Share is in the side column ─── #}
   {% if is_manager %}
     <div class="mb-8">
       {% url 'event-manage-data' event.slug as edit_url %}{% url 'event-manage' event.slug as manage_url %}
-      {% action_bar event.name edit_url=edit_url manage_url=manage_url share=False %}
+      {% action_bar event.name edit_url=edit_url manage_url=manage_url duplicate_url=duplicate_url share=False %}
     </div>
   {% endif %}
 

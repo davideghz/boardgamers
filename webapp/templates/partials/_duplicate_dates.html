@@ -1,24 +1,48 @@
 {% load i18n custom_tags %}
 {% comment %}
-Dates of the duplicate page: a Google-Calendar-style recurrence (start, repeat
-rule, number of occurrences) that expands into a list of checkable dates, plus
-dates added by hand. Only the checked `dates` are posted: the server validates
-the list and never needs to know the rule.
+Dates of a duplicate page (a table's, an event's: `kind`): a Google-Calendar-style recurrence
+(start, repeat rule, number of occurrences) that expands into a list of checkable dates, plus
+dates added by hand. Only the checked `dates` are posted: the server validates the list and never
+needs to know the rule. A table's copies may change its `form.time`; an event's keep its hours,
+and with `event_days` (its number of days, when more than one) each date is a copy's first day.
+The submit button holds `#duplicate-submit-label`, which says how many copies it creates.
 {% endcomment %}
+{% if kind == 'event' %}
+  {% trans "You can create at most {max} events at once." as too_many %}
+  {% trans "1 event will be created" as one_selected %}
+  {% trans "{count} events will be created" as many_selected %}
+  {% trans "Create 1 event" as create_one %}
+  {% trans "Create {count} events" as create_many %}
+{% else %}
+  {% trans "You can create at most {max} tables at once." as too_many %}
+  {% trans "1 table will be created" as one_selected %}
+  {% trans "{count} tables will be created" as many_selected %}
+  {% trans "Create 1 table" as create_one %}
+  {% trans "Create {count} tables" as create_many %}
+{% endif %}
 <div>
-  <p class="text-xs font-semibold text-content-muted uppercase tracking-wide mb-3">{% trans "Date and time" %}</p>
+  <p class="text-xs font-semibold text-content-muted uppercase tracking-wide mb-3">{% if form.time %}{% trans "Date and time" %}{% else %}{% trans "Dates" %}{% endif %}</p>
   <div class="grid grid-cols-2 gap-3">
-    <div>
+    <div{% if not form.time %} class="col-span-2"{% endif %}>
       <label class="block text-xs font-semibold text-content-soft mb-1" for="repeat-start">{% trans "First date" %}</label>
       <input type="date" name="repeat_start" id="repeat-start" value="{{ repeat_start }}" min="{{ today|date:'Y-m-d' }}"
              class="w-full rounded-xl border border-divider px-4 py-3 text-sm text-content focus:outline-none focus:ring-2 focus:ring-focus/20 focus:border-focus bg-surface transition-colors">
     </div>
-    <div>
-      <label class="block text-xs font-semibold text-content-soft mb-1" for="{{ form.time.id_for_label }}">{{ form.time.label }}</label>
-      {{ form.time }}
-      {% field_errors form.time %}
-    </div>
+    {% if form.time %}
+      <div>
+        <label class="block text-xs font-semibold text-content-soft mb-1" for="{{ form.time.id_for_label }}">{{ form.time.label }}</label>
+        {{ form.time }}
+        {% field_errors form.time %}
+      </div>
+    {% endif %}
   </div>
+  {% if event_days > 1 %}
+    <p class="mt-2 text-xs text-content-muted">
+      {% blocktrans count days=event_days %}The event lasts {{ days }} day: each date is the first day of a copy, which takes the same days with their hours.{% plural %}The event lasts {{ days }} days: each date is the first day of a copy, which takes the same days with their hours.{% endblocktrans %}
+    </p>
+  {% elif kind == 'event' %}
+    <p class="mt-2 text-xs text-content-muted">{% trans "The copies keep the event's hours." %}</p>
+  {% endif %}
 
   <div class="grid grid-cols-3 gap-3 mt-3">
     <div class="col-span-2">
@@ -69,8 +93,8 @@ the list and never needs to know the rule.
     var list = document.getElementById('dates-list');
     var summary = document.getElementById('dates-summary');
     var extraInput = document.getElementById('extra-date');
-    var submit = document.getElementById('publish-btn');
     var submitLabel = document.getElementById('duplicate-submit-label');
+    var submit = submitLabel && submitLabel.closest('button');
 
     // Dates are handled as UTC midnights, so DST changes never shift a day.
     function parse(iso) { var p = iso.split('-'); return new Date(Date.UTC(+p[0], p[1] - 1, +p[2])); }
@@ -178,16 +202,16 @@ the list and never needs to know the rule.
       var tooMany = selected > MAX;
       summary.className = 'mt-3 text-xs font-semibold ' + (tooMany || !selected ? 'text-danger' : 'text-content');
       if (!selected) summary.textContent = '{% trans "Pick at least one date." %}';
-      else if (tooMany) summary.textContent = '{% trans "You can create at most {max} tables at once." %}'.replace('{max}', MAX);
-      else summary.textContent = (selected === 1 ? '{% trans "1 table will be created" %}'
-        : '{% trans "{count} tables will be created" %}'.replace('{count}', selected));
+      else if (tooMany) summary.textContent = '{{ too_many|escapejs }}'.replace('{max}', MAX);
+      else summary.textContent = (selected === 1 ? '{{ one_selected|escapejs }}'
+        : '{{ many_selected|escapejs }}'.replace('{count}', selected));
       if (submit) {
         submit.disabled = tooMany || !selected;
         submit.classList.toggle('opacity-50', submit.disabled);
       }
       if (submitLabel) {
         submitLabel.textContent = selected > 1
-          ? '{% trans "Create {count} tables" %}'.replace('{count}', selected) : '{% trans "Create 1 table" %}';
+          ? '{{ create_many|escapejs }}'.replace('{count}', selected) : '{{ create_one|escapejs }}';
       }
     }
 

@@ -1,7 +1,7 @@
 {% load i18n custom_tags %}
-{# The foot of the event and festival forms: «Annulla» back to `cancel_url`, and the form's `submit_label` #}
+{# The foot of the event and festival forms: «Annulla» back to `cancel_url`, and the form's `submit_label` (`submit_label_id` for a script that changes it) #}
 <div class="flex gap-3 pt-2">
   {% trans "Cancel" as cancel_label %}
   {% button cancel_label url=cancel_url variant="secondary" %}
-  {% button submit_label icon="check" extra_class="flex-1" %}
+  {% button submit_label icon="check" extra_class="flex-1" label_id=submit_label_id %}
 </div>

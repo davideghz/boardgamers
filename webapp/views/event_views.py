@@ -26,15 +26,16 @@ from webapp import emails
 from webapp.forms import (
     EventTableForm, EventManageDataForm, OrganizedEventCreateForm, OrganizedEventForm, EventDateForm, EventDateTimesForm,
     AddEventManagerForm, AddSponsorLocationForm, AddTableCreatorForm, EventTableCreationForm, RequestFestivalLinkForm, TableLinkFormSet,
-    EventGameForm, EventGameTagForm,
+    EventDuplicateForm, EventGameForm, EventGameTagForm,
 )
-from webapp.views.table_views import _links_formset_open
+from webapp.views.table_views import _links_formset_open, duplicate_dates_context
 from meta.views import Meta
 from phonenumber_field.phonenumber import to_python
 
 from webapp.models import Event, Table, Player, Game, PlayArea, EventDate, Location, EventParticipant, EventParticipantDate, EventGame, EventGameTag, LocationAccess, Festival, FestivalLinkRequest, UserProfile, GuestProfile
 from webapp.services.appointments import with_matching_day, with_row_counts
 from webapp.services.attend import event_attend, with_gaps
+from webapp.services.duplication import can_duplicate_event, duplicate_event, duplicate_event_draft, loses_venue_layout
 from webapp.services.event_attendance import attendance_by_day, leave_event, select_event_days
 from webapp.services.presence import event_locks
 from webapp.services.new_events import notify_new_event
@@ -106,6 +107,32 @@ def organized_event_create(request, slug):
     return render(request, 'events/location_event_form.html', {
         'location': location, 'form': form, 'date_form': date_form, 'can_manage_location_events': can_manage,
         'meta': Meta(title=_('Create event')),
+    })
+
+
+@login_required
+def event_duplicate_view(request, slug):
+    """Copies of a location's event on new dates, as drafts (services.duplication)."""
+    source = get_object_or_404(Event.objects.select_related('organizer_location', 'venue_location', 'festival'),
+                               slug=slug)
+    if not can_duplicate_event(request.user.user_profile, source):
+        raise PermissionDenied
+    form = EventDuplicateForm(request.POST if request.method == 'POST' else None, request.FILES or None,
+                              instance=duplicate_event_draft(source))
+    if request.method == 'POST' and form.is_valid():
+        copies = duplicate_event(source, form.instance, form.cleaned_data['dates'], by=request.user.user_profile)
+        messages.success(request, ngettext(
+            "%(count)d event was created as a draft", "%(count)d events were created as drafts", len(copies),
+        ) % {'count': len(copies)})
+        return redirect('event-manage', slug=copies[0].slug)
+    return render(request, 'events/location_event_form.html', {
+        'form': form, 'duplicate_source': source, 'location': source.organizer_location,
+        **duplicate_dates_context(request, source.start_date),
+        'event_days': len(source.sorted_dates),
+        'loses_venue_layout': loses_venue_layout(source),
+        # Copied details stay locked unless the user unlocked them or must fix one of them
+        'details_unlocked': request.POST.get('edit_details') == '1' or bool(set(form.errors) - {'dates'}),
+        'meta': Meta(title=f"{_('Duplicate event')} – {source.name}"),
     })
 
 
@@ -339,6 +366,8 @@ class EventDetailView(EventPublicAccessMixin, DetailView):
         context.update({
             'previewed_by_proposer': self.previewed_by_proposer,
             'is_manager': is_manager,
+            'duplicate_url': reverse('event-duplicate', args=[event.slug]) if is_manager and can_duplicate_event(
+                user_profile, event) else None,
             'is_participant': is_participant,
             'event_join': (event.organizer_location.event_join_access(user_profile)
                            if event.organizer_location_id else LocationAccess()),

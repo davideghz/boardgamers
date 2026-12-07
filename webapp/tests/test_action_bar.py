@@ -54,7 +54,9 @@ class ActionBarTest(TestCase):
         event, table = self.data.event, self.data.tables['event']
         self.assert_actions(reverse('event_detail', args=[event.slug]), 'manager',
                             edit=reverse('event-manage-data', args=[event.slug]),
-                            manage=reverse('event-manage', args=[event.slug]), share=False)
+                            manage=reverse('event-manage', args=[event.slug]),
+                            duplicate=reverse('event-duplicate', args=[event.slug]), share=False)
+        self.assertIn('Duplica', self.bar(reverse('event_detail', args=[event.slug]), 'manager'))
         self.client.force_login(self.data.player.user)
         self.assertNotContains(self.client.get(reverse('event_detail', args=[event.slug])), 'data-action-bar')
         url = reverse('event_table_detail', args=[event.slug, table.slug])
