@@ -1,56 +1,48 @@
 # Contributing to Board Gamers
 
-Thanks for helping out! This file covers how to get a change from your machine into `dev`.
+Thanks for helping out! This file covers how to get a change from your machine into `master`.
 For the local setup (PostgreSQL + PostGIS, GDAL/GEOS, `.env`), see the [Readme](Readme.md).
 
 ## Workflow
 
-- **`dev` is the integration branch.** Fork the repo (or create a branch if you have access),
-  start from `dev` and open your PR against `dev`. Nobody pushes to `dev` directly: every change
-  goes through a pull request that the maintainer approves, after trying it locally as an
-  anonymous visitor, a regular user and a location manager. Once approved, anyone with write
-  access can merge it.
-- **`master` is production.** The Heroku pipeline deploys every commit on `master`, and
-  migrations run automatically in the release phase. Only the maintainer updates `master`, by
-  merging `dev` into it with a merge commit (no squash or rebase, so the two branches don't
-  diverge).
-- **Emergency hotfixes** are the exception: anyone can branch off `master` and open a PR against
-  `master`. Only the maintainer merges it, and `master` is then brought back into `dev` through a
-  PR (with a merge commit), so the fix isn't lost.
-- Keep PRs small and focused on one thing: one feature or one fix per PR.
-- Before opening the PR, rebase on the latest `dev`.
+- **`master` is the only long-lived branch, and it is production.** The Heroku pipeline deploys
+  every commit on `master`, and migrations run automatically in the release phase. There is no
+  staging environment.
+- Fork the repo (or create a branch if you have access), start a feature branch from `master` and
+  open your PR against `master`. Nobody pushes to `master` directly: every change goes through a
+  pull request that the maintainer approves, after trying it locally as an anonymous visitor, a
+  regular user and a location manager. Only the maintainer merges, since merging deploys.
+- Keep PRs small and focused on one thing: one feature or one fix per PR. Unfinished work stays
+  on its own branch or behind an option that is off.
+- Before opening the PR, rebase on the latest `master`.
 - For anything bigger than a small fix, open an issue first so we can agree on the approach.
   Some larger designs are written up in [`docs/`](docs/).
 
 ## Releases
 
-The maintainer releases `dev` to production, ideally in small and frequent batches. A release
-ships everything on `dev`, so `dev` must always be releasable: unfinished work stays on its own
-branch or behind an option that is off.
+Every PR merged into `master` goes to production straight away, so each merge is a release. The
+PR description lists the new migrations and any manual step to run after the deploy (e.g.
+`setup_ses_template`).
 
-1. Open a PR from `dev` to `master`, titled `release: YYYY-MM-DD`. List the PRs it includes, the
-   new migrations and any manual step to run after the deploy (e.g. `setup_ses_template`).
-2. Test the updated `dev`: run the test suite, apply the migrations locally and try the affected
-   flows. Don't merge anything else into `dev` until the release is done, or it becomes part of it.
-3. If a migration is risky, take a backup first: `heroku pg:backups:capture -a boardgamers`.
-4. Merge with **"Create a merge commit"**. The merge starts the deploy and runs the migrations.
-5. Check the Heroku release, Sentry and the main pages, then run the manual steps.
+1. Test the PR locally: run the test suite, apply the migrations and try the affected flows.
+2. If a migration is risky, take a backup first: `heroku pg:backups:capture -a boardgamers`.
+3. Merge the PR. The merge starts the deploy and runs the migrations.
+4. Check the Heroku release, Sentry and the main pages, then run the manual steps.
 
 If something breaks, `heroku rollback -a boardgamers` restores the previous code but **does not
-undo migrations**. Fix `master` afterwards, or the next deploy brings the problem back.
+undo migrations**. Fix `master` afterwards with a new PR, or the next deploy brings the problem
+back.
 
 ### Maintenance mode
 
 While the release phase migrates the database, the old dynos keep serving the old code. When a
-release has long or incompatible migrations, put the site in maintenance mode around steps 4–5:
+release has long or incompatible migrations, put the site in maintenance mode around steps 3–4:
 
 1. `heroku config:set MAINTENANCE_MODE=on -a boardgamers` (it restarts the dynos). Every page
    answers 503 with the maintenance page, the API too, in JSON.
 2. Merge and wait for the release. Superusers still use the site, with a notice on every page:
    sign in from `/accounts/login/` or `/admin/login/`, the only pages left open, and check it.
 3. `heroku config:unset MAINTENANCE_MODE -a boardgamers`.
-
-`master` is always a few merge commits ahead of `dev`: that's expected.
 
 ## Commits
 
@@ -89,7 +81,7 @@ Migrations are numbered, and two PRs that both add `00NN_…` will conflict.
 
 - Generate migrations with `python manage.py makemigrations webapp` and commit them in the same PR
   as the model change.
-- If `dev` gained a new migration while your PR was open: rebase, **delete your migration and
+- If `master` gained a new migration while your PR was open: rebase, **delete your migration and
   regenerate it** so that it depends on the latest one. Don't commit merge migrations.
 - Data migrations must be reversible, or at least safe to run on production data: they run
   automatically on deploy. Running one twice must do no harm.
@@ -184,7 +176,7 @@ python manage.py compilemessages
 
 The PR template repeats this list:
 
-- [ ] Rebased on the latest `dev`
+- [ ] Rebased on the latest `master`
 - [ ] `python manage.py test webapp.tests` passes locally
 - [ ] Migrations regenerated after rebase (if any)
 - [ ] `.po` updated and `.mo` recompiled (if strings changed)
