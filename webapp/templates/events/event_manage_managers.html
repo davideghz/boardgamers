@@ -13,7 +13,7 @@
   <div class="max-w-xl space-y-6">
 
     {% url 'event-manage-managers' event.slug as add_url %}
-    {% include "partials/_team.html" with owner=event.creator owner_role="organizer" managers=managers can_remove=True remove_url_name="event-manage-manager-remove" slug=event.slug form=form add_url=add_url only %}
+    {% include "partials/_team.html" with owner=event.creator owner_role="organizer" managers=managers can_remove=True remove_url_name="event-manage-manager-remove" slug=event.slug form=form add_url=add_url csrf_token=csrf_token only %}
 
   </div>
 

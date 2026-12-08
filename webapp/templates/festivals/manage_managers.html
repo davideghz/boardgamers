@@ -15,11 +15,11 @@ links events; the owner, always one of them, removes managers and hands the fest
     <p class="mb-4 text-sm text-content-muted">{% trans "Every manager edits and publishes the festival, links its events and answers the locations. The owner also removes managers and can hand the festival over." %}</p>
     <div class="space-y-6">
       {% url 'festival-manage-managers' festival.slug as add_url %}
-      {% include "partials/_team.html" with owner=festival.creator owner_role="creator" managers=managers can_remove=is_owner remove_url_name="festival-manager-remove" slug=festival.slug form=form add_url=add_url only %}
+      {% include "partials/_team.html" with owner=festival.creator owner_role="creator" managers=managers can_remove=is_owner remove_url_name="festival-manager-remove" slug=festival.slug form=form add_url=add_url csrf_token=csrf_token only %}
       {% if is_owner %}
         {% url 'festival-transfer-ownership' festival.slug as transfer_url %}
         {% trans "You will no longer be the owner of this festival." as transfer_warning %}
-        {% include "partials/_transfer_ownership.html" with action_url=transfer_url form=transfer_form warning=transfer_warning only %}
+        {% include "partials/_transfer_ownership.html" with action_url=transfer_url form=transfer_form warning=transfer_warning csrf_token=csrf_token only %}
       {% endif %}
     </div>
   </div>

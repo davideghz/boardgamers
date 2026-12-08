@@ -13,12 +13,12 @@
   <div class="max-w-xl space-y-6">
 
     {% url 'location-add-manager' location.slug as add_url %}
-    {% include "partials/_team.html" with owner=location.creator owner_role="creator" managers=managers can_remove=is_owner remove_url_name="location-remove-manager" slug=location.slug form=add_manager_form add_url=add_url only %}
+    {% include "partials/_team.html" with owner=location.creator owner_role="creator" managers=managers can_remove=is_owner remove_url_name="location-remove-manager" slug=location.slug form=add_manager_form add_url=add_url csrf_token=csrf_token only %}
 
     {% if is_owner %}
       {% url 'location-transfer-ownership' location.slug as transfer_url %}
       {% trans "You will no longer be the owner of this location." as transfer_warning %}
-      {% include "partials/_transfer_ownership.html" with action_url=transfer_url form=transfer_ownership_form warning=transfer_warning only %}
+      {% include "partials/_transfer_ownership.html" with action_url=transfer_url form=transfer_ownership_form warning=transfer_warning csrf_token=csrf_token only %}
     {% endif %}
 
   </div>

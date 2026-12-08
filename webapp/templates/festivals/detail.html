@@ -18,7 +18,7 @@ user's tables and events there; what one can do (book a table, the library, the 
       {% trans "An admin hid this festival: it is not visible to the public. Contact us if you think it's a mistake." as blocked_text %}
       {% trans "Cancelled" context "festival" as cancelled_title %}
       {% if festival.cancelled_publicly %}{% trans "Only its managers see this page: whoever else opens the link sees that the festival was cancelled." as cancelled_text %}{% else %}{% trans "Only its managers see this festival. Its owner can restore it from its panel." as cancelled_text %}{% endif %}
-      {% include "partials/_draft_note.html" with status=festival.status draft_text=draft_text blocked_text=blocked_text cancelled_title=cancelled_title cancelled_text=cancelled_text manage_url=manage_url publish_url=publish_url only %}
+      {% include "partials/_draft_note.html" with status=festival.status draft_text=draft_text blocked_text=blocked_text cancelled_title=cancelled_title cancelled_text=cancelled_text manage_url=manage_url publish_url=publish_url csrf_token=csrf_token only %}
     {% endif %}
     {% if can_manage %}
       {% url 'festival-manage-data' festival.slug as edit_url %}{% url 'festival-manage' festival.slug as manage_url %}
