@@ -244,3 +244,18 @@ class JoinActionsTest(TestCase):
         self.assertIn('type="button" disabled', closed)
         self.assertIn('border border-divider', closed)
         self.assertIn('<button type="submit"\n', self.render(unlimited_seats=True))  # no disabled
+
+
+class SwitchFieldTest(TestCase):
+    def test_shows_its_errors_by_the_switch(self):
+        from django import forms
+
+        class Consent(forms.Form):
+            agree = forms.BooleanField(label='Accetto', error_messages={'required': 'Serve il consenso.'})
+
+        field = Consent({})['agree']
+        html = render('{% include "components/switch_field.html" with field=field %}', field=field)
+        self.assertIn('Serve il consenso.', html)
+        self.assertIn('aria-invalid="true"', html)
+        self.assertIn(f'aria-describedby="{field.id_for_label}_helptext {field.auto_id}_error"', html)
+

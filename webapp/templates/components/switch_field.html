@@ -1,7 +1,8 @@
 {% load i18n %}
 {% comment %}
 A yes/no setting of a form as a switch: the title (`title`, else the field's label), what on and
-off do (`help`, else the field's help text), the switch on the right; the whole box toggles it.
+off do (`help`, else the field's help text) and its errors (components/field_errors.html), the
+switch on the right; the whole box toggles it.
 
 `grouped`: a row of a list of settings (the list's card is the box, `divide-y` between the rows),
 whose switches are columns, as the notification preferences' Email and Push: `field` and `field2`,
@@ -15,6 +16,7 @@ missing one is a dash; `fixed`, a word in their place, is for what can't be turn
   <div class="min-w-0">
     <p class="text-sm font-semibold text-content">{% firstof title field.label %}</p>
     <p id="{{ help_id }}" class="text-xs text-content-muted mt-0.5">{% firstof help field.help_text %}</p>
+    {% include "components/field_errors.html" with field=field only %}{% include "components/field_errors.html" with field=field2 only %}
   </div>
   {% if fixed %}
     <p class="flex-shrink-0 text-xs font-semibold text-content-muted mt-1">{{ fixed }}</p>
@@ -47,6 +49,7 @@ missing one is a dash; `fixed`, a word in their place, is for what can't be turn
     <div>
       <p class="text-sm font-semibold text-content">{{ title|default:field.label }}</p>
       <p id="{{ field.id_for_label }}_helptext" class="text-xs text-content-muted mt-0.5">{{ help|default:field.help_text }}</p>
+      {% include "components/field_errors.html" with field=field only %}
     </div>
     <div class="relative flex-shrink-0 mt-0.5">
       {% with describedby=field.id_for_label|add:"_helptext" %}{% include "components/_switch.html" with field=field describedby=describedby only %}{% endwith %}

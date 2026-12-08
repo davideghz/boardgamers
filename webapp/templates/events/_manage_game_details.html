@@ -1,0 +1,11 @@
+{% load custom_tags %}
+{% comment %}
+Under a game in an event's library management list (partials/_library_manage_row.html): its tags
+and the sponsor locations that bring it.
+{% endcomment %}
+{% if entry.tags.all %}
+  <div class="mt-1 flex flex-wrap items-center gap-1">{% for tag in entry.tags.all %}{% badge tag.name %}{% endfor %}</div>
+{% endif %}
+{% if entry.sponsor_locations.all %}
+  <p class="mt-0.5 truncate text-xs text-content-muted">{% for location in entry.sponsor_locations.all %}{{ location.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+{% endif %}

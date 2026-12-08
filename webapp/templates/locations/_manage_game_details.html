@@ -1,0 +1,12 @@
+{% load i18n custom_tags %}
+{% comment %}
+Under a game in a location's library management list (partials/_library_manage_row.html): whose it
+is, where it is (the word of the public library, game_loans.availability) or why it was withdrawn
+(`withdrawal_label`, LocationManageGamesView), its tags and its owner.
+{% endcomment %}
+<div class="mt-1 flex flex-wrap items-center gap-1">
+  {% if lg.ownership == 'location' %}{% trans "Location" as owner_word %}{% badge owner_word tone="info" %}{% else %}{% trans "Member" as owner_word %}{% badge owner_word tone="success" %}{% endif %}
+  {% if lg.is_archived %}{% badge lg.withdrawal_label %}{% elif lg.availability %}{% badge lg.availability tone="warning" %}{% endif %}
+  {% for tag in lg.tags.all %}{% badge tag.name %}{% endfor %}
+</div>
+{% if lg.owner_member %}<p class="mt-0.5 truncate text-xs text-content-muted">{{ lg.owner_member.full_name }}</p>{% endif %}

@@ -4,17 +4,13 @@
 
 {% block content %}
 
-  <div class="mb-6">
-    {% back_link 'location-manage-games' location.slug label=_("Library") %}
-    <h1 class="text-2xl font-extrabold text-content">{{ page_title }}</h1>
-    <p class="text-sm text-content-muted mt-1">
-      {% if csv_form %}
-        {% trans "Upload a library export or a UTF-8 CSV with a BGG ID column." %}
-      {% else %}
-        {% trans "Add to the library the games a BoardGameGeek user marks as owned. The collection must be public." %}
-      {% endif %}
-    </p>
-  </div>
+  {% url 'location-manage-games' location.slug as library_url %}
+  {% if csv_form %}
+    {% trans "Upload a library export or a UTF-8 CSV with a BGG ID column." as page_subtitle %}
+  {% else %}
+    {% trans "Add to the library the games a BoardGameGeek user marks as owned. The collection must be public." as page_subtitle %}
+  {% endif %}
+  {% page_header page_title subtitle=page_subtitle back_url=library_url back_label=_("Library") %}
 
   {% if csv_form %}
   <form method="post" enctype="multipart/form-data" class="flex flex-wrap items-end gap-2 mb-4 max-w-xl">
@@ -24,9 +20,7 @@
         {{ csv_form.csv_file.label }}
       </label>
       {{ csv_form.csv_file }}
-      {% if csv_form.csv_file.errors %}
-        <div class="mt-1 text-sm text-danger" role="alert">{{ csv_form.csv_file.errors }}</div>
-      {% endif %}
+      {% field_errors csv_form.csv_file %}
     </div>
     {% trans "Preview import" as button_label %}{% button button_label %}
   </form>
@@ -40,15 +34,14 @@
     <p class="mb-6 text-sm text-content-muted">{% trans "The CSV contains no valid BGG IDs." %}</p>
   {% endif %}
   {% else %}
-  <form method="get" class="flex gap-2 mb-4 max-w-xl">
+  {# While BoardGameGeek answers, the button says so and can't be pressed twice #}
+  <form method="get" class="flex gap-2 mb-4 max-w-xl"
+        onsubmit="this.querySelector('button').disabled = true; document.getElementById('bgg-load-label').textContent = '{% trans "Loading…"|escapejs %}'">
     <label for="bgg-username" class="sr-only">{% trans "BoardGameGeek username" %}</label>
     <input id="bgg-username" type="text" name="username" value="{{ username }}" required maxlength="64"
            autocomplete="off" placeholder="{% trans 'BoardGameGeek username' %}"
            class="flex-1 min-w-0 px-4 py-2.5 text-sm text-content bg-surface border border-divider rounded-xl focus:outline-none focus:ring-2 focus:ring-focus/20 focus:border-focus transition-colors placeholder:text-content-muted">
-    <button type="submit" onclick="this.disabled=true;this.form.submit();this.textContent='{% trans "Loading…"|escapejs %}'"
-            class="bg-primary text-primary-foreground text-sm font-semibold px-4 py-2.5 rounded-xl hover:bg-primary/90 transition-colors whitespace-nowrap">
-      {% trans "Load collection" %}
-    </button>
+    {% trans "Load collection" as load_label %}{% button load_label label_id="bgg-load-label" extra_class="whitespace-nowrap" %}
   </form>
 
   {% if error == 'not_found' %}
@@ -124,10 +117,7 @@
 
       <div id="bgg-done" class="hidden space-y-2">
         <p id="bgg-done-text" class="text-sm font-semibold text-content"></p>
-        <a href="{% url 'location-manage-games' location.slug %}"
-           class="block text-center rounded-full border border-divider px-4 py-2 text-sm font-semibold text-content hover:bg-surface-alt transition-colors text-decoration-none">
-          {% trans "Go to the library" %}
-        </a>
+        {% trans "Go to the library" as library_label %}{% button library_label url=library_url variant="secondary" full=True %}
       </div>
     </aside>
 

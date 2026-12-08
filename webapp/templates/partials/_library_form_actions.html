@@ -1,0 +1,13 @@
+{% load i18n custom_tags %}
+{% comment %}
+The end of a library entry's form, a location's or an event's: «Annulla» back to `cancel_url`, then
+«Aggiungi gioco» or «Salva modifiche» (`is_new`); `add_another` adds «Salva e aggiungi un altro»
+to a new entry.
+{% endcomment %}
+<div class="flex flex-wrap gap-2 pt-2">
+  {% trans "Cancel" as cancel_label %}{% button cancel_label url=cancel_url variant="secondary" %}
+  {% if is_new %}{% trans "Add game" as save_label %}{% else %}{% trans "Save changes" as save_label %}{% endif %}{% button save_label icon="check" extra_class="flex-1" %}
+  {% if is_new and add_another %}
+    {% trans "Save and add another" as another_label %}{% button another_label variant="secondary" name="add_another" value="1" full=True %}
+  {% endif %}
+</div>

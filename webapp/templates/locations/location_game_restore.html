@@ -2,10 +2,8 @@
 {% load custom_tags i18n %}
 
 {% block content %}
-  <div class="mb-6">
-    {% back_link 'location-game-detail' location.slug location_game.uuid label=location_game.game.name %}
-    <h1 class="text-2xl font-extrabold text-content">{% trans "Restore to library" %}</h1>
-  </div>
+  {% url 'location-game-detail' location.slug location_game.uuid as back_url %}
+  {% page_header _("Restore to library") back_url=back_url back_label=location_game.game.name %}
 
   <form method="post" class="max-w-xl space-y-4 rounded-xl border border-divider bg-surface p-4 sm:p-5">
     {% csrf_token %}
@@ -25,11 +23,9 @@
     {% endif %}
     <p class="text-sm text-content">{% trans "Restore this game to the library?" %}</p>
     <p class="text-sm text-content-muted">{% trans "The last withdrawal details will remain in the game entry. A new withdrawal will replace them." %}</p>
-    <div class="flex flex-wrap items-center gap-3">
-      <button type="submit" name="confirmed" value="yes"
-              class="rounded-full bg-elevated px-4 py-2 text-sm font-semibold text-white hover:opacity-90">{% trans "Confirm restore" %}</button>
-      <a href="{% url 'location-game-detail' location.slug location_game.uuid %}"
-         class="rounded-full border border-divider px-4 py-2 text-sm font-semibold text-content hover:bg-surface-alt">{% trans "Cancel" %}</a>
+    <div class="flex flex-wrap items-center gap-2">
+      {% trans "Confirm restore" as submit_label %}{% button submit_label name="confirmed" value="yes" %}
+      {% trans "Cancel" as cancel_label %}{% button cancel_label url=back_url variant="secondary" %}
     </div>
   </form>
 {% endblock content %}

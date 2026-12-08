@@ -41,6 +41,7 @@ class UiSmokeTest(TestCase):
             'tables': reverse('table-index'),
             'events': reverse('event-index'),
             'festivals': reverse('festival-list'),
+            'circolo_library': reverse('location-games', kwargs={'slug': data.circolo.slug}),
         }
 
     def _account_pages(self):
@@ -81,13 +82,21 @@ class UiSmokeTest(TestCase):
                 'organizer', reverse('festival-manage-sponsors', kwargs={'slug': data.festival.slug})),
             'festival_managers': (
                 'organizer', reverse('festival-manage-managers', kwargs={'slug': data.festival.slug})),
+            # The libraries, a location's (with its loans) and an event's
+            'library_circolo': ('manager', reverse('location-manage-games', kwargs={'slug': data.circolo.slug})),
+            'library_game': ('manager', reverse('location-game-detail', kwargs={
+                'slug': data.circolo.slug, 'game_uuid': data.circolo.location_games.order_by('pk').first().uuid})),
+            'library_loans': ('manager', reverse('location-manage-game-loans', kwargs={'slug': data.circolo.slug})),
+            'library_event': ('manager', reverse('event-manage-games', kwargs={'slug': data.library_event.slug})),
+            'library_event_game': ('manager', reverse('event-manage-game-detail', kwargs={
+                'slug': data.library_event.slug, 'game_uuid': data.library_event.games.order_by('pk').first().uuid})),
         }
 
     #: The management pages the administrator opens too: events and festivals, not locations.
     ADMIN_PAGES = {
         'organized_events', 'festival_invitations', 'manage_event', 'manage_draft_event',
         'manage_festival', 'create_initiative', 'festival_events', 'festival_sponsors',
-        'festival_managers',
+        'festival_managers', 'library_event', 'library_event_game',
     }
 
     def _login(self, persona):

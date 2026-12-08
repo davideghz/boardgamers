@@ -1789,7 +1789,18 @@ _TW_SELECT = (
 _TW_CHECKBOX = 'w-4 h-4 rounded border-divider text-link focus:ring-focus'
 
 
-class LocationGameForm(ModelForm, TailwindForm):
+class _LibraryGameFormMixin:
+    """A library entry's form, a location's or an event's: the game its picker shows
+    (partials/_library_game_picker.html)."""
+
+    @property
+    def selected_game(self):
+        """The game to show in the picker, kept when the form has errors."""
+        value = str(self['game'].value() or '')
+        return Game.objects.filter(pk=value).first() if value.isdigit() else None
+
+
+class LocationGameForm(_LibraryGameFormMixin, ModelForm, TailwindForm):
     """Form to add/edit a game in a location's library."""
     game = ModelChoiceField(
         queryset=Game.objects.all(),
@@ -1943,7 +1954,7 @@ class BGGCollectionImportForm(TailwindForm):
         return cleaned
 
 
-class EventGameForm(ModelForm, TailwindForm):
+class EventGameForm(_LibraryGameFormMixin, ModelForm, TailwindForm):
     """Form to add/edit a game in an event's library."""
     game = ModelChoiceField(
         queryset=Game.objects.all(),
@@ -1965,12 +1976,6 @@ class EventGameForm(ModelForm, TailwindForm):
         self.fields['tags'].queryset = event.game_tags.all()
         self.instance.event = event
         self.fields['sponsor_locations'].queryset = event.sponsor_locations.only('id', 'name').order_by('name')
-
-    @property
-    def selected_game(self):
-        """The game to show in the picker, kept when the form has errors."""
-        value = str(self['game'].value() or '')
-        return Game.objects.filter(pk=value).first() if value.isdigit() else None
 
     @property
     def library_games(self):
@@ -2029,6 +2034,12 @@ class EventGameTagForm(_GameTagNameMixin, ModelForm, TailwindForm):
 
     def sibling_tags(self):
         return self.event.game_tags.all()
+
+
+class PublicLibraryForm(Form):
+    """«Ludoteca pubblica» on a location's and an event's library management page, a switch that
+    sends itself (partials/_library_public_toggle.html); the page says what on and off do."""
+    enabled = BooleanField(required=False, label=_('Public library'))
 
 
 class LocationGameTagForm(_GameTagNameMixin, ModelForm, TailwindForm):

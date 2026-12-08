@@ -101,6 +101,7 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
 | A list's filter with more values | `filter_menu_chip` (a chip that opens its values; GET links, the page dropped) |
 | A filter over values from the whole site | `LocationPickerWidget(chip_label=…)` (the search dialog as a chip, Search's) |
 | A game in any list of games | `components/game_card.html` (the cover tile; a library passes its `entry`) |
+| A library's management, a location's and an event's | `partials/_library_public_toggle.html` («Ludoteca pubblica», `PublicLibraryForm`), `_library_manage_row.html` (a game's row, with the page's `details`), searched on the server and paged (`LIBRARY_MANAGE_PAGE`); a game's page with `_library_game_picker.html`, `_library_choice_chips.html`, `_library_form_actions.html`, its removal in `_danger_zone.html` (`dialog`) with `confirm_dialog` |
 | An event's or a festival's dates in its panel | `components/dates_manager.html` (hours changed in place, × with a confirmation, «Aggiungi data» with the errors by the field) |
 
 **Who may do what** comes from code, not from template conditions:
