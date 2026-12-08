@@ -4,15 +4,18 @@
 
 {% block content %}
 
+  {# Back to the list where it was left: its filter, search and page (`list_query`) #}
+  {% url 'location-manage-games' location.slug as library_url %}
   {% if location_game.is_archived %}
-    {% url 'location-manage-games' location.slug as back_url %}{% trans "Withdrawn games" as back_label %}
-    {% with back_url=back_url|add:"?status=archived" %}
+    {% trans "Withdrawn games" as back_label %}
+    {% with back_url=library_url|add:list_query %}
       {% page_header location_game.game.name back_url=back_url back_label=back_label %}
     {% endwith %}
   {% else %}
-    {% url 'location-manage-games' location.slug as back_url %}
+    {% with back_url=library_url|add:list_query %}
     {% if is_new %}{% trans "Add game" as page_title %}{% else %}{% firstof location_game.game.name as page_title %}{% endif %}
     {% page_header page_title back_url=back_url back_label=_("Library") %}
+    {% endwith %}
   {% endif %}
 
   {% if loan or location.enable_game_loans and location_game.is_lendable %}
@@ -64,12 +67,12 @@
   {% endif %}
 
   <form method="post"
-        action="{% if is_new %}{% url 'location-add-game' location.slug %}{% else %}{% url 'location-game-detail' location.slug location_game.uuid %}{% endif %}"
+        action="{% if is_new %}{% url 'location-add-game' location.slug %}{% else %}{% url 'location-game-detail' location.slug location_game.uuid %}{{ list_query }}{% endif %}"
         class="max-w-xl space-y-5">
     {% csrf_token %}
     {% error_summary form %}
 
-    {% include "partials/_library_game_picker.html" with field=form.game selected_game=location_game.game can_change=location_game.is_archived|yesno:",yes" %}
+    {% include "partials/_library_game_picker.html" with field=form.game selected_game=form.selected_game can_change=location_game.is_archived|yesno:",yes" %}
     {% if form.archived_duplicate %}
       <a href="{% url 'location-game-detail' location.slug form.archived_duplicate.uuid %}"
          class="inline-block text-sm font-semibold text-link hover:underline">{% trans "Open library entry" %}</a>
@@ -99,15 +102,14 @@
       {% endif %}
     {% endfor %}
 
-    {% url 'location-manage-games' location.slug as cancel_url %}
-    {% include "partials/_library_form_actions.html" with cancel_url=cancel_url %}
+    {% include "partials/_library_form_actions.html" with cancel_url=library_url|add:list_query %}
   </form>
 
   {% if not is_new and location_game and not location_game.is_archived and not has_loan_history %}
-    {% url 'location-delete-game' location.slug location_game.uuid as delete_url %}
+    {% url 'location-delete-game' location.slug location_game.uuid as delete_path %}{% with delete_url=delete_path|add:list_query %}
     {% blocktrans asvar delete_message with name=location_game.game.name %}Permanently delete the library entry for «{{ name }}»?{% endblocktrans %}
     {% include "partials/_danger_zone.html" with label=_("Delete incorrect entry") dialog="delete-dialog" %}
-    {% confirm_dialog "delete-dialog" _("Remove game") delete_url _("Remove") message=delete_message %}
+    {% confirm_dialog "delete-dialog" _("Remove game") delete_url _("Remove") message=delete_message %}{% endwith %}
   {% endif %}
 
   {# ── BGG Import Modal ─────────────────────────────────────────────── #}

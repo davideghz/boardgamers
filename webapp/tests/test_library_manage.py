@@ -1,4 +1,5 @@
 from datetime import timedelta
+from urllib.parse import urlencode
 
 from django.test import TestCase
 from django.urls import reverse
@@ -62,6 +63,47 @@ class LibraryManageTest(TestCase):
         response = self.client.get(self.manage_url, {'q': 'nothing like this'})
         self.assertContains(response, italian('No games found.'))
         self.assertContains(response, f'href="{self.manage_url}"')  # «Azzera»
+
+    def test_the_search_matches_the_whole_query(self):
+        # A word of it alone no longer matches an owner: «Socio» is in «Demo Socio»
+        self.assertEqual(self.names(self.client.get(self.manage_url, {'q': 'Socio Wingspan'})), [])
+        self.assertEqual(self.names(self.client.get(self.manage_url, {'q': 'demo socio'})), [AT_HOME])
+
+    def test_a_games_page_goes_back_to_the_same_place_of_the_list(self):
+        title = LocationGame.objects.get(location=self.circolo, game__name='Wingspan')
+        detail_url = reverse('location-game-detail', args=[self.circolo.slug, title.uuid])
+        self.assertContains(self.client.get(self.manage_url, {'q': 'wing'}), f'href="{detail_url}?q=wing"')
+        response = self.client.get(detail_url, {'q': 'wing', 'page': '1'})
+        self.assertContains(response, f'href="{self.manage_url}?q=wing&amp;page=1"')  # back and «Annulla»
+        self.assertContains(response, f'action="{detail_url}?q=wing&amp;page=1"')
+        delete_url = reverse('location-delete-game', args=[self.circolo.slug, title.uuid])
+        self.assertRedirects(self.client.post(f'{delete_url}?q=wing&page=1'), f'{self.manage_url}?q=wing&page=1')
+        entry = self.data.library_event.games.order_by('pk').first()
+        event_list = reverse('event-manage-games', args=[self.data.library_event.slug])
+        entry_url = reverse('event-manage-game-detail', args=[self.data.library_event.slug, entry.uuid])
+        self.assertContains(self.client.get(event_list, {'q': entry.game.name}),
+                            f'href="{entry_url}?{urlencode({"q": entry.game.name})}"')
+        self.assertContains(self.client.get(entry_url, {'page': '2'}), f'href="{event_list}?page=2"')
+
+    def test_the_picker_keeps_the_chosen_game_after_an_error(self):
+        game = LocationGame.objects.get(location=self.circolo, game__name='Wingspan').game
+        response = self.client.post(reverse('location-add-game', args=[self.circolo.slug]),
+                                    {'game': game.pk, 'ownership': 'nonsense'})
+        self.assertEqual(response.context['form'].selected_game, game)
+
+    def test_the_event_switch_help_follows_the_switch(self):
+        event = self.data.library_event
+        event.enable_public_games = True
+        event.save(update_fields=['enable_public_games'])
+        organizer = event.organizer_location
+        organizer.enable_public_games = False
+        organizer.save(update_fields=['enable_public_games'])
+        html = self.client.get(self.event_url).content.decode()
+        self.assertIn(italian('Visitors can browse the library from the event page, which also shows the games '
+                              'with a tag flagged for it.'), html)
+        if event.uses_location_library:
+            self.assertIn(italian('The event catalog stays hidden while the organizing location library is private.'),
+                          html)
 
     def test_the_public_switch_still_sends_enabled(self):
         html = self.client.get(self.manage_url).content.decode()

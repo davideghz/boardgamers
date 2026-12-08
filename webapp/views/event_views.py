@@ -1418,6 +1418,14 @@ class EventManageCategoriesReorderView(EventCategories, OrderedItemsReorderView)
 
 #: Games a page of a library's management list (an event's, a location's)
 LIBRARY_MANAGE_PAGE = 30
+#: The list's place (its filter, search and page), which a game's page keeps to go back to it
+LIBRARY_LIST_PARAMS = ('status', 'q', 'page')
+
+
+def library_list_query(params):
+    """`?status=…&q=…&page=…`, the library list's place in `params` (request.GET), or ''."""
+    query = urlencode({key: params[key] for key in LIBRARY_LIST_PARAMS if params.get(key)})
+    return f'?{query}' if query else ''
 
 
 def _library_meta(event, title):
@@ -1443,6 +1451,7 @@ class EventManageGamesView(EventManagerMixin, View):
             'page_obj': page_obj,
             'is_paginated': page_obj.has_other_pages(),
             'q': q,
+            'list_query': library_list_query(request.GET),
             'public_form': PublicLibraryForm(initial={'enabled': event.enable_public_games}),
             'meta': _library_meta(event, _('Library')),
             'tags': event.game_tags.all(),
@@ -1473,6 +1482,7 @@ class EventManageGameAddView(EventManagerMixin, View):
         event = self._get_event()
         return render(request, self.template_name, {
             'event': event, 'entry': None, 'form': EventGameForm(event=event), 'is_new': True,
+            'list_query': library_list_query(request.GET),
             'meta': _library_meta(event, _('Add game')),
         })
 
@@ -1490,6 +1500,7 @@ class EventManageGameAddView(EventManagerMixin, View):
             return redirect('event-manage-games', slug=slug)
         return render(request, self.template_name, {
             'event': event, 'entry': None, 'form': form, 'is_new': True,
+            'list_query': library_list_query(request.GET),
             'meta': _library_meta(event, _('Add game')),
         })
 
@@ -1502,6 +1513,7 @@ class EventManageGameDetailView(EventManagerMixin, View):
         entry = get_object_or_404(EventGame.objects.select_related('game'), uuid=game_uuid, event=event)
         return render(request, self.template_name, {
             'event': event, 'entry': entry, 'form': EventGameForm(instance=entry, event=event), 'is_new': False,
+            'list_query': library_list_query(request.GET),
             'meta': _library_meta(event, entry.game.name),
         })
 
@@ -1512,9 +1524,10 @@ class EventManageGameDetailView(EventManagerMixin, View):
         if form.is_valid():
             form.save()
             messages.success(request, _("Game updated."))
-            return redirect('event-manage-games', slug=slug)
+            return redirect(reverse('event-manage-games', args=[slug]) + library_list_query(request.GET))
         return render(request, self.template_name, {
             'event': event, 'entry': entry, 'form': form, 'is_new': False,
+            'list_query': library_list_query(request.GET),
             'meta': _library_meta(event, entry.game.name),
         })
 
@@ -1526,7 +1539,7 @@ class EventManageGameDeleteView(EventManagerMixin, View):
         game_name = entry.game.name
         entry.delete()
         messages.success(request, _("Game «%(name)s» removed from the library.") % {'name': game_name})
-        return redirect('event-manage-games', slug=slug)
+        return redirect(reverse('event-manage-games', args=[slug]) + library_list_query(request.GET))
 
 
 class EventManageGameTagAddView(EventManagerMixin, View):

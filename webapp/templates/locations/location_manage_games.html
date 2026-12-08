@@ -59,7 +59,7 @@ segmented control), searched on the server by game, owner or tag and paged, each
         <ul class="space-y-2">
           {% for lg in location_games %}
             {% url 'location-game-detail' location.slug lg.uuid as entry_url %}
-            {% include "partials/_library_manage_row.html" with url=entry_url game=lg.game details="locations/_manage_game_details.html" %}
+            {% include "partials/_library_manage_row.html" with url=entry_url|add:list_query game=lg.game details="locations/_manage_game_details.html" %}
           {% endfor %}
         </ul>
         {% include "partials/_pagination.html" %}

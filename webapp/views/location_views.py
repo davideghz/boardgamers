@@ -11,9 +11,9 @@ from django.contrib.messages.views import SuccessMessageMixin
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
-from django.db.models import Exists, Prefetch, Q, Count, OuterRef, Max, Subquery
+from django.db.models import Exists, Prefetch, Q, Count, OuterRef, Max, Subquery, Value
 from django.db.models.deletion import RestrictedError
-from django.db.models.functions import Coalesce
+from django.db.models.functions import Coalesce, Concat
 from django.http import Http404, HttpResponse, HttpResponseBadRequest, JsonResponse
 from django.shortcuts import render, redirect, get_object_or_404
 from django.utils import timezone
@@ -46,7 +46,7 @@ from webapp.services.viewer import get_viewer
 from webapp.services.station_conflicts import station_conflict_ids
 from webapp.services.tables import reopen_location_leaderboards
 from webapp.views.event_views import (
-    LIBRARY_MANAGE_PAGE, answer_link_request, library_context, upcoming_events_queryset,
+    LIBRARY_MANAGE_PAGE, answer_link_request, library_context, library_list_query, upcoming_events_queryset,
 )
 from webapp.views.ordered_items import (
     AREAS, STATIONS, OrderedItemDeleteView, OrderedItemsReorderView, OrderedItemsView, reorder,
@@ -1275,11 +1275,11 @@ class LocationManageGamesView(LoginRequiredMixin, View):
         show_archived = request.GET.get('status') == 'archived'
         q = request.GET.get('q', '').strip()
         location_games = location.location_games.filter(is_archived=show_archived)
-        if q:  # by the game, its owner or a tag
-            words = Q(game__name__icontains=q) | Q(tags__name__icontains=q)
-            for word in q.split():
-                words |= Q(owner_member__first_name__icontains=word) | Q(owner_member__last_name__icontains=word)
-            location_games = location_games.filter(pk__in=location_games.filter(words).values('pk'))
+        if q:  # the whole query, in the game, a tag or the owner's name («Mario Rossi»)
+            matching = location_games.annotate(owner_name=Concat(
+                'owner_member__first_name', Value(' '), 'owner_member__last_name')).filter(
+                Q(game__name__icontains=q) | Q(tags__name__icontains=q) | Q(owner_name__icontains=q))
+            location_games = location_games.filter(pk__in=matching.values('pk'))
         location_games = game_loans.with_game_loan_status(location_games.select_related(
             'game', 'owner_member').prefetch_related('tags').defer('game__description').order_by('game__name', 'pk'))
         paginator = Paginator(location_games, LIBRARY_MANAGE_PAGE)
@@ -1296,6 +1296,7 @@ class LocationManageGamesView(LoginRequiredMixin, View):
             'page_obj': page_obj,
             'is_paginated': page_obj.has_other_pages(),
             'q': q,
+            'list_query': library_list_query(request.GET),
             'show_archived': show_archived,
             'public_form': PublicLibraryForm(initial={'enabled': location.enable_public_games}),
             'tags': location.game_tags.all(),
@@ -1482,6 +1483,7 @@ class AddLocationGameView(LoginRequiredMixin, View):
             'location_game': None,
             'form': form,
             'is_new': True,
+            'list_query': library_list_query(request.GET),
             'meta': Meta(title=_("Add Game – %(name)s") % {'name': location.name}),
         })
 
@@ -1509,6 +1511,7 @@ class AddLocationGameView(LoginRequiredMixin, View):
             'location_game': None,
             'form': form,
             'is_new': True,
+            'list_query': library_list_query(request.GET),
             'meta': Meta(title=_("Add Game – %(name)s") % {'name': location.name}),
         })
 
@@ -1524,6 +1527,8 @@ class LocationGameDetailView(LoginRequiredMixin, View):
             'location_game': location_game,
             'loan': loan,
             'has_loan_history': loan is not None or location_game.loans.exists(),
+            # A withdrawn game goes back to the withdrawn ones when it came from elsewhere
+            'list_query': library_list_query(request.GET) or ('?status=archived' if location_game.is_archived else ''),
             'form': form,
             'is_new': False,
             'meta': Meta(title=_("%(game)s – %(name)s") % {'game': location_game.game.name, 'name': location.name}),
@@ -1544,7 +1549,7 @@ class LocationGameDetailView(LoginRequiredMixin, View):
             if form.is_valid():
                 form.save()
                 messages.success(request, _("Game updated successfully."))
-                return redirect('location-manage-games', slug=location.slug)
+                return redirect(reverse('location-manage-games', args=[slug]) + library_list_query(request.GET))
         location_game.refresh_from_db()
         return self.render_page(request, location, location_game, form)
 
@@ -1857,7 +1862,7 @@ class DeleteLocationGameView(LoginRequiredMixin, View):
             messages.error(request, _("This game cannot be removed because it has loan history."))
             return redirect('location-game-detail', slug=slug, game_uuid=game_uuid)
         messages.success(request, _("Game «%(name)s» removed from the library.") % {'name': game_name})
-        return redirect('location-manage-games', slug=location.slug)
+        return redirect(reverse('location-manage-games', args=[slug]) + library_list_query(request.GET))
 
 
 # ---- Play Area Management Views ----

@@ -4,12 +4,13 @@
 
 {% block content %}
 
-  {% url 'event-manage-games' event.slug as back_url %}
+  {# Back to the list where it was left: its search and page (`list_query`) #}
+  {% url 'event-manage-games' event.slug as library_url %}{% with back_url=library_url|add:list_query %}
   {% if is_new %}{% trans "Add game" as page_title %}{% else %}{% firstof entry.game.name as page_title %}{% endif %}
   {% page_header page_title back_url=back_url back_label=_("Library") %}
 
   <form method="post"
-        action="{% if is_new %}{% url 'event-manage-game-add' event.slug %}{% else %}{% url 'event-manage-game-detail' event.slug entry.uuid %}{% endif %}"
+        action="{% if is_new %}{% url 'event-manage-game-add' event.slug %}{% else %}{% url 'event-manage-game-detail' event.slug entry.uuid %}{{ list_query }}{% endif %}"
         class="max-w-xl space-y-5">
     {% csrf_token %}
     {% error_summary form %}
@@ -23,12 +24,13 @@
 
     {% include "partials/_library_form_actions.html" with cancel_url=back_url add_another=True %}
   </form>
+  {% endwith %}
 
   {% if not is_new and entry %}
-    {% url 'event-manage-game-delete' event.slug entry.uuid as delete_url %}
+    {% url 'event-manage-game-delete' event.slug entry.uuid as delete_path %}{% with delete_url=delete_path|add:list_query %}
     {% blocktrans asvar delete_message with name=entry.game.name %}Remove «{{ name }}» from the library?{% endblocktrans %}
     {% include "partials/_danger_zone.html" with label=_("Remove from library") dialog="delete-dialog" %}
-    {% confirm_dialog "delete-dialog" _("Remove game") delete_url _("Remove") message=delete_message %}
+    {% confirm_dialog "delete-dialog" _("Remove game") delete_url _("Remove") message=delete_message %}{% endwith %}
   {% endif %}
 
   {# ── BGG Import Modal ─────────────────────────────────────────────── #}

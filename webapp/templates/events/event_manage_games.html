@@ -9,16 +9,17 @@
 
   {# ── Public game library toggle (partials/_library_public_toggle.html, as a location's) ── #}
   {% url 'event-manage-games-toggle' event.slug as toggle_url %}{% url 'event-games' event.slug as public_url %}
-  {% if event.catalog_is_public %}
-    {% trans "Visitors can browse the library from the event page, which also shows the games with a tag flagged for it." as public_help %}{% trans "View public page" as public_label %}
-    {% include "partials/_library_public_toggle.html" with field=public_form.enabled action_url=toggle_url help=public_help page_url=public_url page_label=public_label %}
+  {# The help follows the switch (enable_public_games); the page link and the note, what visitors get #}
+  {% if event.enable_public_games %}
+    {% trans "Visitors can browse the library from the event page, which also shows the games with a tag flagged for it." as public_help %}
   {% else %}
-    {% trans "Turn this on to show the library on the event page. Until then only managers can see it." as public_help %}{% trans "Preview" as public_label %}
-    {% if event.uses_location_library and not event.organizer_location.enable_public_games %}
-      {% translate "The event catalog stays hidden while the organizing location library is private." as public_note %}
-    {% endif %}
-    {% include "partials/_library_public_toggle.html" with field=public_form.enabled action_url=toggle_url help=public_help page_url=public_url page_label=public_label note=public_note %}
+    {% trans "Turn this on to show the library on the event page. Until then only managers can see it." as public_help %}
   {% endif %}
+  {% if event.catalog_is_public %}{% trans "View public page" as public_label %}{% else %}{% trans "Preview" as public_label %}{% endif %}
+  {% if event.enable_public_games and not event.catalog_is_public %}
+    {% translate "The event catalog stays hidden while the organizing location library is private." as public_note %}
+  {% endif %}
+  {% include "partials/_library_public_toggle.html" with field=public_form.enabled action_url=toggle_url help=public_help page_url=public_url page_label=public_label note=public_note %}
 
   {% if event.organizer_location_id %}
     <p class="mb-4 text-sm text-content-muted">{% if event.uses_location_library %}{% translate "The event catalog uses the organizing location library, plus the event selection." %}{% else %}{% translate "The event catalog uses the event selection." %}{% endif %}
@@ -42,7 +43,7 @@
         <ul class="space-y-2">
           {% for entry in entries %}
             {% url 'event-manage-game-detail' event.slug entry.uuid as entry_url %}
-            {% include "partials/_library_manage_row.html" with url=entry_url game=entry.game details="events/_manage_game_details.html" %}
+            {% include "partials/_library_manage_row.html" with url=entry_url|add:list_query game=entry.game details="events/_manage_game_details.html" %}
           {% endfor %}
         </ul>
         {% include "partials/_pagination.html" %}

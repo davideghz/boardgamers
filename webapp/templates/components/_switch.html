@@ -4,7 +4,7 @@ for a `relative` parent that is or sits in its label; `describedby` names the he
 field shows off, whatever it holds.
 {% endcomment %}
 <input type="checkbox" id="{{ field.id_for_label }}" name="{{ field.html_name }}" class="sr-only peer"
-       aria-describedby="{{ describedby }}"{% if field.value and not field.field.disabled %} checked{% endif %}{% if field.field.disabled %} disabled{% endif %}>
+       aria-describedby="{{ describedby }}{% if field.errors %} {{ field.auto_id }}_error{% endif %}"{% if field.errors %} aria-invalid="true"{% endif %}{% if field.value and not field.field.disabled %} checked{% endif %}{% if field.field.disabled %} disabled{% endif %}>
 <div class="w-11 h-6 rounded-full bg-surface-input
             peer-checked:bg-primary peer-focus-visible:ring-2 peer-focus-visible:ring-focus peer-disabled:opacity-50
             after:content-[''] after:absolute after:top-0.5 after:left-0.5
