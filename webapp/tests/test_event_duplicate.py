@@ -258,7 +258,7 @@ class DuplicateEventViewTest(TestCase):
     def test_an_error_in_the_details_opens_them(self):
         self.client.force_login(self.manager.user)
 
-        response = self.post([future(7)], name='')
+        response = self.post([future(7)], type='unknown')  # the name is optional: its type's word names it
 
         self.assertTrue(response.context['details_unlocked'])
         self.assertNotContains(response, 'id="details-summary"')

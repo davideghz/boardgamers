@@ -231,8 +231,11 @@ class CoverUploadFormsTest(TestCase):
                 with self.subTest(route=route, existing=bool(saved_name)):
                     if instance is not None:
                         type(instance).objects.filter(pk=instance.pk).update(**{field_name: saved_name})
-                    invalid_field = 'max_players' if field_name == 'custom_cover' else 'name'
-                    invalid_value = 1 if field_name == 'custom_cover' else ''
+                    # An event's name is optional (its type's word names it): a type it doesn't have is the error
+                    invalid_field, invalid_value = (
+                        ('max_players', 1) if field_name == 'custom_cover'
+                        else ('type', 'unknown') if route in ('location-event-create', 'event-manage-data')
+                        else ('name', ''))
                     response = self.client.post(reverse(route, kwargs=kwargs), {
                         **data, invalid_field: invalid_value, field_name: cover_upload(),
                     })
