@@ -63,12 +63,12 @@ class EventPublishingTest(TestCase):
         self.assertEqual(self._refresh_status(), Event.PUBLISHED)
         self.assertEqual(len(mail.outbox), 0)
 
-    def test_publishing_needs_a_date_and_a_description(self):
+    def test_publishing_needs_a_date_but_no_description(self):
         self.event.dates.all().delete()
         self.event.description = "  "
         self.event.save()
         response = self.client.get(self._url('event-manage'))
-        self.assertEqual(len(response.context['missing_publish_requirements']), 2)
+        self.assertEqual(len(response.context['missing_publish_requirements']), 1)
         self.client.post(self._url('event-manage-publish'))
         self.assertEqual(self._refresh_status(), Event.DRAFT)
 

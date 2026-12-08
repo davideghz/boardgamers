@@ -2305,6 +2305,12 @@ class Event(VenueMixin, ScheduleMixin, CancellableModel, DateTimeModel, ModelMet
     #: The types whose word is feminine in Italian, for the states said next to it («Annullata»)
     FEMININE_TYPES = frozenset({Type.GAME_NIGHT})
 
+    @classmethod
+    def type_word(cls, type):
+        """A type's word in the site's language: the name of an event left without one (EventForm)."""
+        with translation.override(settings.LANGUAGE_CODE):
+            return str(cls.Type(type).label)
+
     type = models.CharField(
         max_length=12, choices=Type.choices, default=Type.EVENT, db_default=Type.EVENT, verbose_name=_('Type'))
 
@@ -2690,8 +2696,8 @@ class Event(VenueMixin, ScheduleMixin, CancellableModel, DateTimeModel, ModelMet
             raise ValidationError(_('Choose a date in the festival calendar.'))
 
     def missing_publish_requirements(self):
-        """What the event still lacks before it can be published: an undated event
-        wouldn't show up in the event list, and an empty page tells visitors nothing."""
+        """What the event still lacks before it can be published: an undated event wouldn't show
+        up in the event list. The description is optional: the page leaves out «Informazioni»."""
         missing = []
         if not self.dates.exists():
             missing.append(_('Add at least one date'))
@@ -2701,8 +2707,6 @@ class Event(VenueMixin, ScheduleMixin, CancellableModel, DateTimeModel, ModelMet
                 missing.append(_('Choose a venue or enter its name, address and coordinates'))
             if self.dates.filter(models.Q(opening_time__isnull=True) | models.Q(closing_time__isnull=True)).exists():
                 missing.append(_('Set opening and closing times for each date'))
-        if not self.description.strip():
-            missing.append(_('Write a description'))
         return missing
 
     def can_view_program(self, user):

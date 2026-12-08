@@ -1034,8 +1034,20 @@ class EventForm(OptionalTypeMixin, CroppedCoverMixin, ModelForm, TailwindForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        # Optional: left empty, the type's word names the event (clean)
+        self.fields['name'].required = False
+        self.fields['name'].widget.attrs['placeholder'] = _('Optional: without one, the type names it')
         if 'phone' in self.fields:  # not when creating a location's event (OrganizedEventCreateForm)
             _enhance_phone_widget(self.fields['phone'])
+
+    def clean(self):
+        data = super().clean()
+        kind = data.get('type') or self.instance.type
+        name = data.get('name')
+        # A name still the word of the type it had follows the type; one typed by hand stays
+        if not name or name == self.initial.get('name') == Event.type_word(self.instance.type):
+            data['name'] = Event.type_word(kind)
+        return data
 
 
 class EventManageDataForm(EventForm):
@@ -1160,7 +1172,6 @@ class OrganizedEventForm(EventVenueForm, EventManageDataForm):
             self.fields['layout_mode'].required = False
             self.fields['layout_mode'].help_text = _(
                 'Use the venue layout for on-site events or after approval from the external venue.')
-        self.fields['description'].required = self.instance.is_published
 
     def clean(self):
         data = super().clean()

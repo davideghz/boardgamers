@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-07 18:05+0100\n"
+"POT-Creation-Date: 2026-12-08 07:53+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -378,6 +378,9 @@ msgid ""
 msgstr ""
 "Una manifestazione invita un tuo evento, un'iniziativa chiede di entrare "
 "nella tua manifestazione, o rispondono a te."
+
+msgid "Optional: without one, the type names it"
+msgstr "Opzionale: senza nome si usa il tipo"
 
 msgid "A button with a link needs a title."
 msgstr "Un pulsante con un link deve avere un titolo."
@@ -1638,9 +1641,6 @@ msgstr "Scegli un luogo o inserisci nome, indirizzo e coordinate"
 msgid "Set opening and closing times for each date"
 msgstr "Indica gli orari di apertura e chiusura di ogni giornata"
 
-msgid "Write a description"
-msgstr "Scrivi una descrizione"
-
 msgid "Events"
 msgstr "Eventi"
 
@@ -1690,6 +1690,9 @@ msgstr "Un evento collegato usa questa giornata."
 
 msgid "Publication requires a description and a complete venue."
 msgstr "Per pubblicare servono una descrizione e un luogo completo."
+
+msgid "Write a description"
+msgstr "Scrivi una descrizione"
 
 msgid "This festival was cancelled: restore it before publishing it."
 msgstr ""
@@ -4965,10 +4968,12 @@ msgid "Confirm withdrawal"
 msgstr "Conferma uscita"
 
 msgid "Members can borrow the games kept at the association."
-msgstr "I soci possono prendere in prestito i giochi che restano in associazione."
+msgstr ""
+"I soci possono prendere in prestito i giochi che restano in associazione."
 
 msgid "Only members with an active membership can borrow the games."
-msgstr "Solo i soci con l’adesione attiva possono prendere in prestito i giochi."
+msgstr ""
+"Solo i soci con l’adesione attiva possono prendere in prestito i giochi."
 
 msgid "Name or city"
 msgstr "Nome o città"
