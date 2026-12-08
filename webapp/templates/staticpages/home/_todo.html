@@ -6,6 +6,8 @@
     {% for item in todo_items %}
       {% if item.key == 'membership_requests' %}
         {% blocktrans count n=item.count asvar title %}Membership request to review{% plural %}Membership requests to review{% endblocktrans %}
+      {% elif item.key == 'overdue_loans' %}
+        {% blocktrans count n=item.count asvar title %}Overdue loan{% plural %}Overdue loans{% endblocktrans %}
       {% elif item.key == 'layout_requests' %}
         {% blocktrans count n=item.count asvar title %}Venue layout request{% plural %}Venue layout requests{% endblocktrans %}
       {% elif item.key == 'festival_invitations' %}

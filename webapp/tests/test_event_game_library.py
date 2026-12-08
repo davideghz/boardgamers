@@ -311,15 +311,15 @@ class LibraryFlagTest(LibraryTestCase):
         self.table(game)
         self.assertTrue(EventGame.objects.filter(event=self.event, game=game).exists())
 
-    def test_toggle(self):
-        url = reverse('event-manage-games-toggle', kwargs={'slug': self.event.slug})
+    def test_settings_show_and_hide_it(self):
+        url = reverse('event-manage-games-settings', kwargs={'slug': self.event.slug})
         self.client.force_login(self.outsider.user)
-        self.assertEqual(self.client.post(url, {'enabled': 'on'}).status_code, 403)
+        self.assertEqual(self.client.post(url, {'enable_public_games': 'on'}).status_code, 403)
         self.event.refresh_from_db()
         self.assertFalse(self.event.enable_public_games)
 
         self.client.force_login(self.owner.user)
-        self.client.post(url, {'enabled': 'on'})
+        self.client.post(url, {'enable_public_games': 'on'})
         self.event.refresh_from_db()
         self.assertTrue(self.event.enable_public_games)
         self.assertContains(self.client.get(self.detail_url), "Azul")

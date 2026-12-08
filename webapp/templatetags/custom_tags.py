@@ -259,10 +259,11 @@ def social_auth_url(context, backend):
 
 @register.inclusion_tag("components/button.html")
 def button(label, url=None, variant="primary", size="md", type="submit", icon=None, full=False,
-           disabled=False, extra_class="", target=None, dialog=None, tone=None, label_id=None, name=None, value=None):
+           disabled=False, extra_class="", target=None, dialog=None, tone=None, label_id=None, name=None, value=None,
+           popover=None):
     return {"label": label, "label_id": label_id, "url": url, "variant": variant, "size": size, "type": type, "icon": icon,
             "full": full, "disabled": disabled, "extra_class": extra_class, "target": target,
-            "dialog": dialog, "tone": tone, "name": name, "value": value}
+            "dialog": dialog, "tone": tone, "name": name, "value": value, "popover": popover}
 
 
 @register.inclusion_tag("components/icon.html")
@@ -372,14 +373,13 @@ def page_header(title, count=None, subtitle=None, action_label=None, action_url=
 
 
 @register.inclusion_tag("components/see_all.html")
-def see_all(url, aria_label="", feminine=False, below=True, tabs="", past_url=""):
-    """«Vedi tutti →», from a section's first items to the page with all of them: under the section
-    (`below`) or by its title. `feminine` says «Vedi tutte» (activities, festivals, locations);
+def see_all(url, aria_label="", feminine=False, tabs="", past_url=""):
+    """«Vedi tutti →», from a section's first items to the page with all of them, always under the
+    section, after its items. `feminine` says «Vedi tutte» (activities, festivals, locations);
     `aria_label` names what, where sections sit side by side. `tabs`, the prefix of an «In
     programma» / «Passati» toggle, leads it to `past_url` on «Passati» (showTab in base_webapp.html)."""
     label = pgettext_lazy("feminine", "See all") if feminine else _("See all")
-    return {"url": url, "label": label, "aria_label": aria_label, "below": below, "tabs": tabs,
-            "past_url": past_url}
+    return {"url": url, "label": label, "aria_label": aria_label, "tabs": tabs, "past_url": past_url}
 
 
 #: From how many values a filter's menu gets a field to look them up (filter_menu_chip)
@@ -659,8 +659,10 @@ def create_menu(context, menu_id, location=None, primary=False, trigger_id=None,
 def action_bar(share_title, edit_url=None, manage_url=None, duplicate_url=None, share=True):
     """The detail pages' Edit, Manage and More (Duplicate, Share) in one place (plan F3); without
     `share` when the page has it elsewhere (an event's and a festival's side column)."""
+    more = [{'label': pgettext_lazy("page actions", "Duplicate"), 'url': duplicate_url, 'icon': 'copy'},
+            {'label': _("Share"), 'icon': 'share', 'share_title': share_title}]
     return {'share_title': share_title, 'edit_url': edit_url, 'manage_url': manage_url,
-            'duplicate_url': duplicate_url, 'share': share}
+            'duplicate_url': duplicate_url, 'share': share, 'more': more}
 
 
 @register.inclusion_tag("components/field_errors.html")

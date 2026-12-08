@@ -21,7 +21,7 @@ from django.utils.decorators import method_decorator
 from django.utils.formats import date_format
 from django.urls import reverse
 from django.utils.http import urlencode
-from django.utils.translation import gettext, ngettext, gettext_lazy as _
+from django.utils.translation import gettext, ngettext, gettext_lazy as _, pgettext_lazy
 from django.views import generic, View
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
@@ -32,7 +32,7 @@ from meta.views import Meta
 from webapp.forms import LocationForm, LocationManageDataForm, AddLocationManagerForm, TransferOwnershipForm, MemberForm, ApproveMembershipForm, \
     MembershipRequestForm, MembershipEditForm, MembershipDocumentForm, LocationGameForm, LocationPermissionsForm, \
     PhysicalTableForm, LocationGameTagForm, LocationGameWithdrawalForm, BGGCollectionImportForm, AddLocationNetworkForm, \
-    LocationNetworkForm, LocationGamesCSVImportForm, PublicLibraryForm
+    LocationNetworkForm, LocationGamesCSVImportForm, LocationLibrarySettingsForm
 from webapp.models import Location, Table, UserProfile, Comment, Game, LocationFollower, Member, Membership, \
     MembershipDocument, LocationGame, LocationGameTag, TelegramGroupConfig, Player, Event, \
     PhysicalTable, LocationNetwork, Network, GuestProfile, ResultMode, FestivalLinkRequest
@@ -42,7 +42,7 @@ from webapp.services.appointments import ACTIVITY_CARDS, by_day, events_at, past
 from webapp.services.event_attendance import day_attendance
 from webapp.services.event_games import location_entries, location_library, location_library_preview
 from webapp.services.manager_todo import manager_todo
-from webapp.services.viewer import get_viewer
+from webapp.services.viewer import MANAGER, get_viewer
 from webapp.services.station_conflicts import station_conflict_ids
 from webapp.services.tables import reopen_location_leaderboards
 from webapp.views.event_views import (
@@ -406,6 +406,9 @@ class LocationManageIndexView(LoginRequiredMixin, generic.DetailView):
         location = self.get_object()
         context['is_owner'] = location.creator == self.request.user.user_profile
         context['todo'] = manager_todo([location.pk])  # on top of the panel (plan G1)
+        # The library's tile says what is in it
+        context['library_games'] = location.location_games.filter(is_archived=False).count()
+        context['open_loans'] = location.game_loans.filter(returned_at__isnull=True).count()
         context['meta'] = Meta(
             title=_("Management – %(name)s") % {'name': location.name},
             description=_("Game nights in %(address)s") % {'address': location.address},
@@ -1267,25 +1270,41 @@ class LocationRemoveNetworkView(LoginRequiredMixin, View):
 
 
 class LocationManageGamesView(LoginRequiredMixin, View):
-    """Browse the current and archived entries in a location's library."""
+    """The library, for its managers: all the current games, those on loan (who has each and until
+    when, the overdue first) or the withdrawn ones, searched and paged; the settings, the tags and
+    the imports and exports a page each."""
 
     def get(self, request, slug):
         location = get_object_or_404(Location, slug=slug)
         _check_location_manager(request, location)
-        show_archived = request.GET.get('status') == 'archived'
+        open_loans = location.game_loans.filter(returned_at__isnull=True).count()
+        statuses = {'': pgettext_lazy("library filter", "All")}
+        if location.enable_game_loans or open_loans:
+            statuses['on_loan'] = pgettext_lazy("library filter", "On loan")
+        statuses['archived'] = pgettext_lazy("library filter", "Withdrawn")
+        status = request.GET.get('status', '')
+        if status not in statuses:
+            status = ''
         q = request.GET.get('q', '').strip()
-        location_games = location.location_games.filter(is_archived=show_archived)
+        location_games = location.location_games.filter(is_archived=status == 'archived')
         if q:  # the whole query, in the game, a tag or the owner's name («Mario Rossi»)
             matching = location_games.annotate(owner_name=Concat(
                 'owner_member__first_name', Value(' '), 'owner_member__last_name')).filter(
                 Q(game__name__icontains=q) | Q(tags__name__icontains=q) | Q(owner_name__icontains=q))
             location_games = location_games.filter(pk__in=matching.values('pk'))
         location_games = game_loans.with_game_loan_status(location_games.select_related(
-            'game', 'owner_member').prefetch_related('tags').defer('game__description').order_by('game__name', 'pk'))
+            'game', 'owner_member').prefetch_related('tags').defer('game__description'), include_dates=True)
+        if status == 'on_loan':
+            location_games = location_games.filter(is_on_loan=True).order_by('loan_due_date', 'game__name', 'pk')
+        else:
+            location_games = location_games.order_by('game__name', 'pk')
         paginator = Paginator(location_games, LIBRARY_MANAGE_PAGE)
         page_obj = paginator.get_page(request.GET.get('page'))
+        loans = {loan.location_game_id: loan for loan in game_loans.open_game_loans(
+            location=location, location_game__in=[lg.pk for lg in page_obj]).select_related('member')}
         for lg in page_obj:
-            lg.availability = game_loans.availability(lg)
+            lg.loan = loans.get(lg.pk)
+            lg.availability = None if lg.loan else game_loans.availability(lg)
             # Why and when it was withdrawn, as its page says it
             lg.withdrawal_label = ' · '.join(filter(None, (
                 lg.get_withdrawal_reason_display(), lg.withdrawn_on and date_format(lg.withdrawn_on)))) or _("Withdrawn")
@@ -1296,40 +1315,89 @@ class LocationManageGamesView(LoginRequiredMixin, View):
             'page_obj': page_obj,
             'is_paginated': page_obj.has_other_pages(),
             'q': q,
+            'statuses': statuses,
+            'status': status,
+            'open_loans': open_loans,
+            'tools': [
+                {'label': _("Library settings"), 'icon': 'cog',
+                 'url': reverse('location-manage-games-settings', args=[slug])},
+                {'label': _("Tags"), 'icon': 'tag', 'url': reverse('location-manage-game-tags', args=[slug]),
+                 'count': location.game_tags.count()},
+                {'label': _("Import and export"), 'icon': 'arrows',
+                 'url': reverse('location-manage-games-transfer', args=[slug])},
+            ],
             'list_query': library_list_query(request.GET),
-            'show_archived': show_archived,
-            'public_form': PublicLibraryForm(initial={'enabled': location.enable_public_games}),
-            'tags': location.game_tags.all(),
-            'tag_form': LocationGameTagForm(location=location),
             'meta': Meta(title=_("Library – %(name)s") % {'name': location.name}),
         })
 
 
-class TogglePublicGamesView(LoginRequiredMixin, View):
-    """Show or hide the game library on the public location page."""
+class LocationGamesTransferView(LoginRequiredMixin, View):
+    """The library's seldom used tools on a page of their own: the imports, from BoardGameGeek and
+    from a CSV, and the games and the loans as CSV."""
+
+    def get(self, request, slug):
+        location = get_object_or_404(Location, slug=slug)
+        _check_location_manager(request, location)
+        return render(request, 'locations/location_manage_games_transfer.html', {
+            'location': location,
+            'meta': Meta(title=_("Import and export – %(name)s") % {'name': location.name}),
+        })
+
+
+@method_decorator(never_cache, name='dispatch')
+class LocationLibrarySettingsView(LoginRequiredMixin, View):
+    """The library's settings, on one page of the management panel: whether visitors see it,
+    and the loans."""
+
+    def render_page(self, request, location, form):
+        return render(request, 'locations/location_manage_library_settings.html', {
+            'location': location, 'form': form,
+            'meta': Meta(title=_("Library settings – %(name)s") % {'name': location.name}),
+        })
+
+    def get(self, request, slug):
+        location = get_object_or_404(Location, slug=slug)
+        _check_location_manager(request, location)
+        return self.render_page(request, location, LocationLibrarySettingsForm(instance=location))
 
     def post(self, request, slug):
         location = get_object_or_404(Location, slug=slug)
         _check_location_manager(request, location)
-        location.enable_public_games = request.POST.get('enabled') == 'on'
-        location.save(update_fields=['enable_public_games'])
-        if location.enable_public_games:
-            messages.success(request, _("The game library is now visible on the location page."))
-        else:
-            messages.success(request, _("The game library is now hidden from the location page."))
-        return redirect('location-manage-games', slug=location.slug)
+        form = LocationLibrarySettingsForm(request.POST, instance=location)
+        if not form.is_valid():
+            return self.render_page(request, location, form)
+        form.save(commit=False).save(update_fields=[*form.Meta.fields, 'updated_at'])
+        messages.success(request, _("Library settings saved."))
+        return redirect('location-manage-games', slug=slug)
+
+
+class LocationGameTagsView(LoginRequiredMixin, View):
+    """The library's tags, the managers' own: renamed, removed, reordered and added here."""
+
+    def get(self, request, slug):
+        location = get_object_or_404(Location, slug=slug)
+        _check_location_manager(request, location)
+        return render(request, 'locations/location_manage_game_tags.html', {
+            'location': location,
+            'tags': location.game_tags.all(),
+            'tag_form': LocationGameTagForm(location=location),
+            'meta': Meta(title=_("Tags – %(name)s") % {'name': location.name}),
+        })
 
 
 @method_decorator(never_cache, name='dispatch')
 class LocationGamesView(View):
     """Browse the library, the event library's page (events/_library.html, library_context), with
-    loan details for the location's active members. Its tags are the managers' only: no filter."""
+    loan details for the location's active members. Its tags are the managers' only: no filter.
+    Its managers get «Gestisci» and see it while private too."""
 
     def get(self, request, slug):
         location = get_object_or_404(Location, slug=slug)
         profile = getattr(request.user, 'user_profile', None)
         is_member = game_loans.is_active_member(location, profile)
-        if not game_loans.can_view_game_library(location, is_member=is_member):
+        # Its managers see it even while private, with «Gestisci», unless previewing it as a visitor
+        can_manage = get_viewer(request).relation(location) == MANAGER
+        if not can_manage and not game_loans.can_view_game_library(location, is_member=is_member):
             raise Http404
         member_loans = location.enable_game_loans and location.enable_member_game_loans
         context = library_context(
@@ -1349,6 +1417,7 @@ class LocationGamesView(View):
             'borrow_hint': (None if is_member or not member_loans or (profile and location.is_manager(profile))
                             else 'member' if profile else 'login'),
             'login_url': f"{reverse('login')}?{urlencode({'next': request.get_full_path()})}",
+            'library_manage_url': reverse('location-manage-games', args=[slug]) if can_manage else None,
             'game_query': f"?{urlencode({'from_location': location.slug, **back})}",
             'meta': Meta(
                 title=_("Library – %(name)s") % {'name': location.name},
@@ -1516,17 +1585,26 @@ class AddLocationGameView(LoginRequiredMixin, View):
         })
 
 
+#: How many of a game's past loans its page lists
+GAME_LOAN_HISTORY = 5
+
+
 @method_decorator(never_cache, name='dispatch')
 class LocationGameDetailView(LoginRequiredMixin, View):
     """Edit details of a game in a location's library."""
 
     def render_page(self, request, location, location_game, form):
         loan = game_loans.open_game_loans(location=location, location_game=location_game).select_related('member').first()
+        # The last returns; the whole history is in the loans' CSV
+        returned = location_game.loans.filter(returned_at__isnull=False)
+        past_loans = list(returned.select_related('member').order_by('-returned_at', '-pk')[:GAME_LOAN_HISTORY])
         return render(request, 'locations/location_manage_game_detail.html', {
             'location': location,
             'location_game': location_game,
             'loan': loan,
-            'has_loan_history': loan is not None or location_game.loans.exists(),
+            'past_loans': past_loans,
+            'more_past_loans': len(past_loans) == GAME_LOAN_HISTORY and returned.count() > GAME_LOAN_HISTORY,
+            'has_loan_history': loan is not None or bool(past_loans),
             # A withdrawn game goes back to the withdrawn ones when it came from elsewhere
             'list_query': library_list_query(request.GET) or ('?status=archived' if location_game.is_archived else ''),
             'form': form,
@@ -1743,7 +1821,7 @@ class LocationGameTagAddView(LoginRequiredMixin, View):
             messages.success(request, _("Tag added."))
         else:
             messages.error(request, ' '.join(form.errors.get('name', [])))
-        return redirect('location-manage-games', slug=location.slug)
+        return redirect('location-manage-game-tags', slug=location.slug)
 
 
 class LocationGameTagUpdateView(LoginRequiredMixin, View):
@@ -1757,7 +1835,7 @@ class LocationGameTagUpdateView(LoginRequiredMixin, View):
             messages.success(request, _("Tag updated."))
         else:
             messages.error(request, ' '.join(form.errors.get('name', [])))
-        return redirect('location-manage-games', slug=location.slug)
+        return redirect('location-manage-game-tags', slug=location.slug)
 
 
 class LocationGameTagDeleteView(LoginRequiredMixin, View):
@@ -1766,7 +1844,7 @@ class LocationGameTagDeleteView(LoginRequiredMixin, View):
         _check_location_manager(request, location)
         LocationGameTag.objects.filter(pk=pk, location=location).delete()
         messages.success(request, _("Tag removed."))
-        return redirect('location-manage-games', slug=location.slug)
+        return redirect('location-manage-game-tags', slug=location.slug)
 
 
 class LocationGameTagsReorderView(LoginRequiredMixin, View):

@@ -1,0 +1,30 @@
+{% load i18n %}
+{% comment %}
+«Altro ▾»: the actions a page offers but that are seldom used (a detail page's Duplicate and Share,
+a library's imports and export), in a popover placed by the script in base_webapp.html. `items`
+are dicts with `label`, `icon` and `url`, or `share_title` for «Condividi» (bgShare). The trigger
+is a secondary button, or `trigger_class` for the pills of action_bar.
+{% endcomment %}
+{% with item_class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-semibold text-content hover:bg-surface-alt text-decoration-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus" %}
+{% if trigger_class %}
+  <button type="button" popovertarget="{{ menu_id }}" class="{{ trigger_class }}">
+    {% include "components/icon.html" with name="ellipsis" class="w-3.5 h-3.5" only %}{% trans "More" context "page actions" %}
+  </button>
+{% else %}
+  {% trans "More" context "page actions" as more_label %}
+  {% include "components/button.html" with label=more_label variant="secondary" icon="ellipsis" popover=menu_id only %}
+{% endif %}
+<div id="{{ menu_id }}" popover data-popover-menu aria-label="{% trans 'More' context 'page actions' %}"
+     class="w-64 max-w-[calc(100vw-1rem)] rounded-xl border border-divider bg-surface p-1.5 text-content shadow-xl"
+     style="position: fixed; inset: auto; margin: 0;">
+  {% for item in items %}
+    {% if item.share_title %}
+      <button type="button" onclick="bgShare(this)" data-share-title="{{ item.share_title }}" data-copied-label="{% trans 'Link copied!' %}" class="{{ item_class }}">
+        {% include "components/icon.html" with name=item.icon class="w-4 h-4" only %}<span>{{ item.label }}</span>
+      </button>
+    {% else %}
+      <a href="{{ item.url }}" class="{{ item_class }}">{% include "components/icon.html" with name=item.icon class="w-4 h-4" only %}{{ item.label }}</a>
+    {% endif %}
+  {% endfor %}
+</div>
+{% endwith %}

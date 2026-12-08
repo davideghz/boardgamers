@@ -1,5 +1,6 @@
-"""What waits for the managers of some locations: pending membership requests, venue layout
-requests, draft events, and published events open to table booking that have no table yet.
+"""What waits for the managers of some locations: pending membership requests, games on loan
+past their due date, venue layout requests, draft events, and published events open to table
+booking that have no table yet.
 
 Used by the home page's to-do module; the management pages (plan G1, G2) reuse it.
 """
@@ -10,11 +11,12 @@ from django.db.models.functions import Coalesce, Lower
 from django.urls import reverse
 from django.utils import timezone
 
-from webapp.models import Event, EventDate, Location, FestivalLinkRequest, Membership
+from webapp.models import Event, EventDate, Location, LocationGameLoan, FestivalLinkRequest, Membership
 
 TodoItem = namedtuple('TodoItem', 'key count location url')
 
 MEMBERSHIP_REQUESTS = 'membership_requests'
+OVERDUE_LOANS = 'overdue_loans'
 LAYOUT_REQUESTS = 'layout_requests'
 FESTIVAL_INVITATIONS = 'festival_invitations'
 DRAFT_EVENTS = 'draft_events'
@@ -30,13 +32,15 @@ def _count(queryset, field):
 
 def manager_todo(location_ids):
     """TodoItems for the locations in `location_ids`, one per location and kind, in this
-    order: membership requests, layout requests, festival invitations, drafts, events without tables. One query."""
+    order: membership requests, overdue loans, layout requests, festival invitations, drafts, events without
+    tables. One query."""
     if not location_ids:
         return []
     today = timezone.localdate()
     upcoming = Exists(EventDate.objects.filter(event_id=OuterRef('pk'), date__gte=today))
     counts = {
         MEMBERSHIP_REQUESTS: _count(Membership.objects.filter(status=Membership.PENDING), 'member__location_id'),
+        OVERDUE_LOANS: _count(LocationGameLoan.objects.filter(returned_at__isnull=True, due_date__lt=today), 'location_id'),
         LAYOUT_REQUESTS: _count(Event.objects.filter(venue_layout_approved=False), 'venue_layout_requested_from_id'),
         FESTIVAL_INVITATIONS: _count(
             FestivalLinkRequest.objects.awaiting_answer(today).filter(initiated_by=FestivalLinkRequest.FESTIVAL),
@@ -50,11 +54,13 @@ def manager_todo(location_ids):
     }
     locations = Location.objects.filter(pk__in=location_ids).annotate(**counts).order_by(Lower('name'), 'pk')
     url_names = {
-        MEMBERSHIP_REQUESTS: 'location-manage-members', LAYOUT_REQUESTS: 'location-venue-layout-requests',
+        MEMBERSHIP_REQUESTS: 'location-manage-members', OVERDUE_LOANS: 'location-manage-games',
+        LAYOUT_REQUESTS: 'location-venue-layout-requests',
         FESTIVAL_INVITATIONS: 'location-festival-invitations',
         DRAFT_EVENTS: 'location-manage-events', EVENTS_WITHOUT_TABLES: 'location-manage-events',
     }
-    queries = {DRAFT_EVENTS: {'show': 'drafts'}}  # the drafts tab of the organized events (plan G3)
+    # The drafts tab of the organized events (plan G3), the overdue loans
+    queries = {DRAFT_EVENTS: {'show': 'drafts'}, OVERDUE_LOANS: {'status': 'on_loan'}}
     items = [TodoItem(key, getattr(location, key), location,
                       reverse(url_names[key], args=[location.slug], query=queries.get(key)))
              for location in locations for key in counts if getattr(location, key)]

@@ -1,0 +1,30 @@
+{% load i18n custom_tags %}
+{% comment %}
+On top of a library's management list (a location's, an event's), as the publication on top of a
+panel (partials/_publication_box.html): whether visitors see it (`public`), with `note` (why it is
+still hidden, or where its games come from) and its page on the right (`page_url`, `page_label`:
+the public page, or the preview); then `tools`, the library's other pages (the settings, the tags,
+a location's imports and exports), each {label, url, icon}.
+{% endcomment %}
+<div class="mb-6 space-y-3">
+  <section class="flex flex-col gap-3 rounded-xl border border-divider bg-surface p-4 sm:flex-row sm:items-center" aria-labelledby="library-visibility-title">
+    <div class="flex min-w-0 flex-1 items-start gap-3">
+      {% if public %}
+        {% include "components/icon.html" with name="check" class="mt-0.5 w-5 h-5 flex-shrink-0 text-success" only %}
+      {% else %}
+        {% include "components/icon.html" with name="lock" class="mt-0.5 w-5 h-5 flex-shrink-0 text-content-muted" only %}
+      {% endif %}
+      <div>
+        <h2 id="library-visibility-title" class="text-sm font-bold text-content">{% if public %}{% translate "Public" context "library" %}{% else %}{% translate "Private" context "library" %}{% endif %}</h2>
+        <p class="mt-0.5 text-xs text-content-muted">
+          {% if public %}{% trans "Visitors see it too." %}{% else %}{% trans "Visitors don't see it." %}{% endif %}
+          {% if note %}{{ note }}{% endif %}
+        </p>
+      </div>
+    </div>
+    {% if page_url %}{% button page_label url=page_url variant="secondary" size="sm" extra_class="w-full sm:w-auto" %}{% endif %}
+  </section>
+  <nav aria-label="{% trans 'Library tools' %}" class="flex flex-wrap gap-2">
+    {% for tool in tools %}{% button tool.label url=tool.url variant="secondary" size="sm" icon=tool.icon %}{% endfor %}
+  </nav>
+</div>

@@ -1,0 +1,36 @@
+{% extends "base_webapp.html" %}
+{% load custom_tags i18n %}
+
+{% comment %}
+The library's seldom used tools (LocationGamesTransferView), a page of the library's own: the
+imports, from a BoardGameGeek collection and from a CSV, and the games and the loans as CSV, each
+a tile (manage_tile).
+{% endcomment %}
+
+{% block content %}
+  {% url 'location-manage-games' location.slug as library_url %}
+  <div class="max-w-xl space-y-8">
+    {% trans "Bring many games into the library at once, or take its data elsewhere." as subtitle %}
+    {% page_header _("Import and export") subtitle=subtitle back_url=library_url back_label=_("Library") %}
+
+    <section aria-labelledby="group-import">
+      <h2 id="group-import" class="mb-3 text-xs font-bold uppercase tracking-wide text-content-muted">{% trans "Import" %}</h2>
+      <div class="space-y-2">
+        {% url 'location-games-bgg-import' location.slug as url %}{% trans "Import from BoardGameGeek" as title %}{% trans "The games a BoardGameGeek user owns: you pick which ones" as description %}
+        {% manage_tile url title description icon="cloud-arrow-up" %}
+        {% url 'location-games-csv-import' location.slug as url %}{% trans "Import from CSV" as title %}{% trans "A library export, or any CSV with a BGG ID column" as description %}
+        {% manage_tile url title description icon="cloud-arrow-up" %}
+      </div>
+    </section>
+
+    <section aria-labelledby="group-export">
+      <h2 id="group-export" class="mb-3 text-xs font-bold uppercase tracking-wide text-content-muted">{% trans "Export" %}</h2>
+      <div class="space-y-2">
+        {% url 'location-games-csv' location.slug as url %}{% trans "Games (CSV)" as title %}{% trans "The current games, with their tags, owner and notes" as description %}
+        {% manage_tile url title description icon="document" %}
+        {% url 'location-game-loans-csv' location.slug as url %}{% trans "Loans (CSV)" as title %}{% trans "Every loan, open and returned: who, when, and who recorded it" as description %}
+        {% manage_tile url title description icon="document" %}
+      </div>
+    </section>
+  </div>
+{% endblock content %}

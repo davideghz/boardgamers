@@ -71,9 +71,8 @@ class EffectiveCatalogTest(TestCase):
         selected = GameFactory(name='Event-only title')
         EventGame.objects.create(event=self.event, game=selected)
         self.client.force_login(self.club.creator.user)
-        response = self.client.post(reverse('event-manage-data', args=[self.event.slug]), {
-            'name': self.event.name, 'description': 'Serata giochi', 'venue_location': self.club.pk,
-            'catalog_mode': Event.CATALOG_SELECTED, 'table_booking_enabled': 'on',
+        response = self.client.post(reverse('event-manage-games-settings', args=[self.event.slug]), {
+            'enable_public_games': 'on', 'catalog_mode': Event.CATALOG_SELECTED,
         })
         self.assertEqual(response.status_code, 302)
         self.event.refresh_from_db()

@@ -1,0 +1,12 @@
+{% load i18n custom_tags %}
+{% comment %}
+Beside a game on loan in a location's library management list (partials/_library_manage_row.html):
+«Registra restituzione», back to the same list.
+{% endcomment %}
+{% if lg.loan %}
+  <form method="post" action="{% url 'location-game-loan-return' location.slug lg.loan.uuid %}">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    {% trans "Record return" as return_label %}{% button return_label variant="secondary" size="sm" %}
+  </form>
+{% endif %}

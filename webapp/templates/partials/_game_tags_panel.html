@@ -1,38 +1,30 @@
 {% load i18n custom_tags %}
 {% comment %}
-  Tag manager for a game library (event or location): rename, delete, reorder, add.
-  Context: tags, tag_form, slug (of the event or location) and the URL names
+  The tags of a game library (an event's or a location's), on their page of its management: rename,
+  delete, reorder, add. Context: tags, tag_form, slug (of the event or location) and the URL names
   add_url_name, update_url_name, delete_url_name, reorder_url_name.
   show_on_event_page: render the event-only "Show on the event page" flag.
 {% endcomment %}
-<aside class="order-first lg:order-last rounded-xl border border-divider bg-surface overflow-hidden">
-  <div class="px-4 py-3 border-b border-divider-soft">
-    <p class="text-xs font-bold uppercase tracking-widest text-content-muted">{% trans "Tags" %}</p>
-    {% if help_text %}<p class="text-xs text-content-muted mt-1">{{ help_text }}</p>{% endif %}
-  </div>
+<div class="rounded-xl border border-divider bg-surface overflow-hidden">
   <ul id="tags-list" class="divide-y divide-divider-soft">
     {% for tag in tags %}
       <li class="px-3 py-3 space-y-2" data-tag-id="{{ tag.pk }}">
         <form id="tag-update-{{ tag.pk }}" method="post" action="{% url update_url_name slug tag.pk %}">{% csrf_token %}</form>
         <div class="flex items-center gap-1.5">
-          <span class="handle cursor-move text-content-muted flex-shrink-0">
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 9h16.5m-16.5 6.75h16.5" />
-            </svg>
-          </span>
+          <span class="handle cursor-move text-content-muted flex-shrink-0">{% include "components/icon.html" with name="bars" only %}</span>
           <input type="text" name="name" value="{{ tag.name }}" maxlength="64" required form="tag-update-{{ tag.pk }}"
                  aria-label="{% trans 'Name' %}"
                  class="flex-1 min-w-0 px-2 py-1.5 text-sm font-semibold text-content bg-surface border border-divider rounded-lg focus:outline-none focus:ring-2 focus:ring-focus/20 focus:border-focus">
           <button type="submit" form="tag-update-{{ tag.pk }}" aria-label="{% trans 'Save' %}" title="{% trans 'Save' %}"
                   class="p-1.5 rounded-lg text-content-muted hover:text-link hover:bg-surface-alt transition-colors flex-shrink-0">
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" /></svg>
+            {% include "components/icon.html" with name="check" only %}
           </button>
           <form method="post" action="{% url delete_url_name slug tag.pk %}" class="flex-shrink-0">
             {% csrf_token %}
             <button type="submit" aria-label="{% trans 'Remove' %}" title="{% trans 'Remove' %}"
                     class="p-1.5 rounded-lg text-content-muted hover:text-danger hover:bg-surface-alt transition-colors"
                     data-confirm="{% trans "Remove this tag from all the games?" %}" data-confirm-label="{% trans "Remove" %}">
-              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
+              {% include "components/icon.html" with name="x-mark" only %}
             </button>
           </form>
         </div>
@@ -59,9 +51,9 @@
         {% trans "Show on the event page" %}
       </label>
     {% endif %}
-    {% trans "Add tag" as button_label %}{% button button_label full=True %}
+    {% trans "Add tag" as button_label %}{% button button_label icon="plus" %}
   </form>
-</aside>
+</div>
 
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.14.0/Sortable.min.js"></script>
 <script>

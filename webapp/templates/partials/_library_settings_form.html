@@ -1,0 +1,35 @@
+{% load i18n custom_tags %}
+{% comment %}
+A library's settings (a location's LocationLibrarySettingsForm, an event's EventLibrarySettingsForm):
+a section per `form.sections`, the yes/no fields as components/switch_field.html, the others with
+their label; «Annulla» back to `cancel_url`, «Salva». `note` goes under the visibility, the reason
+the public page may still be hidden.
+{% endcomment %}
+<form method="post" class="space-y-8">
+  {% csrf_token %}
+  {% error_summary form %}
+  {% for title, fields in form.sections %}
+    {% if fields %}
+      <section aria-labelledby="library-settings-{{ forloop.counter }}" class="space-y-3">
+        <h2 id="library-settings-{{ forloop.counter }}" class="text-base font-bold text-content">{{ title }}</h2>
+        {% for field in fields %}
+          {% if field.field.widget.input_type == 'checkbox' %}
+            {% include "components/switch_field.html" with field=field only %}
+            {% if field.name == 'enable_public_games' and note %}<p class="text-xs text-content-muted">{{ note }}</p>{% endif %}
+          {% else %}
+            <div class="rounded-xl border border-divider bg-surface p-4">
+              <label for="{{ field.id_for_label }}" class="mb-1 block text-sm font-semibold text-content">{{ field.label }}</label>
+              {{ field }}
+              {% if field.help_text %}<p id="{{ field.auto_id }}_helptext" class="mt-1 text-xs text-content-muted">{{ field.help_text }}</p>{% endif %}
+              {% field_errors field %}
+            </div>
+          {% endif %}
+        {% endfor %}
+      </section>
+    {% endif %}
+  {% endfor %}
+  <div class="flex flex-wrap items-center justify-end gap-2">
+    {% trans "Cancel" as cancel_label %}{% button cancel_label url=cancel_url variant="secondary" %}
+    {% trans "Save" as save_label %}{% button save_label %}
+  </div>
+</form>

@@ -2,7 +2,8 @@
 {% comment %}
 Under a game in a location's library management list (partials/_library_manage_row.html): whose it
 is, where it is (the word of the public library, game_loans.availability) or why it was withdrawn
-(`withdrawal_label`, LocationManageGamesView), its tags and its owner.
+(`withdrawal_label`, LocationManageGamesView), its tags, its owner and, while it is on loan, who
+has it and until when.
 {% endcomment %}
 <div class="mt-1 flex flex-wrap items-center gap-1">
   {% if lg.ownership == 'location' %}{% trans "Location" as owner_word %}{% badge owner_word tone="info" %}{% else %}{% trans "Member" as owner_word %}{% badge owner_word tone="success" %}{% endif %}
@@ -10,3 +11,10 @@ is, where it is (the word of the public library, game_loans.availability) or why
   {% for tag in lg.tags.all %}{% badge tag.name %}{% endfor %}
 </div>
 {% if lg.owner_member %}<p class="mt-0.5 truncate text-xs text-content-muted">{{ lg.owner_member.full_name }}</p>{% endif %}
+{% if lg.loan %}
+  {% if lg.loan.member.location_id == location.pk %}{% firstof lg.loan.member.full_name as borrower %}{% else %}{% trans "Member unavailable" as borrower %}{% endif %}
+  <p class="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-content">
+    {% blocktrans with due_date=lg.loan.due_date|date:"DATE_FORMAT" %}On loan to {{ borrower }} · due {{ due_date }}{% endblocktrans %}
+    {% if lg.loan.is_overdue %}{% status_badge "overdue" %}{% endif %}
+  </p>
+{% endif %}

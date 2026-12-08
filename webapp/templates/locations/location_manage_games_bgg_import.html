@@ -10,7 +10,8 @@
   {% else %}
     {% trans "Add to the library the games a BoardGameGeek user marks as owned. The collection must be public." as page_subtitle %}
   {% endif %}
-  {% page_header page_title subtitle=page_subtitle back_url=library_url back_label=_("Library") %}
+  {% url 'location-manage-games-transfer' location.slug as transfer_url %}
+  {% page_header page_title subtitle=page_subtitle back_url=transfer_url back_label=_("Import and export") %}
 
   {% if csv_form %}
   <form method="post" enctype="multipart/form-data" class="flex flex-wrap items-end gap-2 mb-4 max-w-xl">

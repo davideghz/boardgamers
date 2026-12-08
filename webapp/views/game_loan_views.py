@@ -1,17 +1,21 @@
+import csv
+
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
-from django.core.paginator import Paginator
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import formats, timezone
 from django.utils.decorators import method_decorator
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext_lazy as _
-from django.utils.translation import pgettext_lazy
 from django.views import View
 from django.views.decorators.cache import never_cache
+from django.views.generic import RedirectView
 from meta.views import Meta
 
-from webapp.forms import LocationGameLoanForm, LocationGameLoanSettingsForm
+from webapp.forms import LocationGameLoanForm
 from webapp.models import Location
 from webapp.services.game_loans import (
     GameLoanError, check_game_loan_availability, create_game_loan, default_loan_due_date,
@@ -19,55 +23,40 @@ from webapp.services.game_loans import (
 )
 
 
-@method_decorator(never_cache, name='dispatch')
-class LocationGameLoanManageView(LoginRequiredMixin, View):
-    def render_page(self, request, location, form):
-        statuses = {
-            'open': pgettext_lazy('game loan filter', 'Open'),
-            'overdue': pgettext_lazy('game loan filter', 'Overdue'),
-            'returned': pgettext_lazy('game loan filter', 'Returned'),
-            'all': pgettext_lazy('game loan filter', 'All'),
-        }
-        status = request.GET.get('status', 'open')
-        if status not in statuses:
-            status = 'open'
+class LocationGameLoanManageView(RedirectView):
+    """The loans' old page: they are the library's «In prestito» now."""
 
-        loans = location.game_loans.select_related(
-            'location_game__game', 'member', 'loaned_by', 'returned_by',
-        )
-        if status == 'overdue':
-            loans = loans.filter(returned_at__isnull=True, due_date__lt=timezone.localdate())
-        elif status in ('open', 'returned'):
-            loans = loans.filter(returned_at__isnull=status == 'open')
-        paginator = Paginator(loans, 25)
-        page_obj = paginator.get_page(request.GET.get('page'))
-        return render(request, 'locations/location_manage_game_loans.html', {
-            'location': location,
-            'form': form,
-            'statuses': statuses,
-            'status': status,
-            'paginator': paginator,
-            'page_obj': page_obj,
-            'is_paginated': page_obj.has_other_pages(),
-            'meta': Meta(title=_("Game loans – %(name)s") % {'name': location.name}),
-        })
+    def get_redirect_url(self, slug):
+        return f"{reverse('location-manage-games', args=[slug])}?status=on_loan"
+
+
+class LocationGameLoansCSVView(LoginRequiredMixin, View):
+    """Every loan of a location's library as CSV, the open and the returned ones: the history,
+    which the library's page and a game's page show only in part."""
 
     def get(self, request, slug):
         location = get_object_or_404(Location, slug=slug)
         if not location.is_manager(request.user.user_profile):
             raise PermissionDenied
-        return self.render_page(request, location, LocationGameLoanSettingsForm(instance=location))
-
-    def post(self, request, slug):
-        location = get_object_or_404(Location, slug=slug)
-        if not location.is_manager(request.user.user_profile):
-            raise PermissionDenied
-        form = LocationGameLoanSettingsForm(request.POST, instance=location)
-        if form.is_valid():
-            form.save(commit=False).save(update_fields=[*form.Meta.fields, 'updated_at'])
-            messages.success(request, _('Game loan settings saved.'))
-            return redirect('location-manage-game-loans', slug=slug)
-        return self.render_page(request, location, form)
+        response = HttpResponse(content_type='text/csv; charset=utf-8')
+        response['Content-Disposition'] = f'attachment; filename="loans-{location.slug}.csv"'
+        response.write('\ufeff')  # BOM for Excel UTF-8
+        writer = csv.writer(response)
+        writer.writerow([_('Game'), _('Member'), _('Loaned on'), _('Due date'), _('Returned on'),
+                         _('Loan recorded by'), _('Return recorded by')])
+        loans = location.game_loans.select_related(
+            'location_game__game', 'member', 'loaned_by', 'returned_by').order_by('-loaned_at', '-pk')
+        for loan in loans:
+            writer.writerow([
+                loan.location_game.game.name,
+                loan.member.full_name if loan.member.location_id == location.pk else '',
+                timezone.localtime(loan.loaned_at).date().isoformat(),
+                loan.due_date.isoformat(),
+                timezone.localtime(loan.returned_at).date().isoformat() if loan.returned_at else '',
+                loan.loaned_by.nickname if loan.loaned_by else '',
+                loan.returned_by.nickname if loan.returned_by else '',
+            ])
+        return response
 
 
 @method_decorator(never_cache, name='dispatch')
@@ -151,4 +140,9 @@ class LocationGameLoanReturnView(LoginRequiredMixin, View):
             messages.success(request, _('Game return recorded.'))
         else:
             messages.info(request, _('This game loan was already returned.'))
-        return redirect('location-manage-game-loans', slug=slug)
+        # Back where the return was recorded: the library's list or the game's page
+        next_url = request.POST.get('next', '')
+        if next_url.startswith(reverse('location-manage-games', args=[slug])) and url_has_allowed_host_and_scheme(
+                next_url, allowed_hosts={request.get_host()}):
+            return redirect(next_url)
+        return redirect('location-manage-games', slug=slug)

@@ -26,7 +26,7 @@ from webapp import emails
 from webapp.forms import (
     EventTableForm, EventManageDataForm, OrganizedEventCreateForm, OrganizedEventForm, EventDateForm, EventDateTimesForm,
     AddEventManagerForm, AddSponsorLocationForm, AddTableCreatorForm, EventTableCreationForm, RequestFestivalLinkForm, TableLinkFormSet,
-    EventDuplicateForm, EventGameForm, EventGameTagForm, PublicLibraryForm,
+    EventDuplicateForm, EventGameForm, EventGameTagForm, EventLibrarySettingsForm,
 )
 from webapp.views.table_views import _links_formset_open, duplicate_dates_context
 from meta.views import Meta
@@ -495,7 +495,11 @@ class EventGamesView(EventPublicAccessMixin, DetailView):
                 pk__in=selections.filter(sponsor_locations=sponsor).values('game_id')),
             per_page=self.paginate_by,
         ))
+        user = self.request.user
+        # «Gestisci» for its managers, as on the event's page
+        can_manage = user.is_authenticated and (user.is_superuser or event.is_manager(user.user_profile))
         context.update({
+            'library_manage_url': reverse('event-manage-games', args=[event.slug]) if can_manage else None,
             'can_view_program': event.can_view_program(self.request.user),
             'is_concluded': event.is_concluded(),
             'games_program_url': reverse('event-program', args=[event.slug]),
@@ -1434,7 +1438,8 @@ def _library_meta(event, title):
 
 
 class EventManageGamesView(EventManagerMixin, View):
-    """The event's library and its tags, managed on the same page."""
+    """The event's library, where all of its management starts: its settings and its tags have a
+    page each, linked from here."""
 
     def get(self, request, slug):
         event = self._get_event()
@@ -1451,28 +1456,51 @@ class EventManageGamesView(EventManagerMixin, View):
             'page_obj': page_obj,
             'is_paginated': page_obj.has_other_pages(),
             'q': q,
+            'tools': [
+                {'label': _("Library settings"), 'icon': 'cog', 'url': reverse('event-manage-games-settings', args=[slug])},
+                {'label': _("Tags"), 'icon': 'tag', 'url': reverse('event-manage-game-tags', args=[slug])},
+            ],
             'list_query': library_list_query(request.GET),
-            'public_form': PublicLibraryForm(initial={'enabled': event.enable_public_games}),
             'meta': _library_meta(event, _('Library')),
-            'tags': event.game_tags.all(),
-            'tag_form': EventGameTagForm(event=event),
         })
 
 
-class EventManageGamesToggleView(EventManagerMixin, View):
-    """Show or hide the game library on the public event page."""
+class EventLibrarySettingsView(EventManagerMixin, View):
+    """The library's settings: whether visitors see it and, for a location's event, its catalog."""
+
+    def render_page(self, request, event, form):
+        return render(request, 'events/event_manage_library_settings.html', {
+            'event': event, 'form': form, 'meta': _library_meta(event, _('Library settings')),
+        })
+
+    def get(self, request, slug):
+        event = self._get_event()
+        return self.render_page(request, event, EventLibrarySettingsForm(instance=event))
 
     def post(self, request, slug):
         event = self._get_event()
-        event.enable_public_games = request.POST.get('enabled') == 'on'
-        event.save(update_fields=['enable_public_games'])
-        if event.catalog_is_public:
-            messages.success(request, _("The game library is now visible on the event page."))
-        elif event.enable_public_games:
+        form = EventLibrarySettingsForm(request.POST, instance=event)
+        if not form.is_valid():
+            return self.render_page(request, event, form)
+        form.save(commit=False).save(update_fields=[*form.fields, 'updated_at'])
+        if event.enable_public_games and not event.catalog_is_public:
             messages.info(request, _('The event catalog stays hidden while the organizing location library is private.'))
         else:
-            messages.success(request, _("The game library is now hidden from the event page."))
+            messages.success(request, _("Library settings saved."))
         return redirect('event-manage-games', slug=slug)
+
+
+class EventManageGameTagsView(EventManagerMixin, View):
+    """The library's tags: renamed, removed, reordered, added, and shown on the event page."""
+
+    def get(self, request, slug):
+        event = self._get_event()
+        return render(request, 'events/event_manage_game_tags.html', {
+            'event': event,
+            'tags': event.game_tags.all(),
+            'tag_form': EventGameTagForm(event=event),
+            'meta': _library_meta(event, _('Tags')),
+        })
 
 
 class EventManageGameAddView(EventManagerMixin, View):
@@ -1554,7 +1582,7 @@ class EventManageGameTagAddView(EventManagerMixin, View):
             messages.success(request, _("Tag added."))
         else:
             messages.error(request, ' '.join(form.errors.get('name', [])))
-        return redirect('event-manage-games', slug=slug)
+        return redirect('event-manage-game-tags', slug=slug)
 
 
 class EventManageGameTagUpdateView(EventManagerMixin, View):
@@ -1567,7 +1595,7 @@ class EventManageGameTagUpdateView(EventManagerMixin, View):
             messages.success(request, _("Tag updated."))
         else:
             messages.error(request, ' '.join(form.errors.get('name', [])))
-        return redirect('event-manage-games', slug=slug)
+        return redirect('event-manage-game-tags', slug=slug)
 
 
 class EventManageGameTagDeleteView(EventManagerMixin, View):
@@ -1575,7 +1603,7 @@ class EventManageGameTagDeleteView(EventManagerMixin, View):
         event = self._get_event()
         EventGameTag.objects.filter(pk=pk, event=event).delete()
         messages.success(request, _("Tag removed."))
-        return redirect('event-manage-games', slug=slug)
+        return redirect('event-manage-game-tags', slug=slug)
 
 
 class EventManageGameTagsReorderView(EventManagerMixin, View):

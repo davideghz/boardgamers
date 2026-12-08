@@ -1,0 +1,16 @@
+{% extends "base_webapp.html" %}
+{% load custom_tags i18n %}
+
+{% comment %}
+A page of the event's library (EventManageGameTagsView): the library's tags
+(partials/_game_tags_panel.html, a location's too); those flagged are shown on the event page.
+{% endcomment %}
+
+{% block content %}
+  {% url 'event-manage-games' event.slug as library_url %}
+  <div class="max-w-xl">
+    {% trans "Group the games of the library. Those shown on the event page put their games first, with the tag on the cover." as subtitle %}
+    {% page_header _("Tags") count=tags|length subtitle=subtitle back_url=library_url back_label=_("Library") %}
+    {% include "partials/_game_tags_panel.html" with slug=event.slug show_on_event_page=True add_url_name="event-manage-game-tag-add" update_url_name="event-manage-game-tag-update" delete_url_name="event-manage-game-tag-delete" reorder_url_name="event-manage-game-tags-reorder" %}
+  </div>
+{% endblock content %}

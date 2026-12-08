@@ -1,0 +1,16 @@
+{% extends "base_webapp.html" %}
+{% load custom_tags i18n %}
+
+{% comment %}
+A page of the location's library (LocationLibrarySettingsView): whether visitors see the
+library, and the loans (partials/_library_settings_form.html, an event's library's too).
+{% endcomment %}
+
+{% block content %}
+  {% url 'location-manage-games' location.slug as library_url %}
+  <div class="max-w-xl">
+    {% trans "Who sees the library, and how games are loaned to members." as subtitle %}
+    {% page_header _("Library settings") subtitle=subtitle back_url=library_url back_label=_("Library") %}
+    {% include "partials/_library_settings_form.html" with form=form cancel_url=library_url only %}
+  </div>
+{% endblock content %}

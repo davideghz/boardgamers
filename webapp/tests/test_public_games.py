@@ -21,7 +21,7 @@ class PublicGamesToggleTest(TestCase):
         LocationGame.objects.create(location=self.location, game=self.game, notes="Secret shelf")
         self.detail_url = reverse('location-detail', kwargs={'slug': self.location.slug})
         self.games_url = reverse('location-games', kwargs={'slug': self.location.slug})
-        self.toggle_url = reverse('location-toggle-public-games', kwargs={'slug': self.location.slug})
+        self.settings_url = reverse('location-manage-games-settings', kwargs={'slug': self.location.slug})
 
     def test_on_by_default(self):
         self.assertTrue(self.location.enable_public_games)
@@ -32,7 +32,7 @@ class PublicGamesToggleTest(TestCase):
 
     def test_manager_can_turn_it_off_and_on(self):
         self.client.force_login(self.manager.user)
-        self.client.post(self.toggle_url, {})
+        self.client.post(self.settings_url, {'game_loan_days': 14})
         self.location.refresh_from_db()
         self.assertFalse(self.location.enable_public_games)
 
@@ -41,7 +41,7 @@ class PublicGamesToggleTest(TestCase):
         self.assertNotContains(self.client.get(self.detail_url), self.games_url)
 
         self.client.force_login(self.manager.user)
-        self.client.post(self.toggle_url, {'enabled': 'on'})
+        self.client.post(self.settings_url, {'enable_public_games': 'on', 'game_loan_days': 14})
         self.location.refresh_from_db()
         self.assertTrue(self.location.enable_public_games)
 
@@ -59,15 +59,15 @@ class PublicGamesToggleTest(TestCase):
 
     def test_outsider_cannot_toggle(self):
         self.client.force_login(self.outsider.user)
-        response = self.client.post(self.toggle_url, {})
+        response = self.client.post(self.settings_url, {'game_loan_days': 14})
         self.assertEqual(response.status_code, 403)
         self.location.refresh_from_db()
         self.assertTrue(self.location.enable_public_games)
 
-    def test_manage_page_shows_toggle(self):
+    def test_manage_page_links_the_settings(self):
         self.client.force_login(self.owner.user)
         response = self.client.get(reverse('location-manage-games', kwargs={'slug': self.location.slug}))
-        self.assertContains(response, self.toggle_url)
+        self.assertContains(response, self.settings_url)
 
     def test_game_detail_uses_general_list_for_direct_visit_or_hidden_library(self):
         game_url = reverse('game-detail', args=[self.game.slug])

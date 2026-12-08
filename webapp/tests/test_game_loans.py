@@ -190,7 +190,7 @@ class LocationGameLoanTest(TestCase):
         wrong_location_url = reverse('location-game-loan-return', args=[self.other_location.slug, loan.uuid])
         self.assertEqual(self.client.post(wrong_location_url).status_code, 404)
         self.assertEqual(self.client.get(url).status_code, 405)
-        self.assertRedirects(self.client.post(url), self.url('location-manage-game-loans'))
+        self.assertRedirects(self.client.post(url), self.url('location-manage-games'))
         loan.refresh_from_db()
         self.assertEqual(loan.returned_by, self.manager)
         self.assertIsNotNone(loan.returned_at)
@@ -199,15 +199,16 @@ class LocationGameLoanTest(TestCase):
         loan.refresh_from_db()
         self.assertEqual(loan.returned_at, returned_at)
         self.assertFalse(self.client.get(self.url('location-games')).context['entries'][0].location_game.is_on_loan)
-        response = self.client.get(self.url('location-manage-game-loans'), {'status': 'returned'})
-        self.assertEqual(list(response.context['page_obj']), [loan])
+        # The return is in the game's past loans
+        response = self.client.get(self.url('location-game-detail', game_uuid=self.game.uuid))
+        self.assertEqual(response.context['past_loans'], [loan])
 
     def test_overdue_loan_keeps_game_unavailable(self):
         loan = self.create_loan()
         LocationGameLoan.objects.filter(pk=loan.pk).update(due_date=timezone.localdate() - timedelta(days=1))
         self.client.force_login(self.manager.user)
-        response = self.client.get(self.url('location-manage-game-loans'), {'status': 'overdue'})
-        self.assertTrue(response.context['page_obj'][0].is_overdue)
+        response = self.client.get(self.url('location-manage-games'), {'status': 'on_loan'})
+        self.assertTrue(response.context['location_games'][0].loan.is_overdue)
         with self.assertRaises(GameLoanError):
             self.create_loan()
         with self.assertRaises(IntegrityError), transaction.atomic():
@@ -216,14 +217,14 @@ class LocationGameLoanTest(TestCase):
             )
 
     def test_settings_require_manager_and_validate_duration(self):
-        url = self.url('location-manage-game-loans')
+        url = self.url('location-manage-games-settings')
         data = {'enable_game_loans': 'on', 'enable_member_game_loans': 'on', 'game_loan_days': 0}
         self.client.force_login(self.borrower.user)
         self.assertEqual(self.client.post(url, data).status_code, 403)
         self.client.force_login(self.manager.user)
         self.assertTrue(self.client.post(url, data).context['form']['game_loan_days'].errors)
         data['game_loan_days'] = 12
-        self.assertRedirects(self.client.post(url, data), url)
+        self.assertRedirects(self.client.post(url, data), self.url('location-manage-games'))
         self.location.refresh_from_db()
         self.assertTrue(self.location.enable_member_game_loans)
         self.assertEqual(self.location.game_loan_days, 12)
@@ -293,8 +294,9 @@ class LocationGameLoanTest(TestCase):
         self.assertIsNone(loan.loaned_by_id)
         self.assertEqual(loan.returned_by, self.manager)
         self.client.force_login(self.manager.user)
-        response = self.client.get(self.url('location-manage-game-loans'), {'status': 'returned'})
-        self.assertEqual(list(response.context['page_obj']), [loan])
+        response = self.client.get(self.url('location-game-detail', game_uuid=self.game.uuid))
+        self.assertEqual(response.context['past_loans'], [loan])
+        self.assertContains(response, 'Socio non disponibile')
 
     def test_deleting_location_cascades_even_with_an_open_loan(self):
         loan = self.create_loan()

@@ -109,7 +109,7 @@ class LocationGameTagsTest(TestCase):
         entry = self.entry("Azul", self.loan)
         response = self.client.get(self.manage_url)
         self.assertContains(response, "On loan")
-        self.assertContains(response, "To repair")
+        self.assertContains(self.client.get(reverse('location-manage-game-tags', kwargs=self.slug)), "To repair")
         detail = reverse('location-game-detail', kwargs={**self.slug, 'game_uuid': entry.uuid})
         self.assertContains(self.client.get(detail), "To repair")
         self.assertEqual(self.client.get(self.add_url).status_code, 200)
