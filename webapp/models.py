@@ -110,7 +110,8 @@ class SlugModel(models.Model):
                 self.slug = self.create_unique_slug()
         elif self.pk:
             original = type(self).objects.get(pk=self.pk)
-            original_slug = slugify(getattr(original, self.slug_field_name))
+            # The same source on both sides: Table's falls back to its game when it has no title
+            original_slug = slugify(original.get_slug_source_value())
             current_slug = slugify(self.get_slug_source_value())
             if original_slug != current_slug or not self.slug:
                 self.slug = self.create_unique_slug()
