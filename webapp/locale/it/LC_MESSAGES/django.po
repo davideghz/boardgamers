@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-08 18:41+0100\n"
+"POT-Creation-Date: 2026-12-08 18:38+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -6488,6 +6488,14 @@ msgstr "La vedono anche i visitatori."
 msgid "Visitors don't see it."
 msgstr "I visitatori non la vedono."
 
+msgctxt "library"
+msgid "Make private"
+msgstr "Rendi privata"
+
+msgctxt "library"
+msgid "Make public"
+msgstr "Rendi pubblica"
+
 msgid "Library tools"
 msgstr "Strumenti della ludoteca"
 
@@ -8022,6 +8030,12 @@ msgstr "%(game)s – %(name)s"
 msgid "Library settings saved."
 msgstr "Impostazioni della ludoteca salvate."
 
+msgid "The game library is now visible on the event page."
+msgstr "La ludoteca ora è visibile nella pagina evento."
+
+msgid "The game library is now hidden from the event page."
+msgstr "La ludoteca ora è nascosta dalla pagina evento."
+
 #, python-format
 msgid "Game «%(name)s» added to the library."
 msgstr "Gioco %(name)s aggiunto alla ludoteca"
@@ -8333,6 +8347,12 @@ msgstr "Importa ed esporta – %(name)s"
 #, python-format
 msgid "Library settings – %(name)s"
 msgstr "Impostazioni della ludoteca – %(name)s"
+
+msgid "The game library is now visible on the location page."
+msgstr "La ludoteca ora è visibile nella pagina dell'associazione."
+
+msgid "The game library is now hidden from the location page."
+msgstr "La ludoteca ora è nascosta dalla pagina dell'associazione."
 
 #, python-format
 msgid "Tags – %(name)s"
@@ -8877,12 +8897,6 @@ msgstr "Collega account"
 #~ msgid "Who has which game, and until when"
 #~ msgstr "Chi ha quale gioco, e fino a quando"
 
-#~ msgid "The game library is now visible on the event page."
-#~ msgstr "La ludoteca ora è visibile nella pagina evento."
-
-#~ msgid "The game library is now hidden from the event page."
-#~ msgstr "La ludoteca ora è nascosta dalla pagina evento."
-
 #~ msgctxt "game loan filter"
 #~ msgid "Open"
 #~ msgstr "Aperti"
@@ -8905,12 +8919,6 @@ msgstr "Collega account"
 
 #~ msgid "Game loan settings saved."
 #~ msgstr "Impostazioni dei prestiti salvate."
-
-#~ msgid "The game library is now visible on the location page."
-#~ msgstr "La ludoteca ora è visibile nella pagina dell'associazione."
-
-#~ msgid "The game library is now hidden from the location page."
-#~ msgstr "La ludoteca ora è nascosta dalla pagina dell'associazione."
 
 #~ msgid "Danger zone"
 #~ msgstr "Zona Pericolosa"

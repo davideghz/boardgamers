@@ -29,8 +29,13 @@ class TeamFormsCsrfTest(TestCase):
         client.force_login(self.data.profile(persona).user if isinstance(persona, str) else persona)
         response = client.get(url)
         self.assertEqual(response.status_code, 200)
-        return {ACTION.search(form).group(1): form for form in FORM.findall(response.content.decode())
-                if 'method="post"' in form.split('>', 1)[0]}
+        forms = {}
+        for form in FORM.findall(response.content.decode()):
+            tag = form.split('>', 1)[0]
+            if 'method="post"' in tag:
+                action = ACTION.search(tag)
+                forms[action.group(1) if action else ''] = form  # '': to the page itself
+        return forms
 
     def assert_tokens(self, url, persona, *actions):
         forms = self.forms(url, persona)
@@ -75,6 +80,28 @@ class TeamFormsCsrfTest(TestCase):
         staff.user_permissions.add(Permission.objects.get(codename='change_festival'))
         self.assert_tokens(reverse('festival-detail', args=[festival.slug]), staff,
                            reverse('festival-publish', args=[festival.slug]))
+
+    def test_library_pages(self):
+        # The state box (partials/_library_head.html) and the settings form, a location's and an event's
+        slug, event_slug = self.data.circolo.slug, self.data.library_event.slug
+        self.assert_tokens(reverse('location-manage-games', args=[slug]), 'manager',
+                           reverse('location-manage-games-visibility', args=[slug]))
+        self.assert_tokens(reverse('location-manage-games-settings', args=[slug]), 'manager', '')
+        self.assert_tokens(reverse('event-manage-games', args=[event_slug]), 'manager',
+                           reverse('event-manage-games-visibility', args=[event_slug]))
+        self.assert_tokens(reverse('event-manage-games-settings', args=[event_slug]), 'manager', '')
+
+    def test_making_a_library_private_passes_the_csrf_check(self):
+        location = self.data.circolo
+        url = reverse('location-manage-games-visibility', args=[location.slug])
+        client = Client(enforce_csrf_checks=True)
+        form = self.forms(reverse('location-manage-games', args=[location.slug]), 'manager', client)[url]
+
+        response = client.post(url, {'csrfmiddlewaretoken': TOKEN.search(form).group(1)})
+
+        self.assertEqual(response.status_code, 302)
+        location.refresh_from_db()
+        self.assertFalse(location.enable_public_games)
 
     def test_adding_a_manager_passes_the_csrf_check(self):
         location = self.data.circolo

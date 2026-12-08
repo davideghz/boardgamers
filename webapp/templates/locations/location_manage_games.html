@@ -20,11 +20,12 @@ searched on the server by game, owner or tag and paged, each a row
   {% else %}
     {% page_header _("Library") count=paginator.count back_url=manage_url back_label=_("Manage") action_label=_("Add game") action_url=add_url %}
   {% endif %}
+  {% url 'location-manage-games-visibility' location.slug as visibility_url %}
   {% if location.enable_public_games %}
     {% url 'location-games' location.slug as public_url %}{% trans "View public page" as public_label %}
-    {% include "partials/_library_head.html" with public=True page_url=public_url page_label=public_label tools=tools only %}
+    {% include "partials/_library_head.html" with public=True enabled=True page_url=public_url page_label=public_label visibility_url=visibility_url tools=tools csrf_token=csrf_token only %}
   {% else %}
-    {% include "partials/_library_head.html" with tools=tools only %}
+    {% include "partials/_library_head.html" with visibility_url=visibility_url tools=tools csrf_token=csrf_token only %}
   {% endif %}
 
   <div class="max-w-3xl">

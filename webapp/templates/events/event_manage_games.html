@@ -15,18 +15,18 @@ tags: partials/_library_head.html), the games searched and paged, each a row
   {% page_header _("Library") count=paginator.count back_url=manage_url back_label=_("Manage") action_label=_("Add game") action_url=add_url %}
 
   {# ── Whether visitors see it, and where its games come from (partials/_library_head.html, as a location's) ── #}
-  {% url 'event-games' event.slug as public_url %}
+  {% url 'event-games' event.slug as public_url %}{% url 'event-manage-games-visibility' event.slug as visibility_url %}
   {% if event.organizer_location_id %}
     {% if event.uses_location_library %}{% translate "The event catalog uses the organizing location library, plus the event selection." as note %}
     {% else %}{% translate "The event catalog uses the event selection." as note %}{% endif %}
   {% endif %}
   {% if event.catalog_is_public %}
     {% trans "View public page" as public_label %}
-    {% include "partials/_library_head.html" with public=True page_url=public_url page_label=public_label note=note tools=tools only %}
+    {% include "partials/_library_head.html" with public=True enabled=True page_url=public_url page_label=public_label visibility_url=visibility_url note=note tools=tools csrf_token=csrf_token only %}
   {% else %}
     {% if event.enable_public_games %}{% translate "The event catalog stays hidden while the organizing location library is private." as note %}{% endif %}
     {% trans "Preview" as public_label %}
-    {% include "partials/_library_head.html" with page_url=public_url page_label=public_label note=note tools=tools only %}
+    {% include "partials/_library_head.html" with enabled=event.enable_public_games page_url=public_url page_label=public_label visibility_url=visibility_url note=note tools=tools csrf_token=csrf_token only %}
   {% endif %}
 
   <div class="max-w-3xl">

@@ -297,6 +297,10 @@ class LocationGameLoanTest(TestCase):
         response = self.client.get(self.url('location-game-detail', game_uuid=self.game.uuid))
         self.assertEqual(response.context['past_loans'], [loan])
         self.assertContains(response, 'Socio non disponibile')
+        # The history still downloads, without the name
+        export = self.client.get(self.url('location-game-loans-csv'))
+        self.assertEqual(export.status_code, 200)
+        self.assertIn(self.game.game.name, export.content.decode())
 
     def test_deleting_location_cascades_even_with_an_open_loan(self):
         loan = self.create_loan()

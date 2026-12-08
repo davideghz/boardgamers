@@ -11,6 +11,6 @@ library, and the loans (partials/_library_settings_form.html, an event's library
   <div class="max-w-xl">
     {% trans "Who sees the library, and how games are loaned to members." as subtitle %}
     {% page_header _("Library settings") subtitle=subtitle back_url=library_url back_label=_("Library") %}
-    {% include "partials/_library_settings_form.html" with form=form cancel_url=library_url only %}
+    {% include "partials/_library_settings_form.html" with form=form cancel_url=library_url csrf_token=csrf_token only %}
   </div>
 {% endblock content %}

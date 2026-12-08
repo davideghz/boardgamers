@@ -1490,6 +1490,22 @@ class EventLibrarySettingsView(EventManagerMixin, View):
         return redirect('event-manage-games', slug=slug)
 
 
+class EventLibraryVisibilityView(EventManagerMixin, View):
+    """«Rendi pubblica / privata» in the box on top of the library (partials/_library_head.html)."""
+
+    def post(self, request, slug):
+        event = self._get_event()
+        event.enable_public_games = request.POST.get('enabled') == 'on'
+        event.save(update_fields=['enable_public_games', 'updated_at'])
+        if event.catalog_is_public:
+            messages.success(request, _("The game library is now visible on the event page."))
+        elif event.enable_public_games:
+            messages.info(request, _('The event catalog stays hidden while the organizing location library is private.'))
+        else:
+            messages.success(request, _("The game library is now hidden from the event page."))
+        return redirect('event-manage-games', slug=slug)
+
+
 class EventManageGameTagsView(EventManagerMixin, View):
     """The library's tags: renamed, removed, reordered, added, and shown on the event page."""
 

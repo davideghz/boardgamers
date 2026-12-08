@@ -3,7 +3,9 @@
 On top of a library's management list (a location's, an event's), as the publication on top of a
 panel (partials/_publication_box.html): whether visitors see it (`public`), with `note` (why it is
 still hidden, or where its games come from) and its page on the right (`page_url`, `page_label`:
-the public page, or the preview); then `tools`, the library's other pages (the settings, the tags,
+the public page, or the preview); `visibility_url` takes «Rendi pubblica / privata», the opposite of
+`enabled` (the switch, which an event's location may still keep hidden: `public` is what visitors
+see); then `tools`, the library's other pages (the settings, the tags,
 a location's imports and exports), each {label, url, icon}.
 {% endcomment %}
 <div class="mb-6 space-y-3">
@@ -22,7 +24,19 @@ a location's imports and exports), each {label, url, icon}.
         </p>
       </div>
     </div>
-    {% if page_url %}{% button page_label url=page_url variant="secondary" size="sm" extra_class="w-full sm:w-auto" %}{% endif %}
+    {% if page_url or visibility_url %}
+      <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+        {% if page_url %}{% button page_label url=page_url variant="secondary" size="sm" extra_class="w-full sm:w-auto" %}{% endif %}
+        {% if visibility_url %}
+          <form method="post" action="{{ visibility_url }}">
+            {% csrf_token %}
+            {% if enabled %}{% translate "Make private" context "library" as visibility_label %}
+            {% else %}<input type="hidden" name="enabled" value="on">{% translate "Make public" context "library" as visibility_label %}{% endif %}
+            {% button visibility_label variant="secondary" size="sm" extra_class="w-full sm:w-auto" %}
+          </form>
+        {% endif %}
+      </div>
+    {% endif %}
   </section>
   <nav aria-label="{% trans 'Library tools' %}" class="flex flex-wrap gap-2">
     {% for tool in tools %}{% button tool.label url=tool.url variant="secondary" size="sm" icon=tool.icon %}{% endfor %}

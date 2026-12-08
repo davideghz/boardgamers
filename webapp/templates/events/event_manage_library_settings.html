@@ -15,6 +15,6 @@ a location's library's too).
     {% if event.uses_location_library and not event.organizer_location.enable_public_games %}
       {% translate "The event catalog stays hidden while the organizing location library is private." as note %}
     {% endif %}
-    {% include "partials/_library_settings_form.html" with form=form cancel_url=library_url note=note only %}
+    {% include "partials/_library_settings_form.html" with form=form cancel_url=library_url note=note csrf_token=csrf_token only %}
   </div>
 {% endblock content %}

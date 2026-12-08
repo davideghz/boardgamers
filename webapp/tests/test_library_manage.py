@@ -170,6 +170,44 @@ class LibraryManageTest(TestCase):
         self.assertContains(self.client.get(self.event_url),
                             italian('The event catalog stays hidden while the organizing location library is private.'))
 
+    def test_the_state_box_makes_it_public_or_private(self):
+        url = reverse('location-manage-games-visibility', args=[self.circolo.slug])
+        self.circolo.enable_public_games = False
+        self.circolo.save(update_fields=['enable_public_games'])
+        with translation.override('it'):
+            make_public, make_private = (translation.pgettext('library', label) for label in ('Make public', 'Make private'))
+        response = self.client.get(self.manage_url)
+        self.assertContains(response, f'action="{url}"')
+        self.assertContains(response, make_public)
+        self.assertRedirects(self.client.post(url, {'enabled': 'on'}), self.manage_url)
+        self.circolo.refresh_from_db()
+        self.assertTrue(self.circolo.enable_public_games)
+        self.assertContains(self.client.get(self.manage_url), make_private)
+        self.client.post(url)
+        self.circolo.refresh_from_db()
+        self.assertFalse(self.circolo.enable_public_games)
+        self.client.force_login(self.data.member.user)
+        self.assertEqual(self.client.post(url, {'enabled': 'on'}).status_code, 403)
+
+    def test_an_event_box_turns_its_own_switch(self):
+        event = self.data.library_event
+        url = reverse('event-manage-games-visibility', args=[event.slug])
+        self.assertContains(self.client.get(self.event_url), f'action="{url}"')
+        self.assertRedirects(self.client.post(url), self.event_url)
+        event.refresh_from_db()
+        self.assertFalse(event.enable_public_games)
+        # Turned on while the location keeps it hidden: the box says why
+        event.catalog_mode = Event.CATALOG_LOCATION
+        event.save(update_fields=['catalog_mode'])
+        event.organizer_location.enable_public_games = False
+        event.organizer_location.save(update_fields=['enable_public_games'])
+        response = self.client.post(url, {'enabled': 'on'}, follow=True)
+        event.refresh_from_db()
+        self.assertTrue(event.enable_public_games)
+        self.assertContains(response, italian('The event catalog stays hidden while the organizing location library is private.'))
+        self.client.force_login(self.data.member.user)
+        self.assertEqual(self.client.post(url).status_code, 403)
+
     def test_the_tags_have_their_page(self):
         url = reverse('location-manage-game-tags', args=[self.circolo.slug])
         self.assertContains(self.client.get(url), 'id="tags-list"')

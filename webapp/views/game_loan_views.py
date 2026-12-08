@@ -49,7 +49,7 @@ class LocationGameLoansCSVView(LoginRequiredMixin, View):
         for loan in loans:
             writer.writerow([
                 loan.location_game.game.name,
-                loan.member.full_name if loan.member.location_id == location.pk else '',
+                loan.member.full_name if loan.member and loan.member.location_id == location.pk else '',  # None: anonymized
                 timezone.localtime(loan.loaned_at).date().isoformat(),
                 loan.due_date.isoformat(),
                 timezone.localtime(loan.returned_at).date().isoformat() if loan.returned_at else '',
