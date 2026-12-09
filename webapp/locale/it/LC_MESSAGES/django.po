@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-09 14:40+0100\n"
+"POT-Creation-Date: 2026-12-09 14:50+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4842,8 +4842,8 @@ msgstr "Statistiche"
 msgid "Total gamers"
 msgstr "Gamers totali"
 
-msgid "Total tables"
-msgstr "Tavoli totali"
+msgid "Total activities"
+msgstr "Attività totali"
 
 msgid "Top gamers"
 msgstr "Top gamers"
@@ -5089,9 +5089,9 @@ msgstr ""
 msgid "Show stats"
 msgstr "Mostra statistiche"
 
-msgid "Show the total number of gamers and tables on the location page."
+msgid "Show the total number of gamers and activities on the location page."
 msgstr ""
-"Mostra il numero totale di giocatori e tavoli nella pagina dell'associazione."
+"Mostra il numero totale di giocatori e attività nella pagina dell'associazione."
 
 msgid "Show top gamers"
 msgstr "Mostra la classifica dei giocatori"
@@ -6591,8 +6591,11 @@ msgstr "per ricevere una nuova email di verifica."
 msgid "Please select an address from the autocomplete."
 msgstr "Seleziona un indirizzo tra i suggerimenti."
 
-msgid "tables played"
-msgstr "tavoli giocati"
+#, python-format
+msgid "%(counter)s activity"
+msgid_plural "%(counter)s activities"
+msgstr[0] "%(counter)s attività"
+msgstr[1] "%(counter)s attività"
 
 msgid "Add to favorites"
 msgstr "Aggiungi ai preferiti"
@@ -6675,8 +6678,8 @@ msgstr "Associazioni, persone e serate di gioco vere."
 msgid "clubs"
 msgstr "associazioni e clubs"
 
-msgid "tables created"
-msgstr "tavoli creati"
+msgid "activities created"
+msgstr "attività create"
 
 msgid "registered players"
 msgstr "giocatori registrati"
@@ -8752,6 +8755,15 @@ msgstr ""
 msgid "Connect account"
 msgstr "Collega account"
 
+#~ msgid "Total tables"
+#~ msgstr "Tavoli totali"
+
+#~ msgid "tables played"
+#~ msgstr "tavoli giocati"
+
+#~ msgid "tables created"
+#~ msgstr "tavoli creati"
+
 #~ msgid "Show tables in homepage"
 #~ msgstr "Mostra i tavoli nella home"
 
@@ -9515,12 +9527,6 @@ msgstr "Collega account"
 
 #~ msgid "Created by you"
 #~ msgstr "Creati da te"
-
-#, python-format
-#~ msgid "%(counter)s activity found"
-#~ msgid_plural "%(counter)s activities found"
-#~ msgstr[0] "%(counter)s attività trovata"
-#~ msgstr[1] "%(counter)s attività trovate"
 
 #~ msgid "Search by title, game or description…"
 #~ msgstr "Cerca per titolo, gioco o descrizione…"

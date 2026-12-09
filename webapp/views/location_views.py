@@ -276,11 +276,14 @@ class LocationDetailView(DetailView):
         context = super().get_context_data(**kwargs)
         context['affiliations'] = _public_affiliations().filter(location=location)
         if location.show_stats:
-            past_tables_count = past_tables.count()
-            future_tables_count = future_tables.count()
-            context['past_tables_count'] = past_tables_count
-            context['future_tables_count'] = future_tables_count
-            context['tables_count'] = past_tables_count + future_tables_count
+            # «Attività»: its tables and the published events it organizes, hosts or sponsors; the
+            # past and the upcoming tables in one query, so the events' count adds none
+            table_counts = Table.objects.filter(location=location, event__isnull=True).aggregate(
+                past=Count('pk', filter=Q(date__lt=today)), future=Count('pk', filter=Q(date__gte=today)))
+            context['past_tables_count'] = table_counts['past']
+            context['future_tables_count'] = table_counts['future']
+            events_count = events_at([location.pk]).filter(status=Event.PUBLISHED).distinct().count()
+            context['activities_count'] = table_counts['past'] + table_counts['future'] + events_count
             context['total_gamers_count'] = UserProfile.objects.filter(
                 Q(joined_tables__location=location) | Q(created_tables__location=location)
             ).distinct().count()
