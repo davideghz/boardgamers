@@ -44,7 +44,7 @@ Lo stesso evento cresce con te, dalla sua gestione:
 - **Tavoli aperti al pubblico**, da prenotare, anche divisi per aree di gioco e postazioni.
 - **Una ludoteca dell'evento**, con i soli giochi che porti.
 - **Lo staff dei tavoli**: volontari e dimostratori che aprono i tavoli dell'evento.
-- **Appuntamenti ricorrenti**: dalla pagina dell'evento, **Altro → Duplica** lo copia su nuove date.
+- **Appuntamenti ricorrenti**: dalla pagina dell'evento, **Duplica** lo copia su nuove date.
 - **Una manifestazione**: collega l'evento alla fiera o alla convention a cui partecipi.
 """
 
@@ -89,7 +89,7 @@ The same event grows with you, from its management:
 - **Tables open to the public**, to book, also split into play areas and stations.
 - **An event library**, with only the games you bring.
 - **The table staff**: volunteers and demonstrators who open the event's tables.
-- **Recurring meetups**: from the event's page, **More → Duplicate** copies it on new dates.
+- **Recurring meetups**: from the event's page, **Duplicate** copies it on new dates.
 - **A festival**: link the event to the fair or convention you take part in.
 """
 
