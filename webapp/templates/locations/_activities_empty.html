@@ -1,14 +1,24 @@
 {% load i18n %}
-{# A location's «Attività» with nothing coming up (partials/_activities_section.html) #}
+{# A location's «Attività» with nothing coming up (partials/_activities_section.html): what the viewer may create here #}
 <div class="rounded-xl border border-dashed border-divider px-4 py-6 text-center">
-  <p class="text-sm text-content-muted">{% trans "No upcoming tables or events right now." %}</p>
-  {% if table_creation.allowed %}
-    <a href="{{ create_table_url }}" class="mt-2 inline-block text-sm font-semibold text-link hover:underline">{% trans "Create the first table" %} →</a>
-  {% elif table_creation.needs_membership and table_creation.membership_pending %}
-    <p class="mt-1 text-xs text-content-muted">{% trans "Your membership request is pending: once it is approved you can propose tables here." %}</p>
-  {% elif table_creation.needs_membership and location.enable_membership %}
-    <a href="{% url 'location-request-membership' location.slug %}" class="mt-2 inline-block text-sm font-semibold text-link hover:underline">{% trans "Become a member to propose tables" %} →</a>
-  {% elif table_creation.needs_membership %}
-    <p class="mt-1 text-xs text-content-muted">{% trans "Only members can create tables here." %}</p>
+  <p class="text-sm text-content-muted">{% trans "No upcoming activities right now." %}</p>
+  {% if table_creation.allowed or event_creation.allowed %}
+    <div class="mt-2 flex flex-wrap justify-center gap-x-4 gap-y-1">
+      {% if table_creation.allowed %}
+        <a href="{{ create_table_url }}" class="text-sm font-semibold text-link hover:underline">{% trans "Create the first table" %} →</a>
+      {% endif %}
+      {% if event_creation.allowed %}
+        <a href="{% url 'location-event-create' location.slug %}" class="text-sm font-semibold text-link hover:underline">{% trans "Propose an event" %} →</a>
+      {% endif %}
+    </div>
+  {% endif %}
+  {% if not table_creation.allowed %}
+    {% if table_creation.needs_membership and table_creation.membership_pending %}
+      <p class="mt-1 text-xs text-content-muted">{% trans "Your membership request is pending: once it is approved you can propose tables here." %}</p>
+    {% elif table_creation.needs_membership and location.enable_membership %}
+      <a href="{% url 'location-request-membership' location.slug %}" class="mt-2 inline-block text-sm font-semibold text-link hover:underline">{% trans "Become a member to propose tables" %} →</a>
+    {% elif table_creation.needs_membership %}
+      <p class="mt-1 text-xs text-content-muted">{% trans "Only members can create tables here." %}</p>
+    {% endif %}
   {% endif %}
 </div>

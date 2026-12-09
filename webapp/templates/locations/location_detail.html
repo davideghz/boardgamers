@@ -70,9 +70,9 @@
         <div>
           <p class="text-sm font-semibold text-content">{% trans "Follow" %} {{ location.name }}</p>
           {% if user.is_authenticated %}
-            <p class="text-xs text-content-muted">{% trans "See new tables from this location on your homepage." %}</p>
+            <p class="text-xs text-content-muted">{% trans "See the activities of this location on your homepage." %}</p>
           {% else %}
-            <p class="text-xs text-content-muted">{% trans "Get notified when a new table opens here and find it on your home page." %}</p>
+            <p class="text-xs text-content-muted">{% trans "Get notified of its new activities and find them on your home page." %}</p>
           {% endif %}
         </div>
         <div class="flex items-center gap-3 sm:flex-shrink-0">
@@ -230,7 +230,7 @@
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border border-divider rounded-xl bg-surface px-5 py-4">
         <div>
           <p class="text-sm font-semibold text-content">{% trans "You follow this location" %}</p>
-          <p class="text-xs text-content-muted">{% trans "New tables will appear on your homepage." %}</p>
+          <p class="text-xs text-content-muted">{% trans "Its new activities will appear on your homepage." %}</p>
         </div>
         <div class="flex items-center gap-3 sm:flex-shrink-0">
           <span class="text-xs text-content-muted hidden sm:inline">

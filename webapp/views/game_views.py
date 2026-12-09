@@ -32,7 +32,7 @@ class GameListView(ListView):
         context['q'] = self.q
         context['meta'] = Meta(
             title=_("Board Games"),
-            description=_("Discover all available board games and create new game tables!"),
+            description=_("Discover all available board games and the activities where they are played!"),
         )
         return context
 

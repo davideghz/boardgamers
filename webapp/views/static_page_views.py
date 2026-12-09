@@ -192,7 +192,7 @@ def _home_modules(viewer):
     steps = [
         ('city', bool(profile.city or profile.address), reverse('user-profile-edit')),
         ('follow', bool(viewer.own_location_ids), reverse('locations-index')),
-        ('join', viewer.has_activity, reverse('appointment-search') + '?type=tables'),
+        ('join', viewer.has_activity, reverse('appointment-search')),
     ]
     # Who runs a location or a festival has their own work: no first steps for them
     show_steps = (not viewer.managed_location_ids and not viewer.manages_festivals

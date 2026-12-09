@@ -77,7 +77,7 @@ class LocationPageCtasTest(TestCase):
 
     def test_empty_tables_invite_only_who_can_create(self):
         create_first = italian('Create the first table')
-        empty = italian('No upcoming tables or events right now.')
+        empty = italian('No upcoming activities right now.')
         # «Attività» is empty only without the association's events too
         events_at([self.data.associazione.pk]).delete()
 
@@ -88,6 +88,14 @@ class LocationPageCtasTest(TestCase):
         response = self.get(self.data.associazione, 'manager')
         self.assertContains(response, create_first)
         self.assertContains(response, reverse('location-calendar', args=[self.data.associazione.slug]))
+        # Who may create events too is invited to propose one
+        self.assertContains(response, italian('Propose an event'))
+
+    def test_followers_hear_about_all_activities(self):
+        self.assertContains(self.get(self.data.negozio, 'newcomer'),
+                            italian('See the activities of this location on your homepage.'))
+        self.assertContains(self.get(self.data.negozio, 'player'),
+                            italian('Its new activities will appear on your homepage.'))
 
     def test_events_say_who_can_propose_them(self):
         create = reverse('location-event-create', args=[self.data.associazione.slug])
@@ -137,7 +145,7 @@ class ManagersOnlyEmptyStateTest(TestCase):
 
         response = self.client.get(reverse('location-detail', args=[location.slug]))
 
-        self.assertContains(response, italian('No upcoming tables or events right now.'))
+        self.assertContains(response, italian('No upcoming activities right now.'))
         self.assertNotContains(
             response, italian('Your membership request is pending: once it is approved you can propose tables here.'))
 
