@@ -293,6 +293,9 @@ STATUS_BADGES = {
     "expired": (pgettext_lazy("status", "Expired"), "neutral"),
     "blocked": (pgettext_lazy("status", "Blocked"), "danger"),
     "overdue": (pgettext_lazy("status", "Overdue"), "danger"),
+    # A library's, a setting that lasts: by the title of its page (page_header's `status`)
+    "public": (pgettext_lazy("library", "Public"), "success"),
+    "private": (pgettext_lazy("library", "Private"), "neutral"),
 }
 #: The states said of an event or a festival whose type is feminine in Italian (Event.FEMININE_TYPES)
 FEMININE_STATES = {
@@ -367,9 +370,10 @@ def location_tie(role):
 
 @register.inclusion_tag("components/page_header.html")
 def page_header(title, count=None, subtitle=None, action_label=None, action_url=None, action_icon="plus",
-                back_url=None, back_label=""):
+                back_url=None, back_label="", status=None):
     return {"title": title, "count": count, "subtitle": subtitle, "action_label": action_label,
-            "action_url": action_url, "action_icon": action_icon, "back_url": back_url, "back_label": back_label}
+            "action_url": action_url, "action_icon": action_icon, "back_url": back_url, "back_label": back_label,
+            "status": status}
 
 
 @register.inclusion_tag("components/see_all.html")

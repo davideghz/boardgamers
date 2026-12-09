@@ -1456,7 +1456,13 @@ class EventManageGamesView(EventManagerMixin, View):
             'page_obj': page_obj,
             'is_paginated': page_obj.has_other_pages(),
             'q': q,
+            'visibility': 'public' if event.catalog_is_public else 'private',
+            # Its own switch is on, its location's library keeps it hidden
+            'hidden_note': _('The event catalog stays hidden while the organizing location library is private.')
+            if event.enable_public_games and not event.catalog_is_public else None,
             'tools': [
+                {'label': _("View public page") if event.catalog_is_public else _("Preview"),
+                 'icon': 'arrow-top-right', 'url': reverse('event-games', args=[slug])},
                 {'label': _("Library settings"), 'icon': 'cog', 'url': reverse('event-manage-games-settings', args=[slug])},
                 {'label': _("Tags"), 'icon': 'tag', 'url': reverse('event-manage-game-tags', args=[slug])},
             ],
@@ -1487,22 +1493,6 @@ class EventLibrarySettingsView(EventManagerMixin, View):
             messages.info(request, _('The event catalog stays hidden while the organizing location library is private.'))
         else:
             messages.success(request, _("Library settings saved."))
-        return redirect('event-manage-games', slug=slug)
-
-
-class EventLibraryVisibilityView(EventManagerMixin, View):
-    """«Rendi pubblica / privata» in the box on top of the library (partials/_library_head.html)."""
-
-    def post(self, request, slug):
-        event = self._get_event()
-        event.enable_public_games = request.POST.get('enabled') == 'on'
-        event.save(update_fields=['enable_public_games', 'updated_at'])
-        if event.catalog_is_public:
-            messages.success(request, _("The game library is now visible on the event page."))
-        elif event.enable_public_games:
-            messages.info(request, _('The event catalog stays hidden while the organizing location library is private.'))
-        else:
-            messages.success(request, _("The game library is now hidden from the event page."))
         return redirect('event-manage-games', slug=slug)
 
 

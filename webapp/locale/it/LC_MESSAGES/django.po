@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-08 18:38+0100\n"
+"POT-Creation-Date: 2026-12-09 06:24+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3885,26 +3885,6 @@ msgstr ""
 "mettono i loro giochi per primi, con il tag sulla copertina."
 
 msgid ""
-"The event catalog uses the organizing location library, plus the event "
-"selection."
-msgstr ""
-"Il catalogo dell'evento usa la ludoteca dell'associazione organizzatrice, "
-"più la selezione per l'evento."
-
-msgid "The event catalog uses the event selection."
-msgstr "Il catalogo dell'evento usa la selezione per l'evento."
-
-msgid "View public page"
-msgstr "Vedi pagina pubblica"
-
-msgid ""
-"The event catalog stays hidden while the organizing location library is "
-"private."
-msgstr ""
-"Il catalogo dell'evento resta nascosto finché la ludoteca dell'associazione "
-"organizzatrice è privata."
-
-msgid ""
 "These games, which include those of the event tables, are shown together "
 "with the organizing location library. Add a library game here to give it a "
 "tag."
@@ -4084,6 +4064,13 @@ msgstr "Chi vede la ludoteca e quali giochi mostra."
 
 msgid "Library settings"
 msgstr "Impostazioni della ludoteca"
+
+msgid ""
+"The event catalog stays hidden while the organizing location library is "
+"private."
+msgstr ""
+"Il catalogo dell'evento resta nascosto finché la ludoteca dell'associazione "
+"organizzatrice è privata."
 
 msgid "No sponsor locations added yet."
 msgstr "Nessuno sponsor presente."
@@ -6482,20 +6469,6 @@ msgstr "Seleziona un gioco"
 msgid "Change"
 msgstr "Cambia"
 
-msgid "Visitors see it too."
-msgstr "La vedono anche i visitatori."
-
-msgid "Visitors don't see it."
-msgstr "I visitatori non la vedono."
-
-msgctxt "library"
-msgid "Make private"
-msgstr "Rendi privata"
-
-msgctxt "library"
-msgid "Make public"
-msgstr "Rendi pubblica"
-
 msgid "Library tools"
 msgstr "Strumenti della ludoteca"
 
@@ -8027,14 +8000,11 @@ msgstr "Data rimossa."
 msgid "%(game)s – %(name)s"
 msgstr "%(game)s – %(name)s"
 
+msgid "View public page"
+msgstr "Vedi pagina pubblica"
+
 msgid "Library settings saved."
 msgstr "Impostazioni della ludoteca salvate."
-
-msgid "The game library is now visible on the event page."
-msgstr "La ludoteca ora è visibile nella pagina evento."
-
-msgid "The game library is now hidden from the event page."
-msgstr "La ludoteca ora è nascosta dalla pagina evento."
 
 #, python-format
 msgid "Game «%(name)s» added to the library."
@@ -8347,12 +8317,6 @@ msgstr "Importa ed esporta – %(name)s"
 #, python-format
 msgid "Library settings – %(name)s"
 msgstr "Impostazioni della ludoteca – %(name)s"
-
-msgid "The game library is now visible on the location page."
-msgstr "La ludoteca ora è visibile nella pagina dell'associazione."
-
-msgid "The game library is now hidden from the location page."
-msgstr "La ludoteca ora è nascosta dalla pagina dell'associazione."
 
 #, python-format
 msgid "Tags – %(name)s"
@@ -8840,6 +8804,42 @@ msgstr ""
 
 msgid "Connect account"
 msgstr "Collega account"
+
+#~ msgid ""
+#~ "The event catalog uses the organizing location library, plus the event "
+#~ "selection."
+#~ msgstr ""
+#~ "Il catalogo dell'evento usa la ludoteca dell'associazione organizzatrice, "
+#~ "più la selezione per l'evento."
+
+#~ msgid "The event catalog uses the event selection."
+#~ msgstr "Il catalogo dell'evento usa la selezione per l'evento."
+
+#~ msgid "Visitors see it too."
+#~ msgstr "La vedono anche i visitatori."
+
+#~ msgid "Visitors don't see it."
+#~ msgstr "I visitatori non la vedono."
+
+#~ msgctxt "library"
+#~ msgid "Make private"
+#~ msgstr "Rendi privata"
+
+#~ msgctxt "library"
+#~ msgid "Make public"
+#~ msgstr "Rendi pubblica"
+
+#~ msgid "The game library is now visible on the event page."
+#~ msgstr "La ludoteca ora è visibile nella pagina evento."
+
+#~ msgid "The game library is now hidden from the event page."
+#~ msgstr "La ludoteca ora è nascosta dalla pagina evento."
+
+#~ msgid "The game library is now visible on the location page."
+#~ msgstr "La ludoteca ora è visibile nella pagina dell'associazione."
+
+#~ msgid "The game library is now hidden from the location page."
+#~ msgstr "La ludoteca ora è nascosta dalla pagina dell'associazione."
 
 #~ msgid ""
 #~ "Turn this on to show the library on the event page. Until then only "

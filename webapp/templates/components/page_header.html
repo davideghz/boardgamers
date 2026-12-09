@@ -1,6 +1,8 @@
-{% load i18n %}
+{% load i18n custom_tags %}
 {% comment %}
-Top of a page: optional back link, title with an optional count, subtitle and one main action.
+Top of a page: optional back link, title with an optional count and state (`status`, a key of
+status_badge: a setting that lasts, such as a library's «Pubblica»; a state waiting for an action has
+a box instead, partials/_publication_box.html), subtitle and one main action.
 {% endcomment %}
 <div class="mb-6">
   {% if back_url %}{% include "partials/_back_link.html" with url=back_url label=back_label only %}{% endif %}
@@ -9,6 +11,7 @@ Top of a page: optional back link, title with an optional count, subtitle and on
       <h1 class="flex flex-wrap items-center gap-2 text-2xl font-extrabold text-content break-words">
         {{ title }}
         {% if count is not None %}<span class="rounded-full bg-surface-input px-2.5 py-0.5 text-sm font-bold text-content-soft">{{ count }}</span>{% endif %}
+        {% if status %}{% status_badge status %}{% endif %}
       </h1>
       {% if subtitle %}<p class="mt-1 text-sm text-content-muted">{{ subtitle }}</p>{% endif %}
     </div>

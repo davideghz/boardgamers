@@ -1318,7 +1318,10 @@ class LocationManageGamesView(LoginRequiredMixin, View):
             'statuses': statuses,
             'status': status,
             'open_loans': open_loans,
+            'visibility': 'public' if location.enable_public_games else 'private',
             'tools': [
+                {'label': _("View public page") if location.enable_public_games else _("Preview"),
+                 'icon': 'arrow-top-right', 'url': reverse('location-games', args=[slug])},
                 {'label': _("Library settings"), 'icon': 'cog',
                  'url': reverse('location-manage-games-settings', args=[slug])},
                 {'label': _("Tags"), 'icon': 'tag', 'url': reverse('location-manage-game-tags', args=[slug]),
@@ -1368,21 +1371,6 @@ class LocationLibrarySettingsView(LoginRequiredMixin, View):
             return self.render_page(request, location, form)
         form.save(commit=False).save(update_fields=[*form.Meta.fields, 'updated_at'])
         messages.success(request, _("Library settings saved."))
-        return redirect('location-manage-games', slug=slug)
-
-
-class LocationLibraryVisibilityView(LoginRequiredMixin, View):
-    """«Rendi pubblica / privata» in the box on top of the library (partials/_library_head.html)."""
-
-    def post(self, request, slug):
-        location = get_object_or_404(Location, slug=slug)
-        _check_location_manager(request, location)
-        location.enable_public_games = request.POST.get('enabled') == 'on'
-        location.save(update_fields=['enable_public_games', 'updated_at'])
-        if location.enable_public_games:
-            messages.success(request, _("The game library is now visible on the location page."))
-        else:
-            messages.success(request, _("The game library is now hidden from the location page."))
         return redirect('location-manage-games', slug=slug)
 
 

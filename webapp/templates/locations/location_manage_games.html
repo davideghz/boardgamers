@@ -4,8 +4,8 @@
 
 {% comment %}
 A location's library, for its managers (LocationManageGamesView), where all of its management
-starts: «Aggiungi gioco», whether visitors see it and its other pages (settings, tags, imports and
-exports: partials/_library_head.html), then the games: all, those on loan (who has each and until
+starts: «Aggiungi gioco», whether visitors see it (a badge by the title), its public page and other
+pages (settings, tags, imports and exports: partials/_library_tools.html), then the games: all, those on loan (who has each and until
 when, the overdue first, with «Registra restituzione») or the withdrawn ones, a segmented control;
 searched on the server by game, owner or tag and paged, each a row
 (partials/_library_manage_row.html, as an event's).
@@ -16,17 +16,11 @@ searched on the server by game, owner or tag and paged, each a row
   {% url 'location-manage' location.slug as manage_url %}
   {% url 'location-add-game' location.slug as add_url %}
   {% if status == 'archived' %}
-    {% page_header _("Library") count=paginator.count back_url=manage_url back_label=_("Manage") %}
+    {% page_header _("Library") count=paginator.count status=visibility back_url=manage_url back_label=_("Manage") %}
   {% else %}
-    {% page_header _("Library") count=paginator.count back_url=manage_url back_label=_("Manage") action_label=_("Add game") action_url=add_url %}
+    {% page_header _("Library") count=paginator.count status=visibility back_url=manage_url back_label=_("Manage") action_label=_("Add game") action_url=add_url %}
   {% endif %}
-  {% url 'location-manage-games-visibility' location.slug as visibility_url %}
-  {% if location.enable_public_games %}
-    {% url 'location-games' location.slug as public_url %}{% trans "View public page" as public_label %}
-    {% include "partials/_library_head.html" with public=True enabled=True page_url=public_url page_label=public_label visibility_url=visibility_url tools=tools csrf_token=csrf_token only %}
-  {% else %}
-    {% include "partials/_library_head.html" with visibility_url=visibility_url tools=tools csrf_token=csrf_token only %}
-  {% endif %}
+  {% include "partials/_library_tools.html" with tools=tools only %}
 
   <div class="max-w-3xl">
     <nav aria-label="{% trans 'Library' %}" class="mb-3 inline-flex flex-wrap items-center gap-0.5 rounded-lg bg-surface-input p-0.5">

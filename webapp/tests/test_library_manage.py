@@ -4,6 +4,7 @@ from urllib.parse import urlencode
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone, translation
+from django.utils.html import escape
 
 from webapp.models import Event, LocationGame, LocationGameLoan, LocationGameTag
 from webapp.services.manager_todo import OVERDUE_LOANS, manager_todo
@@ -47,7 +48,7 @@ class LibraryManageTest(TestCase):
                 response = self.client.get(url)
                 html = response.content.decode()
                 self.assertIn('rounded-full bg-surface-input px-2.5', html)  # page_header's count
-                self.assertTemplateUsed(response, 'partials/_library_head.html')
+                self.assertTemplateUsed(response, 'partials/_library_tools.html')
                 self.assertTemplateUsed(response, 'partials/_library_manage_row.html')
                 self.assertNotIn('id="tags-list"', html)  # the tags have their own page
                 self.assertNotIn('id="game-search"', html)  # no more filtering in the browser
@@ -167,46 +168,28 @@ class LibraryManageTest(TestCase):
         organizer = event.organizer_location
         organizer.enable_public_games = False
         organizer.save(update_fields=['enable_public_games'])
-        self.assertContains(self.client.get(self.event_url),
-                            italian('The event catalog stays hidden while the organizing location library is private.'))
+        response = self.client.get(self.event_url)
+        self.assertContains(response, escape(italian('The event catalog stays hidden while the organizing location library is private.')))
+        html = response.content.decode()
+        with translation.override('it'):
+            self.assertIn(translation.pgettext('library', 'Private'), html[html.index('<h1'):html.index('</h1>')])
 
-    def test_the_state_box_makes_it_public_or_private(self):
-        url = reverse('location-manage-games-visibility', args=[self.circolo.slug])
+    def test_the_state_is_a_badge_by_the_title(self):
+        with translation.override('it'):
+            public, private = translation.pgettext('library', 'Public'), translation.pgettext('library', 'Private')
+        badge = 'rounded-full px-2 py-0.5 text-[11px]'
+        html = self.client.get(self.manage_url).content.decode()
+        h1 = html[html.index('<h1'):html.index('</h1>')]
+        self.assertIn(public, h1)
+        self.assertIn(badge, h1)
+        self.assertContains(self.client.get(self.manage_url), f'href="{reverse("location-games", args=[self.circolo.slug])}"')
         self.circolo.enable_public_games = False
         self.circolo.save(update_fields=['enable_public_games'])
-        with translation.override('it'):
-            make_public, make_private = (translation.pgettext('library', label) for label in ('Make public', 'Make private'))
-        response = self.client.get(self.manage_url)
-        self.assertContains(response, f'action="{url}"')
-        self.assertContains(response, make_public)
-        self.assertRedirects(self.client.post(url, {'enabled': 'on'}), self.manage_url)
-        self.circolo.refresh_from_db()
-        self.assertTrue(self.circolo.enable_public_games)
-        self.assertContains(self.client.get(self.manage_url), make_private)
-        self.client.post(url)
-        self.circolo.refresh_from_db()
-        self.assertFalse(self.circolo.enable_public_games)
-        self.client.force_login(self.data.member.user)
-        self.assertEqual(self.client.post(url, {'enabled': 'on'}).status_code, 403)
-
-    def test_an_event_box_turns_its_own_switch(self):
-        event = self.data.library_event
-        url = reverse('event-manage-games-visibility', args=[event.slug])
-        self.assertContains(self.client.get(self.event_url), f'action="{url}"')
-        self.assertRedirects(self.client.post(url), self.event_url)
-        event.refresh_from_db()
-        self.assertFalse(event.enable_public_games)
-        # Turned on while the location keeps it hidden: the box says why
-        event.catalog_mode = Event.CATALOG_LOCATION
-        event.save(update_fields=['catalog_mode'])
-        event.organizer_location.enable_public_games = False
-        event.organizer_location.save(update_fields=['enable_public_games'])
-        response = self.client.post(url, {'enabled': 'on'}, follow=True)
-        event.refresh_from_db()
-        self.assertTrue(event.enable_public_games)
-        self.assertContains(response, italian('The event catalog stays hidden while the organizing location library is private.'))
-        self.client.force_login(self.data.member.user)
-        self.assertEqual(self.client.post(url).status_code, 403)
+        html = self.client.get(self.manage_url).content.decode()
+        self.assertIn(private, html[html.index('<h1'):html.index('</h1>')])
+        self.assertIn(italian('Preview'), html)  # the managers see the private page too
+        # Changed in the settings only: no form on the list for it
+        self.assertNotIn('name="enabled"', html)
 
     def test_the_tags_have_their_page(self):
         url = reverse('location-manage-game-tags', args=[self.circolo.slug])
@@ -312,7 +295,7 @@ LIBRARY_TEMPLATES = (
     'locations/_manage_game_details.html', 'locations/_manage_game_return.html',
     'locations/location_game_withdrawal.html', 'locations/location_game_restore.html',
     'events/event_manage_games.html', 'events/event_manage_game_detail.html',
-    'partials/_library_settings_form.html', 'partials/_library_head.html', 'partials/_game_tags_panel.html',
+    'partials/_library_settings_form.html', 'partials/_library_tools.html', 'partials/_game_tags_panel.html',
     'locations/location_manage_library_settings.html', 'locations/location_manage_game_tags.html',
     'events/event_manage_library_settings.html', 'events/event_manage_game_tags.html', 'components/more_menu.html',
 )

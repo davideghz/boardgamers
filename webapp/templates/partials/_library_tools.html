@@ -1,0 +1,9 @@
+{% load i18n custom_tags %}
+{% comment %}
+Under the title of a library's management list (a location's, an event's), whose state is a badge by
+the title (page_header's `status`): `tools`, its public page (or the preview) and its other pages
+(the settings, the tags, a location's imports and exports), each {label, url, icon}.
+{% endcomment %}
+<nav aria-label="{% trans 'Library tools' %}" class="-mt-3 mb-6 flex flex-wrap gap-2">
+  {% for tool in tools %}{% button tool.label url=tool.url variant="secondary" size="sm" icon=tool.icon %}{% endfor %}
+</nav>

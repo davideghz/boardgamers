@@ -81,23 +81,18 @@ class TeamFormsCsrfTest(TestCase):
         self.assert_tokens(reverse('festival-detail', args=[festival.slug]), staff,
                            reverse('festival-publish', args=[festival.slug]))
 
-    def test_library_pages(self):
-        # The state box (partials/_library_head.html) and the settings form, a location's and an event's
-        slug, event_slug = self.data.circolo.slug, self.data.library_event.slug
-        self.assert_tokens(reverse('location-manage-games', args=[slug]), 'manager',
-                           reverse('location-manage-games-visibility', args=[slug]))
-        self.assert_tokens(reverse('location-manage-games-settings', args=[slug]), 'manager', '')
-        self.assert_tokens(reverse('event-manage-games', args=[event_slug]), 'manager',
-                           reverse('event-manage-games-visibility', args=[event_slug]))
-        self.assert_tokens(reverse('event-manage-games-settings', args=[event_slug]), 'manager', '')
+    def test_library_settings(self):
+        # partials/_library_settings_form.html, a location's and an event's
+        self.assert_tokens(reverse('location-manage-games-settings', args=[self.data.circolo.slug]), 'manager', '')
+        self.assert_tokens(reverse('event-manage-games-settings', args=[self.data.library_event.slug]), 'manager', '')
 
-    def test_making_a_library_private_passes_the_csrf_check(self):
+    def test_saving_the_library_settings_passes_the_csrf_check(self):
         location = self.data.circolo
-        url = reverse('location-manage-games-visibility', args=[location.slug])
+        url = reverse('location-manage-games-settings', args=[location.slug])
         client = Client(enforce_csrf_checks=True)
-        form = self.forms(reverse('location-manage-games', args=[location.slug]), 'manager', client)[url]
+        form = self.forms(url, 'manager', client)['']
 
-        response = client.post(url, {'csrfmiddlewaretoken': TOKEN.search(form).group(1)})
+        response = client.post(url, {'csrfmiddlewaretoken': TOKEN.search(form).group(1), 'game_loan_days': 14})
 
         self.assertEqual(response.status_code, 302)
         location.refresh_from_db()
