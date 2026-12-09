@@ -1,6 +1,11 @@
+from importlib import import_module
+
 from django.core.management.base import BaseCommand
 
 from webapp.models import FAQCategory, FAQ
+
+# The «Eventi» questions came with the events launch, in a migration: the same text from there.
+_events = import_module('webapp.migrations.0137_seed_events_guides_faq')
 
 
 CATEGORIES = [
@@ -151,9 +156,13 @@ CATEGORIES = [
         ],
     },
     {
+        **_events.FAQ_CATEGORY,
+        'faqs': [{'order': order, **faq} for order, faq in enumerate(_events.FAQS, start=1)],
+    },
+    {
         'name_it': 'Gestione soci',
         'name_en': 'Member management',
-        'order': 4,
+        'order': 5,
         'faqs': [
             {
                 'order': 1,
@@ -204,7 +213,7 @@ CATEGORIES = [
     {
         'name_it': 'Classifiche',
         'name_en': 'Rankings',
-        'order': 5,
+        'order': 6,
         'faqs': [
             {
                 'order': 1,
@@ -237,7 +246,7 @@ CATEGORIES = [
     {
         'name_it': 'Privacy e dati',
         'name_en': 'Privacy & data',
-        'order': 6,
+        'order': 7,
         'faqs': [
             {
                 'order': 1,
@@ -279,6 +288,7 @@ class Command(BaseCommand):
         created_faqs = 0
 
         for cat_data in CATEGORIES:
+            cat_data = dict(cat_data)  # leave CATEGORIES whole for the next run in the same process
             faqs = cat_data.pop('faqs')
             category, created = FAQCategory.objects.get_or_create(
                 name_it=cat_data['name_it'],
