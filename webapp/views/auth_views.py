@@ -4,6 +4,7 @@ from django.contrib.auth import logout
 from django.contrib.auth.models import User
 from django.contrib.auth.tokens import default_token_generator
 from django.contrib.auth.views import LoginView, LogoutView, RedirectURLMixin
+from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import SetPasswordForm
 from django.contrib.auth.views import PasswordChangeView, PasswordChangeDoneView
 from django.contrib.auth.views import (
@@ -140,7 +141,10 @@ class VerifyEmailView(View):
             return redirect("home")
 
 
+@login_required
 def send_email_verification_code(request):
+    if request.user.user_profile.is_email_verified:
+        return redirect('home')
     emails.send_user_email_verification_code(request.user.user_profile)
     messages.info(request, MSG_EMAIL_VERIFICATION_CODE_SENT)
     return redirect('home')
