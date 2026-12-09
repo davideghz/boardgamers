@@ -16,26 +16,25 @@ class TableLocationVisibilityTest(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.profile = UserProfileFactory()
-        cls.location = LocationFactory(
-            name='Club fuori dal feed', creator=cls.profile, show_tables_in_homepage=False)
-        cls.empty_location = LocationFactory(
-            name='Club senza tavoli', creator=cls.profile, show_tables_in_homepage=False)
+        cls.location = LocationFactory(name='Club con tavoli', creator=cls.profile)
+        cls.empty_location = LocationFactory(name='Club senza tavoli', creator=cls.profile)
         today = timezone.localdate()
         cls.upcoming = TableFactory(
             author=cls.profile, location=cls.location, date=today + timedelta(days=1), time=time(21))
         cls.past = TableFactory(
             author=cls.profile, location=cls.location, date=today - timedelta(days=1), time=time(18))
 
-    def test_location_tables_outside_feed_appear_in_both_tabs(self):
+    def test_location_tables_appear_in_both_tabs(self):
         url = reverse('table-index')
         for tab, table in [('upcoming', self.upcoming), ('past', self.past)]:
             with self.subTest(tab=tab):
                 response = self.client.get(url, {'tab': tab})  # the old parameter still works
                 self.assertEqual(tables(response), [table])
 
+        # Every location's tables reach the home: there is no opting out any more
         home = self.client.get(reverse('home'))
-        self.assertNotIn(self.upcoming, home.context['future_tables'])
-        self.assertNotIn(self.past, home.context['past_tables'])
+        self.assertIn(self.upcoming, home.context['future_tables'])
+        self.assertIn(self.past, home.context['past_tables'])
 
     def test_location_tables_on_the_same_date_are_ordered_by_time(self):
         earlier_upcoming = TableFactory(
@@ -66,15 +65,15 @@ class TableLocationVisibilityTest(TestCase):
         response = self.client.get(reverse('table-index'))
         self.assertEqual(len(tables(response)), 2)
 
-    def test_location_search_includes_locations_outside_feed_and_without_tables(self):
+    def test_location_search_includes_locations_without_tables(self):
         response = self.client.get(reverse('location-search'), {'q': 'Club', 'tables': '1'})
         self.assertEqual(
             {result['slug'] for result in response.json()['results']},
             {self.location.slug, self.empty_location.slug},
         )
 
-    def test_picker_suggestions_include_locations_outside_feed(self):
-        followed = LocationFactory(show_tables_in_homepage=False)
+    def test_picker_suggestions_include_followed_locations(self):
+        followed = LocationFactory()
         LocationFollower.objects.create(user_profile=self.profile, location=followed)
         self.client.force_login(self.profile.user)
 

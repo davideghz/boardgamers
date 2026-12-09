@@ -818,7 +818,7 @@ class LocationForm(CroppedCoverMixin, ModelForm, TailwindForm):
         # and changed only through the owner-only transfer flow. As an editable
         # (even hidden) field, anyone allowed to edit a location could take it
         # over or blank it by tampering with the posted value.
-        fields = ['name', 'cover', 'description', 'address', 'city', 'latitude', 'longitude', 'website', 'show_tables_in_homepage', 'opening_hours', 'default_table_time']
+        fields = ['name', 'cover', 'description', 'address', 'city', 'latitude', 'longitude', 'website', 'opening_hours', 'default_table_time']
         # A plain text input: the browser's type="url" check would refuse
         # "www.example.com" before the URLField can add the missing https://.
         widgets = {

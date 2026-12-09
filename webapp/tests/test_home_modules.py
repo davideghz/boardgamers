@@ -1,5 +1,4 @@
 import datetime
-from unittest.mock import patch
 
 from django.test import TestCase
 from django.urls import reverse
@@ -210,8 +209,7 @@ class ManagerTodoTest(TestCase):
 
 class HomeDiscoverCardsTest(TestCase):
     """The home lists its tables and events together in "Activities", by day; every card
-    (tables, events, festivals) has the table card's layout. The separate Tables and Events
-    sections come back with HOME_SPLIT_TABLES_AND_EVENTS."""
+    (tables, events, festivals) has the table card's layout."""
 
     @classmethod
     def setUpTestData(cls):
@@ -274,15 +272,6 @@ class HomeDiscoverCardsTest(TestCase):
         self.assertIn('Evento Demo', section)
         self.assertNotIn(f'>{tables}</h2>', html)
         self.assertNotIn(f'>{events}</h2>', html)
-
-    def test_the_flag_brings_back_the_separate_sections(self):
-        with patch('webapp.views.static_page_views.HOME_SPLIT_TABLES_AND_EVENTS', True):
-            html = self.get('player').content.decode()
-        with override('it'):
-            joint, tables, events = pgettext('navigation', 'Activities'), italian('Tables'), italian('Events')
-        self.assertNotIn(f'>{joint}</h2>', html)
-        self.assertIn(self.data.tables['upcoming'].title, self.section(html, tables))
-        self.assertIn('Evento Demo', self.section(html, events))
 
     def test_festivals_as_their_pages_band(self):
         """Festivals stand out: under «Attività», as the band their pages open with, twice as wide."""

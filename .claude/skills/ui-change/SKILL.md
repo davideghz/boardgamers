@@ -257,11 +257,10 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
   In discover, «Attività» shows the tables and the events together, by day
   (`upcoming_appointments` and `past_appointments` from `_by_day` in `static_page_views.py`), with
   In programma / Passati; the past events follow the same rule as the upcoming ones (the user's
-  locations, else all), the most recent first. The separate Tavoli and Eventi sections are still in
-  `staticpages/home/_discover.html`, hidden: `HOME_SPLIT_TABLES_AND_EVENTS = True` brings them
-  back instead of the joint one. Under it the festivals, as their pages' band (`festival_card`, a
-  `wide` strip). Change what the home lists in the queries they share
-  (`future_tables`, `past_tables`, `upcoming_events`; `past_events` is for the joint one only).
+  locations, else all), the most recent first; every location's tables are there, none opts out.
+  Under it the festivals, as their pages' band (`festival_card`, a `wide` strip). Change what the
+  home lists in the queries «Attività» is made of (`future_tables`, `past_tables`,
+  `upcoming_events`, `past_events`).
 - **A location's page** has the same «Attività»: its tables and the events it organizes, hosts
   or sponsors, by day, In programma / Passati, at most `ACTIVITY_CARDS` cards, «Vedi tutte»
   to the search at the location. The home and the location page share
