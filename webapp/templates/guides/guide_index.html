@@ -1,0 +1,24 @@
+{% extends "base_webapp.html" %}
+{% load i18n custom_tags %}
+
+{% comment %}
+The published guides (Guide, written in the admin), one tile each.
+{% endcomment %}
+
+{% block content %}
+  <div class="max-w-2xl">
+    {% trans "Guides" as page_title %}{% trans "Step by step, how to run your location on Board-Gamers.com." as subtitle %}
+    {% page_header page_title subtitle=subtitle %}
+
+    {% if guides %}
+      <ul class="space-y-2">
+        {% for guide in guides %}
+          <li>{% manage_tile guide.get_absolute_url guide.title guide.summary icon="book" %}</li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      {% trans "No guides yet." as empty_message %}
+      {% empty_state empty_message icon="book" %}
+    {% endif %}
+  </div>
+{% endblock %}

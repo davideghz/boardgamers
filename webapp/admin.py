@@ -17,7 +17,7 @@ from modeltranslation.admin import TabbedTranslationAdmin
 from webapp.fields import NetworkLogoImageField
 from webapp.forms import BannerChangeListForm, BannerForm, LocationPermissionsForm, NetworkForm, NetworkLogoField, SponsorForm
 from webapp.models import UserProfile, Table, TableLink, Comment, Player, Location, Game, LocationFollower, FavoriteUser, Notification, Member, \
-    Membership, MembershipDocument, SignedMembershipDocument, GuestProfile, LocationGame, FAQCategory, FAQ, TelegramGroupConfig, \
+    Membership, MembershipDocument, SignedMembershipDocument, GuestProfile, LocationGame, FAQCategory, FAQ, Guide, TelegramGroupConfig, \
     TelegramSetupToken, Event, Festival, Sponsor, PlayArea, EventDate, PushSubscription, \
     PhysicalTable, EventParticipant, EventGame, EventGameTag, LocationGameTag, LocationNetwork, Network, Banner
 from webapp.services import games as game_services
@@ -497,6 +497,15 @@ class FAQAdmin(TabbedTranslationAdmin):
     list_filter = ('category', 'is_active')
     search_fields = ('question', 'answer')
     raw_id_fields = ('category',)
+
+
+@admin.register(Guide)
+class GuideAdmin(TabbedTranslationAdmin):
+    list_display = ('title', 'slug', 'order', 'is_published')
+    list_editable = ('order', 'is_published')
+    list_filter = ('is_published',)
+    search_fields = ('title', 'summary', 'body')
+    fields = ('slug', 'title', 'summary', 'body', 'order', 'is_published')
 
 
 @admin.register(TelegramGroupConfig)

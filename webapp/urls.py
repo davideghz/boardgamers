@@ -2,7 +2,7 @@ from django.contrib.sitemaps.views import sitemap
 from django.urls import path, include
 
 from .forms import CustomLoginForm
-from .sitemaps import LocationSitemap, GameSitemap, TableSitemap, StaticViewSitemap
+from .sitemaps import LocationSitemap, GameSitemap, GuideSitemap, TableSitemap, StaticViewSitemap
 from .views import table_views, auth_views, location_views, game_views, static_page_views, profile_views, account_views, event_views, pwa_views, telegram_app_views, member_document_views
 from .views import cancellation_views, game_loan_views, festival_views, appointment_search
 from .views.table_views import AddGuestToTableView, RemoveGuestFromTableView
@@ -13,6 +13,7 @@ sitemaps = {
     'locations': LocationSitemap,
     'games': GameSitemap,
     'tables': TableSitemap,
+    'guides': GuideSitemap,
 }
 urlpatterns = [
     # API
@@ -25,6 +26,9 @@ urlpatterns = [
     path("contacts", static_page_views.contacts, name="contacts"),
     path("about", static_page_views.about, name="about"),
     path("press", static_page_views.press, name="press"),
+    path("organize-events", static_page_views.organize_events, name="organize-events"),
+    path("guides/", static_page_views.guide_index, name="guide-index"),
+    path("guides/<slug:slug>/", static_page_views.guide_detail, name="guide-detail"),
     path("select-language", static_page_views.select_language, name="select-language"),
 
     # TABLE

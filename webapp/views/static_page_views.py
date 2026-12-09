@@ -11,7 +11,7 @@ from django.contrib.gis.measure import Distance
 
 from django.db.models import Count, Prefetch
 from django.http import Http404
-from django.shortcuts import render, redirect
+from django.shortcuts import get_object_or_404, render, redirect
 from django.urls import reverse, translate_url
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -26,7 +26,7 @@ from webapp import emails
 from webapp.forms import CustomLoginForm, ContactForm, EventDateForm, LocationPickerWidget
 from webapp.messages import MSG_INSERT_ADDRESS_TO_FIND_NEAR_LOCATIONS, MSG_CONTACT_MESSAGE_SENT_SUCCESSFULLY, \
     MSG_CONTACT_MESSAGE_ERROR
-from webapp.models import Comment, UserProfile, Game, Table, Location, FAQ, Player, Event, Festival, \
+from webapp.models import Comment, UserProfile, Game, Table, Location, FAQ, Guide, Player, Event, Festival, \
     Membership, LocationAccess
 from webapp.services.appointments import (ACTIVITY_CARDS, FESTIVAL_CARDS, by_day, events_at, festival_cards,
                                           past_events)
@@ -341,6 +341,72 @@ def press(request):
             title=_("Press kit"),
             description=_("Logos, colors and information for writing about Board-Gamers.com."),
         ),
+    })
+
+
+# The «Organize events» page: what an evening at the location gets (icon, tone of its box, title, text),
+# the first event's steps and what the same event can grow into.
+ORGANIZE_EVENTS_FEATURES = [
+    ('users', 'bg-primary/15 text-link', _("Who is coming"),
+     _("Players attend with one tap: you see how many they are and who, day by day.")),
+    ('share', 'bg-success-soft text-success', _("A page to share"),
+     _("Every event has its own page, with date, place and description, ready for your group chat and social media.")),
+    ('bell', 'bg-warning-soft text-warning', _("Your followers hear about it"),
+     _("Once it is published, whoever follows your location gets a notification, and the event shows up on "
+       "your page and in the search.")),
+    ('building', 'bg-primary/15 text-link', _("Your tables and games are already there"),
+     _("The event takes place at your location, with its tables and its game library: nothing else to set up.")),
+    ('envelope', 'bg-success-soft text-success', _("Everyone stays informed"),
+     _("If you cancel the event, the people attending are notified. You can restore it at any time.")),
+    ('copy', 'bg-warning-soft text-warning', _("Recurring evenings"),
+     _("Duplicate an event on new dates: every week or every month, without starting over.")),
+]
+ORGANIZE_EVENTS_STEPS = [
+    (_("Create it"), _("From your location's page, Create here → Event: a name, the type and the day are enough. "
+                       "It starts as a draft.")),
+    (_("Publish it"), _("When it is ready, Publish event: it shows up on your page and your followers are notified.")),
+    (_("Share it"), _("Send its link to your group and see who attends, in the event's management.")),
+]
+ORGANIZE_EVENTS_MORE = [
+    _("More days, with their program"),
+    _("Tables open to the public, by play area and station"),
+    _("An event library, with only the games you bring"),
+    _("Table staff: volunteers and demonstrators who open the tables"),
+    _("Events proposed by your members, published by the managers"),
+    _("Linking the event to a festival you take part in"),
+]
+
+
+def organize_events(request):
+    """What a location gets from its events, for who runs one (the managers' banner leads here): the
+    first evening at the location first, then what an event can grow into, and the guides."""
+    return render(request, 'staticpages/organize_events.html', {
+        'features': ORGANIZE_EVENTS_FEATURES,
+        'steps': ORGANIZE_EVENTS_STEPS,
+        'more': ORGANIZE_EVENTS_MORE,
+        'guides': Guide.objects.filter(is_published=True),
+        'meta': Meta(
+            title=_("Organize events"),
+            description=_("Game nights at your location with their participants, up to events over several "
+                          "days: how events work on Board-Gamers.com."),
+        ),
+    })
+
+
+def guide_index(request):
+    return render(request, 'guides/guide_index.html', {
+        'guides': Guide.objects.filter(is_published=True),
+        'meta': Meta(title=_("Guides"), description=_("How to run your location on Board-Gamers.com, step by step.")),
+    })
+
+
+def guide_detail(request, slug):
+    """A published guide; an admin also sees a draft, to read it before publishing it."""
+    guides = Guide.objects.all() if request.user.is_superuser else Guide.objects.filter(is_published=True)
+    guide = get_object_or_404(guides, slug=slug)
+    return render(request, 'guides/guide_detail.html', {
+        'guide': guide,
+        'meta': Meta(title=guide.title, description=guide.summary),
     })
 
 

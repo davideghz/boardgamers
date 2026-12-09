@@ -34,6 +34,15 @@ def render_markdown(value):
     return mark_safe(clean)
 
 
+@register.filter
+def render_guide(value):
+    """A guide's body (Guide.body), written in the admin: render_markdown's tags plus headings and links."""
+    if not value:
+        return ""
+    html = mistune.html(value)
+    return mark_safe(nh3.clean(html, tags=_ALLOWED_TAGS | {"h2", "h3", "a"}, attributes={"a": {"href"}}))
+
+
 
 @register.inclusion_tag("partials/_back_link.html")
 def back_link(url_name, *args, label="", query=None):

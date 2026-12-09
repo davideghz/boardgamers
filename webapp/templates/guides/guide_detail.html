@@ -1,0 +1,19 @@
+{% extends "base_webapp.html" %}
+{% load i18n custom_tags %}
+
+{% comment %}
+A guide: its title, its summary and its text (markdown with headings and links, render_guide).
+An admin also opens a draft, marked as such.
+{% endcomment %}
+
+{% block content %}
+  <div class="max-w-2xl">
+    {% url 'guide-index' as back_url %}{% trans "Guides" as back_label %}
+    {% if guide.is_published %}{% page_header guide.title subtitle=guide.summary back_url=back_url back_label=back_label %}
+    {% else %}{% page_header guide.title subtitle=guide.summary back_url=back_url back_label=back_label status="draft" %}{% endif %}
+
+    <article class="doc-text text-sm leading-relaxed text-content">
+      {{ guide.body|render_guide }}
+    </article>
+  </div>
+{% endblock %}

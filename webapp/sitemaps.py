@@ -1,12 +1,12 @@
 from django.contrib.gis.geos import Point
 from django.contrib.sitemaps import Sitemap
 from django.urls import reverse
-from .models import Location, Game, Table
+from .models import Location, Game, Guide, Table
 
 
 class StaticViewSitemap(Sitemap):
     def items(self):
-        return ['home', 'locations-index', 'privacy', 'terms', 'contacts', 'press']
+        return ['home', 'locations-index', 'privacy', 'terms', 'contacts', 'press', 'organize-events', 'guide-index']
 
     def changefreq(self, item):
         if item == 'home':
@@ -75,3 +75,14 @@ class TableSitemap(Sitemap):
 
     def location(self, obj):
         return reverse('location-detail', args=[obj.slug])
+
+
+class GuideSitemap(Sitemap):
+    changefreq = "monthly"
+    priority = 0.4
+
+    def items(self):
+        return Guide.objects.filter(is_published=True)
+
+    def lastmod(self, obj):
+        return obj.updated_at

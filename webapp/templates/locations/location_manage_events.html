@@ -38,7 +38,13 @@ to each event's management.
       {% if show == 'drafts' %}{% trans "No drafts." as empty_message %}
       {% elif show == 'past' %}{% trans "No past events yet." as empty_message %}
       {% else %}{% trans "No upcoming events." as empty_message %}{% endif %}
-      {% empty_state empty_message icon="calendar" %}
+      {% if show == 'upcoming' %}
+        {% trans "From a game night with its participants to events over several days." as detail %}
+        {% url 'organize-events' as guide_url %}{% trans "How it works" as guide_label %}
+        {% empty_state empty_message detail=detail action_label=guide_label action_url=guide_url action_icon="book" icon="calendar" %}
+      {% else %}
+        {% empty_state empty_message icon="calendar" %}
+      {% endif %}
     {% endif %}
   </div>
 {% endblock %}

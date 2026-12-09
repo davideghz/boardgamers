@@ -58,6 +58,9 @@
                 {% trans "The location's managers can change the venue, the tables or the games after it is created." %}
               {% endif %}
             </p>
+            <p class="text-xs">
+              <a href="{% url 'organize-events' %}" class="rounded font-semibold text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">{% trans "First event? See how it works" %} →</a>
+            </p>
           </div>
         </div>
       {% else %}
