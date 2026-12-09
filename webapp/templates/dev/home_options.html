@@ -67,7 +67,7 @@ next activities. Delete with the view (static_page_views.home_options) once one 
     <p class="mb-1 text-xs font-bold uppercase tracking-widest text-link">Opzione G · Le righe delle liste, più leggere</p>
     <p class="mb-4 text-sm text-content-muted">Le righe di «Le mie attività» e della ricerca, con la copertina sul bordo sinistro, con le stesse regole delle righe compatte.</p>
     <h2 class="mb-3 text-lg font-bold text-content">Le tue prossime attività</h2>
-    <ul class="space-y-2">{% for e in entries %}<li>{% include "components/appointment_row.html" with s=e.g url=e.s.url only %}</li>{% endfor %}</ul>
+    <ul class="space-y-2">{% for e in entries %}<li>{% include "components/appointment_row.html" with s=e.g url=e.s.url csrf_token=csrf_token only %}</li>{% endfor %}</ul>
   </section>
 
   {% endif %}
