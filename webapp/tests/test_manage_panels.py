@@ -62,7 +62,7 @@ class EventManagePanelTest(TestCase):
     def test_every_management_page_is_reachable(self):
         response, slug = self.panel(), self.data.event.slug
         posted = {'event-manage', 'event-manage-publish', 'event-manage-unpublish', 'event-manage-areas-reorder',
-                  'event-manage-categories-reorder', 'event-manage-games-toggle', 'event-manage-game-add',
+                  'event-manage-categories-reorder', 'event-manage-game-add',
                   'event-manage-game-tag-add', 'event-manage-game-tags-reorder', 'event-manage-stations-reorder'}
         # The managers and sponsors belong to the organizing location when there is one
         by_location = {'event-manage-managers', 'event-manage-locations'}

@@ -5,13 +5,18 @@
 {% comment %}
 A location's library (LocationGamesView): the event library's page (events/_library.html), the
 games as components/game_card.html with where each is and, for the active members, the loans.
-Who may not borrow learns why (`borrow_hint`).
+Who may not borrow learns why (`borrow_hint`). Its managers have «Gestisci» (`library_manage_url`)
+and see it while private, saying so.
 {% endcomment %}
 
 {% block content %}
 
   {% url 'location-detail' location.slug as location_url %}
   {% page_header _("Library") count=paginator.count back_url=location_url back_label=location.name %}
+  {% if library_manage_url %}
+    <div class="-mt-3 mb-6">{% action_bar _("Library") manage_url=library_manage_url share=False %}</div>
+    {% if not location.enable_public_games %}<p class="-mt-3 mb-4 text-sm text-content-muted">{% trans "The library is not visible to the public." %}</p>{% endif %}
+  {% endif %}
 
   {% if borrow_hint and total_count %}
     <p class="mb-4 text-sm text-content-muted">

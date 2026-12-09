@@ -155,9 +155,11 @@
     <section aria-labelledby="group-library">
       <h2 id="group-library" class="mb-3 text-xs font-bold uppercase tracking-wide text-content-muted">{% trans "Library" %}</h2>
       <div class="space-y-2">
-        {% url 'event-manage-games' event.slug as url %}{% trans "Library" as title %}
-        {% blocktrans count n=catalog_count asvar description %}{{ n }} game in the library{% plural %}{{ n }} games in the library{% endblocktrans %}
-        {% manage_tile url title description icon="book" %}
+        {# One tile: the library's page leads to its settings and tags #}
+        {% url 'event-manage-games' event.slug as url %}{% trans "Games" as title %}
+        {% if event.catalog_is_public %}{% translate "Public" context "library" as visibility %}{% else %}{% translate "Private" context "library" as visibility %}{% endif %}
+        {% if event.organizer_location_id %}{% manage_tile url title visibility|add:" · "|add:event.get_catalog_mode_display icon="book" count=catalog_count %}
+        {% else %}{% manage_tile url title visibility icon="book" count=catalog_count %}{% endif %}
       </div>
     </section>
 

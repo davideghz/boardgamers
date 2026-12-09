@@ -45,7 +45,7 @@ class LocationGameCSVImportTest(TestCase):
             location=source, game=GameFactory(name='Ritirato', bgg_code='999'), is_archived=True,
         )
 
-        manage = self.client.get(self.url('location-manage-games'))
+        manage = self.client.get(self.url('location-manage-games-transfer'))
         self.assertContains(manage, self.url('location-games-csv-import'))
         export = self.client.get(self.url('location-games-csv', source))
         self.assertContains(export, 'ID BGG')

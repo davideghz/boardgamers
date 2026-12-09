@@ -807,7 +807,7 @@ def ui_gallery(request):
             'image_url': settings.STATIC_URL + settings.DEFAULT_LOCATION_COVER_URL},
         'icon_names': ['chevron-right', 'chevron-down', 'plus', 'check', 'x-mark', 'bolt', 'clock', 'exclamation',
                        'map-pin', 'calendar', 'lock', 'user-plus', 'users', 'cog', 'building', 'envelope',
-                       'puzzle', 'magnifying-glass'],
+                       'puzzle', 'magnifying-glass', 'bars'],
         # A yes/no setting (components/switch_field.html), one per theme so their ids differ
         'switch_sample': _SwitchSample(),
         # A filter with more values (filter_menu_chip) and the games' tiles (components/game_card.html)

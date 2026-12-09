@@ -86,7 +86,12 @@ class UiSmokeTest(TestCase):
             'library_circolo': ('manager', reverse('location-manage-games', kwargs={'slug': data.circolo.slug})),
             'library_game': ('manager', reverse('location-game-detail', kwargs={
                 'slug': data.circolo.slug, 'game_uuid': data.circolo.location_games.order_by('pk').first().uuid})),
-            'library_loans': ('manager', reverse('location-manage-game-loans', kwargs={'slug': data.circolo.slug})),
+            'library_transfer': ('manager', reverse('location-manage-games-transfer', kwargs={'slug': data.circolo.slug})),
+            'library_settings': ('manager', reverse('location-manage-games-settings', kwargs={'slug': data.circolo.slug})),
+            'library_tags': ('manager', reverse('location-manage-game-tags', kwargs={'slug': data.circolo.slug})),
+            'library_event_settings': ('manager', reverse('event-manage-games-settings',
+                                                          kwargs={'slug': data.library_event.slug})),
+            'library_event_tags': ('manager', reverse('event-manage-game-tags', kwargs={'slug': data.library_event.slug})),
             'library_event': ('manager', reverse('event-manage-games', kwargs={'slug': data.library_event.slug})),
             'library_event_game': ('manager', reverse('event-manage-game-detail', kwargs={
                 'slug': data.library_event.slug, 'game_uuid': data.library_event.games.order_by('pk').first().uuid})),
@@ -96,7 +101,7 @@ class UiSmokeTest(TestCase):
     ADMIN_PAGES = {
         'organized_events', 'festival_invitations', 'manage_event', 'manage_draft_event',
         'manage_festival', 'create_initiative', 'festival_events', 'festival_sponsors',
-        'festival_managers', 'library_event', 'library_event_game',
+        'festival_managers', 'library_event', 'library_event_game', 'library_event_settings', 'library_event_tags',
     }
 
     def _login(self, persona):

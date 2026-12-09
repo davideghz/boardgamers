@@ -8,6 +8,9 @@
 
   {% url 'event_detail' event.slug as event_url %}
   {% page_header _("Library") count=paginator.count back_url=event_url back_label=event.name %}
+  {% if library_manage_url %}
+    <div class="-mt-3 mb-6">{% action_bar _("Library") manage_url=library_manage_url share=False %}</div>
+  {% endif %}
 
   {% include "events/_library.html" %}
 

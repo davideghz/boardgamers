@@ -1,5 +1,5 @@
-{# «Vedi tutti →» (see_all in custom_tags.py): under a section, or by its title with below=False #}
-{% if below %}<div class="mt-3">{% endif %}
+{# «Vedi tutti →» (see_all in custom_tags.py): always under a section, after its items #}
+<div class="mt-3">
 <a href="{{ url }}"{% if tabs %} data-tab-link="{{ tabs }}" data-upcoming-href="{{ url }}" data-past-href="{{ past_url }}"{% endif %}{% if aria_label %} aria-label="{{ aria_label }}"{% endif %}
    class="text-sm font-semibold text-link hover:underline">{{ label }} →</a>
-{% if below %}</div>{% endif %}
+</div>

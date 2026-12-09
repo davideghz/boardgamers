@@ -5,18 +5,16 @@ event's own library (EventDetailView; an event that uses its location's library 
 location's page has it); and on a festival's page, the games of all its events, each saying who
 brings it. The page gives `library_url` («Vedi tutti»), `library_manage_url` (for its managers),
 `games_program_url` (a game's tables), `game_query` and `library_id` (the section's id, by default
-event-library). The number of games and «Vedi tutti» by the title, then the first games
+event-library). The number of games by the title, the first games
 (services.event_games.library_preview, location_library_preview), those featured first: a strip on
-phones, a grid from tablets. Under a game, its tables still to be played, when there are some. Its
-managers see why there is no library instead (`library_hint`: private, empty).
+phones, a grid from tablets; «Vedi tutti» under them, as under every section. Under a game, its
+tables still to be played, when there are some. Its managers see why there is no library instead
+(`library_hint`: private, empty).
 {% endcomment %}
 {% with section_id=library_id|default:"event-library" %}
 {% if library_games %}
 <section id="{{ section_id }}" aria-labelledby="{{ section_id }}-title" class="scroll-mt-20">
-  <div class="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-    <h2 id="{{ section_id }}-title" class="text-lg font-bold text-content">{% trans "Library" %} <span class="font-semibold text-content-muted">{{ library_total }}</span></h2>
-    {% see_all library_url below=False %}
-  </div>
+  <h2 id="{{ section_id }}-title" class="mb-3 text-lg font-bold text-content">{% trans "Library" %} <span class="font-semibold text-content-muted">{{ library_total }}</span></h2>
   <ul class="flex gap-3 overflow-x-auto snap-x snap-mandatory pb-2 sm:grid sm:grid-cols-3 lg:grid-cols-6 sm:overflow-visible sm:pb-0"
       style="scrollbar-width: thin">
     {% for entry in library_games %}
@@ -46,6 +44,7 @@ managers see why there is no library instead (`library_hint`: private, empty).
       </li>
     {% endfor %}
   </ul>
+  {% see_all library_url %}
 </section>
 {% elif library_hint %}
 <p class="rounded-xl border border-divider bg-surface-alt px-4 py-3 text-sm text-content-muted">

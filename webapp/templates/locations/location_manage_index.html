@@ -24,6 +24,7 @@ The location's management panel by task (plan G1): first what waits for an answe
             {% if item.key == 'membership_requests' %}{% blocktrans count n=item.count asvar title %}membership request{% plural %}membership requests{% endblocktrans %}
             {% elif item.key == 'layout_requests' %}{% blocktrans count n=item.count asvar title %}layout request{% plural %}layout requests{% endblocktrans %}
             {% elif item.key == 'festival_invitations' %}{% blocktrans count n=item.count asvar title %}festival invitation{% plural %}festival invitations{% endblocktrans %}
+            {% elif item.key == 'overdue_loans' %}{% blocktrans count n=item.count asvar title %}overdue loan{% plural %}overdue loans{% endblocktrans %}
             {% elif item.key == 'draft_events' %}{% blocktrans count n=item.count asvar title %}draft event{% plural %}draft events{% endblocktrans %}
             {% else %}{% blocktrans count n=item.count asvar title %}event without tables{% plural %}events without tables{% endblocktrans %}{% endif %}
             {% todo_card item.url title item.count %}
@@ -87,10 +88,12 @@ The location's management panel by task (plan G1): first what waits for an answe
     <section aria-labelledby="group-library">
       <h2 id="group-library" class="mb-3 text-xs font-bold uppercase tracking-wide text-content-muted">{% trans "Library" %}</h2>
       <div class="space-y-2">
-        {% url 'location-manage-games' location.slug as url %}{% trans "Games" as title %}{% trans "Manage the location's library" as description %}
-        {% manage_tile url title description icon="book" %}
-        {% url 'location-manage-game-loans' location.slug as url %}{% trans "Loans" as title %}{% trans "Who has which game, and until when" as description %}
-        {% manage_tile url title description icon="arrows" %}
+        {# One tile: the library's page leads to its settings, tags, loans, imports and exports #}
+        {% url 'location-manage-games' location.slug as url %}{% trans "Games" as title %}
+        {% if location.enable_public_games %}{% translate "Public" context "library" as visibility %}{% else %}{% translate "Private" context "library" as visibility %}{% endif %}
+        {% if open_loans %}{% blocktrans count n=open_loans asvar loans %}{{ n }} game on loan{% plural %}{{ n }} games on loan{% endblocktrans %}
+        {% elif location.enable_game_loans %}{% trans "loans on" as loans %}{% else %}{% trans "loans off" as loans %}{% endif %}
+        {% manage_tile url title visibility|add:" · "|add:loans icon="book" count=library_games %}
       </div>
     </section>
 

@@ -1157,7 +1157,7 @@ class OrganizedEventForm(EventVenueForm, EventManageDataForm):
 
     class Meta(EventManageDataForm.Meta):
         fields = ['name', 'type', 'description', 'cover', 'venue_location', 'layout_mode', 'venue_name', 'address', 'city',
-                  'latitude', 'longitude', 'phone', 'email', 'catalog_mode', 'leaderboard_enabled', 'table_booking_enabled',
+                  'latitude', 'longitude', 'phone', 'email', 'leaderboard_enabled', 'table_booking_enabled',
                   'participation_enabled', 'show_participants', 'comments_enabled', 'custom_button_title',
                   'custom_button_subtitle', 'custom_button_url']
 
@@ -1203,7 +1203,8 @@ class OrganizedEventForm(EventVenueForm, EventManageDataForm):
 class OrganizedEventCreateForm(EventForm):
     """Creating a location's event. Most are one evening at the location itself, so the event
     takes place there, with its tables and its game library (organized_event_create sets them);
-    the management page (OrganizedEventForm) changes the venue, the layout or the catalog."""
+    the management pages change the venue and the layout (OrganizedEventForm) or the catalog
+    (EventLibrarySettingsForm)."""
 
     #: No venue to choose here (location_event_form.html lists the other fields), and so no contacts:
     #: they serve an unregistered venue only
@@ -1894,11 +1895,30 @@ class LocationGameLoanForm(TailwindForm):
         self.initial.setdefault('due_date', default_loan_due_date(location))
 
 
-class LocationGameLoanSettingsForm(ModelForm, TailwindForm):
+class _LibrarySettingsForm(ModelForm, TailwindForm):
+    """A library's settings page, a location's or an event's: its fields in `sections`, each a
+    title and its field names, shown by partials/_library_settings_form.html."""
+    section_fields = ()
+
+    @property
+    def sections(self):
+        return [(title, [self[name] for name in names if name in self.fields]) for title, names in self.section_fields]
+
+
+class LocationLibrarySettingsForm(_LibrarySettingsForm):
+    section_fields = (
+        (_('Visibility'), ('enable_public_games',)),
+        (_('Loans'), ('enable_game_loans', 'game_loan_days', 'enable_member_game_loans', 'show_game_loan_borrower')),
+    )
+
     class Meta:
         model = Location
-        fields = ['enable_game_loans', 'game_loan_days', 'enable_member_game_loans', 'show_game_loan_borrower']
+        fields = ['enable_public_games', 'enable_game_loans', 'game_loan_days', 'enable_member_game_loans',
+                  'show_game_loan_borrower']
+        labels = {'enable_public_games': _('Public library')}
         help_texts = {
+            'enable_public_games': _(
+                "Visitors can browse your games from the location page. Owners, members and notes stay private."),
             'enable_game_loans': _('When disabled, managers can still record returns and view loan history.'),
             'enable_member_game_loans': _('Members with a valid membership can confirm pickup themselves.'),
             'show_game_loan_borrower': _('Only members with a valid membership at this location see the nickname.'),
@@ -2036,10 +2056,29 @@ class EventGameTagForm(_GameTagNameMixin, ModelForm, TailwindForm):
         return self.event.game_tags.all()
 
 
-class PublicLibraryForm(Form):
-    """«Ludoteca pubblica» on a location's and an event's library management page, a switch that
-    sends itself (partials/_library_public_toggle.html); the page says what on and off do."""
-    enabled = BooleanField(required=False, label=_('Public library'))
+class EventLibrarySettingsForm(_LibrarySettingsForm):
+    """An event's: its catalog only when a location organizes it (the location's library or the
+    event's selection)."""
+    section_fields = (
+        (_('Visibility'), ('enable_public_games',)),
+        (_('Games'), ('catalog_mode',)),
+    )
+
+    class Meta:
+        model = Event
+        fields = ['enable_public_games', 'catalog_mode']
+        help_texts = {
+            'enable_public_games': _(
+                "Visitors can browse the library from the event page, which also shows the games with a tag "
+                "flagged for it."),
+            'catalog_mode': _("The organizing location library, with the event selection, or the event selection "
+                              "only. Automatic: the location's library when the event takes place there."),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if not self.instance.organizer_location_id:
+            self.fields.pop('catalog_mode')
 
 
 class LocationGameTagForm(_GameTagNameMixin, ModelForm, TailwindForm):

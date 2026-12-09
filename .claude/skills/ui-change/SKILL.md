@@ -76,9 +76,10 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
 
 | Need | Use |
 |---|---|
-| Page title, count, main action, back link | `page_header`, `back_link` (its label names the destination) |
-| From a section's first items to all of them («Vedi tutti →») | `see_all` (under the section, or by its title with `below=False`; `feminine`, `aria_label`, the toggle's `tabs`) |
-| Buttons | `button` (primary, secondary, danger, on_dark for a banner; two sizes; `tone` danger or link for a secondary one; `target` for a new tab, `dialog` to open one): never a button's classes by hand |
+| Page title, count, state, main action, back link | `page_header` (`status` for a setting that lasts), `back_link` (its label names the destination). Seldom used tools (imports, exports) get a page of their own linked from the list, not a menu |
+| From a section's first items to all of them («Vedi tutti →») | `see_all`, always under the section after its items, never by the title (`feminine`, `aria_label`, the toggle's `tabs`) |
+| A management page's state | It depends on how long it lasts. A state waiting for an action (a draft to publish, a cancelled event to restore) is a box on top: icon, the state as its title, one line on what it means, the action on the right (`partials/_publication_box.html`, an event's and a festival's panel). A setting that lasts (a library public or private) is a `status_badge` by the title (`page_header`'s `status`), changed in its settings, with a `subtitle` only when something keeps it from working. Never a loose line of text under the title |
+| Buttons | `button` (primary, secondary, danger, on_dark for a banner; two sizes; `tone` danger or link for a secondary one; `target` for a new tab, `dialog` to open one): never a button's classes by hand. Its label follows «Button labels» in `docs/ui-glossary.md`: a verb and its object, or the page it leads to, about three words, not repeating the page. In a row of buttons the most used comes first, on the left, and the rarest last: in a library's row «Impostazioni» first, its public page last |
 | States, types, roles | One way each, words of the glossary. The viewer's own tie in a list (Titolare, Gestore, Socio, Adesione in attesa, Seguita, Organizzatore, Sei iscritto, Stai partecipando): a note by the title, `note` / `location_tie` (`components/note.html`), as in `appointment_body`. The state of a thing (Bozza, Attiva, In attesa, Scaduta, Rifiutata): `status_badge`. Another person's role (the team, a comment's author): `role_badge`. The type: `type_badge` (outlined). Other labels: `badge`. Never a pill written by hand |
 | A row in any list of tables, events, festivals | `appointment_row` |
 | A card with a cover (home, location page) | `table_card`, `event_card` (`tags/activity_card.html`); `festival_card` (`tags/festival_feature_card.html`, its page's band) |
@@ -88,7 +89,7 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
 | Detail page actions | `action_bar`: Edit straight to the data form, Manage, More (Duplicate, Share) |
 | Copies on new dates (a table's, an event's duplicate page) | `partials/_duplicate_dates.html` (the recurrence, `kind`), `partials/_duplicate_details.html` (the summary until «Modifica dettagli»), `DuplicateDatesForm`, `services/duplication.py` |
 | Creating things | `create_menu` ("+ Crea"), only with the entries the viewer may use; not for visitors, who can create nothing without signing in |
-| Management panels | `todo_card` for what waits for an answer, `manage_tile` for the tools |
+| Management panels | `todo_card` for what waits for an answer, `manage_tile` for the tools: one page each, the tile saying its state («7 giochi», «Pubblica · prestiti attivi»). An area with pages of its own (a library) has one tile, to the page where its management starts, which links the others; each of those comes back to it. The settings of an area are a page, never a switch at the top of a list |
 | "You're in" / "You're attending" | `participation_status`; `joined_dialog` after joining |
 | Confirming a POST | `confirm_dialog` (a `<dialog>`); never `confirm()` |
 | Form errors | `error_summary` at the top and `field_errors` by each field (aria-describedby, aria-invalid) |
@@ -101,7 +102,7 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
 | A list's filter with more values | `filter_menu_chip` (a chip that opens its values; GET links, the page dropped) |
 | A filter over values from the whole site | `LocationPickerWidget(chip_label=…)` (the search dialog as a chip, Search's) |
 | A game in any list of games | `components/game_card.html` (the cover tile; a library passes its `entry`) |
-| A library's management, a location's and an event's | `partials/_library_public_toggle.html` («Ludoteca pubblica», `PublicLibraryForm`), `_library_manage_row.html` (a game's row, with the page's `details`), searched on the server and paged (`LIBRARY_MANAGE_PAGE`); a game's page with `_library_game_picker.html`, `_library_choice_chips.html`, `_library_form_actions.html`, its removal in `_danger_zone.html` (`dialog`) with `confirm_dialog` |
+| A library's management, a location's and an event's | The list (`location_manage_games.html`, `event_manage_games.html`), where it all starts (one tile of the panel, «Gestisci» on the public library page): «Aggiungi gioco», «Pubblica» or «Privata» by the title (`page_header`'s `status`; an event's, hidden by its location's library, says why in the subtitle), `partials/_library_tools.html` (by how often they are used: «Impostazioni» (titled «Impostazioni della ludoteca»), where it is made public, «Tag», a location's «Importa ed esporta», then its public page or the preview), «Tutti · In prestito · Usciti» (who has it, until when, the overdue first, «Registra restituzione» as the row's `aside`), `_library_manage_row.html` (a game's row, with the page's `details`), searched on the server and paged (`LIBRARY_MANAGE_PAGE`). The settings (`partials/_library_settings_form.html`: visibility and loans, an event's visibility and catalog), the tags (`partials/_game_tags_panel.html`) and the imports and exports (`location_manage_games_transfer.html`: BGG, CSV, the games' and the loans' CSV) on pages of their own, back to the list. A game's page with its loan and the last returns (the whole history in the loans' CSV), `_library_game_picker.html`, `_library_choice_chips.html`, `_library_form_actions.html`, its removal in `_danger_zone.html` (`dialog`) with `confirm_dialog` |
 | An event's or a festival's dates in its panel | `components/dates_manager.html` (hours changed in place, × with a confirmation, «Aggiungi data» with the errors by the field) |
 
 **Who may do what** comes from code, not from template conditions:
@@ -192,9 +193,9 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
   them, and they are left out of the activities and of the public attendance.
   «Ludoteca» (`events/_event_library.html`), right after «Tavoli», is only for an event with a
   library of its own: one that uses its location's library shows none (the location's page has
-  it). The number of games and «Vedi tutti» by the title, then at most `EVENT_PAGE_GAMES`
+  it). The number of games by the title, then at most `EVENT_PAGE_GAMES`
   (`services.event_games.library_preview`), the featured first with their tag on the cover: a
-  strip on phones, a grid from tablets. Under a game, «N tavoli» only when it has tables still to
+  strip on phones, a grid from tablets, «Vedi tutti» under it. Under a game, «N tavoli» only when it has tables still to
   be played, here and in the library page; no word when it has none. Its managers, when the
   library is private or still empty, get a line saying so with «Gestisci la ludoteca». A
   location's page has the same section after «Attività» (`location_library_preview`). A game of

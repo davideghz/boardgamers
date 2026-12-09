@@ -57,8 +57,8 @@
   <div>
     <h2 class="mb-3 text-xs font-bold uppercase tracking-wide text-content-muted">appointment_row: with the cover, and compact (the user's own lists); a festival's violet on its left edge</h2>
     <ul class="space-y-2">
-      {% for s in row_samples %}<li>{% include "components/appointment_row.html" with s=s url=s.url only %}</li>{% endfor %}
-      {% for s in row_samples %}<li>{% include "components/appointment_row.html" with s=s url=s.url compact=True only %}</li>{% endfor %}
+      {% for s in row_samples %}<li>{% include "components/appointment_row.html" with s=s url=s.url csrf_token=csrf_token only %}</li>{% endfor %}
+      {% for s in row_samples %}<li>{% include "components/appointment_row.html" with s=s url=s.url compact=True csrf_token=csrf_token only %}</li>{% endfor %}
     </ul>
   </div>
 
@@ -112,7 +112,7 @@
       </div>
       {% with dialog_id="demo-attend-"|add:theme %}
         <button type="button" onclick="document.getElementById('{{ dialog_id }}').showModal()" class="rounded-full bg-primary px-4 py-2 text-sm font-bold text-white">Partecipa</button>
-        {% include "components/attend_days_dialog.html" with dialog_id=dialog_id action="#" days=attend_days free_count=2 submit_label="Update dates" cancel_label="Cancel participation" only %}
+        {% include "components/attend_days_dialog.html" with dialog_id=dialog_id action="#" days=attend_days free_count=2 submit_label="Update dates" cancel_label="Cancel participation" csrf_token=csrf_token only %}
       {% endwith %}
     </div>
   </div>

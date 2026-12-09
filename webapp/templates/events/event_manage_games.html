@@ -2,63 +2,46 @@
 {% load custom_tags %}
 {% load i18n %}
 
+{% comment %}
+An event's library, for its managers (EventManageGamesView), where all of its management starts:
+«Aggiungi gioco», whether visitors see it (a badge by the title, and why it is hidden when its
+location keeps it so), its public page and other pages (settings, tags: partials/_library_tools.html),
+the games searched and paged, each a row
+(partials/_library_manage_row.html, as a location's).
+{% endcomment %}
+
 {% block content %}
 
   {% url 'event-manage' event.slug as manage_url %}{% url 'event-manage-game-add' event.slug as add_url %}
-  {% page_header _("Library") count=paginator.count back_url=manage_url back_label=_("Manage") action_label=_("Add game") action_url=add_url %}
+  {% page_header _("Library") count=paginator.count status=visibility subtitle=hidden_note back_url=manage_url back_label=_("Manage") action_label=_("Add game") action_url=add_url %}
+  {% include "partials/_library_tools.html" with tools=tools only %}
 
-  {# ── Public game library toggle (partials/_library_public_toggle.html, as a location's) ── #}
-  {% url 'event-manage-games-toggle' event.slug as toggle_url %}{% url 'event-games' event.slug as public_url %}
-  {# The help follows the switch (enable_public_games); the page link and the note, what visitors get #}
-  {% if event.enable_public_games %}
-    {% trans "Visitors can browse the library from the event page, which also shows the games with a tag flagged for it." as public_help %}
-  {% else %}
-    {% trans "Turn this on to show the library on the event page. Until then only managers can see it." as public_help %}
-  {% endif %}
-  {% if event.catalog_is_public %}{% trans "View public page" as public_label %}{% else %}{% trans "Preview" as public_label %}{% endif %}
-  {% if event.enable_public_games and not event.catalog_is_public %}
-    {% translate "The event catalog stays hidden while the organizing location library is private." as public_note %}
-  {% endif %}
-  {% include "partials/_library_public_toggle.html" with field=public_form.enabled action_url=toggle_url help=public_help page_url=public_url page_label=public_label note=public_note %}
+  <div class="max-w-3xl">
+    {% if event.uses_location_library %}
+      <h2 class="mb-2 text-sm font-semibold text-content">{% translate "Event selection" %}</h2>
+      <p class="mb-2 text-xs text-content-muted">{% translate "These games, which include those of the event tables, are shown together with the organizing location library. Add a library game here to give it a tag." %}</p>
+    {% endif %}
+    <form method="get" action="{{ request.path }}" role="search" class="mb-3">
+      <label for="library-query" class="sr-only">{% trans "Keywords" %}</label>
+      {% trans "Search by game name…" as search_placeholder %}
+      {% include "partials/_search_input.html" with placeholder=search_placeholder input_id="library-query" max_length=200 %}
+    </form>
 
-  {% if event.organizer_location_id %}
-    <p class="mb-4 text-sm text-content-muted">{% if event.uses_location_library %}{% translate "The event catalog uses the organizing location library, plus the event selection." %}{% else %}{% translate "The event catalog uses the event selection." %}{% endif %}
-      <a class="font-semibold text-link hover:underline" href="{% url 'event-manage-data' event.slug %}">{% translate "Change catalog" %}</a></p>
-  {% endif %}
-  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-
-    {# ── Games ───────────────────────────────────────────────────────── #}
-    <div class="lg:col-span-2 min-w-0">
-      {% if event.uses_location_library %}
-        <h2 class="mb-2 text-sm font-semibold text-content">{% translate "Event selection" %}</h2>
-        <p class="mb-2 text-xs text-content-muted">{% translate "These games, which include those of the event tables, are shown together with the organizing location library. Add a library game here to give it a tag." %}</p>
-      {% endif %}
-      <form method="get" action="{{ request.path }}" role="search" class="mb-3">
-        <label for="library-query" class="sr-only">{% trans "Keywords" %}</label>
-        {% trans "Search by game name…" as search_placeholder %}
-        {% include "partials/_search_input.html" with placeholder=search_placeholder input_id="library-query" max_length=200 %}
-      </form>
-
-      {% if entries %}
-        <ul class="space-y-2">
-          {% for entry in entries %}
-            {% url 'event-manage-game-detail' event.slug entry.uuid as entry_url %}
-            {% include "partials/_library_manage_row.html" with url=entry_url|add:list_query game=entry.game details="events/_manage_game_details.html" %}
-          {% endfor %}
-        </ul>
-        {% include "partials/_pagination.html" %}
-      {% elif q %}
-        {% trans "No games found." as no_games %}{% trans "Clear all" as clear_label %}
-        {% empty_state no_games icon="book" action_label=clear_label action_url=request.path action_icon="x-mark" %}
-      {% else %}
-        {% trans "No games yet" as no_games %}{% trans "Add the first game to the library." as no_games_detail %}{% trans "Add game" as add_label %}
-        {% empty_state no_games detail=no_games_detail icon="book" action_label=add_label action_url=add_url %}
-      {% endif %}
-    </div>
-
-    {# ── Tags ─────────────────────────────────────────────────────────── #}
-    {% include "partials/_game_tags_panel.html" with slug=event.slug show_on_event_page=True add_url_name="event-manage-game-tag-add" update_url_name="event-manage-game-tag-update" delete_url_name="event-manage-game-tag-delete" reorder_url_name="event-manage-game-tags-reorder" %}
-
+    {% if entries %}
+      <ul class="space-y-2">
+        {% for entry in entries %}
+          {% url 'event-manage-game-detail' event.slug entry.uuid as entry_url %}
+          {% include "partials/_library_manage_row.html" with url=entry_url|add:list_query game=entry.game details="events/_manage_game_details.html" %}
+        {% endfor %}
+      </ul>
+      {% include "partials/_pagination.html" %}
+    {% elif q %}
+      {% trans "No games found." as no_games %}{% trans "Clear all" as clear_label %}
+      {% empty_state no_games icon="book" action_label=clear_label action_url=request.path action_icon="x-mark" %}
+    {% else %}
+      {% trans "No games yet" as no_games %}{% trans "Add the first game to the library." as no_games_detail %}{% trans "Add game" as add_label %}
+      {% empty_state no_games detail=no_games_detail icon="book" action_label=add_label action_url=add_url %}
+    {% endif %}
   </div>
 
 {% endblock content %}

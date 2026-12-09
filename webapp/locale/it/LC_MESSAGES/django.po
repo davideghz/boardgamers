@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-08 07:53+0100\n"
+"POT-Creation-Date: 2026-12-09 06:24+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -616,6 +616,19 @@ msgstr "Socio"
 msgid "Due date"
 msgstr "Data di rientro prevista"
 
+msgid "Loans"
+msgstr "Prestiti"
+
+msgid "Public library"
+msgstr "Ludoteca pubblica"
+
+msgid ""
+"Visitors can browse your games from the location page. Owners, members and "
+"notes stay private."
+msgstr ""
+"I visitatori possono consultare i vostri giochi dalla pagina "
+"dell'associazione. Proprietari, soci e note restano privati."
+
 msgid "When disabled, managers can still record returns and view loan history."
 msgstr ""
 "Anche con i prestiti disattivati, i gestori possono registrare le "
@@ -652,8 +665,24 @@ msgstr "Ubicazione"
 msgid "A tag with this name already exists."
 msgstr "Esiste già un tag con questo nome."
 
-msgid "Public library"
-msgstr "Ludoteca pubblica"
+msgid "Games"
+msgstr "Giochi"
+
+msgid ""
+"Visitors can browse the library from the event page, which also shows the "
+"games with a tag flagged for it."
+msgstr ""
+"I visitatori possono sfogliare la ludoteca dalla pagina evento, che mostra "
+"anche i giochi con un tag da mettere in evidenza."
+
+msgid ""
+"The organizing location library, with the event selection, or the event "
+"selection only. Automatic: the location's library when the event takes place "
+"there."
+msgstr ""
+"La ludoteca dell'associazione organizzatrice, con la selezione dell'evento, "
+"oppure solo la selezione dell'evento. Automatico: la ludoteca "
+"dell'associazione quando l'evento si svolge nella sua sede."
 
 msgid "Guest name"
 msgstr "Nome ospite"
@@ -3014,10 +3043,6 @@ msgid "Manage"
 msgstr "Gestisci"
 
 msgctxt "page actions"
-msgid "More"
-msgstr "Altro"
-
-msgctxt "page actions"
 msgid "Duplicate"
 msgstr "Duplica"
 
@@ -3104,6 +3129,10 @@ msgstr "Ci sei!"
 
 msgid "Manage"
 msgstr "Gestione"
+
+msgctxt "page actions"
+msgid "More"
+msgstr "Altro"
 
 msgid "You're in"
 msgstr "Sei iscritto"
@@ -3849,41 +3878,11 @@ msgid "Remove game"
 msgstr "Rimuovi gioco"
 
 msgid ""
-"Visitors can browse the library from the event page, which also shows the "
-"games with a tag flagged for it."
+"Group the games of the library. Those shown on the event page put their "
+"games first, with the tag on the cover."
 msgstr ""
-"I visitatori possono sfogliare la ludoteca dalla pagina evento, che mostra "
-"anche i giochi con un tag da mettere in evidenza."
-
-msgid "View public page"
-msgstr "Vedi pagina pubblica"
-
-msgid ""
-"Turn this on to show the library on the event page. Until then only managers "
-"can see it."
-msgstr ""
-"Attivala per mostrare la ludoteca nella pagina evento. Fino ad allora può "
-"vederla solo chi gestisce l'evento."
-
-msgid ""
-"The event catalog stays hidden while the organizing location library is "
-"private."
-msgstr ""
-"Il catalogo dell'evento resta nascosto finché la ludoteca dell'associazione "
-"organizzatrice è privata."
-
-msgid ""
-"The event catalog uses the organizing location library, plus the event "
-"selection."
-msgstr ""
-"Il catalogo dell'evento usa la ludoteca dell'associazione organizzatrice, "
-"più la selezione per l'evento."
-
-msgid "The event catalog uses the event selection."
-msgstr "Il catalogo dell'evento usa la selezione per l'evento."
-
-msgid "Change catalog"
-msgstr "Cambia catalogo"
+"Raggruppa i giochi della ludoteca. Quelli mostrati nella pagina dell'evento "
+"mettono i loro giochi per primi, con il tag sulla copertina."
 
 msgid ""
 "These games, which include those of the event tables, are shown together "
@@ -4042,11 +4041,13 @@ msgid_plural "%(n)s locations"
 msgstr[0] "%(n)s associazione"
 msgstr[1] "%(n)s associazioni"
 
-#, python-format
-msgid "%(n)s game in the library"
-msgid_plural "%(n)s games in the library"
-msgstr[0] "%(n)s gioco in ludoteca"
-msgstr[1] "%(n)s giochi in ludoteca"
+msgctxt "library"
+msgid "Public"
+msgstr "Pubblica"
+
+msgctxt "library"
+msgid "Private"
+msgstr "Privata"
 
 msgid "Cancel the event"
 msgstr "Annulla l’evento"
@@ -4057,6 +4058,19 @@ msgid ""
 msgstr ""
 "Esce dagli elenchi e dalle prenotazioni, e chi partecipa riceve una "
 "notifica. Puoi ripristinarlo."
+
+msgid "Who sees the library, and which games it shows."
+msgstr "Chi vede la ludoteca e quali giochi mostra."
+
+msgid "Library settings"
+msgstr "Impostazioni della ludoteca"
+
+msgid ""
+"The event catalog stays hidden while the organizing location library is "
+"private."
+msgstr ""
+"Il catalogo dell'evento resta nascosto finché la ludoteca dell'associazione "
+"organizzatrice è privata."
 
 msgid "No sponsor locations added yet."
 msgstr "Nessuno sponsor presente."
@@ -4497,9 +4511,6 @@ msgstr "Rimuovi sponsor"
 msgid "Library – %(name)s"
 msgstr "Ludoteca – %(name)s"
 
-msgid "Games"
-msgstr "Giochi"
-
 msgid "Game info"
 msgstr "Info sul gioco"
 
@@ -4620,6 +4631,16 @@ msgstr "Adesione in attesa"
 msgid "Request membership"
 msgstr "Diventa socio"
 
+msgid "Member unavailable"
+msgstr "Socio non disponibile"
+
+#, python-format
+msgid "On loan to %(borrower)s · due %(due_date)s"
+msgstr "In prestito a %(borrower)s · rientro previsto il %(due_date)s"
+
+msgid "Record return"
+msgstr "Registra restituzione"
+
 msgid "You manage this location"
 msgstr "Sei gestore di questa associazione"
 
@@ -4630,6 +4651,11 @@ msgid "membership request"
 msgid_plural "membership requests"
 msgstr[0] "richiesta di adesione"
 msgstr[1] "richieste di adesione"
+
+msgid "overdue loan"
+msgid_plural "overdue loans"
+msgstr[0] "prestito in ritardo"
+msgstr[1] "prestiti in ritardo"
 
 msgid "layout request"
 msgid_plural "layout requests"
@@ -5107,11 +5133,18 @@ msgstr "Giochi usciti"
 msgid "Game loans"
 msgstr "Prestiti"
 
-msgid "Member unavailable"
-msgstr "Socio non disponibile"
+msgid "Past loans"
+msgstr "Prestiti precedenti"
 
-msgid "Record return"
-msgstr "Registra restituzione"
+#, python-format
+msgid "%(loan_date)s – returned on %(return_date)s"
+msgstr "%(loan_date)s – restituito il %(return_date)s"
+
+msgid "The whole history is in the loans' CSV."
+msgstr "Lo storico completo è nel CSV dei prestiti."
+
+msgid "Import and export"
+msgstr "Importa ed esporta"
 
 msgid "Record the return before withdrawing this game."
 msgstr ""
@@ -5137,52 +5170,12 @@ msgstr "Eliminare definitivamente la voce di «%(name)s» dalla ludoteca?"
 msgid "Delete incorrect entry"
 msgstr "Elimina voce errata"
 
-msgid "Loan status"
-msgstr "Stato del prestito"
-
-#, python-format
-msgid "Loan recorded by %(nickname)s"
-msgstr "Prestito registrato da %(nickname)s"
-
-#, python-format
-msgid "Returned on %(return_date)s"
-msgstr "Restituito il %(return_date)s"
-
-#, python-format
-msgid "Return recorded by %(nickname)s"
-msgstr "Restituzione registrata da %(nickname)s"
-
-msgid "No loans match this filter."
-msgstr "Nessun prestito corrisponde al filtro."
-
-msgid "Loan settings"
-msgstr "Impostazioni dei prestiti"
-
-msgid "Import from BoardGameGeek"
-msgstr "Importa da BoardGameGeek"
-
-msgid "Import from CSV"
-msgstr "Importa da CSV"
-
-msgid "Download CSV"
-msgstr "Scarica CSV"
-
 msgid ""
-"Visitors can browse your games from the location page. Owners, members and "
-"notes stay private."
+"Group the games of the library. Only managers see them: they don't appear on "
+"the public library."
 msgstr ""
-"I visitatori possono consultare i vostri giochi dalla pagina "
-"dell'associazione. Proprietari, soci e note restano privati."
-
-msgid ""
-"Turn this on to show the list of your games on the location page. Owners, "
-"members and notes stay private."
-msgstr ""
-"Attivala per mostrare l'elenco dei vostri giochi nella pagina "
-"dell'associazione. Proprietari, soci e note restano privati."
-
-msgid "Current games"
-msgstr "Giochi presenti"
+"Raggruppa i giochi della ludoteca. Li vedono solo i gestori: non compaiono "
+"nella ludoteca pubblica."
 
 msgid "Search by game, member or tag…"
 msgstr "Cerca per gioco, socio o tag…"
@@ -5190,14 +5183,17 @@ msgstr "Cerca per gioco, socio o tag…"
 msgid "No withdrawn games yet."
 msgstr "Nessun gioco uscito dalla ludoteca."
 
+msgid "No games on loan."
+msgstr "Nessun gioco in prestito."
+
+msgid "Record a loan from the page of a game."
+msgstr "Registra un prestito dalla pagina di un gioco."
+
 msgid ""
 "Add the first game to the library, or import a collection from BoardGameGeek."
 msgstr ""
 "Aggiungi il primo gioco alla ludoteca, oppure importa una collezione da "
 "BoardGameGeek."
-
-msgid "Only managers see them: they don't appear on the public library."
-msgstr "Li vedono solo i gestori: non compaiono nella ludoteca pubblica."
 
 msgid "Upload a library export or a UTF-8 CSV with a BGG ID column."
 msgstr "Carica un export della ludoteca o un CSV UTF-8 con la colonna ID BGG."
@@ -5285,6 +5281,39 @@ msgstr "Non riuscito"
 msgid "The import is still running. Leave anyway?"
 msgstr "L'importazione è ancora in corso. Uscire comunque?"
 
+msgid "Bring many games into the library at once, or take its data elsewhere."
+msgstr ""
+"Aggiungi molti giochi alla ludoteca in una volta sola, o porta altrove i "
+"suoi dati."
+
+msgid "Import from BoardGameGeek"
+msgstr "Importa da BoardGameGeek"
+
+msgid "The games a BoardGameGeek user owns: you pick which ones"
+msgstr "I giochi di un utente BoardGameGeek: scegli tu quali"
+
+msgid "Import from CSV"
+msgstr "Importa da CSV"
+
+msgid "A library export, or any CSV with a BGG ID column"
+msgstr "Un export della ludoteca, o un CSV con la colonna ID BGG"
+
+msgid "Export"
+msgstr "Esporta"
+
+msgid "Games (CSV)"
+msgstr "Giochi (CSV)"
+
+msgid "The current games, with their tags, owner and notes"
+msgstr "I giochi attuali, con tag, proprietario e note"
+
+msgid "Loans (CSV)"
+msgstr "Prestiti (CSV)"
+
+msgid "Every loan, open and returned: who, when, and who recorded it"
+msgstr ""
+"Tutti i prestiti, aperti e restituiti: chi, quando e chi li ha registrati"
+
 msgid "Details and visibility"
 msgstr "Dati e visibilità"
 
@@ -5343,14 +5372,17 @@ msgstr "Moduli di iscrizione"
 msgid "The documents members fill in and sign"
 msgstr "I documenti che i soci compilano e firmano"
 
-msgid "Manage the location's library"
-msgstr "Gestisci la ludoteca dell'associazione"
+#, python-format
+msgid "%(n)s game on loan"
+msgid_plural "%(n)s games on loan"
+msgstr[0] "%(n)s gioco in prestito"
+msgstr[1] "%(n)s giochi in prestito"
 
-msgid "Loans"
-msgstr "Prestiti"
+msgid "loans on"
+msgstr "prestiti attivi"
 
-msgid "Who has which game, and until when"
-msgstr "Chi ha quale gioco, e fino a quando"
+msgid "loans off"
+msgstr "prestiti disattivati"
 
 msgid "Integrations"
 msgstr "Integrazioni"
@@ -5363,6 +5395,9 @@ msgstr "Widget"
 
 msgid "Embed upcoming tables on your website"
 msgstr "Incorpora i prossimi tavoli sul tuo sito"
+
+msgid "Who sees the library, and how games are loaned to members."
+msgstr "Chi vede la ludoteca e come i giochi vengono prestati ai soci."
 
 msgid "You will no longer be the owner of this location."
 msgstr "Non sarai più il titolare di questa associazione."
@@ -5482,6 +5517,9 @@ msgstr "Ancora nessun socio."
 
 msgid "Add the first member manually or wait for membership requests."
 msgstr "Aggiungi il primo socio a mano o attendi le richieste di adesione."
+
+msgid "Download CSV"
+msgstr "Scarica CSV"
 
 msgid "Approve membership"
 msgstr "Approva adesione"
@@ -6431,6 +6469,9 @@ msgstr "Seleziona un gioco"
 msgid "Change"
 msgstr "Cambia"
 
+msgid "Library tools"
+msgstr "Strumenti della ludoteca"
+
 msgid "View page"
 msgstr "Vedi pagina"
 
@@ -6973,6 +7014,11 @@ msgid "Membership request to review"
 msgid_plural "Membership requests to review"
 msgstr[0] "Richiesta di adesione da valutare"
 msgstr[1] "Richieste di adesione da valutare"
+
+msgid "Overdue loan"
+msgid_plural "Overdue loans"
+msgstr[0] "Prestito in ritardo"
+msgstr[1] "Prestiti in ritardo"
 
 msgid "Venue layout request"
 msgid_plural "Venue layout requests"
@@ -7954,11 +8000,11 @@ msgstr "Data rimossa."
 msgid "%(game)s – %(name)s"
 msgstr "%(game)s – %(name)s"
 
-msgid "The game library is now visible on the event page."
-msgstr "La ludoteca ora è visibile nella pagina evento."
+msgid "View public page"
+msgstr "Vedi pagina pubblica"
 
-msgid "The game library is now hidden from the event page."
-msgstr "La ludoteca ora è nascosta dalla pagina evento."
+msgid "Library settings saved."
+msgstr "Impostazioni della ludoteca salvate."
 
 #, python-format
 msgid "Game «%(name)s» added to the library."
@@ -8064,28 +8110,11 @@ msgstr "Modifica sponsor"
 msgid "The festival is back to draft and no longer visible to the public."
 msgstr "La manifestazione è tornata in bozza e non è più visibile al pubblico."
 
-msgctxt "game loan filter"
-msgid "Open"
-msgstr "Aperti"
+msgid "Loaned on"
+msgstr "Consegnato il"
 
-msgctxt "game loan filter"
-msgid "Overdue"
-msgstr "In ritardo"
-
-msgctxt "game loan filter"
-msgid "Returned"
-msgstr "Restituiti"
-
-msgctxt "game loan filter"
-msgid "All"
-msgstr "Tutti"
-
-#, python-format
-msgid "Game loans – %(name)s"
-msgstr "Prestiti – %(name)s"
-
-msgid "Game loan settings saved."
-msgstr "Impostazioni dei prestiti salvate."
+msgid "Returned on"
+msgstr "Restituito il"
 
 msgid "Game loan recorded."
 msgstr "Prestito registrato."
@@ -8269,11 +8298,29 @@ msgstr "Questa rete nazionale non è più disponibile."
 msgid "Affiliation removed."
 msgstr "Affiliazione rimossa."
 
-msgid "The game library is now visible on the location page."
-msgstr "La ludoteca ora è visibile nella pagina dell'associazione."
+msgctxt "library filter"
+msgid "All"
+msgstr "Tutti"
 
-msgid "The game library is now hidden from the location page."
-msgstr "La ludoteca ora è nascosta dalla pagina dell'associazione."
+msgctxt "library filter"
+msgid "On loan"
+msgstr "In prestito"
+
+msgctxt "library filter"
+msgid "Withdrawn"
+msgstr "Usciti"
+
+#, python-format
+msgid "Import and export – %(name)s"
+msgstr "Importa ed esporta – %(name)s"
+
+#, python-format
+msgid "Library settings – %(name)s"
+msgstr "Impostazioni della ludoteca – %(name)s"
+
+#, python-format
+msgid "Tags – %(name)s"
+msgstr "Tag – %(name)s"
 
 #, python-format
 msgid "Games played – %(name)s"
@@ -8757,6 +8804,121 @@ msgstr ""
 
 msgid "Connect account"
 msgstr "Collega account"
+
+#~ msgid ""
+#~ "The event catalog uses the organizing location library, plus the event "
+#~ "selection."
+#~ msgstr ""
+#~ "Il catalogo dell'evento usa la ludoteca dell'associazione organizzatrice, "
+#~ "più la selezione per l'evento."
+
+#~ msgid "The event catalog uses the event selection."
+#~ msgstr "Il catalogo dell'evento usa la selezione per l'evento."
+
+#~ msgid "Visitors see it too."
+#~ msgstr "La vedono anche i visitatori."
+
+#~ msgid "Visitors don't see it."
+#~ msgstr "I visitatori non la vedono."
+
+#~ msgctxt "library"
+#~ msgid "Make private"
+#~ msgstr "Rendi privata"
+
+#~ msgctxt "library"
+#~ msgid "Make public"
+#~ msgstr "Rendi pubblica"
+
+#~ msgid "The game library is now visible on the event page."
+#~ msgstr "La ludoteca ora è visibile nella pagina evento."
+
+#~ msgid "The game library is now hidden from the event page."
+#~ msgstr "La ludoteca ora è nascosta dalla pagina evento."
+
+#~ msgid "The game library is now visible on the location page."
+#~ msgstr "La ludoteca ora è visibile nella pagina dell'associazione."
+
+#~ msgid "The game library is now hidden from the location page."
+#~ msgstr "La ludoteca ora è nascosta dalla pagina dell'associazione."
+
+#~ msgid ""
+#~ "Turn this on to show the library on the event page. Until then only "
+#~ "managers can see it."
+#~ msgstr ""
+#~ "Attivala per mostrare la ludoteca nella pagina evento. Fino ad allora può "
+#~ "vederla solo chi gestisce l'evento."
+
+#~ msgid "Change catalog"
+#~ msgstr "Cambia catalogo"
+
+#, python-format
+#~ msgid "%(n)s game in the library"
+#~ msgid_plural "%(n)s games in the library"
+#~ msgstr[0] "%(n)s gioco in ludoteca"
+#~ msgstr[1] "%(n)s giochi in ludoteca"
+
+#~ msgid "Loan status"
+#~ msgstr "Stato del prestito"
+
+#, python-format
+#~ msgid "Loan recorded by %(nickname)s"
+#~ msgstr "Prestito registrato da %(nickname)s"
+
+#, python-format
+#~ msgid "Returned on %(return_date)s"
+#~ msgstr "Restituito il %(return_date)s"
+
+#, python-format
+#~ msgid "Return recorded by %(nickname)s"
+#~ msgstr "Restituzione registrata da %(nickname)s"
+
+#~ msgid "No loans match this filter."
+#~ msgstr "Nessun prestito corrisponde al filtro."
+
+#~ msgid "Loan settings"
+#~ msgstr "Impostazioni dei prestiti"
+
+#~ msgid ""
+#~ "Turn this on to show the list of your games on the location page. Owners, "
+#~ "members and notes stay private."
+#~ msgstr ""
+#~ "Attivala per mostrare l'elenco dei vostri giochi nella pagina "
+#~ "dell'associazione. Proprietari, soci e note restano privati."
+
+#~ msgid "Current games"
+#~ msgstr "Giochi presenti"
+
+#~ msgid "Only managers see them: they don't appear on the public library."
+#~ msgstr "Li vedono solo i gestori: non compaiono nella ludoteca pubblica."
+
+#~ msgid "Manage the location's library"
+#~ msgstr "Gestisci la ludoteca dell'associazione"
+
+#~ msgid "Who has which game, and until when"
+#~ msgstr "Chi ha quale gioco, e fino a quando"
+
+#~ msgctxt "game loan filter"
+#~ msgid "Open"
+#~ msgstr "Aperti"
+
+#~ msgctxt "game loan filter"
+#~ msgid "Overdue"
+#~ msgstr "In ritardo"
+
+#~ msgctxt "game loan filter"
+#~ msgid "Returned"
+#~ msgstr "Restituiti"
+
+#~ msgctxt "game loan filter"
+#~ msgid "All"
+#~ msgstr "Tutti"
+
+#, python-format
+#~ msgid "Game loans – %(name)s"
+#~ msgstr "Prestiti – %(name)s"
+
+#~ msgid "Game loan settings saved."
+#~ msgstr "Impostazioni dei prestiti salvate."
 
 #~ msgid "Danger zone"
 #~ msgstr "Zona Pericolosa"
@@ -9979,3 +10141,17 @@ msgstr "Collega account"
 #~| msgid "Map"
 #~ msgid "May"
 #~ msgstr "Mappa"
+
+#~ msgid "Private: only managers see it."
+#~ msgstr "Privata: la vedono solo i gestori."
+
+#~ msgid "Group the games of the library"
+#~ msgstr "Raggruppa i giochi della ludoteca"
+
+#~ msgid "Loans are off: you can still record returns and view the history."
+#~ msgstr ""
+#~ "I prestiti sono disattivati: puoi comunque registrare le restituzioni e "
+#~ "consultare lo storico."
+
+#~ msgid "Add, edit and withdraw the games; import and export them"
+#~ msgstr "Aggiungi, modifica e ritira i giochi; importali ed esportali"

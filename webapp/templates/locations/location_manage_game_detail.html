@@ -18,7 +18,8 @@
     {% endwith %}
   {% endif %}
 
-  {% if loan or location.enable_game_loans and location_game.is_lendable %}
+  {# ── Loans: the current one, or «Registra prestito», then the last returns ── #}
+  {% if loan or past_loans or location.enable_game_loans and location_game.is_lendable %}
     <section class="mb-6 max-w-xl rounded-xl border border-divider bg-surface p-4" aria-labelledby="game-loans-title">
       <h2 id="game-loans-title" class="text-sm font-bold text-content">{% trans "Game loans" %}</h2>
       {% if loan %}
@@ -31,10 +32,28 @@
         </p>
         <form method="post" action="{% url 'location-game-loan-return' location.slug loan.uuid %}" class="mt-3">
           {% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.get_full_path }}">
           {% trans "Record return" as return_label %}{% button return_label variant="secondary" %}
         </form>
-      {% else %}
+      {% elif location.enable_game_loans and location_game.is_lendable %}
         <div class="mt-3">{% url 'location-game-loan-create' location.slug location_game.uuid as loan_url %}{% trans "Record loan" as loan_label %}{% button loan_label url=loan_url %}</div>
+      {% endif %}
+      {% if past_loans %}
+        <h3 class="mt-4 text-xs font-bold uppercase tracking-wide text-content-muted">{% trans "Past loans" %}</h3>
+        <ul class="mt-2 divide-y divide-divider">
+          {% for past in past_loans %}
+            <li class="py-2 text-sm">
+              <p class="break-words text-content">{% if past.member.location_id == location.pk %}{{ past.member.full_name }}{% else %}{% trans "Member unavailable" %}{% endif %}</p>
+              <p class="text-xs text-content-muted">{% blocktrans with loan_date=past.loaned_at|date:"DATE_FORMAT" return_date=past.returned_at|date:"DATE_FORMAT" %}{{ loan_date }} – returned on {{ return_date }}{% endblocktrans %}</p>
+            </li>
+          {% endfor %}
+        </ul>
+        {% if more_past_loans %}
+          <p class="mt-2 text-xs text-content-muted">
+            {% trans "The whole history is in the loans' CSV." %}
+            <a href="{% url 'location-manage-games-transfer' location.slug %}" class="font-semibold text-link hover:underline">{% trans "Import and export" %}</a>
+          </p>
+        {% endif %}
       {% endif %}
     </section>
   {% endif %}

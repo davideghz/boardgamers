@@ -55,3 +55,16 @@ pages have their own title.
 The label of `{% back_link %}` names the page it leads to: «Gestione» for the management index
 of a location or an event, the location or event name for its public page, «Associazioni» for
 the index of the locations.
+
+## Button labels
+
+A button says in a few words what happens, in the glossary's words:
+
+- An action is a verb and its object, without the article: «Registra prestito», «Annulla
+  evento», «Aggiungi sponsor». The verb alone when the page makes the object clear: «Salva»,
+  «Modifica».
+- A button that leads to another page names that page, as a back link does («Tag», «Vedi pagina
+  pubblica»), in the shortest form that is still clear there.
+- It doesn't repeat what the page already says: in the «Ludoteca» its settings are «Impostazioni»,
+  even if the page they lead to is titled «Impostazioni della ludoteca».
+- About three words at most. What needs more goes on the page, next to the button, not on it.

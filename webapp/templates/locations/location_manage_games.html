@@ -3,82 +3,61 @@
 {% load i18n %}
 
 {% comment %}
-A location's library, for its managers (LocationManageGamesView): «Aggiungi gioco» as the page's
-action and the other tools under it, «Ludoteca pubblica», the current and the withdrawn games (a
-segmented control), searched on the server by game, owner or tag and paged, each a row
-(partials/_library_manage_row.html, as an event's); the tags beside them.
+A location's library, for its managers (LocationManageGamesView), where all of its management
+starts: «Aggiungi gioco», whether visitors see it (a badge by the title), its public page and other
+pages (settings, tags, imports and exports: partials/_library_tools.html), then the games: all, those on loan (who has each and until
+when, the overdue first, with «Registra restituzione») or the withdrawn ones, a segmented control;
+searched on the server by game, owner or tag and paged, each a row
+(partials/_library_manage_row.html, as an event's).
 {% endcomment %}
 
 {% block content %}
 
   {% url 'location-manage' location.slug as manage_url %}
   {% url 'location-add-game' location.slug as add_url %}
-  {% if show_archived %}
-    {% page_header _("Library") count=paginator.count back_url=manage_url back_label=_("Manage") %}
+  {% if status == 'archived' %}
+    {% page_header _("Library") count=paginator.count status=visibility back_url=manage_url back_label=_("Manage") %}
   {% else %}
-    {% page_header _("Library") count=paginator.count back_url=manage_url back_label=_("Manage") action_label=_("Add game") action_url=add_url %}
+    {% page_header _("Library") count=paginator.count status=visibility back_url=manage_url back_label=_("Manage") action_label=_("Add game") action_url=add_url %}
   {% endif %}
+  {% include "partials/_library_tools.html" with tools=tools only %}
 
-  <div class="-mt-3 mb-6 flex flex-wrap gap-2">
-    {% url 'location-manage-game-loans' location.slug as loans_url %}{% trans "Game loans" as loans_label %}{% button loans_label url=loans_url variant="secondary" size="sm" icon="clock" %}
-    {% url 'location-games-bgg-import' location.slug as bgg_url %}{% trans "Import from BoardGameGeek" as bgg_label %}{% button bgg_label url=bgg_url variant="secondary" size="sm" icon="cloud-arrow-up" %}
-    {% url 'location-games-csv-import' location.slug as csv_import_url %}{% trans "Import from CSV" as csv_import_label %}{% button csv_import_label url=csv_import_url variant="secondary" size="sm" icon="cloud-arrow-up" %}
-    {% url 'location-games-csv' location.slug as csv_url %}{% trans "Download CSV" as csv_label %}{% button csv_label url=csv_url variant="secondary" size="sm" icon="document" %}
-  </div>
+  <div class="max-w-3xl">
+    <nav aria-label="{% trans 'Library' %}" class="mb-3 inline-flex flex-wrap items-center gap-0.5 rounded-lg bg-surface-input p-0.5">
+      {% for key, label in statuses.items %}
+        <a href="{{ request.path }}{% if key %}?status={{ key }}{% endif %}" {% if key == status %}aria-current="page"{% endif %}
+           class="rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors sm:px-3 {% if key == status %}bg-surface text-content shadow-sm{% else %}text-content-soft hover:text-content{% endif %}">{{ label }}{% if key == 'on_loan' and open_loans %} <span class="text-content-muted">{{ open_loans }}</span>{% endif %}</a>
+      {% endfor %}
+    </nav>
 
-  {% if not show_archived %}
-    {% url 'location-toggle-public-games' location.slug as toggle_url %}{% url 'location-games' location.slug as public_url %}
-    {% if location.enable_public_games %}
-      {% trans "Visitors can browse your games from the location page. Owners, members and notes stay private." as public_help %}{% trans "View public page" as public_label %}
-      {% include "partials/_library_public_toggle.html" with field=public_form.enabled action_url=toggle_url help=public_help page_url=public_url page_label=public_label %}
+    <form method="get" action="{{ request.path }}" role="search" class="mb-3">
+      {% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
+      <label for="library-query" class="sr-only">{% trans "Keywords" %}</label>
+      {% trans "Search by game, member or tag…" as search_placeholder %}
+      {% include "partials/_search_input.html" with placeholder=search_placeholder input_id="library-query" max_length=200 %}
+    </form>
+
+    {% if location_games %}
+      <ul class="space-y-2">
+        {% for lg in location_games %}
+          {% url 'location-game-detail' location.slug lg.uuid as entry_url %}
+          {% include "partials/_library_manage_row.html" with url=entry_url|add:list_query game=lg.game details="locations/_manage_game_details.html" aside="locations/_manage_game_return.html" %}
+        {% endfor %}
+      </ul>
+      {% include "partials/_pagination.html" %}
+    {% elif q %}
+      {% trans "No games found." as no_games %}{% trans "Clear all" as clear_label %}
+      {% if status %}{% with clear_url=request.path|add:"?status="|add:status %}{% empty_state no_games icon="book" action_label=clear_label action_url=clear_url action_icon="x-mark" %}{% endwith %}
+      {% else %}{% empty_state no_games icon="book" action_label=clear_label action_url=request.path action_icon="x-mark" %}{% endif %}
+    {% elif status == 'archived' %}
+      {% trans "No withdrawn games yet." as no_games %}{% empty_state no_games icon="book" %}
+    {% elif status == 'on_loan' %}
+      {% trans "No games on loan." as no_games %}{% trans "Record a loan from the page of a game." as no_games_detail %}
+      {% empty_state no_games detail=no_games_detail icon="arrows" %}
     {% else %}
-      {% trans "Turn this on to show the list of your games on the location page. Owners, members and notes stay private." as public_help %}
-      {% include "partials/_library_public_toggle.html" with field=public_form.enabled action_url=toggle_url help=public_help %}
+      {% trans "No games yet" as no_games %}{% trans "Add the first game to the library, or import a collection from BoardGameGeek." as no_games_detail %}{% trans "Add game" as add_label %}
+      {% empty_state no_games detail=no_games_detail icon="book" action_label=add_label action_url=add_url %}
     {% endif %}
-  {% endif %}
-
-  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-
-    {# ── Games ───────────────────────────────────────────────────────── #}
-    <div class="lg:col-span-2 min-w-0">
-      <nav aria-label="{% trans 'Library' %}" class="mb-3 inline-flex items-center gap-0.5 rounded-lg bg-surface-input p-0.5">
-        <a href="{{ request.path }}" {% if not show_archived %}aria-current="page"{% endif %}
-           class="rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors sm:px-3 {% if not show_archived %}bg-surface text-content shadow-sm{% else %}text-content-soft hover:text-content{% endif %}">{% trans "Current games" %}</a>
-        <a href="{{ request.path }}?status=archived" {% if show_archived %}aria-current="page"{% endif %}
-           class="rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors sm:px-3 {% if show_archived %}bg-surface text-content shadow-sm{% else %}text-content-soft hover:text-content{% endif %}">{% trans "Withdrawn games" %}</a>
-      </nav>
-
-      <form method="get" action="{{ request.path }}" role="search" class="mb-3">
-        {% if show_archived %}<input type="hidden" name="status" value="archived">{% endif %}
-        <label for="library-query" class="sr-only">{% trans "Keywords" %}</label>
-        {% trans "Search by game, member or tag…" as search_placeholder %}
-        {% include "partials/_search_input.html" with placeholder=search_placeholder input_id="library-query" max_length=200 %}
-      </form>
-
-      {% if location_games %}
-        <ul class="space-y-2">
-          {% for lg in location_games %}
-            {% url 'location-game-detail' location.slug lg.uuid as entry_url %}
-            {% include "partials/_library_manage_row.html" with url=entry_url|add:list_query game=lg.game details="locations/_manage_game_details.html" %}
-          {% endfor %}
-        </ul>
-        {% include "partials/_pagination.html" %}
-      {% elif q %}
-        {% trans "No games found." as no_games %}{% trans "Clear all" as clear_label %}
-        {% if show_archived %}{% with clear_url=request.path|add:"?status=archived" %}{% empty_state no_games icon="book" action_label=clear_label action_url=clear_url action_icon="x-mark" %}{% endwith %}
-        {% else %}{% empty_state no_games icon="book" action_label=clear_label action_url=request.path action_icon="x-mark" %}{% endif %}
-      {% elif show_archived %}
-        {% trans "No withdrawn games yet." as no_games %}{% empty_state no_games icon="book" %}
-      {% else %}
-        {% trans "No games yet" as no_games %}{% trans "Add the first game to the library, or import a collection from BoardGameGeek." as no_games_detail %}{% trans "Add game" as add_label %}
-        {% empty_state no_games detail=no_games_detail icon="book" action_label=add_label action_url=add_url %}
-      {% endif %}
-    </div>
-
-    {% if not show_archived %}
-      {% include "partials/_game_tags_panel.html" with slug=location.slug help_text=_("Only managers see them: they don't appear on the public library.") add_url_name="location-game-tag-add" update_url_name="location-game-tag-update" delete_url_name="location-game-tag-delete" reorder_url_name="location-game-tags-reorder" %}
-    {% endif %}
-
   </div>
 
 {% endblock content %}

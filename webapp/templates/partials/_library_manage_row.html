@@ -1,12 +1,14 @@
 {% load i18n %}
 {% comment %}
-A game in a library's management list, a location's or an event's: the whole row leads to `url`
-(its entry), with the game's cover, its name and, under it, `details` (the page's own template: a
-location's ownership and where the game is, an event's sponsors; both the tags).
+A game in a library's management list, a location's or an event's: the row leads to `url` (its
+entry), with the game's cover, its name and, under it, `details` (the page's own template: a
+location's ownership, where the game is and who has it, an event's sponsors; both the tags).
+`aside`, a template beside the link (under it on phones), holds an action of the row's own: a
+location's «Registra restituzione».
 {% endcomment %}
-<li>
+<li class="flex flex-col rounded-xl border border-divider bg-surface transition-colors hover:bg-surface-alt sm:flex-row sm:items-center">
   <a href="{{ url }}"
-     class="flex items-center gap-3 rounded-xl border border-divider bg-surface p-2.5 transition-colors hover:bg-surface-alt text-decoration-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
+     class="flex min-w-0 flex-1 items-center gap-3 rounded-xl p-2.5 text-decoration-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
     <img src="{{ game.cover_url }}" alt="" loading="lazy" decoding="async"
          class="h-10 w-10 flex-shrink-0 rounded-lg bg-surface-input object-cover">
     <div class="min-w-0 flex-1">
@@ -15,4 +17,5 @@ location's ownership and where the game is, an event's sponsors; both the tags).
     </div>
     {% include "components/icon.html" with name="chevron-right" class="w-4 h-4 text-content-muted" only %}
   </a>
+  {% if aside %}<div class="px-2.5 pb-2.5 sm:shrink-0 sm:p-0 sm:pr-2.5">{% include aside %}</div>{% endif %}
 </li>
