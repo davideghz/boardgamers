@@ -95,8 +95,13 @@ class HomeModulesTest(TestCase):
         self.assertContains(account, reverse('location-manage', args=[self.data.negozio.slug]))
 
     def test_getting_started_follows_the_data_and_goes_away(self):
-        steps = {key: done for key, done, _url in self.get('newcomer').context['getting_started']}
+        response = self.get('newcomer')
+        steps = {key: done for key, done, _url in response.context['getting_started']}
         self.assertEqual(steps, {'city': True, 'follow': False, 'join': False})
+        # Any activity counts, so the step names them all and leads to the whole search
+        self.assertContains(response, italian('Join your first activity'))
+        urls = {key: url for key, _done, url in response.context['getting_started']}
+        self.assertEqual(urls['join'], reverse('appointment-search'))
 
         newcomer = self.data.newcomer
         newcomer.followed_locations.create(location=self.data.negozio)

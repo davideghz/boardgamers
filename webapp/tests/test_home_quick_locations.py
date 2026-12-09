@@ -93,7 +93,7 @@ class HomeByPersonaTest(TestCase):
         self.assertFalse(response.context['shows_my_tables'])
         self.assertTrue(self.table_ids(response))
         self.assertContains(response, italian(
-            'Where your locations have nothing coming up, here are the tables and events from all locations.'))
+            'Where your locations have nothing coming up, here are the activities of all locations.'))
 
     def test_followed_tables_come_first_when_there_are_some(self):
         response = self.get('member')
@@ -147,6 +147,6 @@ class HomeByPersonaTest(TestCase):
         Table.objects.filter(date__gte=timezone.localdate()).delete()
         Event.objects.all().delete()
 
-        self.assertContains(self.get(), italian('No upcoming tables or events right now.'))
+        self.assertContains(self.get(), italian('No upcoming activities right now.'))
         self.assertContains(self.get(), italian('Find a place to play'))
         self.assertContains(self.get('newcomer'), f'href="{reverse("table-new")}"')

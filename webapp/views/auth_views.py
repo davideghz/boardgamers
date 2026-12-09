@@ -40,7 +40,7 @@ class SignupView(generic.CreateView, RedirectURLMixin):
         context = super().get_context_data(**kwargs)
         context['meta'] = Meta(
             title=_("Register"),
-            description=_("Join the community to find game tables nd meet other players."),
+            description=_("Join the community to find places to play and meet other players."),
         )
         return context
 
@@ -63,7 +63,7 @@ class CustomLoginView(LoginView):
         context = super().get_context_data(**kwargs)
         context['meta'] = Meta(
             title=_("Login"),
-            description=_("Access your account to manage your game tables and profile."),
+            description=_("Access your account to manage your activities and profile."),
         )
         if settings.DEBUG:
             context['demo_personas_url'] = reverse('dev-personas')

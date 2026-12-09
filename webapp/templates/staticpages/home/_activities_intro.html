@@ -3,15 +3,15 @@
 <p class="text-xs text-content-muted mb-4">
   {% if not user.is_authenticated %}
     <a href="{% url 'login' %}" class="font-semibold text-link hover:underline">{% trans "Login" %}</a>
-    {% trans "to see tables and events from locations you follow." %}
+    {% trans "to see the activities of the locations you follow." %}
   {% elif shows_my_appointments %}
-    {% trans "Tables and events from your locations." %}
+    {% trans "The activities of your locations." %}
     <a href="{% url 'locations-index' %}" class="font-semibold text-link hover:underline">{% trans "Follow more locations" %}</a>
   {% elif has_my_locations %}
-    {% trans "Where your locations have nothing coming up, here are the tables and events from all locations." %}
+    {% trans "Where your locations have nothing coming up, here are the activities of all locations." %}
     <a href="{% url 'locations-index' %}" class="font-semibold text-link hover:underline">{% trans "Follow more locations" %}</a>
   {% else %}
-    {% trans "Upcoming tables and events from all locations. Follow a location to see its own here first." %}
+    {% trans "Upcoming activities of all locations. Follow a location to see its own here first." %}
     <a href="{% url 'locations-index' %}" class="font-semibold text-link hover:underline">{% trans "Find locations to follow" %}</a>
   {% endif %}
 </p>

@@ -275,7 +275,7 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
   (Tavolo, Evento) for who may create both, else «Crea un tavolo qui» or «Proponi un evento»;
   who may create nothing gets the reason or the membership action instead. The managers' box
   holds only what waits for them and «Vedi come un visitatore»; «Attività» creates nothing
-  except its empty state's «Crea il primo tavolo». The site's «+ Crea» also creates here
+  except its empty state's «Crea il primo tavolo» and «Proponi un evento», each for who may. The site's «+ Crea» also creates here
   (table and, if allowed, event at this location), and `create_menu(location=…)` lists only the
   entries the viewer may use.
 - **Rows are the same for every kind; cards give the festivals their weight; every form says the

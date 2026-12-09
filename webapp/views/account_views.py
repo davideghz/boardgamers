@@ -76,7 +76,7 @@ def locations(request, template_name='accounts/account_locations.html'):
         'managed_locations': managed_locations,
         'meta': Meta(
             title=_("My Locations"),
-            description=_("Manage your locations: create new locations, edit data and manage your game tables."),
+            description=_("Manage your locations: create new locations, edit their data and manage their activities."),
         )
     })
 
@@ -148,7 +148,7 @@ def notifications(request, template_name='accounts/account_notifications.html'):
         'is_paginated': page_obj.has_other_pages(),
         'meta': Meta(
             title=_("Notifications"),
-            description=_("View your notifications: new tables, comments, invitations and community updates."),
+            description=_("View your notifications: new activities, comments, invitations and community updates."),
         )
     })
 

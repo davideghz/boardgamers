@@ -11,7 +11,7 @@
         </span>
         {% if key == 'city' %}{% trans "Set your city, to see what is near you" as step %}
         {% elif key == 'follow' %}{% trans "Follow a location you like" as step %}
-        {% else %}{% trans "Join your first table" as step %}{% endif %}
+        {% else %}{% trans "Join your first activity" as step %}{% endif %}
         {% if done %}
           <span class="text-sm text-content-muted line-through">{{ step }}</span>
         {% else %}
