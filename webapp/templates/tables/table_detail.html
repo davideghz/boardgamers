@@ -53,7 +53,7 @@ side column; the location's, the location's card and «Duplica».
         {% endif %}
         {% url 'table-players' table.slug as manage_url %}
       {% endif %}
-      {% action_bar table.display_title edit_url=edit_url manage_url=manage_url duplicate_url=duplicate_url %}
+      {% action_bar table.display_title edit_url=edit_url manage_url=manage_url duplicate_url=duplicate_url manage_label=_("Invite") share_direct=True %}
     </div>
   </div>
 

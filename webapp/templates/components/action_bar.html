@@ -13,13 +13,14 @@ has it) no menu: Edit, Manage and Duplicate side by side, and nothing when there
     <a href="{{ edit_url }}" class="{{ pill }}">{% include "components/icon.html" with name="pencil" class="w-3.5 h-3.5" only %}{% trans "Edit" %}</a>
   {% endif %}
   {% if manage_url %}
-    <a href="{{ manage_url }}" class="{{ pill }}">{% include "components/icon.html" with name="cog" class="w-3.5 h-3.5" only %}{% trans "Manage" context "page actions" %}</a>
+    <a href="{{ manage_url }}" class="{{ pill }}">{% include "components/icon.html" with name="cog" class="w-3.5 h-3.5" only %}{% if manage_label %}{{ manage_label }}{% else %}{% trans "Manage" context "page actions" %}{% endif %}</a>
   {% endif %}
-  {% if duplicate_url and share %}
+  {% if duplicate_url and share and not share_direct %}
     {% include "components/more_menu.html" with menu_id="page-actions-more" items=more trigger_class=pill only %}
   {% elif duplicate_url %}
     <a href="{{ duplicate_url }}" class="{{ pill }}">{% include "components/icon.html" with name="copy" class="w-3.5 h-3.5" only %}{% trans "Duplicate" context "page actions" %}</a>
-  {% elif share %}
+  {% endif %}
+  {% if share and not duplicate_url or share and share_direct %}
     <button type="button" onclick="bgShare(this)" data-share-title="{{ share_title }}" data-copied-label="{% trans 'Link copied!' %}" class="{{ pill }}">
       {% include "components/icon.html" with name="share" class="w-3.5 h-3.5" only %}<span>{% trans "Share" %}</span>
     </button>
