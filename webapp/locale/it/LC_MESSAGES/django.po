@@ -2252,8 +2252,8 @@ msgstr "Non sei in questo tavolo."
 msgid "The table is closed."
 msgstr "Il tavolo è chiuso"
 
-msgid "Only table players can add guests."
-msgstr "Solo i giocatori del tavolo possono aggiungere ospiti."
+msgid "Only table players and roster managers can add guests."
+msgstr "Solo chi partecipa al tavolo o ne gestisce i partecipanti può aggiungere ospiti."
 
 msgid "This guest is already at the table."
 msgstr "Questo ospite è già al tavolo."
