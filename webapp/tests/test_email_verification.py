@@ -169,3 +169,33 @@ class SignupEmailCaseTest(TestCase):
         User.objects.create_user('mario@example.com', 'mario@example.com')
         form = UserRegistrationForm({'email': 'MARIO@example.com'})
         self.assertIn('email', form.errors)
+
+
+class SendEmailVerificationCodeTest(TestCase):
+    def setUp(self):
+        user = User.objects.create_user(username='mario@example.com', email='mario@example.com', password=PASSWORD)
+        self.profile = UserProfileFactory(user=user, nickname='mario', is_email_verified=False)
+        self.url = reverse('send_email_verification_code')
+
+    @mock.patch('webapp.views.auth_views.emails.send_user_email_verification_code')
+    def test_anonymous_user_is_sent_to_login(self, send):
+        response = self.client.get(self.url)
+
+        self.assertRedirects(response, f"{reverse('login')}?next={self.url}", fetch_redirect_response=False)
+        send.assert_not_called()
+
+    @mock.patch('webapp.views.auth_views.emails.send_user_email_verification_code')
+    def test_unverified_user_gets_the_email(self, send):
+        self.client.force_login(self.profile.user, backend='django.contrib.auth.backends.ModelBackend')
+        self.client.get(self.url)
+
+        send.assert_called_once_with(self.profile)
+
+    @mock.patch('webapp.views.auth_views.emails.send_user_email_verification_code')
+    def test_verified_user_gets_nothing(self, send):
+        self.profile.is_email_verified = True
+        self.profile.save(update_fields=['is_email_verified'])
+        self.client.force_login(self.profile.user, backend='django.contrib.auth.backends.ModelBackend')
+        self.client.get(self.url)
+
+        send.assert_not_called()
