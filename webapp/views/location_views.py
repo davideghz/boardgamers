@@ -1322,7 +1322,7 @@ class LocationManageGamesView(LoginRequiredMixin, View):
             'tools': [
                 {'label': _("View public page") if location.enable_public_games else _("Preview"),
                  'icon': 'arrow-top-right', 'url': reverse('location-games', args=[slug])},
-                {'label': _("Library settings"), 'icon': 'cog',
+                {'label': _("Settings"), 'icon': 'cog',
                  'url': reverse('location-manage-games-settings', args=[slug])},
                 {'label': _("Tags"), 'icon': 'tag', 'url': reverse('location-manage-game-tags', args=[slug]),
                  'count': location.game_tags.count()},

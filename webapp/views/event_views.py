@@ -1463,7 +1463,7 @@ class EventManageGamesView(EventManagerMixin, View):
             'tools': [
                 {'label': _("View public page") if event.catalog_is_public else _("Preview"),
                  'icon': 'arrow-top-right', 'url': reverse('event-games', args=[slug])},
-                {'label': _("Library settings"), 'icon': 'cog', 'url': reverse('event-manage-games-settings', args=[slug])},
+                {'label': _("Settings"), 'icon': 'cog', 'url': reverse('event-manage-games-settings', args=[slug])},
                 {'label': _("Tags"), 'icon': 'tag', 'url': reverse('event-manage-game-tags', args=[slug])},
             ],
             'list_query': library_list_query(request.GET),
