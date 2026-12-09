@@ -12,7 +12,7 @@ with translation.override('it'):
     MOST_PLAYED = translation.gettext("Most played games")
     TOP_GAMERS = translation.gettext("Top gamers")
     TOTAL_GAMERS = translation.gettext("Total gamers")
-    TOTAL_TABLES = translation.gettext("Total tables")
+    TOTAL_ACTIVITIES = translation.gettext("Total activities")
 
 
 class LocationPageSectionsTest(TestCase):
@@ -42,7 +42,7 @@ class LocationPageSectionsTest(TestCase):
         response = self.client.get(self.detail_url)
         self.assertContains(response, MOST_PLAYED)
         self.assertContains(response, TOTAL_GAMERS)
-        self.assertContains(response, TOTAL_TABLES)
+        self.assertContains(response, TOTAL_ACTIVITIES)
         self.assertContains(response, TOP_GAMERS)
 
     def test_hidden_stats_keep_tables_and_other_sections_visible(self):
@@ -53,15 +53,15 @@ class LocationPageSectionsTest(TestCase):
                      title='Upcoming table for stats')
         response = self.client.get(self.detail_url)
         self.assertEqual(response.context['total_gamers_count'], 1)
-        self.assertEqual(response.context['tables_count'], 2)
+        self.assertEqual(response.context['activities_count'], 2)
 
         self.location.show_stats = False
         self.location.save(update_fields=['show_stats'])
         response = self.client.get(self.detail_url)
         self.assertNotContains(response, TOTAL_GAMERS)
-        self.assertNotContains(response, TOTAL_TABLES)
+        self.assertNotContains(response, TOTAL_ACTIVITIES)
         self.assertNotIn('total_gamers_count', response.context)
-        self.assertNotIn('tables_count', response.context)
+        self.assertNotIn('activities_count', response.context)
         self.assertContains(response, 'Past table for stats')
         self.assertContains(response, 'Upcoming table for stats')
         self.assertContains(response, MOST_PLAYED)

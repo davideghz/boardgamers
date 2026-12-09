@@ -4,7 +4,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.messages.views import SuccessMessageMixin
 from django.core.exceptions import ValidationError
-from django.db.models import Count, Q, Subquery, OuterRef, Exists, Value
+from django.db.models import Count, Q, Subquery, OuterRef, Value
 from django.db.models.functions import Coalesce
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy, reverse
@@ -18,7 +18,7 @@ from meta.views import Meta
 
 from boardGames.settings import env
 from webapp.forms import UserProfileAvatarForm, UserProfileForm
-from webapp.models import UserProfile, Game, Player, Table, FavoriteUser
+from webapp.models import UserProfile, Game, Table, FavoriteUser, Event, EventParticipant
 from webapp.services import email_change
 
 from django.utils.translation import gettext_lazy as _
@@ -59,10 +59,14 @@ class UserProfileDetailView(DetailView):
             win_count=Coalesce(Subquery(win_count), Value(0))
         ).filter(play_count__gt=0).order_by('-win_count', '-play_count')
 
+        # «Attività»: the public tables played and the published events attended, only those
+        # that show their participants (a count must not tell who attends a hidden list)
+        tables_played = Table.objects.public().filter(players=user_profile).count()
+        events_attended = EventParticipant.objects.filter(
+            user_profile=user_profile, event__status=Event.PUBLISHED, event__show_participants=True).count()
+
         context.update({
-            'tables': Table.objects.public().filter(players=user_profile).annotate(
-                is_win=Exists(Player.objects.filter(table=OuterRef('pk'), user_profile=user_profile, position=1))
-            ).order_by('-is_win', '-date'),
+            'activities_count': tables_played + events_attended,
             'form': UserProfileAvatarForm(instance=user_profile),
             'games_played': games_played,
             'is_favorite': (self.request.user.is_authenticated and FavoriteUser.objects.filter(

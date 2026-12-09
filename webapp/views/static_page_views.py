@@ -253,13 +253,19 @@ def contacts(request):
     })
 
 
-def about(request):
-    faqs = FAQ.objects.filter(is_active=True).select_related('category').order_by('category__order', 'order')
-    about_stats = {
+def site_stats():
+    """The figures of the About and the press pages. «Attività»: the public tables and the
+    published events."""
+    return {
         'locations': Location.objects.count(),
-        'tables': Table.objects.public().count(),
+        'activities': Table.objects.public().count() + Event.objects.filter(status=Event.PUBLISHED).count(),
         'players': UserProfile.objects.count(),
     }
+
+
+def about(request):
+    faqs = FAQ.objects.filter(is_active=True).select_related('category').order_by('category__order', 'order')
+    about_stats = site_stats()
 
     faq_jsonld = None
     if faqs:
@@ -330,11 +336,7 @@ def press(request):
     return render(request, 'staticpages/press.html', {
         'logos': PRESS_LOGOS,
         'colors': PRESS_COLORS,
-        'stats': {
-            'locations': Location.objects.count(),
-            'tables': Table.objects.public().count(),
-            'players': UserProfile.objects.count(),
-        },
+        'stats': site_stats(),
         'meta': Meta(
             title=_("Press kit"),
             description=_("Logos, colors and information for writing about Board-Gamers.com."),
