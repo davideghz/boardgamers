@@ -32,6 +32,7 @@ from webapp.views.table_views import _links_formset_open, duplicate_dates_contex
 from meta.views import Meta
 from phonenumber_field.phonenumber import to_python
 
+from webapp.messages import MSG_VERIFY_EMAIL_BEFORE_PROCEEDING
 from webapp.models import Event, Table, Player, Game, PlayArea, EventDate, Location, EventParticipant, EventParticipantDate, EventGame, EventGameTag, LocationAccess, Festival, FestivalLinkRequest, UserProfile, GuestProfile
 from webapp.services.appointments import with_matching_day, with_row_counts
 from webapp.services.attend import event_attend, with_gaps
@@ -89,6 +90,10 @@ def organized_event_create(request, slug):
     location = get_object_or_404(Location, slug=slug)
     if not location.can_create_events(request.user):
         raise PermissionDenied
+    if not (request.user.user_profile.is_email_verified or request.user.is_superuser):
+        # As creating a table (table_views._table_creation_refusal)
+        messages.error(request, MSG_VERIFY_EMAIL_BEFORE_PROCEEDING, extra_tags="danger")
+        return redirect('location-detail', location.slug)
     # At the location itself, with its tables and its game library: the management page changes them
     event = Event(organizer_location=location, creator=request.user.user_profile, venue_location=location,
                   layout_mode=Event.LayoutMode.VENUE, catalog_mode=Event.CATALOG_LOCATION)
@@ -117,6 +122,9 @@ def event_duplicate_view(request, slug):
                                slug=slug)
     if not can_duplicate_event(request.user.user_profile, source):
         raise PermissionDenied
+    if not (request.user.user_profile.is_email_verified or request.user.is_superuser):
+        messages.error(request, MSG_VERIFY_EMAIL_BEFORE_PROCEEDING, extra_tags="danger")
+        return redirect('event_detail', slug=source.slug)
     form = EventDuplicateForm(request.POST if request.method == 'POST' else None, request.FILES or None,
                               instance=duplicate_event_draft(source))
     if request.method == 'POST' and form.is_valid():
@@ -842,10 +850,15 @@ class EventJoinView(LoginRequiredMixin, View):
             raise PermissionDenied
         if not event.participation_enabled:
             raise PermissionDenied
-        if event.organizer_location_id and not request.POST.getlist('days') and event.participants.filter(
-                user_profile=user_profile).exists():
+        is_participant = event.participants.filter(user_profile=user_profile).exists()
+        if event.organizer_location_id and not request.POST.getlist('days') and is_participant:
             # No day left in the panel: the participation is cancelled
             return _leave_event(request, event, user_profile)
+        if not (user_profile.is_email_verified or is_participant):
+            # As joining a table: a new participation needs a verified email; who is in already may
+            # still change their days or leave
+            messages.error(request, MSG_VERIFY_EMAIL_BEFORE_PROCEEDING, extra_tags="danger")
+            return redirect('event_detail', slug=slug)
         if event.organizer_location_id:
             try:
                 created = select_event_days(event, user_profile, request.POST.getlist('days'))

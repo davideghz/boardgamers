@@ -18,6 +18,7 @@ from webapp.forms import (
     AddEventManagerForm, EventDateForm, FestivalInitiativeCreateForm, LinkEventToFestivalForm,
     FestivalForm, SponsorForm, TransferOwnershipForm,
 )
+from webapp.messages import MSG_VERIFY_EMAIL_BEFORE_PROCEEDING
 from webapp.models import Event, EventDate, Location, Festival, FestivalDate, FestivalLinkRequest, Table
 from webapp.services.attend import festival_attend, with_gaps
 from webapp.services.event_attendance import festival_attendance, select_festival_days
@@ -377,6 +378,12 @@ def register(request, slug):
     if not festival.participation_enabled:
         raise PermissionDenied
     destination = festival.get_absolute_url()
+    profile = request.user.user_profile
+    if not (profile.is_email_verified or profile.festival_registrations.filter(
+            festival_date__festival=festival, chosen=True).exists()):
+        # As attending an event (event_views.EventJoinView): who is in already may still change their days
+        messages.error(request, MSG_VERIFY_EMAIL_BEFORE_PROCEEDING, extra_tags="danger")
+        return redirect(destination)
     eligible = set(festival.dates.filter(date__gte=timezone.localdate()).values_list('pk', flat=True))
     if not eligible:
         messages.error(request, _('Registration is closed.'))
@@ -487,6 +494,10 @@ def create_initiative(request, slug):
         use_location_picker = False
     if not locations.exists():
         raise PermissionDenied
+    if not (request.user.user_profile.is_email_verified or request.user.is_superuser):
+        # As creating an event (event_views.organized_event_create)
+        messages.error(request, MSG_VERIFY_EMAIL_BEFORE_PROCEEDING, extra_tags="danger")
+        return redirect('festival-initiatives', slug=festival.slug)
     days = _initiative_days(festival)
     if not days.exists():
         messages.error(request, _('This festival has no upcoming dates for new initiatives.'))

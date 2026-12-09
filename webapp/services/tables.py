@@ -16,6 +16,7 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
+from webapp.messages import MSG_VERIFY_EMAIL_BEFORE_PROCEEDING
 from webapp.models import (
     Comment, CommentType, GameOutcome, Location, Notification, NotificationType, Player, ResultMode,
     Table, TableLink,
@@ -361,7 +362,7 @@ def _has_overlapping_table(profile, table):
 def join_table(profile, table):
     """Add `profile` to `table`. Returns a JoinResult; raises TableActionError."""
     if not profile.is_email_verified:
-        raise TableActionError('email_not_verified', 'Verify email to join table.')
+        raise TableActionError('email_not_verified', MSG_VERIFY_EMAIL_BEFORE_PROCEEDING)
 
     if not table.is_session_active:
         raise TableActionError('table_closed', _('The table is closed. You cannot join.'))
