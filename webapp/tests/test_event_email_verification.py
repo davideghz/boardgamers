@@ -1,8 +1,9 @@
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.translation import override
 
-from webapp.models import EventParticipant
+from webapp.models import EventParticipant, FestivalDateParticipant
 from webapp.services.tables import TableActionError, join_table
 from webapp.services.ui_personas import seed_ui_personas
 from webapp.tests.test_location_table_access import italian
@@ -61,6 +62,33 @@ class EventEmailVerificationTest(TestCase):
         night = self.data.night
         response = self.client.get(reverse('event-duplicate', args=[night.slug]))
         self.assertRedirects(response, reverse('event_detail', args=[night.slug]))
+
+    def register(self, festival):
+        days = [str(pk) for pk in festival.dates.filter(date__gte=timezone.localdate()).values_list('pk', flat=True)]
+        return self.client.post(reverse('festival-register', args=[festival.slug]), {'days': days}, follow=True)
+
+    def test_unverified_users_cannot_register_to_a_festival(self):
+        festival = self.data.festival
+        newcomer = self.as_unverified('newcomer')
+        response = self.register(festival)
+        self.assertContains(response, italian(VERIFY))
+        self.assertFalse(FestivalDateParticipant.objects.filter(
+            festival_date__festival=festival, user_profile=newcomer).exists())
+
+        # Who is registered already may still change their days
+        FestivalDateParticipant.objects.create(festival_date=festival.dates.order_by('date').last(),
+                                               user_profile=newcomer)
+        response = self.register(festival)
+        self.assertNotContains(response, italian(VERIFY))
+        self.assertEqual(FestivalDateParticipant.objects.filter(
+            festival_date__festival=festival, user_profile=newcomer, chosen=True).count(),
+            festival.dates.filter(date__gte=timezone.localdate()).count())
+
+    def test_unverified_managers_cannot_create_initiatives(self):
+        festival = self.data.festival
+        self.as_unverified('manager')
+        response = self.client.get(reverse('festival-create-initiative', args=[festival.slug]))
+        self.assertRedirects(response, reverse('festival-initiatives', args=[festival.slug]))
 
     def test_superusers_create_without_a_verified_email(self):
         self.as_unverified('admin')
