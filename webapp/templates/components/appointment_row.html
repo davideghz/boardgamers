@@ -18,7 +18,10 @@ after a `caption`.
     {% endif %}
     <div class="min-w-0 flex-1 px-3 py-1.5">{% include "components/appointment_body.html" with date_outside=True %}</div>
   {% else %}
-    <img loading="lazy" decoding="async" src="{{ s.image_url }}" alt="" class="w-[84px] flex-shrink-0 border-r border-divider bg-surface-input object-cover sm:w-24">
+    {# The cover fills a box of its own, so its aspect ratio never sets the row's height #}
+    <div class="relative min-h-[84px] w-[84px] flex-shrink-0 border-r border-divider bg-surface-input sm:min-h-24 sm:w-24">
+      <img loading="lazy" decoding="async" src="{{ s.image_url }}" alt="" class="absolute inset-0 h-full w-full object-cover">
+    </div>
     <div class="min-w-0 flex-1 py-3 pl-3">{% include "components/appointment_body.html" %}</div>
     <span class="flex items-center px-3">{% include "components/icon.html" with name="chevron-right" class="w-4 h-4 text-content-muted" only %}</span>
   {% endif %}

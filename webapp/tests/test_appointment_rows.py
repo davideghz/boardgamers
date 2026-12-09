@@ -43,7 +43,9 @@ class AppointmentRowsTest(TestCase):
         row = self.row(html, 'Tavolo aperto')
         self.assertIn('text-lg font-extrabold leading-none text-content">{}</span>'.format(table.date.day), row)
         self.assertIn(f'font-bold leading-tight text-content">{table.time:%H:%M}</span>', row)  # in the date block
-        self.assertIn(f'src="{table.cover_url}" alt="" class="w-[84px]', row)  # the cover on the left edge
+        # The cover on the left edge, in a box of its own: its aspect ratio never sets the row's height
+        self.assertIn('class="relative min-h-[84px] w-[84px] flex-shrink-0', row)
+        self.assertIn(f'src="{table.cover_url}" alt="" class="absolute inset-0 h-full w-full object-cover"', row)
         self.assertIn(f'</svg>\n{table.total_players}/{table.max_players}<span class="sr-only"> {italian("players")}<', row)
         # The type alone over the title: the date is in the badge
         self.assertNotIn(f'{table.time:%H:%M}</p>', row)
