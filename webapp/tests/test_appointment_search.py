@@ -177,8 +177,7 @@ class AppointmentSearchTest(TestCase):
         # "Find a place to play" and the "See all" of the home's "Activities" (with the address of
         # its upcoming tab in data-upcoming-href)
         self.assertContains(response, f'href="{self.url}"', count=7)
-        # The tables and events indexes are linked from their sections, hidden while the home joins
-        # tables and events (HOME_SPLIT_TABLES_AND_EVENTS): "See all" of the joint one leads to the search
+        # "See all" of the home's "Activities" leads to the search, not to the tables or events index
         self.assertContains(response, f'href="{reverse("festival-list")}"')
         self.assertContains(response, self.festival.get_absolute_url())
         self.assertNotContains(response, draft.name)

@@ -46,12 +46,6 @@ from django.contrib.auth import login as auth_login, logout as auth_logout
 from django.contrib.auth.models import User
 
 
-#: The home shows its tables and events together, in "Activities". The two separate
-#: sections are still in the template (staticpages/home/_discover.html): True shows them again
-#: instead of the joint one.
-HOME_SPLIT_TABLES_AND_EVENTS = False
-
-
 def homepage_view(request):
     user_location = None
     user_created_locations = None
@@ -77,12 +71,12 @@ def homepage_view(request):
     # Query per i tavoli futuri
     future_tables = Table.objects.select_related('author', 'author__user', 'location', 'play_area', 'physical_table').prefetch_related(
         comments_prefetch, players_prefetch, games_prefetch
-    ).filter(date__gte=today, location__show_tables_in_homepage=True, event__isnull=True).order_by('date')
+    ).filter(date__gte=today, event__isnull=True).order_by('date')
 
     # Query per i tavoli passati
     past_tables = Table.objects.select_related('author', 'author__user', 'location', 'play_area', 'physical_table').prefetch_related(
         comments_prefetch, players_prefetch, games_prefetch
-    ).filter(date__lt=today, location__show_tables_in_homepage=True, event__isnull=True).order_by('-date')[:12]
+    ).filter(date__lt=today, event__isnull=True).order_by('-date')[:12]
 
     # Se la posizione dell'utente è disponibile, ordina i tavoli futuri per distanza e filtra le locations vicine
     if user_location:
@@ -150,7 +144,6 @@ def homepage_view(request):
         'shows_my_tables': shows_my_tables,
         'has_my_locations': bool(my_location_ids),
         'upcoming_events': upcoming_events,
-        'split_tables_and_events': HOME_SPLIT_TABLES_AND_EVENTS,
         'upcoming_appointments': by_day(future_tables[:ACTIVITY_CARDS], upcoming_events, today)[:ACTIVITY_CARDS],
         'past_appointments': by_day(past_tables[:ACTIVITY_CARDS], ended_events, today, past=True)[:ACTIVITY_CARDS],
         'festival_items': [('festival', festival) for festival in upcoming_festivals],
