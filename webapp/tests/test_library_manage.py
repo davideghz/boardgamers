@@ -191,6 +191,16 @@ class LibraryManageTest(TestCase):
         # Changed in the settings only: no form on the list for it
         self.assertNotIn('name="enabled"', html)
 
+    def test_the_most_used_tools_come_first(self):
+        for url, settings, public in (
+                (self.manage_url, reverse('location-manage-games-settings', args=[self.circolo.slug]),
+                 reverse('location-games', args=[self.circolo.slug])),
+                (self.event_url, reverse('event-manage-games-settings', args=[self.data.library_event.slug]),
+                 reverse('event-games', args=[self.data.library_event.slug]))):
+            with self.subTest(url=url):
+                links = [tool['url'] for tool in self.client.get(url).context['tools']]
+                self.assertEqual((links[0], links[-1]), (settings, public))
+
     def test_the_tags_have_their_page(self):
         url = reverse('location-manage-game-tags', args=[self.circolo.slug])
         self.assertContains(self.client.get(url), 'id="tags-list"')

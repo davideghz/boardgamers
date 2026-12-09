@@ -1319,15 +1319,15 @@ class LocationManageGamesView(LoginRequiredMixin, View):
             'status': status,
             'open_loans': open_loans,
             'visibility': 'public' if location.enable_public_games else 'private',
-            'tools': [
-                {'label': _("View public page") if location.enable_public_games else _("Preview"),
-                 'icon': 'arrow-top-right', 'url': reverse('location-games', args=[slug])},
+            'tools': [  # the most used first
                 {'label': _("Settings"), 'icon': 'cog',
                  'url': reverse('location-manage-games-settings', args=[slug])},
                 {'label': _("Tags"), 'icon': 'tag', 'url': reverse('location-manage-game-tags', args=[slug]),
                  'count': location.game_tags.count()},
                 {'label': _("Import and export"), 'icon': 'arrows',
                  'url': reverse('location-manage-games-transfer', args=[slug])},
+                {'label': _("View public page") if location.enable_public_games else _("Preview"),
+                 'icon': 'arrow-top-right', 'url': reverse('location-games', args=[slug])},
             ],
             'list_query': library_list_query(request.GET),
             'meta': Meta(title=_("Library – %(name)s") % {'name': location.name}),
