@@ -159,6 +159,18 @@ class WebRosterPagesTest(TestCase):
         self.assertFalse(Player.objects.filter(
             table=self.table, user_profile=self.newcomer).exists())
 
+    def test_manager_can_add_a_guest_without_joining(self):
+        guest = GuestProfile.objects.create(owner=self.manager, name='Ospite')
+        self.client.force_login(self.manager.user)
+        detail_url = reverse('table-detail', kwargs={'slug': self.table.slug})
+        add_url = reverse('table-add-guest', kwargs={'slug': self.table.slug})
+
+        self.assertContains(self.client.get(detail_url), add_url)
+        self.client.post(add_url, {'guest_id': guest.id})
+
+        self.assertTrue(Player.objects.filter(table=self.table, guest_profile=guest).exists())
+        self.assertFalse(Player.objects.filter(table=self.table, user_profile=self.manager).exists())
+
     def test_manager_sees_the_guest_remove_control(self):
         guest_owner = UserProfileFactory()
         join_table(guest_owner, self.table)

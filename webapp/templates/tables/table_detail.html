@@ -25,16 +25,16 @@ side column; the location's, the location's card and «Duplica».
   </div>
 
   {# ── COVER IMAGE (mobile only) ─────────────────────────────────────── #}
-  <div class="lg:hidden w-full h-48 rounded-2xl overflow-hidden mb-6">
+  <div class="lg:hidden relative w-full h-48 rounded-2xl overflow-hidden mb-6">
     {% include "partials/_table_cover.html" with table=table img_class="w-full h-full object-cover" box_class="w-full h-full" icon_class="w-12 h-12" text_class="text-sm" only %}
+    <span class="absolute right-3 top-3 flex rounded-full bg-surface shadow-sm">{% status_badge table.status %}</span>
   </div>
 
   {# ── PAGE HEADER ───────────────────────────────────────────────────── #}
   <div class="mb-6">
-    <div class="mb-2 flex flex-wrap items-center gap-1.5">
-      {% status_badge table.status %}
-      {% if table.category %}{% badge table.category.name "info" %}{% endif %}
-    </div>
+    {% if table.category %}
+      <div class="mb-2 flex">{% badge table.category.name "info" %}</div>
+    {% endif %}
     <h1 class="text-2xl lg:text-3xl font-extrabold text-content mb-1">{{ table.display_title }}</h1>
     {% if table.game %}
       <a href="{% url 'game-detail' table.game.slug %}" target="_blank"
@@ -174,8 +174,9 @@ side column; the location's, the location's card and «Duplica».
       <div class="sticky top-6 space-y-4">
 
         {# Cover image — desktop only #}
-        <div class="hidden lg:block rounded-xl overflow-hidden">
+        <div class="hidden lg:block relative rounded-xl overflow-hidden">
           {% include "partials/_table_cover.html" with table=table img_class="w-full h-40 object-cover" box_class="w-full h-40" icon_class="w-10 h-10" text_class="text-xs" only %}
+          <span class="absolute right-2 top-2 flex rounded-full bg-surface shadow-sm">{% status_badge table.status %}</span>
         </div>
 
         {# CTA card #}

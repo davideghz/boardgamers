@@ -436,9 +436,9 @@ def add_guest(profile, table, guest):
     if not table.is_session_active:
         raise TableActionError('table_closed', _("The table is closed."))
 
-    # Only players at the table can add guests
-    if not Player.objects.filter(table=table, user_profile=profile).exists():
-        raise TableActionError('not_at_table', _("Only table players can add guests."))
+    if not (can_manage_roster(profile, table)
+            or Player.objects.filter(table=table, user_profile=profile).exists()):
+        raise TableActionError('not_at_table', _("Only table players and roster managers can add guests."))
 
     if Player.objects.filter(table=table, guest_profile=guest).exists():
         raise TableActionError(
