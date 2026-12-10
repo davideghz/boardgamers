@@ -2,6 +2,9 @@
 
 Manage banners in **Administration → Other → Banners**. New banners are inactive until enabled.
 The contributor invitation is created by migration `0103_seed_contributor_banner` without a cover.
+The events announcement for the location managers (`events-launch`, leading to «Organizza eventi»,
+`/organize-events`) is created off by migration `0136_seed_events_launch`: turn it on from the
+admin once the page is online.
 
 Each banner has:
 

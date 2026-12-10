@@ -1,0 +1,22 @@
+{% load i18n custom_tags %}
+{% comment %}
+The «Organize events» page's call, in its hero and at its end, by who is looking: who may create
+events creates one; a visitor signs up or logs in first; who may not is told who creates them.
+`guide` (the first published guide, if any) adds «Leggi la guida».
+{% endcomment %}
+<div class="flex flex-col items-center gap-3">
+  <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+    {% if viewer.can_create_events %}
+      {% url 'event-create' as create_url %}
+      {% button _("Create event") url=create_url icon="plus" %}
+    {% elif not viewer.is_authenticated %}
+      {% url 'signup' as signup_url %}{% url 'login' as login_url %}
+      {% button _("Create a free account") url=signup_url icon="user" %}
+      {% button _("Log in") url=login_url|add:"?next="|add:request.path variant="on_dark" %}
+    {% endif %}
+    {% if guide %}{% button _("Read the guide") url=guide.get_absolute_url variant="on_dark" icon="book" %}{% endif %}
+  </div>
+  {% if viewer.is_authenticated and not viewer.can_create_events %}
+    <p class="max-w-md text-sm text-blue-100">{% trans "Events are created by who runs a location, and by its members when the managers allow it." %}</p>
+  {% endif %}
+</div>

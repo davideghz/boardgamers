@@ -42,6 +42,9 @@ class UiSmokeTest(TestCase):
             'events': reverse('event-index'),
             'festivals': reverse('festival-list'),
             'circolo_library': reverse('location-games', kwargs={'slug': data.circolo.slug}),
+            'organize_events': reverse('organize-events'),
+            'guides': reverse('guide-index'),
+            'guide': reverse('guide-detail', kwargs={'slug': 'first-event'}),
         }
 
     def _account_pages(self):

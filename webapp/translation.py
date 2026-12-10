@@ -1,6 +1,6 @@
 from modeltranslation.translator import translator, TranslationOptions
 
-from webapp.models import Banner, FAQCategory, FAQ
+from webapp.models import Banner, FAQCategory, FAQ, Guide
 
 
 class FAQCategoryTranslationOptions(TranslationOptions):
@@ -13,6 +13,14 @@ class FAQTranslationOptions(TranslationOptions):
 
 translator.register(FAQCategory, FAQCategoryTranslationOptions)
 translator.register(FAQ, FAQTranslationOptions)
+
+
+class GuideTranslationOptions(TranslationOptions):
+    fields = ('title', 'summary', 'body')
+    required_languages = {'default': ('title', 'body')}
+
+
+translator.register(Guide, GuideTranslationOptions)
 
 
 class BannerTranslationOptions(TranslationOptions):

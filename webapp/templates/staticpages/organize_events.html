@@ -1,0 +1,111 @@
+{% extends "base_webapp.html" %}
+{% load i18n custom_tags %}
+
+{% comment %}
+«Organizza eventi»: what a location gets from its events, for who runs one (the managers' banner
+«events-launch» leads here). The About page's sections: hero, cards, steps, what comes next, the
+guides and the closing call (_organize_events_cta.html, by who is looking).
+{% endcomment %}
+
+{% block content %}
+{% with guide=guides.0 %}
+
+  {# ── HERO ─────────────────────────────────────────────────────────── #}
+  <section class="mb-16">
+    <div class="rounded-2xl px-6 py-14 md:py-20 text-center bg-brand-gradient">
+      <p class="text-xs font-bold uppercase tracking-widest text-blue-300 mb-3">{% trans "For clubs & associations" %}</p>
+      <h1 class="text-3xl md:text-5xl font-extrabold text-white leading-tight mb-4">{% trans "Organize events for your community" %}</h1>
+      <p class="text-base md:text-lg text-blue-100 max-w-xl mx-auto mb-8">
+        {% trans "From a game night at your location to events over several days: create it in a minute, gather its participants, let everyone know." %}
+      </p>
+      {% include "staticpages/_organize_events_cta.html" %}
+    </div>
+  </section>
+
+  {# ── WHAT YOU GET ──────────────────────────────────────────────────── #}
+  <section class="mb-16" aria-labelledby="organize-get">
+    <div class="text-center mb-8">
+      <p class="text-xs font-bold uppercase tracking-widest text-link mb-2">{% trans "What you get" %}</p>
+      <h2 id="organize-get" class="text-2xl font-extrabold text-content">{% trans "Everything a game night needs" %}</h2>
+    </div>
+    <ul class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      {% for icon, tone, title, text in features %}
+        <li class="flex gap-4 rounded-xl border border-divider bg-surface p-5">
+          <span class="flex-shrink-0 w-10 h-10 rounded-xl {{ tone }} flex items-center justify-center">{% include "components/icon.html" with name=icon class="w-5 h-5" only %}</span>
+          <div>
+            <h3 class="text-sm font-bold text-content mb-1">{{ title }}</h3>
+            <p class="text-xs text-content-muted leading-relaxed">{{ text }}</p>
+          </div>
+        </li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  {# ── FIRST EVENT ───────────────────────────────────────────────────── #}
+  <section class="mb-16" aria-labelledby="organize-steps">
+    <div class="text-center mb-8">
+      <p class="text-xs font-bold uppercase tracking-widest text-link mb-2">{% trans "How it works" %}</p>
+      <h2 id="organize-steps" class="text-2xl font-extrabold text-content">{% trans "Your first event in three steps" %}</h2>
+    </div>
+    <ol class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      {% for title, text in steps %}
+        <li class="rounded-xl border border-divider bg-surface p-5">
+          <span class="mb-3 flex h-8 w-8 items-center justify-center rounded-full bg-primary text-sm font-extrabold text-white">{{ forloop.counter }}</span>
+          <h3 class="text-sm font-bold text-content mb-1">{{ title }}</h3>
+          <p class="text-xs text-content-muted leading-relaxed">{{ text }}</p>
+        </li>
+      {% endfor %}
+    </ol>
+    {% if guide %}
+      <p class="mt-6 text-center">
+        <a href="{{ guide.get_absolute_url }}" class="rounded text-sm font-semibold text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">{% trans "Read the whole guide" %} →</a>
+      </p>
+    {% endif %}
+  </section>
+
+  {# ── WHEN YOU WANT MORE ────────────────────────────────────────────── #}
+  <section class="mb-16" aria-labelledby="organize-more">
+    <div class="text-center mb-8">
+      <p class="text-xs font-bold uppercase tracking-widest text-link mb-2">{% trans "Beyond the game night" %}</p>
+      <h2 id="organize-more" class="text-2xl font-extrabold text-content">{% trans "The event grows with you" %}</h2>
+      <p class="text-sm text-content-muted mt-2 max-w-xl mx-auto">{% trans "The same event, from its management, when you need more than an evening." %}</p>
+    </div>
+    <div class="rounded-xl border border-divider bg-surface p-6">
+      <ul class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 text-sm text-content">
+        {% for item in more %}
+          <li class="flex items-start gap-2">{% include "components/icon.html" with name="check" class="mt-0.5 w-4 h-4 text-success" only %}{{ item }}</li>
+        {% endfor %}
+      </ul>
+      <div class="mt-5 flex flex-wrap items-center gap-2 border-t border-divider-soft pt-4 text-sm text-content-muted">
+        {% trans "Coming soon" as soon %}{% badge soon tone="info" %}
+        {% trans "Tournaments: brackets, standings, rounds." %}
+      </div>
+    </div>
+  </section>
+
+  {# ── GUIDES ────────────────────────────────────────────────────────── #}
+  {% if guides %}
+    <section class="mb-16" aria-labelledby="organize-guides">
+      <h2 id="organize-guides" class="text-xl font-extrabold text-content mb-4">{% trans "Guides" %}</h2>
+      <ul class="space-y-2">
+        {% for item in guides %}
+          <li>{% manage_tile item.get_absolute_url item.title item.summary icon="book" %}</li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+
+  {# ── FINAL CTA ─────────────────────────────────────────────────────── #}
+  <section>
+    {% if viewer.has_no_location %}
+      {% include "partials/_add_location_cta.html" %}
+    {% else %}
+      <div class="rounded-2xl bg-elevated px-6 py-12 text-center">
+        <h2 class="text-2xl font-extrabold text-white mb-6">{% trans "Ready for your first event?" %}</h2>
+        {% include "staticpages/_organize_events_cta.html" with guide=None %}
+      </div>
+    {% endif %}
+  </section>
+
+{% endwith %}
+{% endblock content %}

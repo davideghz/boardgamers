@@ -2173,6 +2173,28 @@ class FAQ(DateTimeModel):
         return self.question or ''
 
 
+class Guide(DateTimeModel):
+    """A how-to for who runs a location (/guides/), written and translated in the admin as the FAQ,
+    so it changes without a deploy. The body is markdown with headings and links (render_guide)."""
+    slug = models.SlugField(max_length=80, unique=True, verbose_name=_('Identifier'))
+    title = models.CharField(max_length=150, verbose_name=_('Title'))
+    summary = models.CharField(max_length=300, blank=True, verbose_name=_('Summary'))
+    body = models.TextField(verbose_name=_('Text'), help_text=_('Markdown: ## for headings, [text](/path) for links.'))
+    order = models.PositiveIntegerField(default=0, verbose_name=_('Order'))
+    is_published = models.BooleanField(default=False, verbose_name=_('Published'))
+
+    class Meta:
+        verbose_name = _('Guide')
+        verbose_name_plural = _('Guides')
+        ordering = ['order', 'pk']
+
+    def __str__(self):
+        return self.title or ''
+
+    def get_absolute_url(self):
+        return reverse('guide-detail', args=[self.slug])
+
+
 class EventQuerySet(models.QuerySet):
     def managed_by(self, profile):
         if not profile:

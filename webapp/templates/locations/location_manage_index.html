@@ -48,7 +48,7 @@ The location's management panel by task (plan G1): first what waits for an answe
     <section aria-labelledby="group-activities">
       <h2 id="group-activities" class="mb-3 text-xs font-bold uppercase tracking-wide text-content-muted">{% trans "Activities" context "navigation" %}</h2>
       <div class="space-y-2">
-        {% url 'location-manage-events' location.slug as url %}{% trans "Organized events" as title %}{% trans "Create events, publish drafts and follow their tables" as description %}
+        {% url 'location-manage-events' location.slug as url %}{% trans "Organized events" as title %}{% trans "From a game night with its participants to events over several days" as description %}
         {% manage_tile url title description icon="calendar" %}
         {% url 'location-festival-invitations' location.slug as url %}{% trans "Festival invitations" as title %}{% trans "Festivals that invited one of your events" as description %}
         {% manage_tile url title description icon="inbox" %}
