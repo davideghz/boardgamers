@@ -134,6 +134,40 @@ class LibraryManageTest(TestCase):
         self.client.force_login(self.data.member.user)
         self.assertEqual(self.client.get(url).status_code, 403)
 
+    def test_loans_need_the_membership_requests(self):
+        # The Negozio takes no membership requests: no loans, and its page says why
+        negozio = self.data.negozio
+        url = reverse('location-manage-games-settings', args=[negozio.slug])
+        response = self.client.get(url)
+        for name in ('enable_game_loans', 'enable_member_game_loans', 'show_game_loan_borrower'):
+            self.assertTrue(response.context['form'].fields[name].disabled, name)
+        self.assertContains(response, italian(
+            'Loans go to members: to enable them, activate membership requests for your location.'))
+        self.assertContains(response, f'href="{reverse("location-manage-members", args=[negozio.slug])}"')
+        data = {'enable_game_loans': 'on', 'enable_member_game_loans': 'on', 'show_game_loan_borrower': 'on',
+                'game_loan_days': 7}
+        self.assertRedirects(self.client.post(url, data), reverse('location-manage-games', args=[negozio.slug]))
+        negozio.refresh_from_db()
+        self.assertEqual((negozio.enable_game_loans, negozio.enable_member_game_loans,
+                          negozio.show_game_loan_borrower), (False, False, False))
+        # The Circolo takes them: its loans can be turned on and off
+        response = self.client.get(reverse('location-manage-games-settings', args=[self.circolo.slug]))
+        self.assertFalse(response.context['form'].fields['enable_game_loans'].disabled)
+        self.assertNotContains(response, italian(
+            'Loans go to members: to enable them, activate membership requests for your location.'))
+
+    def test_the_members_loans_and_the_borrower_follow_the_loans(self):
+        url = reverse('location-manage-games-settings', args=[self.circolo.slug])
+        self.client.post(url, {'enable_member_game_loans': 'on', 'show_game_loan_borrower': 'on', 'game_loan_days': 7})
+        self.circolo.refresh_from_db()
+        self.assertEqual((self.circolo.enable_game_loans, self.circolo.enable_member_game_loans,
+                          self.circolo.show_game_loan_borrower), (False, False, False))
+        self.client.post(url, {'enable_game_loans': 'on', 'enable_member_game_loans': 'on',
+                               'show_game_loan_borrower': 'on', 'game_loan_days': 7})
+        self.circolo.refresh_from_db()
+        self.assertEqual((self.circolo.enable_game_loans, self.circolo.enable_member_game_loans,
+                          self.circolo.show_game_loan_borrower), (True, True, True))
+
     def test_the_search_matches_the_whole_query(self):
         # A word of it alone no longer matches an owner: «Socio» is in «Demo Socio»
         self.assertEqual(self.names(self.client.get(self.manage_url, {'q': 'Socio Wingspan'})), [])

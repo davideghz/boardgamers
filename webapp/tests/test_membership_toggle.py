@@ -3,6 +3,7 @@ from django.urls import reverse
 
 from webapp.factories import UserProfileFactory, LocationFactory
 from webapp.models import Location
+from webapp.tests.test_location_table_access import italian
 
 
 class MembershipToggleTest(TestCase):
@@ -63,6 +64,32 @@ class MembershipToggleTest(TestCase):
         self.assertFalse(self.location.enable_membership)
         self.assertEqual(self.location.table_creation_permission, Location.PERM_ANYONE)
         self.assertEqual(self.location.table_join_permission, Location.PERM_ANYONE)
+
+    def test_turning_off_turns_off_the_loans(self):
+        self.location.enable_membership = True
+        self.location.enable_game_loans = True
+        self.location.enable_member_game_loans = True
+        self.location.show_game_loan_borrower = True
+        self.location.save()
+
+        self.client.force_login(self.owner.user)
+        response = self.client.post(self.toggle_url, {}, follow=True)
+        self.location.refresh_from_db()
+        self.assertEqual((self.location.enable_game_loans, self.location.enable_member_game_loans,
+                          self.location.show_game_loan_borrower), (False, False, False))
+        self.assertContains(response, italian('Game loans have been turned off.'))
+
+        # Turned on again, the loans stay off
+        self.client.post(self.toggle_url, {'enabled': 'on'})
+        self.location.refresh_from_db()
+        self.assertFalse(self.location.enable_game_loans)
+
+    def test_turning_off_without_loans_says_nothing_of_them(self):
+        self.location.enable_membership = True
+        self.location.save()
+        self.client.force_login(self.owner.user)
+        response = self.client.post(self.toggle_url, {}, follow=True)
+        self.assertNotContains(response, italian('Game loans have been turned off.'))
 
     def test_managers_only_permission_is_kept_when_turning_off(self):
         self.location.enable_membership = True

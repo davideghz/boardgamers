@@ -229,6 +229,19 @@ class LocationGameLoanTest(TestCase):
         self.assertTrue(self.location.enable_member_game_loans)
         self.assertEqual(self.location.game_loan_days, 12)
 
+    def test_without_membership_requests_loans_can_only_be_turned_off(self):
+        # Loans on from before the rule, without membership requests: they stay until turned off
+        url = self.url('location-manage-games-settings')
+        self.client.force_login(self.manager.user)
+        self.assertFalse(self.client.get(url).context['form'].fields['enable_game_loans'].disabled)
+        self.client.post(url, {'game_loan_days': 7})
+        self.location.refresh_from_db()
+        self.assertFalse(self.location.enable_game_loans)
+        self.assertTrue(self.client.get(url).context['form'].fields['enable_game_loans'].disabled)
+        self.client.post(url, {'enable_game_loans': 'on', 'game_loan_days': 7})
+        self.location.refresh_from_db()
+        self.assertFalse(self.location.enable_game_loans)
+
     def test_borrow_requires_csrf(self):
         self.enable_self_service()
         client = Client(enforce_csrf_checks=True)

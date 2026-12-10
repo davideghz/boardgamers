@@ -1960,16 +1960,21 @@ class _LibrarySettingsForm(ModelForm, TailwindForm):
 
 
 class LocationLibrarySettingsForm(_LibrarySettingsForm):
+    """Loans go to members: they need the membership requests on, as the members-only permissions
+    (until turned off, when already on). The members' own loans and the borrower's nickname need
+    the loans on: the page turns them off with them, and so does saving."""
     section_fields = (
         (_('Visibility'), ('enable_public_games',)),
         (_('Loans'), ('enable_game_loans', 'game_loan_days', 'enable_member_game_loans', 'show_game_loan_borrower')),
     )
+    #: The settings that only work with the loans on
+    LOAN_DEPENDENT_FIELDS = ('enable_member_game_loans', 'show_game_loan_borrower')
 
     class Meta:
         model = Location
         fields = ['enable_public_games', 'enable_game_loans', 'game_loan_days', 'enable_member_game_loans',
                   'show_game_loan_borrower']
-        labels = {'enable_public_games': _('Public library')}
+        labels = {'enable_public_games': _('Public library'), 'enable_game_loans': _('Enable loans to members')}
         help_texts = {
             'enable_public_games': _(
                 "Visitors can browse your games from the location page. Owners, members and notes stay private."),
@@ -1977,6 +1982,19 @@ class LocationLibrarySettingsForm(_LibrarySettingsForm):
             'enable_member_game_loans': _('Members with a valid membership can confirm pickup themselves.'),
             'show_game_loan_borrower': _('Only members with a valid membership at this location see the nickname.'),
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if not self.instance.enable_membership and not self.instance.enable_game_loans:
+            for name in ('enable_game_loans', *self.LOAN_DEPENDENT_FIELDS):
+                self.fields[name].disabled = True
+
+    def clean(self):
+        data = super().clean()
+        if not data.get('enable_game_loans'):
+            for name in self.LOAN_DEPENDENT_FIELDS:
+                data[name] = False
+        return data
 
 
 class LocationGamesCSVImportForm(TailwindForm):

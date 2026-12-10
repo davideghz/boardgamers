@@ -11,6 +11,34 @@ library, and the loans (partials/_library_settings_form.html, an event's library
   <div class="max-w-xl">
     {% trans "Who sees the library, and how games are loaned to members." as subtitle %}
     {% page_header _("Library settings") subtitle=subtitle back_url=library_url back_label=_("Library") %}
-    {% include "partials/_library_settings_form.html" with form=form cancel_url=library_url csrf_token=csrf_token only %}
+    {% url 'location-manage-members' location.slug as members_url %}
+    {% include "partials/_library_settings_form.html" with form=form cancel_url=library_url members_url=members_url csrf_token=csrf_token only %}
   </div>
 {% endblock content %}
+
+{% block extrabodyjs %}
+  <script>
+    // The settings that only work with the loans on follow them, as saving does
+    (function () {
+      var loans = document.getElementById('id_enable_game_loans');
+      if (!loans) return;
+      var dependents = ['id_enable_member_game_loans', 'id_show_game_loan_borrower']
+        .map(function (id) { return document.getElementById(id); }).filter(Boolean);
+      function sync() {
+        dependents.forEach(function (input) {
+          if (loans.checked && input.dataset.wasChecked) {
+            input.disabled = false;
+            input.checked = input.dataset.wasChecked === 'true';
+            delete input.dataset.wasChecked;
+          } else if (!loans.checked && !input.disabled) {
+            input.dataset.wasChecked = input.checked;
+            input.checked = false;
+            input.disabled = true;
+          }
+        });
+      }
+      loans.addEventListener('change', sync);
+      sync();
+    })();
+  </script>
+{% endblock extrabodyjs %}

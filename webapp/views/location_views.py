@@ -746,9 +746,18 @@ class ToggleMembershipView(LoginRequiredMixin, View):
             if location.table_join_permission == Location.PERM_MEMBERS_ONLY:
                 location.table_join_permission = Location.PERM_ANYONE
                 update_fields.append('table_join_permission')
+            permissions_reset = len(update_fields) > 1
+            # Loans go to members as well: off with them. The open ones can still be returned.
+            loans_off = location.enable_game_loans
+            for field in ('enable_game_loans', *LocationLibrarySettingsForm.LOAN_DEPENDENT_FIELDS):
+                if getattr(location, field):
+                    setattr(location, field, False)
+                    update_fields.append(field)
             messages.success(request, _("Membership requests are now closed to visitors."))
-            if len(update_fields) > 1:
+            if permissions_reset:
                 messages.warning(request, _("Members-only table permissions have been reset to \"Anyone\"."))
+            if loans_off:
+                messages.warning(request, _("Game loans have been turned off."))
         location.save(update_fields=update_fields)
         return redirect('location-manage-members', slug=location.slug)
 
