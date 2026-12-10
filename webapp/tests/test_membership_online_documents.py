@@ -160,8 +160,64 @@ class MemberSignsOnlineTest(OnlineDocumentTestCase):
         self.client.force_login(self.user.user)
         response = self.client.post(reverse('location-request-membership', args=[self.location.slug]), {
             'first_name': 'Mario', 'last_name': 'Rossi', 'email': 'mario@example.com',
+            'birth_place': 'Roma', 'birth_date': '1985-08-01',
         })
         self.assertRedirects(response, self.sign_url)
+        # Nothing left to ask: the details stay closed.
+        self.assertFalse(self.client.get(self.sign_url).context['form'].data_missing)
+
+    def test_the_request_asks_at_once_for_what_the_documents_need(self):
+        self.client.force_login(self.user.user)
+        url = reverse('location-request-membership', args=[self.location.slug])
+        response = self.client.post(url, {'first_name': 'Mario', 'last_name': 'Rossi'})
+        self.assertEqual(response.status_code, 200)
+        form = response.context['form']
+        self.assertEqual(set(form.errors), {'birth_place', 'birth_date'})  # not the fiscal code
+        self.assertIn('fiscal_code', [field.name for field in form.main_fields])
+        self.assertFalse(Membership.objects.exists())
+
+    def test_known_details_are_only_confirmed(self):
+        self._member(self.user, status=Membership.REJECTED)
+        self.client.force_login(self.user.user)
+        url = reverse('location-request-membership', args=[self.location.slug])
+        self.assertNotContains(self.client.get(url), 'id="member-summary"')
+        Member.objects.update(birth_place='Roma', birth_date='1985-08-01')
+        self.assertContains(self.client.get(url), 'id="member-summary"')
+
+    def test_missing_details_are_open_on_the_signing_page(self):
+        self._member(self.user)
+        self.client.force_login(self.user.user)
+        self.assertTrue(self.client.get(self.sign_url).context['form'].data_missing)
+
+    def test_an_error_keeps_the_signature(self):
+        self._member(self.user)
+        self.client.force_login(self.user.user)
+        signature = a_signature()
+        response = self.client.post(self.sign_url, self._sign_data(birth_place='', signature=signature))
+        self.assertEqual(response.context['form']['signature'].value(), signature)
+
+    def test_a_renewal_before_the_end_is_signed(self):
+        _member, old = self._member(self.user)
+        self.client.force_login(self.user.user)
+        self.client.post(self.sign_url, self._sign_data())
+        old.status = Membership.ACTIVE
+        old.end_date = datetime.date.today() + datetime.timedelta(days=10)
+        old.save()
+        response = self.client.post(reverse('location-request-membership', args=[self.location.slug]), {
+            'first_name': 'Mario', 'last_name': 'Rossi', 'birth_place': 'Roma', 'birth_date': '1985-08-01'})
+        self.assertRedirects(response, self.sign_url)
+        self.client.post(self.sign_url, self._sign_data())
+        renewal = Membership.objects.exclude(pk=old.pk).get()
+        self.assertEqual(renewal.signed_documents.count(), 1)
+
+    def test_several_documents_are_numbered(self):
+        MembershipDocument.objects.create(
+            location=self.location, name='Privacy', kind=MembershipDocument.ONLINE, body='<p>Testo</p>')
+        self._member(self.user)
+        self.client.force_login(self.user.user)
+        self.client.post(self.sign_url, self._sign_data())
+        response = self.client.get(self.sign_url, follow=True)
+        self.assertEqual((response.context['document_number'], response.context['documents_count']), (2, 2))
 
     def test_member_signs_the_document(self):
         member, membership = self._member(self.user)

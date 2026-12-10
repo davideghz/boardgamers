@@ -1496,11 +1496,22 @@ class MemberPersonalDataFieldsMixin:
 
     @property
     def main_fields(self):
-        return [self[name] for name in self.fields if name not in MEMBER_PERSONAL_DATA_FIELDS]
+        return [self[name] for name in self.fields
+                if name not in self.personal_names and name not in self.apart_fields]
 
     @property
     def personal_fields(self):
-        return [self[name] for name in MEMBER_PERSONAL_DATA_FIELDS if name in self.fields]
+        return [self[name] for name in self.personal_names]
+
+    #: Personal data shown with the main fields, not collapsed.
+    shown_fields = ()
+    #: Fields the template renders on its own.
+    apart_fields = ()
+
+    @property
+    def personal_names(self):
+        return [name for name in MEMBER_PERSONAL_DATA_FIELDS
+                if name in self.fields and name not in self.shown_fields]
 
     @property
     def personal_data_expanded(self):
@@ -1535,9 +1546,17 @@ class MemberPersonalDataForm(MemberPersonalDataFieldsMixin, ModelForm, TailwindF
     when the member later corrects their own data.
     """
 
+    #: So that a phone's browser can offer what it knows about its owner.
+    AUTOCOMPLETE = {
+        'first_name': 'given-name', 'last_name': 'family-name', 'email': 'email', 'birth_date': 'bday',
+        'address': 'address-line1', 'zip_code': 'postal-code', 'city': 'address-level2',
+    }
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         _enhance_phone_widget(self.fields['phone_number'])
+        for name, value in self.AUTOCOMPLETE.items():
+            self.fields[name].widget.attrs['autocomplete'] = value
 
     class Meta:
         model = Member
@@ -1620,9 +1639,6 @@ class SignMembershipDocumentForm(ModelForm, TailwindForm):
         model = Member
         fields = ['first_name', 'last_name', 'email', 'phone_number'] + MEMBER_PERSONAL_DATA_FIELDS
 
-    #: Optional even when the document uses them: not everybody has one.
-    OPTIONAL_FIELDS = ('fiscal_code', 'id_document_number')
-
     def __init__(self, *args, document, **kwargs):
         super().__init__(*args, **kwargs)
         from webapp.services import member_documents
@@ -1633,7 +1649,7 @@ class SignMembershipDocumentForm(ModelForm, TailwindForm):
         # What the association asks for is required, except the identifiers a
         # member may not have (no Italian fiscal code, no ID card at hand).
         for name in used:
-            self.fields[name].required = name not in self.OPTIONAL_FIELDS
+            self.fields[name].required = name not in member_documents.OPTIONAL_MEMBER_FIELDS
         fields = {name: self.fields[name] for name in used}
 
         # A guardian signing for a minor gives the minor's data too.
@@ -1678,6 +1694,11 @@ class SignMembershipDocumentForm(ModelForm, TailwindForm):
                 and not name.startswith(('minor_', 'consent_'))]
 
     @property
+    def data_missing(self):
+        """The details need the signer's attention: one is missing or wrong."""
+        return any(field.errors or (field.field.required and not field.value()) for field in self.data_fields)
+
+    @property
     def minor_fields(self):
         return [self[name] for name in self.fields if name.startswith('minor_')]
 
@@ -1711,12 +1732,43 @@ class SignMembershipDocumentForm(ModelForm, TailwindForm):
 
 
 class MembershipRequestForm(MemberPersonalDataForm):
-    """Form for a logged-in user to request a membership for a location."""
+    """
+    Form for a logged-in user to request a membership for a location. What the
+    location's online `documents` use is asked here, once: the signing page then
+    has nothing left to ask.
+    """
+    apart_fields = ('notes',)
     notes = CharField(
         required=False,
         label=_('Notes'),
         widget=CustomTextareaWidget(placeholder=_('Optional message to the manager...')),
     )
+
+    def __init__(self, *args, documents=(), **kwargs):
+        super().__init__(*args, **kwargs)
+        from webapp.services import member_documents
+        used = {name for document in documents if document.is_online
+                for name in member_documents.member_fields_for(document)}
+        self.shown_fields = tuple(used)
+        # Without online documents nothing is required, but the summary is only for
+        # who has already given what an association needs.
+        needed = used or set(Member.REQUIRED_PERSONAL_DATA_FIELDS)
+        self.needed_fields = needed - set(member_documents.OPTIONAL_MEMBER_FIELDS)
+        for name in used & self.needed_fields:
+            self.fields[name].required = True
+
+    @property
+    def show_summary(self):
+        """Everything is known already: the page asks to confirm it, not to fill it in."""
+        return not self.is_bound and all(
+            self[name].value() for name in {'first_name', 'last_name'} | self.needed_fields)
+
+    @property
+    def summary(self):
+        """(label, value) of the details filled in."""
+        from webapp.services import member_documents
+        return [(field.label, member_documents.format_value(field.value()))
+                for field in self.main_fields + self.personal_fields if field.value()]
 
 
 class ApproveMembershipForm(TailwindForm):

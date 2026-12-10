@@ -10,7 +10,7 @@
       {% if in_person %}{{ member.full_name }}{% else %}{% trans "My memberships" %}{% endif %}
     </a>
     <h1 class="text-2xl font-extrabold text-content">{{ document.name }}</h1>
-    <p class="text-sm text-content-muted mt-1">{{ location.name }}</p>
+    <p class="text-sm text-content-muted mt-1">{{ location.name }}{% if documents_count > 1 %} · {% blocktrans with n=document_number total=documents_count %}Document {{ n }} of {{ total }}{% endblocktrans %}{% endif %}</p>
   </div>
 
   {% if in_person %}
@@ -33,17 +33,15 @@
   <form method="post" id="sign-form" class="space-y-5">
     {% csrf_token %}
 
-    {% if form.non_field_errors %}
-      <p class="text-xs text-danger">{{ form.non_field_errors|join:", " }}</p>
-    {% endif %}
+    {% error_summary form %}
 
     {% if form.data_fields %}
-      <div class="rounded-xl border border-divider bg-surface p-4 space-y-4">
-        <div>
-          <p class="text-sm font-bold text-content">{% trans "Your details" %}</p>
-          <p class="text-xs text-content-muted mt-0.5">{% trans "They fill in the document above. Check them before signing." %}</p>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      {# The document above shows them: open only when one is missing or wrong. #}
+      <details id="signer-details" class="rounded-xl border border-divider bg-surface"{% if form.data_missing %} open{% endif %}>
+        <summary class="cursor-pointer rounded-xl p-4 text-sm font-bold text-content focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
+          {% if form.data_missing %}{% trans "Complete your details" %}{% else %}{% trans "Something wrong? Edit your details" %}{% endif %}
+        </summary>
+        <div class="grid grid-cols-1 gap-4 px-4 pb-4 sm:grid-cols-2">
           {% for field in form.data_fields %}
             <div>
               <label class="block text-xs font-semibold text-content-soft mb-1" for="{{ field.id_for_label }}">
@@ -55,7 +53,7 @@
             </div>
           {% endfor %}
         </div>
-      </div>
+      </details>
     {% endif %}
 
     {% if form.asks_minor %}
@@ -93,7 +91,7 @@
                 <label class="flex items-center gap-2 text-sm font-semibold text-content cursor-pointer select-none">
                   <input type="radio" name="{{ radio.data.name }}" value="{{ radio.data.value }}"
                          data-consent-input="{{ forloop.parentloop.counter0 }}"
-                         class="w-4 h-4 border-divider text-blue-600 focus:ring-blue-500"
+                         required class="w-4 h-4 border-divider text-blue-600 focus:ring-blue-500"
                          {% if radio.data.selected %}checked{% endif %}>
                   {{ radio.choice_label }}
                 </label>
@@ -104,27 +102,6 @@
         {% endfor %}
       </div>
     {% endif %}
-
-    {# ── Signature pad ─────────────────────────────────────────────────── #}
-    <div class="rounded-xl border border-divider bg-surface p-4">
-      <div class="flex items-center justify-between gap-3 mb-2">
-        <p class="text-sm font-bold text-content">{% trans "Signature" %}</p>
-        <button type="button" id="signature-clear"
-                class="text-xs font-semibold text-content-muted hover:text-content bg-transparent border-0 p-0 cursor-pointer">
-          {% trans "Clear" %}
-        </button>
-      </div>
-      <div class="relative rounded-lg border-2 border-dashed border-divider bg-white">
-        <canvas id="signature-pad" class="block w-full h-48 touch-none cursor-crosshair rounded-lg"
-                aria-label="{% trans 'Signature box: draw your signature with a finger or the mouse' %}"></canvas>
-        <p id="signature-hint" class="pointer-events-none absolute inset-0 flex items-center justify-center text-sm text-slate-400 select-none">
-          {% trans "Sign here with your finger" %}
-        </p>
-        <div class="pointer-events-none absolute left-6 right-6 bottom-10 border-b border-slate-300"></div>
-      </div>
-      {{ form.signature }}
-      {% if form.signature.errors %}<p class="mt-2 text-xs text-danger">{{ form.signature.errors|join:", " }}</p>{% endif %}
-    </div>
 
     <div>
       <label class="flex items-start gap-2 text-sm text-content cursor-pointer select-none">
@@ -137,7 +114,43 @@
       </p>
     </div>
 
-    {% trans "Sign the document" as button_label %}{% button button_label icon="pencil" full=True %}
+    {% if form.signature.errors %}<p class="text-xs font-semibold text-danger">{{ form.signature.errors|join:", " }}</p>{% endif %}
+
+    <div class="hidden lg:block">
+      {% trans "Sign" context "document" as sign_label %}{% button sign_label type="button" icon="pencil" full=True extra_class="js-open-signature" %}
+    </div>
+
+    {# Inside the form: its button sends it. Full screen on phones. #}
+    <dialog id="signature-dialog" aria-labelledby="signature-title"
+            class="inset-0 !m-0 h-full max-h-none w-full max-w-none bg-surface p-4 text-content backdrop:bg-black/60 sm:!m-auto sm:h-[min(28rem,100%)] sm:max-w-2xl sm:rounded-2xl sm:border sm:border-divider sm:p-5">
+      <div class="flex h-full flex-col gap-3">
+        <div class="flex items-center justify-between gap-3">
+          <h2 id="signature-title" class="text-lg font-bold">{% trans "Signature" %}</h2>
+          {% trans "Clear" as clear_label %}{% button clear_label type="button" variant="secondary" size="sm" label_id="signature-clear" %}
+        </div>
+        <p class="text-xs text-content-muted sm:hidden landscape:hidden">{% trans "Turn your phone sideways for more room." %}</p>
+        <div class="relative min-h-0 flex-1 rounded-xl border-2 border-dashed border-divider bg-white">
+          <canvas id="signature-pad" class="absolute inset-0 h-full w-full touch-none cursor-crosshair rounded-xl"
+                  aria-label="{% trans 'Signature box: draw your signature with a finger or the mouse' %}"></canvas>
+          <p id="signature-hint" class="pointer-events-none absolute inset-0 flex items-center justify-center text-sm text-slate-500 select-none">
+            {% trans "Sign here with your finger" %}
+          </p>
+          <div class="pointer-events-none absolute left-6 right-6 bottom-1/3 border-b border-slate-300"></div>
+        </div>
+        <p id="signature-missing" role="alert" class="hidden text-xs font-semibold text-danger">{% trans "Sign in the box before confirming." %}</p>
+        <div class="flex gap-2">
+          {% trans "Cancel" as cancel_label %}{% button cancel_label type="button" variant="secondary" label_id="signature-cancel" %}
+          {% trans "Confirm and sign" as confirm_label %}{% button confirm_label icon="check" extra_class="flex-1" label_id="signature-confirm" %}
+        </div>
+      </div>
+    </dialog>
+    {{ form.signature }}
+
+    {# ── The one fixed bar, on phones: in reach while reading ──────── #}
+    <div class="h-16 lg:hidden" aria-hidden="true"></div>
+    <div class="fixed bottom-0 left-0 right-0 z-30 border-t border-divider bg-surface px-4 py-3 md:left-[var(--sidebar-width)] lg:hidden">
+      {% button sign_label type="button" icon="pencil" full=True extra_class="js-open-signature" %}
+    </div>
   </form>
 
 </div>
@@ -165,11 +178,18 @@
         }
         text.querySelectorAll('[data-placeholder="minor"]').forEach(function (span) { span.textContent = sentence; });
       }
+      function requireMinor() {
+        document.getElementById('minor-fields').style.display = forMinor.checked ? '' : 'none';
+        form.querySelectorAll('[name^="minor_"]').forEach(function (input) {
+          input.required = forMinor.checked && input.name !== 'minor_fiscal_code';
+        });
+      }
       if (forMinor) {
         forMinor.addEventListener('change', function () {
-          document.getElementById('minor-fields').style.display = forMinor.checked ? '' : 'none';
+          requireMinor();
           updateMinor();
         });
+        requireMinor();
         form.querySelectorAll('[name^="minor_"]').forEach(function (input) {
           input.addEventListener('input', updateMinor);
         });
@@ -204,59 +224,96 @@
         });
       });
 
-      // Signature pad.
+      // Signature pad: the strokes are kept, to draw them again when the box changes size
+      // (the phone turned, the dialog opened again).
+      var dialog = document.getElementById('signature-dialog');
       var canvas = document.getElementById('signature-pad');
       var hint = document.getElementById('signature-hint');
-      var hidden = document.querySelector('#sign-form input[name="signature"]');
+      var missing = document.getElementById('signature-missing');
+      var hidden = form.querySelector('input[name="signature"]');
+      var confirmButton = document.getElementById('signature-confirm').closest('button');
       var ctx = canvas.getContext('2d');
-      var drawing = false, hasStrokes = false, last = null;
+      // Points are in the coordinates of the box where the first stroke was drawn (`base`).
+      var strokes = [], drawing = false, size = null, base = null, ratio = 1;
+      // The signature already drawn, when the page comes back with an error elsewhere.
+      var saved = null, savedUrl = /^data:image\/png;base64,/.test(hidden.value) ? hidden.value : '';
+      if (savedUrl) {
+        saved = new Image();
+        saved.onload = redraw;
+        saved.src = savedUrl;
+      }
+
+      function hasSignature() { return strokes.length > 0 || !!savedUrl; }
+      function signatureUrl() {
+        if (strokes.length) return canvas.toDataURL('image/png');
+        return savedUrl;
+      }
+
+      function drawStroke(stroke) {
+        ctx.beginPath();
+        if (stroke.length === 1) {
+          ctx.arc(stroke[0].x, stroke[0].y, ctx.lineWidth / 2, 0, Math.PI * 2);
+          ctx.fill();
+          return;
+        }
+        ctx.moveTo(stroke[0].x, stroke[0].y);
+        for (var i = 1; i < stroke.length; i++) ctx.lineTo(stroke[i].x, stroke[i].y);
+        ctx.stroke();
+      }
+
+      function scale() { return Math.min(size.width / base.width, size.height / base.height); }
+
+      function redraw() {
+        if (!size) return;
+        if (!strokes.length) base = size;
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        if (saved && saved.naturalWidth) {
+          var fit = Math.min(canvas.width / saved.naturalWidth, canvas.height / saved.naturalHeight, 1);
+          ctx.drawImage(saved, 0, 0, saved.naturalWidth * fit, saved.naturalHeight * fit);
+        }
+        ctx.setTransform(ratio * scale(), 0, 0, ratio * scale(), 0, 0);
+        ctx.lineWidth = 2.4 / scale();
+        ctx.lineCap = ctx.lineJoin = 'round';
+        ctx.strokeStyle = ctx.fillStyle = '#0f172a';
+        strokes.forEach(drawStroke);
+        hint.classList.toggle('hidden', hasSignature());
+      }
 
       function resize() {
-        var ratio = Math.min(window.devicePixelRatio || 1, 2);
         var rect = canvas.getBoundingClientRect();
-        var snapshot = hasStrokes ? canvas.toDataURL('image/png') : null;
-        canvas.width = Math.round(rect.width * ratio);
-        canvas.height = Math.round(rect.height * ratio);
-        ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-        ctx.lineWidth = 2.4;
-        ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
-        ctx.strokeStyle = '#0f172a';
-        if (snapshot) {
-          var img = new Image();
-          img.onload = function () { ctx.drawImage(img, 0, 0, rect.width, rect.height); };
-          img.src = snapshot;
-        }
+        if (!rect.width || !rect.height) return;  // the dialog is closed
+        if (size && size.width === rect.width && size.height === rect.height) return;
+        size = { width: rect.width, height: rect.height };
+        // The server refuses drawings over 2000×1000 px.
+        ratio = Math.min(window.devicePixelRatio || 1, 2, 2000 / rect.width, 1000 / rect.height);
+        canvas.width = Math.floor(rect.width * ratio);
+        canvas.height = Math.floor(rect.height * ratio);
+        redraw();
       }
 
       function point(event) {
         var rect = canvas.getBoundingClientRect();
-        return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+        return { x: (event.clientX - rect.left) / scale(), y: (event.clientY - rect.top) / scale() };
       }
 
       canvas.addEventListener('pointerdown', function (event) {
         event.preventDefault();
-        canvas.setPointerCapture(event.pointerId);
-        drawing = true;
-        last = point(event);
-        ctx.beginPath();
-        ctx.arc(last.x, last.y, ctx.lineWidth / 2, 0, Math.PI * 2);
-        ctx.fillStyle = ctx.strokeStyle;
-        ctx.fill();
-        hasStrokes = true;
+        if (drawing) return;  // a second finger or the palm
+        try { canvas.setPointerCapture(event.pointerId); } catch (e) {}
+        drawing = event.pointerId;
+        if (drawing === 0) drawing = 'zero';
+        strokes.push([point(event)]);
+        drawStroke(strokes[strokes.length - 1]);
         hint.classList.add('hidden');
+        missing.classList.add('hidden');
       });
       canvas.addEventListener('pointermove', function (event) {
-        if (!drawing) return;
+        if (!drawing || (drawing !== 'zero' && event.pointerId !== drawing)) return;
         event.preventDefault();
-        var current = point(event);
-        var mid = { x: (last.x + current.x) / 2, y: (last.y + current.y) / 2 };
-        ctx.beginPath();
-        ctx.moveTo(last.x, last.y);
-        ctx.quadraticCurveTo(last.x, last.y, mid.x, mid.y);
-        ctx.lineTo(current.x, current.y);
-        ctx.stroke();
-        last = current;
+        var stroke = strokes[strokes.length - 1];
+        stroke.push(point(event));
+        drawStroke(stroke.slice(-2));
       });
       function stop() {
         if (!drawing) return;
@@ -268,7 +325,7 @@
 
       // Mirror the signature into the document's signature slot, if it has one.
       function showInDocument() {
-        var url = hasStrokes ? canvas.toDataURL('image/png') : '';
+        var url = signatureUrl();
         text.querySelectorAll('[data-signature-slot]').forEach(function (slot) {
           slot.innerHTML = '';
           if (url) {
@@ -281,19 +338,49 @@
         });
       }
 
-      document.getElementById('signature-clear').addEventListener('click', function () {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        hasStrokes = false;
-        hint.classList.remove('hidden');
+      if (savedUrl) showInDocument();
+
+      document.getElementById('signature-clear').closest('button').addEventListener('click', function () {
+        strokes = [];
+        saved = null;
+        savedUrl = '';
+        redraw();
         showInDocument();
       });
-
-      document.getElementById('sign-form').addEventListener('submit', function () {
-        hidden.value = hasStrokes ? canvas.toDataURL('image/png') : '';
+      document.getElementById('signature-cancel').closest('button').addEventListener('click', function () {
+        dialog.close();
       });
 
+      // First what is still to fill in, then the signature.
+      var details = document.getElementById('signer-details');
+      function openSignature() {
+        if (!form.checkValidity()) {
+          if (details && details.querySelector(':invalid')) details.open = true;
+          // In the middle: the fixed bar would cover it at the bottom.
+          var invalid = form.querySelector('input:invalid');
+          if (invalid) invalid.scrollIntoView({ block: 'center' });
+          form.reportValidity();
+          return;
+        }
+        dialog.showModal();
+        resize();
+      }
+      document.querySelectorAll('.js-open-signature').forEach(function (button) {
+        button.addEventListener('click', openSignature);
+      });
+
+      form.addEventListener('submit', function (event) {
+        if (!hasSignature()) {
+          event.preventDefault();
+          if (dialog.open) missing.classList.remove('hidden');
+          else openSignature();
+          return;
+        }
+        hidden.value = signatureUrl();
+        confirmButton.disabled = true;  // the PDF takes a moment: one request only
+      });
+      window.addEventListener('pageshow', function () { confirmButton.disabled = false; });
       window.addEventListener('resize', resize);
-      resize();
     })();
   </script>
 {% endblock %}

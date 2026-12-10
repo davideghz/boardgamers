@@ -22,7 +22,7 @@ from django.utils import timezone
 from webapp.models import (
     Event, EventDate, EventGame, EventGameTag, EventParticipant, EventTableCategory, Game, Location, LocationFollower,
     LocationGame, LocationGameLoan, LocationNetwork, Festival, FestivalDate, FestivalDateParticipant, FestivalLinkRequest,
-    Member, Membership, Network, PhysicalTable, PlayArea, Player, Sponsor, Table, UserProfile,
+    Member, Membership, MembershipDocument, Network, PhysicalTable, PlayArea, Player, Sponsor, Table, UserProfile,
 )
 
 # Shared by every demo user: the data only exists on DEBUG databases.
@@ -377,6 +377,14 @@ def seed_ui_personas(images=False):
         event_creation_permission=Location.PERM_MEMBERS_ONLY,
         event_join_permission=Location.PERM_MEMBERS_ONLY,
     )
+
+    # Asking to join the association leads to signing this online.
+    MembershipDocument.objects.create(
+        location=associazione, name='Modulo di adesione', kind=MembershipDocument.ONLINE,
+        body='<h2>Domanda di adesione</h2><p>Io {{first_name}} {{last_name}}, codice fiscale {{fiscal_code}}, '
+             'nato/a a {{birth_place}} il {{birth_date}}, residente in {{address}}, {{zip_code}} {{city}} '
+             '({{province}}), {{minor}}, chiedo di aderire a {{location_name}}.</p>'
+             '<p>Acconsento alla pubblicazione delle mie foto. {{yes_no}}</p><p>{{date}} {{signature}}</p>')
 
     standard = {'layout_mode': Event.LayoutMode.VENUE}  # the location's own play areas and stations
     # At the shop with bookable tables, and the shop's game library, public on the event page. Its

@@ -27,7 +27,7 @@ from django.utils.text import slugify
 from django.utils.translation import gettext as _, gettext_lazy
 from PIL import Image as PILImage
 
-from webapp.models import Member, MembershipDocument, SignedMembershipDocument
+from webapp.models import Member, Membership, MembershipDocument, SignedMembershipDocument
 
 logger = logging.getLogger(__name__)
 
@@ -73,6 +73,10 @@ BODY_MAX_LENGTH = 50_000
 #: A drawn signature is a small PNG: anything bigger is not one.
 SIGNATURE_MAX_BYTES = 512 * 1024
 BLANK = '_______________'
+
+
+#: Asked but never required: not everybody has them.
+OPTIONAL_MEMBER_FIELDS = ('fiscal_code', 'id_document_number')
 
 
 # ── Body ─────────────────────────────────────────────────────────────────────
@@ -141,7 +145,7 @@ def minor_sentence(minor):
     """How the signer acts: for themselves, or for the minor whose data is given."""
     if not minor:
         return _('on their own behalf')
-    values = {field: _format_value(minor.get(field)) or BLANK for field in MINOR_FIELDS}
+    values = {field: format_value(minor.get(field)) or BLANK for field in MINOR_FIELDS}
     return _(
         'as the holder of parental responsibility over the minor %(first_name)s %(last_name)s, '
         'born in %(birth_place)s on %(birth_date)s, living in %(address)s, %(zip_code)s %(city)s '
@@ -166,7 +170,7 @@ def logo_png(location):
         return None
 
 
-def _format_value(value):
+def format_value(value):
     if value is None:
         return ''
     if hasattr(value, 'strftime'):
@@ -176,7 +180,7 @@ def _format_value(value):
 
 def placeholder_values(member, location, signed_at=None, minor=None):
     """Text for each text placeholder, for `member` signing now."""
-    values = {field: _format_value(getattr(member, field, '')) for field in MEMBER_PLACEHOLDER_FIELDS}
+    values = {field: format_value(getattr(member, field, '')) for field in MEMBER_PLACEHOLDER_FIELDS}
     values[LOCATION_NAME] = location.name
     values[LOCATION_ADDRESS] = location.address or ''
     values[LOCATION_CITY] = location.city or ''
@@ -498,8 +502,12 @@ def pending_online_documents(membership):
 
 
 def signing_membership(member):
-    """The membership a document is signed for: the pending or active one."""
+    """The membership a document is signed for: the pending or active one, and
+    while the active one is being renewed the renewal waiting for approval."""
     membership = member.current_membership
+    pending = member.memberships.filter(status=Membership.PENDING).first()
+    if pending is not None and pending.created_at > membership.created_at:
+        membership = pending
     if membership and membership.status in (membership.PENDING, membership.ACTIVE):
         return membership
     return None
@@ -583,7 +591,7 @@ def _answers(document, consents, minor):
             for label, accepted in zip(consent_labels(document.body), consents)
         ]
     if minor:
-        answers['minor'] = {field: _format_value(minor.get(field)) for field in MINOR_FIELDS}
+        answers['minor'] = {field: format_value(minor.get(field)) for field in MINOR_FIELDS}
     return answers
 
 

@@ -1535,6 +1535,7 @@ class Member(DateTimeModel):
         'birth_date', 'birth_place', 'nationality',
         'address', 'zip_code', 'city', 'province',
     )
+    ADDRESS_FIELDS = ('address', 'zip_code', 'city', 'province')
     #: Fields an association needs to fill in the membership form.
     REQUIRED_PERSONAL_DATA_FIELDS = (
         'fiscal_code', 'birth_date', 'birth_place', 'address', 'zip_code', 'city', 'province',
@@ -1601,18 +1602,26 @@ class Member(DateTimeModel):
     @classmethod
     def personal_data_from_latest(cls, user_profile):
         """
-        Personal data of the most recent Member record of `user_profile`, to
-        prefill the form when the same person joins another location.
+        What the Member records of `user_profile` say about them, to prefill the
+        form when the same person joins another location: field by field, the most
+        recent value that is not blank (a manager may have added them with the
+        name alone). The address goes as a whole, never mixed from two records.
 
         Members are per-location, so the data is copied once and then lives
         independently: each location owns its own copy.
         """
         if user_profile is None:
             return {}
-        latest = cls.objects.filter(user_profile=user_profile).order_by('-created_at').first()
-        if latest is None:
-            return {}
-        return {field: getattr(latest, field) for field in cls.PERSONAL_DATA_FIELDS}
+        members = list(cls.objects.filter(user_profile=user_profile).order_by('-updated_at'))
+        data = {}
+        for member in members:
+            for field in cls.PERSONAL_DATA_FIELDS:
+                if not data.get(field) and getattr(member, field):
+                    data[field] = getattr(member, field)
+        with_address = next((member for member in members if member.address), None)
+        if with_address is not None:
+            data.update({field: getattr(with_address, field) for field in cls.ADDRESS_FIELDS})
+        return data
 
     @property
     def active_membership(self):
