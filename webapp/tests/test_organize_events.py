@@ -1,8 +1,11 @@
+from io import StringIO
+
+from django.core.management import call_command
 from django.test import TestCase
 from django.urls import reverse
 
 from webapp.factories import LocationFactory
-from webapp.models import Banner, Guide, Location
+from webapp.models import Banner, FAQ, FAQCategory, Guide, Location
 from webapp.services.ui_personas import seed_ui_personas
 from webapp.templatetags.custom_tags import render_guide
 from webapp.tests.test_location_table_access import italian
@@ -120,3 +123,28 @@ class EventsLaunchLinksTest(TestCase):
         self.assertFalse(banner.is_active)
         self.assertEqual(banner.audience, Banner.Audience.MANAGERS)
         self.assertEqual(banner.action_url, reverse('organize-events'))
+
+
+class EventsGuidesAndFaqTest(TestCase):
+    """Phase 2 of the launch (0137_seed_events_guides_faq): two more guides, the «Eventi» FAQ and
+    the About page's «Eventi» card."""
+
+    def test_the_three_guides_in_order(self):
+        slugs = list(Guide.objects.filter(is_published=True).values_list('slug', flat=True))
+        self.assertEqual(slugs, ['first-event', 'recurring-events', 'bigger-event'])
+        response = self.client.get(reverse('guide-detail', kwargs={'slug': 'recurring-events'}))
+        self.assertContains(response, 'href="%s"' % reverse('guide-detail', kwargs={'slug': 'bigger-event'}))
+
+    def test_about_shows_the_events_card_and_faq(self):
+        response = self.client.get(reverse('about'))
+        self.assertContains(response, reverse('organize-events'))
+        self.assertContains(response, 'Chi può creare un evento?')
+
+    def test_seed_faqs_keeps_one_events_category_and_distinct_orders(self):
+        call_command('seed_faqs', stdout=StringIO())
+        call_command('seed_faqs', stdout=StringIO())
+        self.assertEqual(FAQCategory.objects.filter(name_it='Eventi').count(), 1)
+        orders = list(FAQCategory.objects.order_by('order').values_list('name_it', 'order'))
+        self.assertEqual(len({order for _name, order in orders}), len(orders), orders)
+        self.assertEqual([name for name, _order in orders][2:5], ['Sessioni di gioco (tavoli)', 'Eventi', 'Gestione soci'])
+        self.assertEqual(FAQ.objects.filter(category__name_it='Eventi').count(), 6)

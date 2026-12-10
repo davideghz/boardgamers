@@ -108,11 +108,26 @@
           </svg>
         </div>
         <div>
-          <h3 class="text-sm font-bold text-content mb-1">{% trans "Tables and events" %}</h3>
-          <p class="text-xs text-content-muted leading-relaxed">{% trans "Create tables and events with a date, a time and the seats. Players sign up with one tap. Perfect for organising evenings at the club." %}</p>
+          <h3 class="text-sm font-bold text-content mb-1">{% trans "Game tables" %}</h3>
+          <p class="text-xs text-content-muted leading-relaxed">{% trans "Open a table with a game, a time and the seats: players join with one tap." %}</p>
           <a href="https://board-gamers.com/tables/coalitions/" target="_blank" rel="noopener noreferrer"
              class="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-link hover:underline text-decoration-none">
             {% trans "See example" %} →
+          </a>
+        </div>
+      </div>
+
+      {# Eventi #}
+      <div class="flex gap-4 rounded-xl border border-divider bg-surface p-5">
+        <div class="flex-shrink-0 w-10 h-10 rounded-xl bg-success-soft flex items-center justify-center">
+          {% include "components/icon.html" with name="calendar" class="w-5 h-5 text-success" only %}
+        </div>
+        <div>
+          <h3 class="text-sm font-bold text-content mb-1">{% trans "Events" %}</h3>
+          <p class="text-xs text-content-muted leading-relaxed">{% trans "From a game night with its participants to events over several days, with their program, tables and games." %}</p>
+          <a href="{% url 'organize-events' %}"
+             class="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-link hover:underline text-decoration-none">
+            {% trans "See how it works" %} →
           </a>
         </div>
       </div>
