@@ -13,15 +13,18 @@ side column; the location's, the location's card and «Duplica».
 
   {% if event %}{% include "events/_status_banner.html" %}{% endif %}
 
-  {# ── BACK LINK ─────────────────────────────────────────────────────── #}
-  <div class="mb-4">
-    {% if event %}
-      {% back_link back.0 back.1 label=back.2 %}
-    {% elif table.location %}
-      {% back_link 'location-detail' table.location.slug label=table.location.name %}
-    {% else %}
-      {% back_link 'table-index' label=_("Tables") %}
-    {% endif %}
+  {# ── BACK LINK and Share (on phones its icon alone) ─────────────────── #}
+  <div class="mb-4 flex items-center justify-between gap-3">
+    <div class="min-w-0 flex-1">
+      {% if event %}
+        {% back_link back.0 back.1 label=back.2 %}
+      {% elif table.location %}
+        {% back_link 'location-detail' table.location.slug label=table.location.name %}
+      {% else %}
+        {% back_link 'table-index' label=_("Tables") %}
+      {% endif %}
+    </div>
+    {% include "partials/_share_button.html" with share_title=table.display_title label_class="max-sm:sr-only" share_class="-my-1 inline-flex h-10 min-w-10 flex-shrink-0 items-center justify-center gap-1.5 rounded-full border border-divider bg-surface px-2.5 sm:h-9 sm:px-3 text-xs font-semibold text-content-soft hover:bg-surface-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus" only %}
   </div>
 
   {# ── COVER IMAGE (mobile only) ─────────────────────────────────────── #}
@@ -40,11 +43,8 @@ side column; the location's, the location's card and «Duplica».
       <a href="{% url 'game-detail' table.game.slug %}" target="_blank"
          class="text-primary font-bold text-base hover:underline text-decoration-none">{{ table.game }}</a>
     {% endif %}
-    {% if not event %}
-      <p class="text-xs text-content-muted mt-1">{% trans "Created" %} {{ table.created_at|timesince }} {% trans "ago" %}</p>
-    {% endif %}
-    <div class="mt-4">
-      {% if can_manage_roster %}
+    {% if can_manage_roster %}
+      <div class="mt-4">
         {% if event %}
           {% if table.status != table.CLOSED or is_event_manager or request.user.is_superuser %}{% url 'event-table-update' event_slug=event.slug table_slug=table.slug as edit_url %}{% endif %}
         {% else %}
@@ -52,9 +52,9 @@ side column; the location's, the location's card and «Duplica».
           {% url 'table-duplicate' table.slug as duplicate_url %}
         {% endif %}
         {% url 'table-players' table.slug as manage_url %}
-      {% endif %}
-      {% action_bar table.display_title edit_url=edit_url manage_url=manage_url duplicate_url=duplicate_url %}
-    </div>
+        {% action_bar table.display_title edit_url=edit_url manage_url=manage_url duplicate_url=duplicate_url manage_label=_("Players") manage_icon="user-plus" share=False %}
+      </div>
+    {% endif %}
   </div>
 
   {# ── 3-COLUMN GRID ─────────────────────────────────────────────────── #}

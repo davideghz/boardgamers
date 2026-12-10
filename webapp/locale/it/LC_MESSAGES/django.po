@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-09 14:54+0100\n"
+"POT-Creation-Date: 2026-12-10 10:33+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2253,7 +2253,9 @@ msgid "The table is closed."
 msgstr "Il tavolo è chiuso"
 
 msgid "Only table players and roster managers can add guests."
-msgstr "Solo chi partecipa al tavolo o ne gestisce i partecipanti può aggiungere ospiti."
+msgstr ""
+"Solo chi partecipa al tavolo o ne gestisce i partecipanti può aggiungere "
+"ospiti."
 
 msgid "This guest is already at the table."
 msgstr "Questo ospite è già al tavolo."
@@ -7388,12 +7390,6 @@ msgstr "Pubblicazione in corso..."
 msgid "Are you sure you want to delete"
 msgstr "Sei sicuro di voler eliminare"
 
-msgid "Created"
-msgstr "Creato"
-
-msgid "ago"
-msgstr "fa"
-
 msgid "Useful links"
 msgstr "Link utili"
 
@@ -8756,6 +8752,12 @@ msgstr ""
 
 msgid "Connect account"
 msgstr "Collega account"
+
+#~ msgid "Created"
+#~ msgstr "Creato"
+
+#~ msgid "ago"
+#~ msgstr "fa"
 
 #~ msgid "Verify your email to join tables."
 #~ msgstr "Verifica la tua email per unirti ai tavoli."
