@@ -38,6 +38,7 @@ class CustomAdminSite(AdminSite):
         ]),
         ('others_group', 'Other', [
             ('webapp', 'Banner'),
+            ('webapp', 'Guide'),
             ('webapp', 'Game'),
             ('webapp', 'Event'),
             ('webapp', 'Festival'),

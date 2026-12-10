@@ -89,6 +89,20 @@ class GuidePagesTest(TestCase):
         self.client.force_login(self.data.profile('admin').user)
         self.assertContains(self.client.get(url), italian('Draft'))
 
+    def test_an_admin_finds_and_edits_the_guides(self):
+        changelist = reverse('admin:webapp_guide_changelist')
+        change = reverse('admin:webapp_guide_change', args=[self.guide.pk])
+        self.client.force_login(self.data.profile('admin').user)
+        # Listed on the admin's home: its groups are written by hand (admin_site.py)
+        self.assertContains(self.client.get(reverse('admin:index')), 'href="%s"' % changelist)
+        self.assertContains(self.client.get(changelist), change)
+        response = self.client.post(change, {
+            'slug': self.guide.slug, 'title_it': 'Titolo', 'title_en': 'Title', 'summary_it': '', 'summary_en': '',
+            'body_it': 'Testo nuovo', 'body_en': 'New text', 'order': 1, 'is_published': 'on',
+        })
+        self.assertRedirects(response, changelist)
+        self.assertContains(self.client.get(self.guide.get_absolute_url()), 'Testo nuovo')
+
     def test_render_guide_keeps_headings_and_links_only(self):
         html = render_guide('## Passi\n\n[Gestione](/locations/) <script>alert(1)</script> '
                             '<a href="/x" onclick="x()">x</a>')
