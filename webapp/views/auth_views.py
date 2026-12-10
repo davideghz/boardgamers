@@ -1,8 +1,7 @@
 from django.contrib import messages
 from django.contrib.auth import logout
 from django.contrib.auth.models import User
-from django.contrib.auth.tokens import default_token_generator
-from django.contrib.auth.views import LoginView, LogoutView, RedirectURLMixin
+from django.contrib.auth.views import LoginView, LogoutView
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import SetPasswordForm
 from django.contrib.auth.views import PasswordChangeView, PasswordChangeDoneView
@@ -22,21 +21,36 @@ from meta.views import Meta
 from webapp import emails
 from webapp.forms import UserRegistrationForm, CustomPasswordResetForm, CustomSetPasswordForm
 from webapp.messages import MSG_EMAIL_VERIFICATION_CODE_SENT
+from webapp.tokens import email_verification_token_generator
+
+
+def get_next_url(request):
+    """The page to go back to (`next`), or '' without one or when it is not on this site."""
+    next_url = request.POST.get('next') or request.GET.get('next') or ''
+    if url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()},
+                                       require_https=request.is_secure()):
+        return next_url
+    return ''
+
+
+def get_login_url(next_url):
+    return reverse('login', query={'next': next_url} if next_url else None)
 
 
 # SIGNUP
 
-class SignupView(generic.CreateView, RedirectURLMixin):
+class SignupView(generic.CreateView):
     form_class = UserRegistrationForm
     template_name = 'auth/signup.html'
 
     def dispatch(self, request, *args, **kwargs):
         if request.user.is_authenticated:
-            return redirect('account-index')
+            return redirect(get_next_url(request) or 'account-index')
         return super().dispatch(request, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        context['next'] = get_next_url(self.request)
         context['meta'] = Meta(
             title=_("Register"),
             description=_("Join the community to find places to play and meet other players."),
@@ -44,12 +58,12 @@ class SignupView(generic.CreateView, RedirectURLMixin):
         return context
 
     def form_valid(self, form):
-        form.save()
+        form.save(next_url=get_next_url(self.request))
         messages.success(self.request, _("Account created. You can now log in with your email and password."))
         return HttpResponseRedirect(self.get_success_url())
 
     def get_success_url(self):
-        return reverse("login")
+        return get_login_url(get_next_url(self.request))
 
 
 # LOGIN AND LOGOUT
@@ -128,11 +142,12 @@ class VerifyEmailView(View):
         except (TypeError, ValueError, OverflowError, User.DoesNotExist):
             user = None
 
-        if default_token_generator.check_token(user, token):
+        if email_verification_token_generator.check_token(user, token):
             user.user_profile.is_email_verified = True
             user.user_profile.save()
             messages.success(request, "Email verified. You can now Login")
-            return redirect('login')
+            # Who is logged in already goes straight to the page
+            return redirect(get_login_url(get_next_url(request)))
         else:
             messages.error(request, "Error. Invalid verification code.", extra_tags="danger")
             return redirect("home")
@@ -140,9 +155,9 @@ class VerifyEmailView(View):
 
 @login_required
 def send_email_verification_code(request):
-    if request.user.user_profile.is_email_verified:
-        return redirect('home')
-    emails.send_user_email_verification_code(request.user.user_profile)
-    messages.info(request, MSG_EMAIL_VERIFICATION_CODE_SENT)
-    return redirect('home')
+    next_url = get_next_url(request)
+    if not request.user.user_profile.is_email_verified:
+        emails.send_user_email_verification_code(request.user.user_profile, next_url=next_url)
+        messages.info(request, MSG_EMAIL_VERIFICATION_CODE_SENT)
+    return redirect(next_url or 'home')
 

@@ -189,7 +189,7 @@ class SendEmailVerificationCodeTest(TestCase):
         self.client.force_login(self.profile.user, backend='django.contrib.auth.backends.ModelBackend')
         self.client.get(self.url)
 
-        send.assert_called_once_with(self.profile)
+        send.assert_called_once_with(self.profile, next_url='')
 
     @mock.patch('webapp.views.auth_views.emails.send_user_email_verification_code')
     def test_verified_user_gets_nothing(self, send):

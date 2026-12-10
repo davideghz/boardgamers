@@ -19,6 +19,7 @@
       {# Google Sign-up (social-auth only starts a login from a POST) #}
       <form method="post" action="{% social_auth_url 'google-oauth2' %}" class="mb-3">
       {% csrf_token %}
+      {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
       <button type="submit"
          class="flex items-center justify-center gap-3 w-full border border-divider rounded-full px-4 py-3 text-sm font-semibold text-content hover:bg-surface-alt transition-colors">
         <svg width="18" height="18" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18">
@@ -137,7 +138,7 @@
 
         <p class="text-center text-xs text-content-muted">
           {% trans "Already have an account?" %}
-          <a href="{% url 'login' %}" class="text-link font-semibold hover:underline">Login</a>
+          <a href="{% url 'login' %}{% if next %}?next={{ next|urlencode:'' }}{% endif %}" class="text-link font-semibold hover:underline">Login</a>
         </p>
 
       </form>

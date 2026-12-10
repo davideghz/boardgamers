@@ -747,7 +747,7 @@ class UserRegistrationForm(UserCreationForm, TailwindForm):
             raise ValidationError(_(f"Nickname can have at most 25 characters (it has {len(nickname)})."))
         return nickname
 
-    def save(self, commit=True):
+    def save(self, commit=True, next_url=''):
         if not commit:
             raise NotImplementedError("Can't create User and UserProfile without database save")
 
@@ -765,6 +765,8 @@ class UserRegistrationForm(UserCreationForm, TailwindForm):
                 latitude=self.cleaned_data['latitude'],
                 longitude=self.cleaned_data['longitude'],
             )
+            # For the verification email, sent by the post_save signal
+            user_profile.signup_next_url = next_url
             user_profile.save()
 
         return user, user_profile
