@@ -5,12 +5,15 @@
 
 {% block content %}
 
-  {# ── BACK LINK ────────────────────────────────────────────────────── #}
+  {# ── BACK LINK and Share (on phones its icon alone) ───────────────── #}
   {% translate "Locations" as locations_label %}
-  <div class="mb-4">{% back_link 'locations-index' label=locations_label %}</div>
+  <div class="mb-4 flex items-center justify-between gap-3">
+    <div class="min-w-0 flex-1">{% back_link 'locations-index' label=locations_label %}</div>
+    {% include "partials/_share_by_back_link.html" with share_title=location.name only %}
+  </div>
 
   {# ── PAGE HEADER ──────────────────────────────────────────────────── #}
-  <div class="flex items-center gap-4 mb-4">
+  <div class="flex items-center gap-4 mb-8">
     {% if location.cover_url %}
       <div class="flex-shrink-0 w-20 h-20 rounded-xl overflow-hidden border border-divider bg-surface-input">
         <img src="{{ location.cover_url }}" alt="{{ location.name }}" class="w-full h-full object-cover">
@@ -35,12 +38,10 @@
   </div>
 
   {# ── Actions (plan F3) ────────────────────────────────────────────── #}
-  <div class="mb-8">
-    {% if is_manager and not sees_as_visitor %}
-      {% url 'location-manage-data' location.slug as edit_url %}{% url 'location-manage' location.slug as manage_url %}
-    {% endif %}
-    {% action_bar location.name edit_url=edit_url manage_url=manage_url %}
-  </div>
+  {% if is_manager and not sees_as_visitor %}
+    {% url 'location-manage-data' location.slug as edit_url %}{% url 'location-manage' location.slug as manage_url %}
+    <div class="-mt-4 mb-8">{% action_bar location.name edit_url=edit_url manage_url=manage_url share=False %}</div>
+  {% endif %}
 
   {# ── 3-COLUMN GRID ────────────────────────────────────────────────── #}
   <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">

@@ -8,7 +8,7 @@ from webapp.tests.test_location_table_access import italian
 class ActionBarTest(TestCase):
     """F3: on every detail page Edit, Manage and More (Duplicate, Share) sit in one bar, with
     only the actions the viewer may use. An event's and a festival's page have Share in the side
-    column instead (test_attend.py), a table's by its back link: their bar is for the managers only."""
+    column instead (test_attend.py), a table's and a location's by the back link: their bar is for the managers only."""
 
     @classmethod
     def setUpTestData(cls):
@@ -32,21 +32,22 @@ class ActionBarTest(TestCase):
         self.assertEqual(bar.count('href="'), len([x for x in (edit, manage, duplicate) if x]))
 
     def assert_no_bar(self, url, persona):
-        """No actions, but everyone may still share (a table's Share is by its back link)."""
+        """No actions, but everyone may still share (Share is by the back link)."""
         self.client.logout()
         if persona:
             self.client.force_login(self.data.profile(persona).user)
         response = self.client.get(url)
         self.assertNotContains(response, 'data-action-bar')
-        self.assertContains(response, 'onclick="bgShare(this)"')
+        self.assertContains(response, 'onclick="bgShare(this)"', count=1)
 
     def test_location(self):
         circolo = self.data.circolo
         url = reverse('location-detail', args=[circolo.slug])
         self.assert_actions(url, 'manager', edit=reverse('location-manage-data', args=[circolo.slug]),
-                            manage=reverse('location-manage', args=[circolo.slug]))
-        self.assert_actions(url, 'member')
-        self.assert_actions(url + '?as=visitor', 'manager')  # the preview shows what visitors get
+                            manage=reverse('location-manage', args=[circolo.slug]), share=False)
+        self.assert_no_bar(url, 'member')
+        self.assert_no_bar(url, None)
+        self.assert_no_bar(url + '?as=visitor', 'manager')  # the preview shows what visitors get
 
     def test_table(self):
         table = self.data.tables['upcoming']
