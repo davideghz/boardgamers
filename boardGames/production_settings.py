@@ -48,15 +48,6 @@ AWS_SES_REGION_ENDPOINT = 'email.eu-west-1.amazonaws.com'
 
 # SENTRY
 def _sentry_before_send(event, hint):
-    # social_core logs every failed OAuth token exchange before turning it into
-    # AuthCanceled, which SocialAuthExceptionMiddleware already handles. A 400
-    # "invalid_grant" is the user reusing a stale code (reload/back on the
-    # callback): drop it. Other failures (e.g. invalid_client) still get through.
-    record = hint.get('log_record')
-    if record is not None and record.name == 'social':
-        message = record.getMessage()
-        if message.startswith('Request failed with 400') and 'invalid_grant' in message:
-            return None
     # The bot token is part of every Bot API URL: keep it out of messages,
     # breadcrumbs and stack frame variables.
     return scrub_secret(event, TELEGRAM_BOT_TOKEN)
