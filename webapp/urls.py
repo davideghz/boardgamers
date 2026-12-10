@@ -4,7 +4,7 @@ from django.urls import path, include
 from .forms import CustomLoginForm
 from .sitemaps import LocationSitemap, GameSitemap, TableSitemap, StaticViewSitemap
 from .views import table_views, auth_views, location_views, game_views, static_page_views, profile_views, account_views, event_views, pwa_views, telegram_app_views, member_document_views
-from .views import cancellation_views, game_loan_views, festival_views, appointment_search
+from .views import cancellation_views, dev_views, game_loan_views, festival_views, appointment_search
 from .views.table_views import AddGuestToTableView, RemoveGuestFromTableView
 from .views.location_views import FollowLocationView
 
@@ -371,12 +371,7 @@ urlpatterns = [
 
     # DEBUGGING UTILS
     path('test/debug', static_page_views.debug, name='debug'),
-    path('dev/ui/', static_page_views.ui_gallery, name='dev-ui'),
-    path('dev/personas/', static_page_views.ui_personas_view, name='dev-personas'),
-    path('dev/home-options/', static_page_views.home_options, name='dev-home-options'),  # TEMP: next activities with images
-    path('dev/calendar/', static_page_views.activity_calendar, name='dev-calendar'),  # TEMP: the home's events in FullCalendar
-    path('dev/telegram-app/', static_page_views.telegram_app_mockup, name='dev-telegram-app'),  # TEMP: Mini App on demo data
-    path('dev/table-proposal/', static_page_views.table_proposal, name='dev-table-proposal'),  # TEMP: a table's page with a banner
+    path('dev/', include(dev_views.urlpatterns)),  # DEBUG only: the pages are listed in dev_views.PAGES
     path('test/widget', static_page_views.test_widget, name='test_widget'),
     path('test/telegram-login', static_page_views.test_telegram_login, name='test_telegram_login'),
     path('telegram/app/', telegram_app_views.miniapp, name='telegram-miniapp'),

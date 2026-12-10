@@ -219,11 +219,9 @@ class PersonaSwitcherTest(TestCase):
         self.assertEqual(self.client.get(self.url).status_code, 404)
         self.assertEqual(self.client.post(self.url, {'persona': 'manager'}).status_code, 404)
         self.assertNotIn('_auth_user_id', self.client.session)
-        self.assertNotContains(self.client.get(reverse('login')), self.url)
 
     @WITH_DEBUG
     def test_signs_in_as_a_persona_and_out_as_a_visitor(self):
-        self.assertContains(self.client.get(reverse('login')), f'href="{self.url}"')
         for persona in PERSONAS:
             with self.subTest(persona):
                 self.assertContains(self.client.get(self.url), f'value="{persona}"')

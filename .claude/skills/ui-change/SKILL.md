@@ -39,7 +39,7 @@ images, or with a temporary `MEDIA_ROOT` (`test_ui_personas_images.py`).
 
 The data comes from `webapp/services/ui_personas.py` (`seed_ui_personas`), on a DEBUG database:
 `python manage.py seed_ui_personas` (`--reset` to recreate it). On the running demo, `/dev/personas/`
-(DEBUG only, linked from the login page) signs in as any persona with one click, or out as a visitor.
+(DEBUG only, listed with the other developer pages at `/dev/`) signs in as any persona with one click, or out as a visitor.
 The password is the `PASSWORD` constant there: never paste it in chat, commits or PRs. If the change needs a situation the demo
 data lacks, extend `seed_ui_personas` rather than building it by hand.
 
