@@ -24,7 +24,7 @@ side column; the location's, the location's card and «Duplica».
         {% back_link 'table-index' label=_("Tables") %}
       {% endif %}
     </div>
-    {% include "partials/_share_button.html" with share_title=table.display_title label_class="max-sm:sr-only" share_class="-my-1 inline-flex h-10 min-w-10 flex-shrink-0 items-center justify-center gap-1.5 rounded-full border border-divider bg-surface px-2.5 sm:h-9 sm:px-3 text-xs font-semibold text-content-soft hover:bg-surface-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus" only %}
+    {% include "partials/_share_by_back_link.html" with share_title=table.display_title only %}
   </div>
 
   {# ── COVER IMAGE (mobile only) ─────────────────────────────────────── #}
