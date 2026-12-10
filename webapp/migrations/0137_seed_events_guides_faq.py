@@ -81,7 +81,7 @@ L'evento nasce nella tua associazione. In **Info generali**, sotto **Dove si svo
 
 ## Tavoli aperti al pubblico
 
-In **Info generali** attiva **Tavoli aperti al pubblico**: i tavoli dell'evento si vedono e si prenotano dalla sua pagina, una giornata alla volta. Spento, i tavoli restano nel programma interno, che vedono solo i gestori.
+I **Tavoli aperti al pubblico** sono già attivi in un evento nuovo: i tavoli si vedono e si prenotano dalla sua pagina, una giornata alla volta. Se non ti servono, spegnili in **Info generali**: i tavoli restano nel programma interno, che vedono solo i gestori.
 
 ## Spazi: aree, postazioni e categorie
 
@@ -97,7 +97,7 @@ Il **Programma** mostra i tavoli per giornata, area e orario, con i filtri per a
 
 ## Una ludoteca dell'evento
 
-L'evento mostra la ludoteca della tua associazione. Per elencare solo i giochi che porti, apri **Giochi** nella sezione **Ludoteca**, poi **Impostazioni**, e scegli **Selezione per l'evento** come catalogo. Rendila pubblica perché i partecipanti la vedano sulla pagina dell'evento.
+Di base l'evento usa la ludoteca della tua associazione, che si vede sulla pagina dell'associazione e non su quella dell'evento. Per mostrare sull'evento i giochi che porti, apri **Giochi** nella sezione **Ludoteca**, poi **Impostazioni**, e scegli **Selezione per l'evento** come catalogo. Rendila pubblica perché i partecipanti la vedano sulla pagina dell'evento.
 
 ## Chi crea i tavoli
 
@@ -132,7 +132,7 @@ The event starts at your location. In **General info**, under **Where does it ta
 
 ## Tables open to the public
 
-In **General info** turn on **Tables open to the public**: the event's tables can be seen and booked from its page, one day at a time. Off, the tables stay in the internal program, which only the managers see.
+**Tables open to the public** is already on in a new event: the tables can be seen and booked from its page, one day at a time. If you don't need it, turn it off in **General info**: the tables stay in the internal program, which only the managers see.
 
 ## Spaces: areas, stations and categories
 
@@ -148,7 +148,7 @@ The **Program** shows the tables by day, area and time, with filters by area, ca
 
 ## An event library
 
-The event shows your location's library. To list only the games you bring, open **Games** in the **Library** section, then **Settings**, and choose **Event selection** as the catalog. Make it public so the participants see it on the event's page.
+By default the event uses your location's library, which is shown on the location's page and not on the event's. To show the games you bring on the event's page, open **Games** in the **Library** section, then **Settings**, and choose **Event selection** as the catalog. Make it public so the participants see it on the event's page.
 
 ## Who creates tables
 
@@ -210,23 +210,27 @@ FAQS = [
         'question_it': 'Chi può creare un evento?',
         'question_en': 'Who can create an event?',
         'answer_it': "Il titolare e i gestori dell'associazione. In **Gestisci → Permessi** possono permettere anche "
-                     'ai soci di proporne: i loro eventi restano bozze finché un gestore non li pubblica.',
+                     'ai soci di proporne, se le **Richieste di adesione** sono attive in **Gestisci → Soci**: i loro eventi '
+                     'restano bozze finché un gestore non li pubblica.',
         'answer_en': "The location's owner and managers. In **Manage → Permissions** they can let members propose "
-                     'events too: those stay drafts until a manager publishes them.',
+                     'events too, if **Membership requests** are on in **Manage → Members**: those stay drafts until a '
+                     'manager publishes them.',
     },
     {
         'question_it': 'Posso far partecipare solo i soci?',
         'question_en': 'Can I let only members attend?',
-        'answer_it': "Sì: in **Gestisci → Permessi** dell'associazione scegli **Chi può partecipare agli eventi**.",
-        'answer_en': "Yes: in the location's **Manage → Permissions** choose **Who can join events**.",
+        'answer_it': "Sì: in **Gestisci → Permessi** dell'associazione scegli **Chi può partecipare agli eventi**. Prima "
+                     'attiva le **Richieste di adesione** in **Gestisci → Soci**.',
+        'answer_en': "Yes: in the location's **Manage → Permissions** choose **Who can join events**. First turn on "
+                     '**Membership requests** in **Manage → Members**.',
     },
     {
         'question_it': 'Chi partecipa viene avvisato se annullo un evento?',
         'question_en': 'Are the people attending notified if I cancel an event?',
         'answer_it': "Sì. Annullato, l'evento esce dagli elenchi e chi partecipa riceve una notifica. Puoi "
-                     'ripristinarlo dalla sua gestione.',
+                     'ripristinarlo dalla sua gestione: torna in bozza, da pubblicare di nuovo.',
         'answer_en': 'Yes. Once cancelled, the event leaves the lists and the people attending get a notification. '
-                     'You can restore it from its management.',
+                     'You can restore it from its management: it goes back to a draft, to be published again.',
     },
     {
         'question_it': 'Come organizzo una serata ogni settimana?',
