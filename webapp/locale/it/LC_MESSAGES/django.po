@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-10 10:33+0100\n"
+"POT-Creation-Date: 2026-12-10 16:34+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -6126,11 +6126,21 @@ msgstr ""
 msgid "you sign it online right after the request"
 msgstr "lo firmi online subito dopo la richiesta"
 
+msgid "Your details"
+msgstr "I tuoi dati"
+
+msgid "Continue and sign"
+msgstr "Continua e firma"
+
 msgid "Send Request"
 msgstr "Invia richiesta"
 
 msgid "Back to location"
 msgstr "Torna all'associazione"
+
+#, python-format
+msgid "Document %(n)s of %(total)s"
+msgstr "Documento %(n)s di %(total)s"
 
 #, python-format
 msgid "Hand this device to %(name)s"
@@ -6142,26 +6152,17 @@ msgid ""
 msgstr ""
 "Controlla i suoi dati, legge il documento e firma nel riquadro con il dito."
 
-msgid "Your details"
-msgstr "I tuoi dati"
+msgid "Complete your details"
+msgstr "Completa i tuoi dati"
 
-msgid "They fill in the document above. Check them before signing."
-msgstr "Compilano il documento qui sopra. Controllali prima di firmare."
+msgid "Something wrong? Edit your details"
+msgstr "Qualcosa non va? Modifica i tuoi dati"
 
 msgid "The minor's details: they go in the document next to yours."
 msgstr "I dati del minore: vanno nel documento insieme ai tuoi."
 
 msgid "Your choices"
 msgstr "Le tue scelte"
-
-msgid "Clear"
-msgstr "Cancella"
-
-msgid "Signature box: draw your signature with a finger or the mouse"
-msgstr "Riquadro della firma: firma con il dito o con il mouse"
-
-msgid "Sign here with your finger"
-msgstr "Firma qui con il dito"
 
 msgid ""
 "Confirming creates a PDF of the document with your details and your "
@@ -6172,8 +6173,24 @@ msgstr ""
 "firma, conservato dall'associazione. Nel PDF vengono registrati data, ora e "
 "indirizzo IP della firma."
 
-msgid "Sign the document"
-msgstr "Firma il documento"
+msgctxt "document"
+msgid "Sign"
+msgstr "Firma"
+
+msgid "Clear"
+msgstr "Cancella"
+
+msgid "Turn your phone sideways for more room."
+msgstr "Ruota il telefono per avere più spazio."
+
+msgid "Signature box: draw your signature with a finger or the mouse"
+msgstr "Riquadro della firma: firma con il dito o con il mouse"
+
+msgid "Sign here with your finger"
+msgstr "Firma qui con il dito"
+
+msgid "Confirm and sign"
+msgstr "Conferma e firma"
 
 msgid "Revoke approval"
 msgstr "Revoca autorizzazione"
@@ -6738,7 +6755,9 @@ msgstr "Tavoli di gioco"
 
 msgid ""
 "Open a table with a game, a time and the seats: players join with one tap."
-msgstr "Apri un tavolo con un gioco, un orario e i posti: i giocatori si iscrivono con un tocco."
+msgstr ""
+"Apri un tavolo con un gioco, un orario e i posti: i giocatori si iscrivono "
+"con un tocco."
 
 msgid "See example"
 msgstr "Vedi esempio"
@@ -6746,7 +6765,9 @@ msgstr "Vedi esempio"
 msgid ""
 "From a game night with its participants to events over several days, with "
 "their program, tables and games."
-msgstr "Da una serata di gioco con i suoi partecipanti a eventi di più giornate, con il loro programma, i tavoli e i giochi."
+msgstr ""
+"Da una serata di gioco con i suoi partecipanti a eventi di più giornate, con "
+"il loro programma, i tavoli e i giochi."
 
 msgid "See how it works"
 msgstr "Scopri come funziona"
@@ -8287,21 +8308,21 @@ msgstr "Documento aggiornato."
 msgid "The name cannot be empty."
 msgstr "Il nome non può essere vuoto."
 
+#, python-format
+msgid "Request Membership – %(name)s"
+msgstr "Richiedi l’adesione – %(name)s"
+
 msgid "This location does not accept membership requests."
 msgstr "Questa associazione non accetta richieste di adesione."
 
 msgid "You already have a pending or active membership for this location."
 msgstr "Hai già un’adesione in attesa o attiva per questa associazione."
 
-#, python-format
-msgid "Request Membership – %(name)s"
-msgstr "Richiedi l’adesione – %(name)s"
+msgid "Membership request sent. Now read and sign the documents."
+msgstr "Richiesta di adesione inviata. Ora leggi e firma i documenti."
 
 msgid "Membership request sent. A manager will review it."
 msgstr "Richiesta di adesione inviata. Un gestore la esaminerà."
-
-msgid "Now sign the membership documents."
-msgstr "Ora firma i documenti di adesione."
 
 msgid ""
 "Remember to print and sign the membership documents: you can download them "
@@ -8486,6 +8507,9 @@ msgstr "Firma %(document)s - %(name)s"
 
 msgid "This document is already signed."
 msgstr "Questo documento è già firmato."
+
+msgid "All done: request sent and documents signed. A manager will review it."
+msgstr "Fatto: richiesta inviata e documenti firmati. Un gestore la esaminerà."
 
 #, python-format
 msgid "Document %(name)s signed."
@@ -8954,6 +8978,15 @@ msgstr ""
 
 msgid "Connect account"
 msgstr "Collega account"
+
+#~ msgid "They fill in the document above. Check them before signing."
+#~ msgstr "Compilano il documento qui sopra. Controllali prima di firmare."
+
+#~ msgid "Sign the document"
+#~ msgstr "Firma il documento"
+
+#~ msgid "Now sign the membership documents."
+#~ msgstr "Ora firma i documenti di adesione."
 
 #~ msgid "Tables and events"
 #~ msgstr "Tavoli ed eventi"

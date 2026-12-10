@@ -90,6 +90,19 @@ class PersonalDataHelpersTest(TestCase):
         self.assertEqual(data['fiscal_code'], PERSONAL_DATA['fiscal_code'])
         self.assertEqual(data['city'], 'Milano')
 
+    def test_blank_values_come_from_older_records(self):
+        Member.objects.create(
+            location=self.location, user_profile=self.user_profile,
+            first_name='Mario', last_name='Rossi', **PERSONAL_DATA)
+        Member.objects.create(
+            location=LocationFactory(creator=UserProfileFactory()), user_profile=self.user_profile,
+            first_name='Mario', last_name='Bianchi', city='Milano')
+        data = Member.personal_data_from_latest(self.user_profile)
+        self.assertEqual(data['last_name'], 'Bianchi')
+        self.assertEqual(data['fiscal_code'], PERSONAL_DATA['fiscal_code'])
+        # The address is not mixed from the two.
+        self.assertEqual((data['address'], data['city']), (PERSONAL_DATA['address'], 'Roma'))
+
     def test_personal_data_from_latest_without_records(self):
         self.assertEqual(Member.personal_data_from_latest(self.user_profile), {})
 
@@ -138,6 +151,17 @@ class RequestMembershipPersonalDataTest(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.context['form']['fiscal_code'].value(), PERSONAL_DATA['fiscal_code'])
         self.assertEqual(response.context['form']['city'].value(), 'Roma')
+
+    def test_a_name_only_record_here_is_completed_from_elsewhere(self):
+        Member.objects.create(
+            location=LocationFactory(creator=UserProfileFactory()), user_profile=self.user_profile,
+            first_name='Mario', last_name='Rossi', **PERSONAL_DATA)
+        Member.objects.create(
+            location=self.location, user_profile=self.user_profile, first_name='M.', last_name='R.')
+        form = self.client.get(self.url).context['form']
+        self.assertEqual(form['first_name'].value(), 'M.')
+        self.assertEqual(form['fiscal_code'].value(), PERSONAL_DATA['fiscal_code'])
+        self.assertTrue(form.show_summary)
 
     def test_a_rejected_member_can_request_again_and_update_their_data(self):
         member = Member.objects.create(

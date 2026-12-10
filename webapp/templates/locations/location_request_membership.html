@@ -56,9 +56,39 @@
     {% csrf_token %}
     {% error_summary form %}
 
-    {% include "partials/_member_form_fields.html" %}
+    {% if form.show_summary %}
+      <section id="member-summary" aria-labelledby="member-summary-title" class="rounded-xl border border-divider bg-surface p-4">
+        <div class="mb-3 flex items-center justify-between gap-3">
+          <h2 id="member-summary-title" class="text-sm font-bold text-content">{% trans "Your details" %}</h2>
+          {% trans "Edit" as edit_label %}{% button edit_label type="button" variant="secondary" size="sm" icon="pencil" label_id="member-summary-edit" %}
+        </div>
+        <dl class="grid grid-cols-2 gap-x-4 gap-y-3">
+          {% for label, value in form.summary %}
+            <div class="min-w-0">
+              <dt class="text-xs text-content-muted">{{ label }}</dt>
+              <dd class="break-words text-sm font-semibold text-content">{{ value }}</dd>
+            </div>
+          {% endfor %}
+        </dl>
+      </section>
+    {% endif %}
 
-    {% trans "Send Request" as button_label %}{% button button_label icon="send" full=True %}
+    <div id="member-fields" class="space-y-5{% if form.show_summary %} hidden{% endif %}">
+      {% include "partials/_member_form_fields.html" %}
+    </div>
+
+    {% with field=form.notes %}
+      <div>
+        <label class="block text-xs font-semibold text-content-soft mb-1" for="{{ field.id_for_label }}">
+          {{ field.label }} <span class="font-normal text-content-muted">({% trans "optional" %})</span>
+        </label>
+        {{ field }}
+        {% field_errors field %}
+      </div>
+    {% endwith %}
+
+    {% if signs_online %}{% trans "Continue and sign" as button_label %}{% button button_label icon="pencil" full=True %}
+    {% else %}{% trans "Send Request" as button_label %}{% button button_label icon="send" full=True %}{% endif %}
   </form>
 
   <p class="text-center text-xs text-content-muted mt-6">
@@ -69,5 +99,15 @@
 {% endblock content %}
 
 {% block extrabodyjs %}
+  {% if form.show_summary %}
+  <script>
+    document.getElementById('member-summary-edit').closest('button').addEventListener('click', function () {
+      document.getElementById('member-summary').hidden = true;
+      var fields = document.getElementById('member-fields');
+      fields.classList.remove('hidden');
+      fields.querySelector('input').focus();
+    });
+  </script>
+  {% endif %}
   {% include "partials/intl_tel_input.html" %}
 {% endblock %}

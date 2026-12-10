@@ -1111,14 +1111,34 @@ class RequestMembershipView(LoginRequiredMixin, View):
         record elsewhere, falling back to the account's own details.
         """
         member = Member.objects.filter(location=location, user_profile=user_profile).first()
-        if member is not None:
-            return MembershipRequestForm(data, instance=member), member
-        initial = Member.personal_data_from_latest(user_profile) or {
+        known = {
             'first_name': request.user.first_name or user_profile.nickname,
             'last_name': request.user.last_name or '',
             'email': request.user.email or '',
+            'phone_number': user_profile.phone or '',
+            **Member.personal_data_from_latest(user_profile),
         }
-        return MembershipRequestForm(data, initial=initial), None
+        if member is not None:
+            # What this location already has wins; its gaps are filled.
+            keep = Member.ADDRESS_FIELDS if member.address else ()
+            known = {field: value for field, value in known.items()
+                     if field not in keep and (not getattr(member, field)
+                                               or not member.address and field in Member.ADDRESS_FIELDS
+                                               and known.get('address'))}
+        documents = location.membership_documents.filter(is_active=True)
+        return MembershipRequestForm(data, instance=member, initial=known, documents=documents), member
+
+    def _render(self, request, location, form):
+        documents = list(location.membership_documents.filter(is_active=True))
+        return render(request, 'locations/location_request_membership.html', {
+            'location': location,
+            'form': form,
+            'documents': documents,
+            'signs_online': any(document.is_online for document in documents),
+            'meta': Meta(
+                title=_("Request Membership – %(name)s") % {'name': location.name},
+            ),
+        })
 
     def get(self, request, slug):
         location = get_object_or_404(Location, slug=slug)
@@ -1129,14 +1149,7 @@ class RequestMembershipView(LoginRequiredMixin, View):
             messages.warning(request, _("You already have a pending or active membership for this location."))
             return redirect('location-detail', slug=location.slug)
         form, _member = self._build_form(request, location, user_profile)
-        return render(request, 'locations/location_request_membership.html', {
-            'location': location,
-            'form': form,
-            'documents': location.membership_documents.filter(is_active=True),
-            'meta': Meta(
-                title=_("Request Membership – %(name)s") % {'name': location.name},
-            ),
-        })
+        return self._render(request, location, form)
 
     def post(self, request, slug):
         location = get_object_or_404(Location, slug=slug)
@@ -1164,23 +1177,19 @@ class RequestMembershipView(LoginRequiredMixin, View):
                 status=Membership.PENDING,
                 notes=form.cleaned_data.get('notes', ''),
             )
-            messages.success(request, _("Membership request sent. A manager will review it."))
             # Documents signed online come right after the request, one by one.
             to_sign = member_documents.pending_online_documents(membership).first()
             if to_sign is not None:
-                messages.info(request, _("Now sign the membership documents."))
+                messages.success(request, _("Membership request sent. Now read and sign the documents."))
                 return redirect('location-sign-document', slug=location.slug, document_uuid=to_sign.uuid)
+            messages.success(request, _("Membership request sent. A manager will review it."))
             if location.membership_documents.filter(is_active=True).exists():
                 messages.info(request, _(
                     "Remember to print and sign the membership documents: you can download "
                     "them from \"My memberships\"."))
             return redirect('location-detail', slug=location.slug)
 
-        return render(request, 'locations/location_request_membership.html', {
-            'location': location,
-            'form': form,
-            'documents': location.membership_documents.filter(is_active=True),
-        })
+        return self._render(request, location, form)
 
 
 # ---- Game Library Management Views ----

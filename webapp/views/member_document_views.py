@@ -15,7 +15,7 @@ from django.views import View
 from meta.views import Meta
 
 from webapp.forms import OnlineMembershipDocumentForm, SignMembershipDocumentForm
-from webapp.models import Location, Member, MembershipDocument, SignedMembershipDocument
+from webapp.models import Location, Member, Membership, MembershipDocument, SignedMembershipDocument
 from webapp.services import member_documents
 
 
@@ -103,8 +103,9 @@ class BaseSignView(LoginRequiredMixin, View):
     def done_url(self, location, member, membership):
         raise NotImplementedError
 
-    def _render(self, request, location, member, document, form):
+    def _render(self, request, location, member, document, form, membership):
         values = member_documents.placeholder_values(member, location)
+        documents = location.membership_documents.filter(kind=MembershipDocument.ONLINE, is_active=True)
         logo_url = location.cover.url if location.cover else None
         return render(request, self.template_name, {
             'location': location,
@@ -124,6 +125,9 @@ class BaseSignView(LoginRequiredMixin, View):
                 },
             },
             'in_person': self.in_person,
+            # "Document 1 of 2", when the membership has more than one to sign online.
+            'documents_count': documents.count(),
+            'document_number': documents.filter(signatures__membership=membership).distinct().count() + 1,
             'cancel_url': self.cancel_url(location, member),
             'meta': Meta(title=_("Sign %(document)s - %(name)s") % {
                 'document': document.name, 'name': location.name}),
@@ -145,7 +149,7 @@ class BaseSignView(LoginRequiredMixin, View):
             messages.info(request, _("This document is already signed."))
             return redirect(self.done_url(location, member, membership))
         form = SignMembershipDocumentForm(instance=member, document=document)
-        return self._render(request, location, member, document, form)
+        return self._render(request, location, member, document, form, membership)
 
     def post(self, request, slug, document_uuid, member_uuid=None):
         location, member, document, membership = self._prepare(request, slug, document_uuid, member_uuid)
@@ -156,7 +160,7 @@ class BaseSignView(LoginRequiredMixin, View):
             return redirect(self.done_url(location, member, membership))
         form = SignMembershipDocumentForm(request.POST, instance=member, document=document)
         if not form.is_valid():
-            return self._render(request, location, member, document, form)
+            return self._render(request, location, member, document, form, membership)
         # The member's data and the signed copy go together, or not at all.
         with transaction.atomic():
             member = form.save()
@@ -166,7 +170,11 @@ class BaseSignView(LoginRequiredMixin, View):
                 collected_by=request.user.user_profile if self.in_person else None,
                 consents=form.consents(), minor=form.minor(),
             )
-        messages.success(request, _("Document %(name)s signed.") % {'name': document.name})
+        # `signed_document` is on once nothing is left to sign, on paper either.
+        if not self.in_person and membership.status == Membership.PENDING and membership.signed_document:
+            messages.success(request, _("All done: request sent and documents signed. A manager will review it."))
+        else:
+            messages.success(request, _("Document %(name)s signed.") % {'name': document.name})
         return redirect(self.done_url(location, member, membership))
 
 

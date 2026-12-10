@@ -18,6 +18,7 @@ Expects `form` to be a MemberForm / MemberPersonalDataForm.
   {% endif %}
 {% endfor %}
 
+{% if form.personal_fields %}
 {# ── Personal data (collapsible) ───────────────────────────────────── #}
 <div>
   <button type="button" id="personal-data-toggle"
@@ -60,3 +61,4 @@ Expects `form` to be a MemberForm / MemberPersonalDataForm.
     });
   })();
 </script>
+{% endif %}
