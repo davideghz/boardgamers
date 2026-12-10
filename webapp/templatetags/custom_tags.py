@@ -660,20 +660,16 @@ def create_menu(context, menu_id, location=None, primary=False, trigger_id=None,
 
 
 @register.inclusion_tag("components/action_bar.html")
-def action_bar(
-    share_title, edit_url=None, manage_url=None, duplicate_url=None, share=True,
-    manage_label=None, manage_icon="cog", share_direct=False,
-):
+def action_bar(share_title, edit_url=None, manage_url=None, duplicate_url=None, share=True,
+               manage_label=None, manage_icon="cog"):
     """The detail pages' Edit, Manage and More (Duplicate, Share) in one place (plan F3); without
-    `share` when the page has it elsewhere (an event's and a festival's side column). `manage_label`
-    and `manage_icon` name what Manage leads to; `share_direct` keeps Duplicate and Share out of More, for a
-    page that has Share at the top on phones."""
+    `share` when the page has it elsewhere (an event's and a festival's side column, a table's
+    back link). `manage_label` and `manage_icon` name what Manage leads to."""
     more = [{'label': pgettext_lazy("page actions", "Duplicate"), 'url': duplicate_url, 'icon': 'copy'},
             {'label': _("Share"), 'icon': 'share', 'share_title': share_title}]
     return {'share_title': share_title, 'edit_url': edit_url, 'manage_url': manage_url,
             'manage_label': manage_label, 'manage_icon': manage_icon,
-            'duplicate_url': duplicate_url, 'share': share, 'share_direct': share_direct,
-            'more': more}
+            'duplicate_url': duplicate_url, 'share': share, 'more': more}
 
 
 @register.inclusion_tag("components/field_errors.html")

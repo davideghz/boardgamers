@@ -352,12 +352,12 @@
       navigator.clipboard.writeText(url);
       const label = button.querySelector('span');
       const original = label.textContent;
-      const iconOnly = label.classList.contains('sr-only');
+      const labelClass = label.className;  // a hidden label (an icon alone) shows meanwhile
       label.textContent = button.dataset.copiedLabel;
-      label.classList.remove('sr-only');
+      label.className = '';
       setTimeout(() => {
         label.textContent = original;
-        label.classList.toggle('sr-only', iconOnly);
+        label.className = labelClass;
       }, 2000);
     };
 

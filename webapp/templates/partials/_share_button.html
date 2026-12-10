@@ -1,7 +1,7 @@
 {% load i18n %}
 {# Share the current page: native share sheet where available, else copy the link (bgShare, base_webapp.html). #}
 {# Params: share_title (required), share_label and share_class (optional, override the label and the button classes), #}
-{# label_class ("sr-only" for the icon alone: bgShare shows the label while it says the link is copied). #}
+{# label_class ("max-sm:sr-only" for the icon alone on phones: bgShare shows the label while it says the link is copied). #}
 <button type="button" data-share-title="{{ share_title }}" data-copied-label="{% trans "Link copied!" %}"
         onclick="bgShare(this)"
         class="{{ share_class|default:'inline-flex items-center justify-center gap-1.5 w-full border border-divider text-content-soft text-sm font-semibold py-2.5 rounded-full hover:bg-surface-alt transition-colors' }}">
