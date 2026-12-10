@@ -3,6 +3,7 @@ from django.http import HttpResponse, JsonResponse
 from django.shortcuts import redirect
 from django.template.loader import render_to_string
 from django.urls import Resolver404, resolve
+from django.utils.http import escape_leading_slashes
 from django.utils.translation import get_language, gettext
 from django.conf import settings
 from meta.views import Meta
@@ -133,6 +134,10 @@ class UserLanguageRedirectMiddleware:
 
                 # Only redirect if the path actually changed
                 if new_path != request.path:
+                    # Stripping the prefix from /en//host would leave //host, another site
+                    new_path = escape_leading_slashes(new_path)
+                    if query_string := request.META.get('QUERY_STRING'):
+                        new_path = f'{new_path}?{query_string}'
                     return redirect(new_path)
 
         return self.get_response(request)
