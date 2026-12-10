@@ -1,0 +1,24 @@
+{% extends "base_webapp.html" %}
+{% load custom_tags %}
+{% comment %}Developer page (DEBUG only): its texts are not translated on purpose.{% endcomment %}
+
+{% block content %}
+  <div class="max-w-2xl">
+    {% page_header "Pagine di prova" subtitle="Visibili solo in DEBUG, fuori dai motori di ricerca." %}
+    <ul class="space-y-2">
+      {% for page in pages %}
+        {% url page.name as page_url %}
+        <li>
+          <a href="{{ page_url }}" class="group flex items-center gap-3 rounded-xl border border-divider bg-surface px-4 py-3 text-decoration-none transition-shadow hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
+            <span class="min-w-0 flex-1">
+              <span class="block text-sm font-bold text-content group-hover:underline">{{ page.title }}</span>
+              <span class="mt-0.5 block text-xs text-content-muted">{{ page.description }}</span>
+              <span class="mt-0.5 block break-all text-xs text-content-muted">{{ page_url }}</span>
+            </span>
+            <span class="text-content-muted" aria-hidden="true">→</span>
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+  </div>
+{% endblock content %}

@@ -39,7 +39,7 @@ images, or with a temporary `MEDIA_ROOT` (`test_ui_personas_images.py`).
 
 The data comes from `webapp/services/ui_personas.py` (`seed_ui_personas`), on a DEBUG database:
 `python manage.py seed_ui_personas` (`--reset` to recreate it). On the running demo, `/dev/personas/`
-(DEBUG only, linked from the login page) signs in as any persona with one click, or out as a visitor.
+(DEBUG only, listed with the other developer pages at `/dev/`) signs in as any persona with one click, or out as a visitor.
 The password is the `PASSWORD` constant there: never paste it in chat, commits or PRs. If the change needs a situation the demo
 data lacks, extend `seed_ui_personas` rather than building it by hand.
 
@@ -86,7 +86,7 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
 | "Your locations" (home, locations index) | `viewer.my_locations` rendered by `components/my_locations.html`: one list, one meaning, with the role |
 | A location as a row (the viewer's locations, Account › Associazioni che gestisci, a table's page, choosing where to create a table, a form's context, an event's «Organizzato da» and sponsors, a festival's «Sponsor» and «In collaborazione con», a game's «Dove si gioca») | `components/location_row.html`: cover, name, the city as the second line, always; with `role` the tie as a note and the gear for who manages; `url` for another destination, `plain` when it is no link; on the right `aside` (a count) or `remove_url` (a × for the page's `.js-remove` script). A festival's sponsor is one too: `logo` a wider image that fits its logo, `sponsored` its website in a new tab (`Sponsor.link`, `Sponsor.city`). The cards of the locations list stay `location_card` |
 | Nothing to show | `empty_state`, with `access` when the reason is a permission |
-| Detail page actions | `action_bar`: Edit straight to the data form, Manage, More (Duplicate, Share) |
+| Detail page actions | `action_bar`: Edit straight to the data form, Manage (a table: «Giocatori», `manage_label` and `manage_icon`), More (Duplicate, Share). A table has Share by its back link, at the right, on phones its icon alone |
 | Copies on new dates (a table's, an event's duplicate page) | `partials/_duplicate_dates.html` (the recurrence, `kind`), `partials/_duplicate_details.html` (the summary until «Modifica dettagli»), `DuplicateDatesForm`, `services/duplication.py` |
 | Creating things | `create_menu` ("+ Crea"), only with the entries the viewer may use; not for visitors, who can create nothing without signing in |
 | Management panels | `todo_card` for what waits for an answer, `manage_tile` for the tools: one page each, the tile saying its state («7 giochi», «Pubblica · prestiti attivi»). An area with pages of its own (a library) has one tile, to the page where its management starts, which links the others; each of those comes back to it. The settings of an area are a page, never a switch at the top of a list |
