@@ -1,7 +1,8 @@
 {% load i18n %}
 {% comment %}
 The actions of a detail page, in the same place on every one (plan F3): "Edit" straight to the
-data form, "Manage", and Share, in a "More" menu with Duplicate when there is one. The page's
+data form, "Manage" (or `manage_label` and `manage_icon`, the players of a table), and Share, in a
+"More" menu with Duplicate when there is one, or side by side with `share_direct`. The page's
 main action (join, create a table here, attend) keeps its place: the side column on desktop,
 the one fixed bar on phones. Without `share` (an event's and a festival's page, whose side column
 has it) no menu: Edit, Manage and Duplicate side by side, and nothing when there are none.
@@ -13,7 +14,7 @@ has it) no menu: Edit, Manage and Duplicate side by side, and nothing when there
     <a href="{{ edit_url }}" class="{{ pill }}">{% include "components/icon.html" with name="pencil" class="w-3.5 h-3.5" only %}{% trans "Edit" %}</a>
   {% endif %}
   {% if manage_url %}
-    <a href="{{ manage_url }}" class="{{ pill }}">{% include "components/icon.html" with name="cog" class="w-3.5 h-3.5" only %}{% if manage_label %}{{ manage_label }}{% else %}{% trans "Manage" context "page actions" %}{% endif %}</a>
+    <a href="{{ manage_url }}" class="{{ pill }}">{% include "components/icon.html" with name=manage_icon class="w-3.5 h-3.5" only %}{% if manage_label %}{{ manage_label }}{% else %}{% trans "Manage" context "page actions" %}{% endif %}</a>
   {% endif %}
   {% if duplicate_url and share and not share_direct %}
     {% include "components/more_menu.html" with menu_id="page-actions-more" items=more trigger_class=pill only %}

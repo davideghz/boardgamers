@@ -7450,9 +7450,6 @@ msgstr "Ancora nessun giocatore."
 msgid "Invite a gamer"
 msgstr "Invita un gamer"
 
-msgid "Invite"
-msgstr "Invita"
-
 msgid "Remove player?"
 msgstr "Rimuovi giocatore?"
 
