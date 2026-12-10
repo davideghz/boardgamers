@@ -8,7 +8,7 @@ from webapp.tests.test_location_table_access import italian
 class ActionBarTest(TestCase):
     """F3: on every detail page Edit, Manage and More (Duplicate, Share) sit in one bar, with
     only the actions the viewer may use. An event's and a festival's page have Share in the side
-    column instead (test_attend.py): their bar is Edit and Manage, for the managers only."""
+    column instead (test_attend.py), a table's by its back link: their bar is for the managers only."""
 
     @classmethod
     def setUpTestData(cls):
@@ -31,6 +31,15 @@ class ActionBarTest(TestCase):
                 self.assertIn(f'href="{expected}"', bar)
         self.assertEqual(bar.count('href="'), len([x for x in (edit, manage, duplicate) if x]))
 
+    def assert_no_bar(self, url, persona):
+        """No actions, but everyone may still share (a table's Share is by its back link)."""
+        self.client.logout()
+        if persona:
+            self.client.force_login(self.data.profile(persona).user)
+        response = self.client.get(url)
+        self.assertNotContains(response, 'data-action-bar')
+        self.assertContains(response, 'onclick="bgShare(this)"')
+
     def test_location(self):
         circolo = self.data.circolo
         url = reverse('location-detail', args=[circolo.slug])
@@ -45,10 +54,10 @@ class ActionBarTest(TestCase):
         self.assert_actions(url, 'manager',
                             edit=reverse('location-table-update', args=[table.location.slug, table.slug]),
                             manage=reverse('table-players', args=[table.slug]),
-                            duplicate=reverse('table-duplicate', args=[table.slug]))
+                            duplicate=reverse('table-duplicate', args=[table.slug]), share=False)
         self.assertIn('Duplica', self.bar(url, 'manager'))
-        self.assert_actions(url, 'player')
-        self.assert_actions(url, None)
+        self.assert_no_bar(url, 'player')
+        self.assert_no_bar(url, None)
 
     def test_event_and_its_table(self):
         event, table = self.data.event, self.data.tables['event']
@@ -62,8 +71,8 @@ class ActionBarTest(TestCase):
         url = reverse('event_table_detail', args=[event.slug, table.slug])
         self.assert_actions(url, 'manager',
                             edit=reverse('event-table-update', args=[event.slug, table.slug]),
-                            manage=reverse('table-players', args=[table.slug]))
-        self.assert_actions(url, 'member')
+                            manage=reverse('table-players', args=[table.slug]), share=False)
+        self.assert_no_bar(url, 'member')
 
     def test_festival(self):
         festival = self.data.festival

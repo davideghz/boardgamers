@@ -584,6 +584,30 @@ class LocationNetwork(DateTimeModel):
     def __str__(self):
         return f'{self.location.name} – {self.network.name}'
 
+    # As a location row shows it (components/location_row.html): image, name, second line, link
+    @property
+    def name(self):
+        return self.display_name
+
+    @property
+    def logo(self):
+        """Its own logo, else the network's."""
+        return self.custom_logo or self.network.logo
+
+    @cached_property
+    def cover_url(self):
+        return self.logo.url if self.logo else settings.STATIC_URL + settings.DEFAULT_LOCATION_COVER_URL
+
+    @property
+    def city(self):
+        """The national name, under a local name that differs from it."""
+        return self.network.name if self.display_name != self.network.name else ''
+
+    @property
+    def link(self):
+        """The locations list filtered by its network."""
+        return f"{reverse('locations-index')}?network={self.network.slug}"
+
 
 class UserProfile(DateTimeModel, ModelMeta, SlugModel):
     slug_field_name = 'nickname'

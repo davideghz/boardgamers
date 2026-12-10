@@ -182,7 +182,7 @@ def _serialize_detail(table, profile, request):
 
     # Guests this viewer could still bring: their own, not already seated here.
     guests = []
-    if profile and is_joined:
+    if profile and (is_joined or can_manage_roster(profile, table)):
         seated = {p.guest_profile_id for p in players if p.guest_profile_id}
         guests = [
             {'id': g.id, 'name': g.name}

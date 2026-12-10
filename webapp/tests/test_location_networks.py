@@ -244,7 +244,7 @@ class LocationNetworksTest(TestCase):
         self.assertContains(response, 'TdG Vicenza')
         self.assertNotContains(response, self.other_location.name)
 
-    def test_detail_shows_both_logos_and_the_national_name_when_using_a_local_name(self):
+    def test_detail_shows_its_own_logo_and_the_national_name_when_using_a_local_name(self):
         self.network.logo = 'network-logos/national.png'
         self.network.save(update_fields=['logo'])
         affiliation = LocationNetwork.objects.create(location=self.location, network=self.network,
@@ -255,11 +255,15 @@ class LocationNetworksTest(TestCase):
         self.assertContains(response, f'{self.index_url}?network={self.network.slug}')
         self.assertContains(response, 'TdG Vicenza')
         self.assertContains(response, self.network.name)
-        self.assertContains(response, self.network.logo.url)
         self.assertContains(response, affiliation.custom_logo.url)
+        self.assertNotContains(response, self.network.logo.url)  # its own logo takes the national one's place
         self.assertNotContains(response, other_affiliation.custom_logo.url)
         sidebar = response.text.split('<aside class="lg:col-span-1">', 1)[1].split('</aside>', 1)[0]
         self.assertLess(sidebar.index('id="location-directions"'), sidebar.index('id="location-affiliations"'))
+
+        affiliation.custom_logo = ''
+        affiliation.save(update_fields=['custom_logo'])
+        self.assertContains(self.client.get(self.detail_url), self.network.logo.url)
 
     def test_filtered_page_shows_the_selected_network_logo_and_website(self):
         self.federludo.logo = 'network-logos/federludo.png'
