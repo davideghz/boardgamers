@@ -43,9 +43,6 @@ side column; the location's, the location's card and «Duplica».
       <a href="{% url 'game-detail' table.game.slug %}" target="_blank"
          class="text-primary font-bold text-base hover:underline text-decoration-none">{{ table.game }}</a>
     {% endif %}
-    {% if not event %}
-      <p class="text-xs text-content-muted mt-1">{% trans "Created" %} {{ table.created_at|timesince }} {% trans "ago" %}</p>
-    {% endif %}
     {% if can_manage_roster %}
       <div class="mt-4">
         {% if event %}
