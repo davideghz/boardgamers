@@ -216,7 +216,8 @@ class BaseTableDetailView(CommentPostMixin, generic.DetailView):
         user_has_guests = False
         if (self.request.user.is_authenticated and
                 table.status == Table.OPEN and
-                Player.objects.filter(table=table, user_profile=self.request.user.user_profile).exists()):
+                (can_manage_roster(profile, table)
+                 or Player.objects.filter(table=table, user_profile=profile).exists())):
             already_at_table = players.filter(guest_profile__isnull=False).values_list('guest_profile_id', flat=True)
             guests = GuestProfile.objects.filter(owner=self.request.user.user_profile)
             user_has_guests = guests.exists()
