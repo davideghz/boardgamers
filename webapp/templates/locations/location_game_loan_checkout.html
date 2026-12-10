@@ -3,7 +3,8 @@
 
 {% comment %}
 A loan: recorded by a manager for a member (`form`), or a member's own pickup («Prendi in prestito»
-on the library), to confirm.
+on the library), to confirm. Without members to lend to (`has_members`), a manager learns why
+instead of getting a form that can't be sent.
 {% endcomment %}
 
 {% block content %}
@@ -15,6 +16,12 @@ on the library), to confirm.
     {% page_header _("Borrow game") back_url=back_url back_label=_("Library") %}
   {% endif %}
 
+  {% if form and not has_members %}
+  <div class="max-w-xl">
+    {% url 'location-manage-members' location.slug as members_url %}
+    {% empty_state _("No members with a valid membership") detail=_("Games are loaned to members: add a member or renew a membership to record a loan.") action_url=members_url action_label=_("Go to the Members page") action_icon="" %}
+  </div>
+  {% else %}
   <form method="post" class="max-w-xl space-y-4 rounded-xl border border-divider bg-surface p-4 sm:p-5">
     {% csrf_token %}
     <h2 class="break-words text-lg font-bold text-content">{{ location_game.game.name }}</h2>
@@ -36,6 +43,7 @@ on the library), to confirm.
       {% trans "Cancel" as cancel_label %}{% button cancel_label url=back_url variant="secondary" %}
     </div>
   </form>
+  {% endif %}
 {% endblock content %}
 
 {% block extrabodyjs %}

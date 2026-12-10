@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-10 16:44+0100\n"
+"POT-Creation-Date: 2026-12-10 18:23+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4952,6 +4952,19 @@ msgstr "Nessun risultato registrato per questo gioco."
 msgid "Record loan"
 msgstr "Registra prestito"
 
+msgid "No members with a valid membership"
+msgstr "Nessun socio con tessera valida"
+
+msgid ""
+"Games are loaned to members: add a member or renew a membership to record a "
+"loan."
+msgstr ""
+"I giochi si prestano ai soci: per registrare un prestito aggiungi un socio o "
+"rinnova un'adesione."
+
+msgid "Go to the Members page"
+msgstr "Vai alla pagina Soci"
+
 #, python-format
 msgid "Return by %(date)s."
 msgstr "Da restituire entro il %(date)s."
@@ -5184,9 +5197,6 @@ msgid ""
 msgstr ""
 "Per indicare un socio come proprietario del gioco, attiva le richieste di "
 "adesione per la tua associazione."
-
-msgid "Go to the Members page"
-msgstr "Vai alla pagina Soci"
 
 #, python-format
 msgid "Permanently delete the library entry for «%(name)s»?"

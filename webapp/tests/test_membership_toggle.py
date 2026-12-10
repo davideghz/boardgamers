@@ -1,3 +1,6 @@
+from importlib import import_module
+
+from django.apps import apps
 from django.test import TestCase, Client
 from django.urls import reverse
 
@@ -83,6 +86,17 @@ class MembershipToggleTest(TestCase):
         self.client.post(self.toggle_url, {'enabled': 'on'})
         self.location.refresh_from_db()
         self.assertFalse(self.location.enable_game_loans)
+
+    def test_migration_turns_off_the_loans_without_membership_requests(self):
+        migration = import_module('webapp.migrations.0138_game_loan_settings_follow_loans')
+        loans = {'enable_game_loans': True, 'enable_member_game_loans': True, 'show_game_loan_borrower': True}
+        closed = LocationFactory(enable_membership=False, **loans)
+        open_ = LocationFactory(enable_membership=True, **loans)
+        migration.turn_off_without_loans(apps, None)
+        for location, expected in ((closed, False), (open_, True)):
+            location.refresh_from_db()
+            for field in loans:
+                self.assertEqual(getattr(location, field), expected, field)
 
     def test_turning_off_without_loans_says_nothing_of_them(self):
         self.location.enable_membership = True

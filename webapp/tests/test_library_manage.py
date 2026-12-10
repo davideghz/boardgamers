@@ -6,7 +6,7 @@ from django.urls import reverse
 from django.utils import timezone, translation
 from django.utils.html import escape
 
-from webapp.models import Event, LocationGame, LocationGameLoan, LocationGameTag
+from webapp.models import Event, LocationGame, LocationGameLoan, LocationGameTag, Membership
 from webapp.services.manager_todo import OVERDUE_LOANS, manager_todo
 from webapp.services.ui_personas import CLUB_GAMES, seed_ui_personas
 from webapp.tests.test_location_table_access import italian
@@ -155,6 +155,20 @@ class LibraryManageTest(TestCase):
         self.assertFalse(response.context['form'].fields['enable_game_loans'].disabled)
         self.assertNotContains(response, italian(
             'Loans go to members: to enable them, activate membership requests for your location.'))
+
+    def test_recording_a_loan_without_members_says_why(self):
+        game = self.circolo.location_games.filter(
+            owner_member=None, physical_location=LocationGame.AT_ASSOCIATION, loans=None).first()
+        url = reverse('location-game-loan-create', args=[self.circolo.slug, game.uuid])
+        message = italian('No members with a valid membership')
+        response = self.client.get(url)
+        self.assertNotContains(response, message)
+        self.assertContains(response, 'name="due_date"')
+        Membership.objects.filter(member__location=self.circolo).update(status=Membership.REJECTED)
+        response = self.client.get(url)
+        self.assertContains(response, message)
+        self.assertContains(response, f'href="{reverse("location-manage-members", args=[self.circolo.slug])}"')
+        self.assertNotContains(response, 'name="due_date"')
 
     def test_the_members_loans_and_the_borrower_follow_the_loans(self):
         url = reverse('location-manage-games-settings', args=[self.circolo.slug])
