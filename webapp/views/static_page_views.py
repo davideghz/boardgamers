@@ -4,10 +4,8 @@ from types import SimpleNamespace
 
 from django import forms
 from django.contrib import messages
-from django.contrib.gis.geoip2 import GeoIP2, GeoIP2Exception
 from django.contrib.gis.geos import Point
 from django.contrib.gis.db.models.functions import Distance as DbDistance
-from django.contrib.gis.measure import Distance
 
 from django.db.models import Count, Prefetch
 from django.http import Http404
@@ -17,7 +15,6 @@ from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import get_language_info, gettext, gettext_lazy as _, ngettext
 
-from geoip2.errors import AddressNotFoundError
 from meta.views import Meta
 import mistune
 import nh3
@@ -38,9 +35,6 @@ from webapp.services.viewer import get_viewer
 from webapp.templatetags.custom_tags import STATUS_BADGES, TYPE_BADGES
 from webapp.views.event_views import upcoming_events_queryset
 
-# for debug page
-import environ
-environ.Env.read_env()
 from django.conf import settings
 from django.contrib.auth import login as auth_login, logout as auth_logout
 from django.contrib.auth.models import User
@@ -829,53 +823,6 @@ def ui_gallery(request):
                                             chip_label=_('Venue')).render('location', ''),
         'meta': Meta(title='UI components'),
     })
-
-
-def debug(request, template_name="staticpages/debug.html"):
-    env_list = environ.Env()
-    DJANGO_SETTINGS_MODULE = env_list('DJANGO_SETTINGS_MODULE')
-
-    g = GeoIP2()
-
-    x_forwarded_for = request.META.get('HTTP_X_FORWARDED_FOR')
-    if x_forwarded_for:
-        user_ip = x_forwarded_for.split(',')[0]
-    else:
-        user_ip = request.META.get('REMOTE_ADDR')
-
-    if user_ip == '127.0.0.1':
-        user_ip = '93.66.88.167'
-
-    try:
-        city = g.city(user_ip)
-        user_point = g.geos(user_ip)
-    except (AddressNotFoundError, GeoIP2Exception, ValueError):
-        city = None
-        user_point = Point(9.19, 45.46, srid=4326)
-
-    pozzobonelli = Point(9.1948628, 45.5216581, srid=4326)
-    cherso = Point(9.1979062, 45.5206266, srid=4326)
-
-    print('--------- Pozzobonelli > Cherso -----------')
-    print(pozzobonelli.distance(cherso)*111.139)
-
-    tables = (Table.objects.filter(location__point__distance_lt=(user_point, Distance(m=55000)))
-              .annotate(distance=DbDistance('location__point', user_point))
-              .order_by('distance'))
-
-    return render(request, template_name, {
-        'DJANGO_SETTINGS_MODULE': DJANGO_SETTINGS_MODULE,
-        'AWS_STORAGE_BUCKET_NAME': settings.AWS_STORAGE_BUCKET_NAME,
-        'AWS_S3_CUSTOM_DOMAIN': settings.AWS_S3_CUSTOM_DOMAIN,
-        'user_ip': user_ip,
-        'city': city,
-        'user_point': user_point,
-        'tables': tables,
-    })
-
-
-def test_widget(request, template_name="staticpages/test_widget.html"):
-    return render(request, template_name, {})
 
 
 def test_telegram_login(request, template_name="staticpages/test_telegram_login.html"):
