@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-10 16:34+0100\n"
+"POT-Creation-Date: 2026-12-10 18:23+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -621,6 +621,9 @@ msgstr "Prestiti"
 
 msgid "Public library"
 msgstr "Ludoteca pubblica"
+
+msgid "Enable loans to members"
+msgstr "Abilita i prestiti ai soci"
 
 msgid ""
 "Visitors can browse your games from the location page. Owners, members and "
@@ -4949,6 +4952,19 @@ msgstr "Nessun risultato registrato per questo gioco."
 msgid "Record loan"
 msgstr "Registra prestito"
 
+msgid "No members with a valid membership"
+msgstr "Nessun socio con tessera valida"
+
+msgid ""
+"Games are loaned to members: add a member or renew a membership to record a "
+"loan."
+msgstr ""
+"I giochi si prestano ai soci: per registrare un prestito aggiungi un socio o "
+"rinnova un'adesione."
+
+msgid "Go to the Members page"
+msgstr "Vai alla pagina Soci"
+
 #, python-format
 msgid "Return by %(date)s."
 msgstr "Da restituire entro il %(date)s."
@@ -5181,9 +5197,6 @@ msgid ""
 msgstr ""
 "Per indicare un socio come proprietario del gioco, attiva le richieste di "
 "adesione per la tua associazione."
-
-msgid "Go to the Members page"
-msgstr "Vai alla pagina Soci"
 
 #, python-format
 msgid "Permanently delete the library entry for «%(name)s»?"
@@ -5498,18 +5511,19 @@ msgstr "Non attive"
 
 msgid ""
 "Visitors can request a membership from the location page, and members-only "
-"permissions are available."
+"permissions and loans are available."
 msgstr ""
 "I visitatori possono richiedere l'adesione dalla pagina dell'associazione e "
-"i permessi riservati ai soci sono disponibili."
+"i permessi e i prestiti riservati ai soci sono disponibili."
 
 msgid ""
 "You can already manage members here. Turn this on to let visitors request a "
-"membership from the location page and to enable members-only permissions."
+"membership from the location page and to enable members-only permissions and "
+"loans."
 msgstr ""
 "Puoi già gestire i soci da qui. Attiva questa opzione per permettere ai "
 "visitatori di richiedere l'adesione dalla pagina dell'associazione e per "
-"abilitare i permessi riservati ai soci."
+"abilitare i permessi e i prestiti riservati ai soci."
 
 msgid "Documents"
 msgstr "Documenti"
@@ -6505,6 +6519,13 @@ msgstr "Seleziona un gioco"
 
 msgid "Change"
 msgstr "Cambia"
+
+msgid ""
+"Loans go to members: to enable them, activate membership requests for your "
+"location."
+msgstr ""
+"I prestiti sono per i soci: per abilitarli, attiva le richieste di adesione "
+"per la tua associazione."
 
 msgid "Library tools"
 msgstr "Strumenti della ludoteca"
@@ -8249,6 +8270,9 @@ msgid "Members-only table permissions have been reset to \"Anyone\"."
 msgstr ""
 "I permessi dei tavoli riservati ai soci sono stati reimpostati su "
 "\"Chiunque\"."
+
+msgid "Game loans have been turned off."
+msgstr "I prestiti sono stati disattivati."
 
 #, python-format
 msgid "Member – %(name)s"

@@ -3,7 +3,8 @@
 A library's settings (a location's LocationLibrarySettingsForm, an event's EventLibrarySettingsForm):
 a section per `form.sections`, the yes/no fields as components/switch_field.html, the others with
 their label; «Annulla» back to `cancel_url`, «Salva». `note` goes under the visibility, the reason
-the public page may still be hidden.
+the public page may still be hidden. A location's loans, while they can't be turned on, say why
+with a link to `members_url`.
 {% endcomment %}
 <form method="post" class="space-y-8">
   {% csrf_token %}
@@ -16,6 +17,12 @@ the public page may still be hidden.
           {% if field.field.widget.input_type == 'checkbox' %}
             {% include "components/switch_field.html" with field=field only %}
             {% if field.name == 'enable_public_games' and note %}<p class="text-xs text-content-muted">{{ note }}</p>{% endif %}
+            {% if field.name == 'enable_game_loans' and field.field.disabled %}
+              <p class="text-xs text-content bg-warning-soft border border-warning/30 rounded-lg px-3 py-2 leading-relaxed">
+                {% trans "Loans go to members: to enable them, activate membership requests for your location." %}
+                <a href="{{ members_url }}" class="underline font-semibold">{% trans "Go to the Members page" %}</a>.
+              </p>
+            {% endif %}
           {% else %}
             <div class="rounded-xl border border-divider bg-surface p-4">
               <label for="{{ field.id_for_label }}" class="mb-1 block text-sm font-semibold text-content">{{ field.label }}</label>

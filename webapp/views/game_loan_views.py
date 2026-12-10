@@ -18,7 +18,7 @@ from meta.views import Meta
 from webapp.forms import LocationGameLoanForm
 from webapp.models import Location
 from webapp.services.game_loans import (
-    GameLoanError, check_game_loan_availability, create_game_loan, default_loan_due_date,
+    GameLoanError, active_members, check_game_loan_availability, create_game_loan, default_loan_due_date,
     get_borrowing_member, return_game_loan,
 )
 
@@ -64,6 +64,7 @@ class LocationGameLoanCreateView(LoginRequiredMixin, View):
     def render_page(self, request, location_game, form):
         return render(request, 'locations/location_game_loan_checkout.html', {
             'location': location_game.location, 'location_game': location_game, 'form': form,
+            'has_members': active_members(location_game.location).exists(),
             'meta': Meta(title=_("%(game)s – %(name)s") % {
                 'game': location_game.game.name, 'name': location_game.location.name}),
         })
