@@ -8,15 +8,16 @@ from webapp import messages
 from webapp.models import UserProfile
 
 
-def send_user_email_verification_code(user_profile):
+def send_user_email_verification_code(user_profile, next_url=''):
     """
     Sends an email to the user with a verification code for account activation.
 
     :param user_profile: The UserProfile instance of the user receiving the email.
+    :param next_url: The page the link leads back to, if any (already checked to be ours).
     """
     context = {
         'nickname': user_profile.nickname,
-        'button_href': UserProfile.get_activation_link(user_profile.user),
+        'button_href': UserProfile.get_activation_link(user_profile.user, next_url),
     }
     text_content = render_to_string('emails/email_verification_code.html', context=context)
     html_content = render_to_string('emails/email_verification_code_html.html', context=context)

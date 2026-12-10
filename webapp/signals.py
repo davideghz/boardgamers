@@ -64,7 +64,8 @@ def on_user_logged_in(sender, request, user, **kwargs):
 @receiver(post_save, sender=UserProfile)
 def on_user_profile_saved(sender, instance, created, **kwargs):
     if settings.ENABLE_EMAIL_SIGNALS and created and not instance.is_email_verified:
-        send_user_email_verification_code(instance)
+        # Set by the signup form: the page the user was on
+        send_user_email_verification_code(instance, next_url=getattr(instance, 'signup_next_url', ''))
     if created and instance.latitude and instance.longitude:
         instance.point = Point(float(instance.longitude), float(instance.latitude), srid=4326)
         instance.save()

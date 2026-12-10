@@ -91,7 +91,7 @@
 
       <p class="text-center text-xs text-content-muted mt-6">
         {% trans "Don't have an account?" %}
-        <a href="{% url 'signup' %}" class="text-link font-semibold hover:underline">{% trans "Create one" %}</a>
+        <a href="{% url 'signup' %}{% if next %}?next={{ next|urlencode:'' }}{% endif %}" class="text-link font-semibold hover:underline">{% trans "Create one" %}</a>
       </p>
 
     </div>

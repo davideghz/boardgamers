@@ -12,7 +12,6 @@ import nh3
 
 from django.conf import settings
 from django.contrib.auth.models import User
-from django.contrib.auth.tokens import PasswordResetTokenGenerator, default_token_generator
 from django.contrib.gis.geos import Point
 from django.contrib.gis.db import models
 from django.core.exceptions import ValidationError
@@ -34,6 +33,7 @@ from webapp.fields import ManagedImageField, NetworkLogoImageField
 from webapp.image_models import ManagedImagesModel
 from webapp.services.images import AVATAR_MAX_SIDE, COVER_MAX_SIDE
 from webapp.storage_backends import get_private_storage
+from webapp.tokens import email_verification_token_generator
 
 
 def _plain_text(markdown_text):
@@ -683,12 +683,13 @@ class UserProfile(DateTimeModel, ModelMeta, SlugModel):
             return settings.STATIC_URL + settings.DEFAULT_AVATAR_URL
 
     @staticmethod
-    def get_activation_link(user):
+    def get_activation_link(user, next_url=''):
+        """`next_url`: the page to go back to once the email is verified."""
         params = {
             'uidb64': urlsafe_base64_encode(force_bytes(user.pk)),
-            'token': default_token_generator.make_token(user),
+            'token': email_verification_token_generator.make_token(user),
         }
-        return settings.DOMAIN_URL + reverse('email_verify', kwargs=params)
+        return settings.DOMAIN_URL + reverse('email_verify', kwargs=params, query={'next': next_url} if next_url else None)
 
     def __str__(self):
         return self.nickname
