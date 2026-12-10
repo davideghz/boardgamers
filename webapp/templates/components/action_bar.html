@@ -2,7 +2,8 @@
 {% comment %}
 The actions of a detail page, in the same place on every one (plan F3): "Edit" straight to the
 data form, "Manage" (or `manage_label` and `manage_icon`, the players of a table), and Share, in a
-"More" menu with Duplicate when there is one, or side by side with `share_direct`. The page's
+"More" menu with Duplicate when there is one, or side by side with `share_direct` (from sm up: on
+phones the page has Share at the top, by its back link). The page's
 main action (join, create a table here, attend) keeps its place: the side column on desktop,
 the one fixed bar on phones. Without `share` (an event's and a festival's page, whose side column
 has it) no menu: Edit, Manage and Duplicate side by side, and nothing when there are none.
@@ -22,7 +23,7 @@ has it) no menu: Edit, Manage and Duplicate side by side, and nothing when there
     <a href="{{ duplicate_url }}" class="{{ pill }}">{% include "components/icon.html" with name="copy" class="w-3.5 h-3.5" only %}{% trans "Duplicate" context "page actions" %}</a>
   {% endif %}
   {% if share and not duplicate_url or share and share_direct %}
-    <button type="button" onclick="bgShare(this)" data-share-title="{{ share_title }}" data-copied-label="{% trans 'Link copied!' %}" class="{{ pill }}">
+    <button type="button" onclick="bgShare(this)" data-share-title="{{ share_title }}" data-copied-label="{% trans 'Link copied!' %}" class="{{ pill }}{% if share_direct %} max-sm:hidden{% endif %}">
       {% include "components/icon.html" with name="share" class="w-3.5 h-3.5" only %}<span>{% trans "Share" %}</span>
     </button>
   {% endif %}

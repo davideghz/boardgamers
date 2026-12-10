@@ -352,8 +352,13 @@
       navigator.clipboard.writeText(url);
       const label = button.querySelector('span');
       const original = label.textContent;
+      const iconOnly = label.classList.contains('sr-only');
       label.textContent = button.dataset.copiedLabel;
-      setTimeout(() => { label.textContent = original; }, 2000);
+      label.classList.remove('sr-only');
+      setTimeout(() => {
+        label.textContent = original;
+        label.classList.toggle('sr-only', iconOnly);
+      }, 2000);
     };
 
     // ── Form errors (components/error_summary.html): the summary takes the focus, its

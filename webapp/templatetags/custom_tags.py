@@ -666,7 +666,8 @@ def action_bar(
 ):
     """The detail pages' Edit, Manage and More (Duplicate, Share) in one place (plan F3); without
     `share` when the page has it elsewhere (an event's and a festival's side column). `manage_label`
-    and `manage_icon` name what Manage leads to; `share_direct` keeps Duplicate and Share out of More."""
+    and `manage_icon` name what Manage leads to; `share_direct` keeps Duplicate and Share out of More, for a
+    page that has Share at the top on phones."""
     more = [{'label': pgettext_lazy("page actions", "Duplicate"), 'url': duplicate_url, 'icon': 'copy'},
             {'label': _("Share"), 'icon': 'share', 'share_title': share_title}]
     return {'share_title': share_title, 'edit_url': edit_url, 'manage_url': manage_url,

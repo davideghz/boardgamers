@@ -13,15 +13,18 @@ side column; the location's, the location's card and «Duplica».
 
   {% if event %}{% include "events/_status_banner.html" %}{% endif %}
 
-  {# ── BACK LINK ─────────────────────────────────────────────────────── #}
-  <div class="mb-4">
-    {% if event %}
-      {% back_link back.0 back.1 label=back.2 %}
-    {% elif table.location %}
-      {% back_link 'location-detail' table.location.slug label=table.location.name %}
-    {% else %}
-      {% back_link 'table-index' label=_("Tables") %}
-    {% endif %}
+  {# ── BACK LINK, with Share on phones (the action bar's from sm up) ──── #}
+  <div class="mb-4 flex items-center justify-between gap-3">
+    <div class="min-w-0 flex-1">
+      {% if event %}
+        {% back_link back.0 back.1 label=back.2 %}
+      {% elif table.location %}
+        {% back_link 'location-detail' table.location.slug label=table.location.name %}
+      {% else %}
+        {% back_link 'table-index' label=_("Tables") %}
+      {% endif %}
+    </div>
+    {% include "partials/_share_button.html" with share_title=table.display_title label_class="sr-only" share_class="sm:hidden -my-1 inline-flex h-10 min-w-10 flex-shrink-0 items-center justify-center gap-1.5 rounded-full border border-divider bg-surface px-2.5 text-xs font-semibold text-content-soft hover:bg-surface-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus" only %}
   </div>
 
   {# ── COVER IMAGE (mobile only) ─────────────────────────────────────── #}
@@ -43,7 +46,7 @@ side column; the location's, the location's card and «Duplica».
     {% if not event %}
       <p class="text-xs text-content-muted mt-1">{% trans "Created" %} {{ table.created_at|timesince }} {% trans "ago" %}</p>
     {% endif %}
-    <div class="mt-4">
+    <div class="mt-4{% if not can_manage_roster %} max-sm:hidden{% endif %}">
       {% if can_manage_roster %}
         {% if event %}
           {% if table.status != table.CLOSED or is_event_manager or request.user.is_superuser %}{% url 'event-table-update' event_slug=event.slug table_slug=table.slug as edit_url %}{% endif %}
@@ -53,7 +56,7 @@ side column; the location's, the location's card and «Duplica».
         {% endif %}
         {% url 'table-players' table.slug as manage_url %}
       {% endif %}
-      {% action_bar table.display_title edit_url=edit_url manage_url=manage_url duplicate_url=duplicate_url manage_label=_("Players") manage_icon="users" share_direct=True %}
+      {% action_bar table.display_title edit_url=edit_url manage_url=manage_url duplicate_url=duplicate_url manage_label=_("Players") manage_icon="user-plus" share_direct=True %}
     </div>
   </div>
 
