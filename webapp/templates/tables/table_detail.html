@@ -5,8 +5,11 @@
 
 {% comment %}
 A table's page, at a location (TableDetailView) or at an event (EventTableDetailView, with `event`):
-the event's adds its status banner, its way back (`back`), the table's category and its card in the
-side column; the location's, the location's card and «Duplica».
+the back link and «Condividi», then the banner of an event's page (partials/_hero.html: the game's
+box whole on its blurred cover, else the brand gradient; the state and category, the title, the
+game, when, where, the seats and the call to join), the action bar, the main column and the side
+column with the joining card. The event's adds its status banner, its way back (`back`) and its
+card in the side column; the location's, the location's card and «Duplica».
 {% endcomment %}
 
 {% block content %}
@@ -27,35 +30,24 @@ side column; the location's, the location's card and «Duplica».
     {% include "partials/_share_by_back_link.html" with share_title=table.display_title only %}
   </div>
 
-  {# ── COVER IMAGE (mobile only) ─────────────────────────────────────── #}
-  <div class="lg:hidden relative w-full h-48 rounded-2xl overflow-hidden mb-6">
-    {% include "partials/_table_cover.html" with table=table img_class="w-full h-full object-cover" box_class="w-full h-full" icon_class="w-12 h-12" text_class="text-sm" only %}
-    <span class="absolute right-3 top-3 flex rounded-full bg-surface shadow-sm">{% status_badge table.status %}</span>
-  </div>
+  {# ── BANNER: the event's (partials/_hero.html), the game's box whole on its blurred cover ── #}
+  {% with muted=table.is_session_active|yesno:",1" %}
+    {% include "partials/_hero.html" with hero_title=table.display_title hero_image=table.own_cover_url hero_box=True hero_low=True hero_muted=muted hero_badges="tables/_hero_badges.html" hero_meta="tables/_hero_meta.html" hero_action="tables/_hero_action.html" %}
+  {% endwith %}
 
-  {# ── PAGE HEADER ───────────────────────────────────────────────────── #}
-  <div class="mb-6">
-    {% if table.category %}
-      <div class="mb-2 flex">{% badge table.category.name "info" %}</div>
-    {% endif %}
-    <h1 class="text-2xl lg:text-3xl font-extrabold text-content mb-1">{{ table.display_title }}</h1>
-    {% if table.game %}
-      <a href="{% url 'game-detail' table.game.slug %}" target="_blank"
-         class="text-primary font-bold text-base hover:underline text-decoration-none">{{ table.game }}</a>
-    {% endif %}
-    {% if can_manage_roster %}
-      <div class="mt-4">
-        {% if event %}
-          {% if table.status != table.CLOSED or is_event_manager or request.user.is_superuser %}{% url 'event-table-update' event_slug=event.slug table_slug=table.slug as edit_url %}{% endif %}
-        {% else %}
-          {% if table.status != table.CLOSED or request.user.is_superuser %}{% url 'location-table-update' table.location.slug table.slug as edit_url %}{% endif %}
-          {% url 'table-duplicate' table.slug as duplicate_url %}
-        {% endif %}
-        {% url 'table-players' table.slug as manage_url %}
-        {% action_bar table.display_title edit_url=edit_url manage_url=manage_url duplicate_url=duplicate_url manage_label=_("Players") manage_icon="user-plus" share=False %}
-      </div>
-    {% endif %}
-  </div>
+  {# ── Actions: Edit, Players, More ───────────────────────────────────── #}
+  {% if can_manage_roster %}
+    <div class="mb-6">
+      {% if event %}
+        {% if table.status != table.CLOSED or is_event_manager or request.user.is_superuser %}{% url 'event-table-update' event_slug=event.slug table_slug=table.slug as edit_url %}{% endif %}
+      {% else %}
+        {% if table.status != table.CLOSED or request.user.is_superuser %}{% url 'location-table-update' table.location.slug table.slug as edit_url %}{% endif %}
+        {% url 'table-duplicate' table.slug as duplicate_url %}
+      {% endif %}
+      {% url 'table-players' table.slug as manage_url %}
+      {% action_bar table.display_title edit_url=edit_url manage_url=manage_url duplicate_url=duplicate_url manage_label=_("Players") manage_icon="user-plus" share=False %}
+    </div>
+  {% endif %}
 
   {# ── 3-COLUMN GRID ─────────────────────────────────────────────────── #}
   <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -89,72 +81,6 @@ side column; the location's, the location's card and «Duplica».
         </section>
       {% endif %}
 
-      {# Info grid #}
-      <section class="grid grid-cols-2 gap-3">
-        <div class="flex items-start gap-3 p-3.5 rounded-xl bg-brand-gradient">
-          {% include "components/icon.html" with name="calendar" class="mt-0.5 w-4 h-4 text-blue-300" only %}
-          <div>
-            <p class="text-xs text-blue-200">{% trans "Date" %}</p>
-            <p class="text-sm font-semibold text-white">{{ table.date|date:"l j F Y" }}</p>
-          </div>
-        </div>
-
-        <div class="flex items-start gap-3 p-3.5 rounded-xl bg-brand-gradient">
-          {% include "components/icon.html" with name="clock" class="mt-0.5 w-4 h-4 text-blue-300" only %}
-          <div>
-            <p class="text-xs text-blue-200">{% trans "Time" %}</p>
-            <p class="text-sm font-semibold text-white">{{ table.time|time:"H:i" }}</p>
-          </div>
-        </div>
-
-        <div class="flex items-start gap-3 p-3.5 rounded-xl bg-brand-gradient">
-          {% include "components/icon.html" with name="users" class="mt-0.5 w-4 h-4 text-blue-300" only %}
-          <div>
-            <p class="text-xs text-blue-200">{% trans "Seats" %}</p>
-            <p class="text-sm font-semibold text-white">
-              {% if table.unlimited_seats %}
-                {{ current_players }} <span class="font-normal text-blue-200">· {% trans "Unlimited seats" %}</span>
-              {% else %}
-                {{ current_players }}/{{ table.max_players }}
-                {% if available_seats > 0 %}
-                  <span class="font-normal text-blue-200">({{ available_seats }} {% trans "free" %})</span>
-                {% endif %}
-              {% endif %}
-            </p>
-          </div>
-        </div>
-
-        {% if table.location %}
-          <div class="flex items-start gap-3 p-3.5 rounded-xl bg-brand-gradient">
-            {% include "components/icon.html" with name="map-pin" class="mt-0.5 w-4 h-4 text-blue-300" only %}
-            <div class="min-w-0">
-              <p class="text-xs text-blue-200">{% trans "Location" %}</p>
-              <p class="text-sm font-semibold text-white truncate">{{ table.location }}</p>
-            </div>
-          </div>
-        {% endif %}
-
-        {% if table.play_area %}
-          <div class="flex items-start gap-3 p-3.5 rounded-xl bg-brand-gradient">
-            {% include "components/icon.html" with name="squares" class="mt-0.5 w-4 h-4 text-blue-300" only %}
-            <div class="min-w-0">
-              <p class="text-xs text-blue-200">{% trans "Play area" %}</p>
-              <p class="text-sm font-semibold text-white truncate">{{ table.play_area.name }}</p>
-            </div>
-          </div>
-        {% endif %}
-
-        {% if table.physical_table %}
-          <div class="flex items-start gap-3 p-3.5 rounded-xl bg-brand-gradient">
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4 text-blue-300 mt-0.5 flex-shrink-0" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3.375 19.5h17.25m-17.25 0a1.125 1.125 0 0 1-1.125-1.125M3.375 19.5h7.5c.621 0 1.125-.504 1.125-1.125m-9.75 0V5.625m0 12.75v-1.5c0-.621.504-1.125 1.125-1.125m18.375 2.625V5.625m0 12.75c0 .621-.504 1.125-1.125 1.125m1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125m0 3.75h-7.5A1.125 1.125 0 0 1 12 18.375m9.75-12.75c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125m19.5 0v1.5c0 .621-.504 1.125-1.125 1.125M2.25 5.625v1.5c0 .621.504 1.125 1.125 1.125m0 0h17.25m-17.25 0h7.5c.621 0 1.125.504 1.125 1.125M3.375 8.25c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125m17.25-3.75h-7.5c-.621 0-1.125.504-1.125 1.125m8.625-1.125c.621 0 1.125.504 1.125 1.125v1.5c0 .621-.504 1.125-1.125 1.125m-17.25 0h7.5m-7.5 0c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125M12 10.875v-1.5m0 1.5c0 .621-.504 1.125-1.125 1.125M12 10.875c0 .621.504 1.125 1.125 1.125m-2.25 0c.621 0 1.125.504 1.125 1.125M13.125 12h7.5m-7.5 0c-.621 0-1.125.504-1.125 1.125M20.625 12c.621 0 1.125.504 1.125 1.125v1.5c0 .621-.504 1.125-1.125 1.125m-17.25 0h7.5M12 14.625v-1.5m0 1.5c0 .621-.504 1.125-1.125 1.125M12 14.625c0 .621.504 1.125 1.125 1.125m-2.25 0c.621 0 1.125.504 1.125 1.125m0 1.5v-1.5m0 0c0-.621.504-1.125 1.125-1.125m0 0h7.5" /></svg>
-            <div class="min-w-0">
-              <p class="text-xs text-blue-200">{% trans "Station" %}</p>
-              <p class="text-sm font-semibold text-white truncate">{{ table.physical_table.name }}</p>
-            </div>
-          </div>
-        {% endif %}
-      </section>
-
       {# ── Participants ──────────────────────────────────────────── #}
       {% include "tables/_table_participants.html" %}
 
@@ -172,12 +98,6 @@ side column; the location's, the location's card and «Duplica».
     {# ── SIDEBAR (1/3) ─────────────────────────────────────────────────── #}
     <div class="lg:col-span-1">
       <div class="sticky top-6 space-y-4">
-
-        {# Cover image — desktop only #}
-        <div class="hidden lg:block relative rounded-xl overflow-hidden">
-          {% include "partials/_table_cover.html" with table=table img_class="w-full h-40 object-cover" box_class="w-full h-40" icon_class="w-10 h-10" text_class="text-xs" only %}
-          <span class="absolute right-2 top-2 flex rounded-full bg-surface shadow-sm">{% status_badge table.status %}</span>
-        </div>
 
         {# CTA card #}
         <div id="table-cta-card" class="border border-divider rounded-xl p-5 space-y-4 bg-surface">
@@ -244,20 +164,24 @@ side column; the location's, the location's card and «Duplica».
   </div>{# /grid #}
 
   {# ── Mobile sticky CTA ────────────────────────────────────────────── #}
-  {# It slides away while the CTA card, the same actions, is on screen: never twice at once #}
+  {# It slides away while the CTA card or the banner's call, the same actions, is on screen: never twice at once #}
   <div id="table-cta-bar" class="lg:hidden fixed bottom-0 left-0 md:left-[var(--sidebar-width)] right-0 z-30 bg-surface border-t border-divider px-4 py-3 transition-transform duration-200">
     {% include "tables/_join_actions.html" with bar=True %}
   </div>
   <script>
     (function () {
-      var card = document.getElementById('table-cta-card');
       var bar = document.getElementById('table-cta-bar');
-      if (!card || !bar || !('IntersectionObserver' in window)) return;
-      new IntersectionObserver(function (entries) {
-        var hide = entries[0].isIntersecting;
+      var calls = ['table-cta-card', 'table-hero-action'].map(function (id) { return document.getElementById(id); })
+        .filter(Boolean);
+      if (!bar || !calls.length || !('IntersectionObserver' in window)) return;
+      var onScreen = new Set();
+      var observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) { onScreen[entry.isIntersecting ? 'add' : 'delete'](entry.target); });
+        var hide = onScreen.size > 0;
         bar.classList.toggle('translate-y-full', hide);
         bar.toggleAttribute('inert', hide);
-      }).observe(card);
+      });
+      calls.forEach(function (call) { observer.observe(call); });
     })();
   </script>
 

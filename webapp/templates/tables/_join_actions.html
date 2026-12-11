@@ -1,15 +1,21 @@
 {% load i18n custom_tags %}
 {% comment %}
-What the viewer can do about joining a table: the sidebar card and the mobile bar share it.
+What the viewer can do about joining a table: the sidebar card, the mobile bar and the banner share it.
 Expects table, table_join (a LocationAccess), join_location (the location whose members may
-join, or None), is_player, available_seats and login_url; `bar` draws the compact mobile version.
+join, or None), is_player, available_seats and login_url; `bar` draws the compact mobile version,
+`banner` the banner's (partials/_hero.html, as an event's «Partecipa»): only the call to join or
+«Ci sei», with «Lascia il tavolo» next to it on phones, where the side column is far down; a
+closed table and one for members only leave it to the badge and the side column.
 Leaving opens #leave-table-dialog (tables/_leave_dialog.html), included once by the page.
 {% endcomment %}
+{% with full=banner|yesno:",1" %}
 {% if not table.is_session_active %}
-  {% button _("This table is closed") variant="secondary" type="button" disabled=True full=True %}
+  {% if not banner %}{% button _("This table is closed") variant="secondary" type="button" disabled=True full=True %}{% endif %}
 
 {% elif is_player %}
-  {% if bar %}
+  {% if banner %}
+    {% participation_status leave_dialog="leave-table-dialog" actions_class="lg:hidden" full=True on_dark=hero_image|yesno:",1" %}
+  {% elif bar %}
     {# The bar only reminds: the side column, further down, has «Lascia il tavolo» #}
     <div class="flex items-center gap-3">
       <div class="min-w-0 flex-1">
@@ -27,10 +33,10 @@ Leaving opens #leave-table-dialog (tables/_leave_dialog.html), included once by 
   {% endif %}
 
 {% elif table_join.needs_membership %}
-  {% include "partials/_members_only_notice.html" with location=join_location access=table_join %}
+  {% if not banner %}{% include "partials/_members_only_notice.html" with location=join_location access=table_join %}{% endif %}
 
 {% elif not user.is_authenticated %}
-  {% button _("Login to join table") url=login_url full=True %}
+  {% button _("Login to join table") url=login_url full=full %}
 
 {% else %}
   <form method="post" action="{% url 'join_table' table.slug %}{% if request.GET.from %}?from={{ request.GET.from|urlencode }}{% endif %}">
@@ -42,3 +48,4 @@ Leaving opens #leave-table-dialog (tables/_leave_dialog.html), included once by 
     {% endif %}
   </form>
 {% endif %}
+{% endwith %}

@@ -107,7 +107,8 @@ class EventTablesSectionTest(TestCase):
 
 class TableCoverTest(TestCase):
     """A table with a game shows a cover, its game's or the default one, never «Game TBD»: that is
-    only for a table without a game (partials/_table_cover.html)."""
+    only for a table without a game (partials/_table_cover.html). Its page's banner shows only a
+    cover of its own or its game's, else the brand gradient (partials/_hero.html)."""
 
     @classmethod
     def setUpTestData(cls):
@@ -119,7 +120,8 @@ class TableCoverTest(TestCase):
         url = reverse('event_table_detail', args=[table.event.slug, table.slug])
         response = self.client.get(url)
         self.assertNotContains(response, italian('Game TBD'))
-        self.assertContains(response, f'src="{table.cover_url}"')
+        self.assertNotContains(response, f'src="{table.cover_url}"')
+        self.assertContains(response, 'bg-brand-gradient')
         section = self.client.get(table.event.get_absolute_url()).content.decode()
         self.assertIn(f'src="{table.cover_url}"', section)
 

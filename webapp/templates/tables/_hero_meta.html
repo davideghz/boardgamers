@@ -1,0 +1,35 @@
+{% load i18n %}
+{% comment %}
+The table banner's lines (partials/_hero.html): its game, the day and time, where (`place_label`,
+the words of its rows: the place, the play area, the station) and the seats. With `hero_image` the
+phones show them on a light card, as the event's (events/_hero_meta.html).
+{% endcomment %}
+{% with icon_class=hero_image|yesno:"text-link lg:text-blue-300,text-blue-300" text_class=hero_image|yesno:"text-content-muted lg:text-slate-200,text-slate-200" %}
+  {% if table.game %}
+    <a href="{% url 'game-detail' table.game.slug %}" target="_blank"
+       class="block text-base font-bold hover:underline text-decoration-none {{ icon_class }}">{{ table.game }}</a>
+  {% elif table.title %}{# without a title the heading already says it #}
+    <p class="text-base font-semibold italic {{ text_class }}">{% trans "Game TBD" %}</p>
+  {% endif %}
+  <p class="flex items-center gap-1.5 text-sm font-semibold {{ text_class }}">
+    {% include "components/icon.html" with name="calendar" class="w-4 h-4 "|add:icon_class only %}
+    <span>{{ table.date|date:"l j F Y" }}{% if table.time %} · {{ table.time|time:"H:i" }}{% endif %}</span>
+  </p>
+  {% if place_label %}
+    <p class="flex items-start gap-1.5 text-sm font-semibold {{ text_class }}">
+      {% include "components/icon.html" with name="map-pin" class="mt-0.5 w-4 h-4 "|add:icon_class only %}
+      <span>{{ place_label }}</span>
+    </p>
+  {% endif %}
+  <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold {{ text_class }}">
+    <span class="flex items-center gap-1.5">
+      {% include "components/icon.html" with name="users" class="w-4 h-4 "|add:icon_class only %}
+      {% if table.unlimited_seats %}{{ current_players }} {% trans "players" %}{% else %}{{ current_players }}/{{ table.max_players }} {% trans "players" %}{% endif %}
+    </span>
+    {% if table.unlimited_seats %}
+      <span class="font-normal">· {% trans "Unlimited seats" %}</span>
+    {% elif table.is_session_active %}
+      <span class="font-normal">· {% if available_seats > 0 %}{{ available_seats }} {% trans "available seats" %}{% else %}{% trans "Table is full" %}{% endif %}</span>
+    {% endif %}
+  </p>
+{% endwith %}

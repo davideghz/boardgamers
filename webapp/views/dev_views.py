@@ -22,9 +22,6 @@ PAGES = [
     # TEMP: the home's events in FullCalendar
     ('calendar/', static_page_views.activity_calendar, 'dev-calendar',
      'Calendario eventi', 'Gli eventi della home in un calendario FullCalendar.'),
-    # TEMP: a table's page with a banner
-    ('table-proposal/', static_page_views.table_proposal, 'dev-table-proposal',
-     'Pagina del tavolo con banner', "La pagina di un tavolo con un banner come quello dell'evento."),
 ]
 
 

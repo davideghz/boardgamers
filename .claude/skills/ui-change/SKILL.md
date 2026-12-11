@@ -67,7 +67,7 @@ festival, a location and an event, a card and a row) and reuse it. When it is no
 is, make it so first (a partial with a few parameters, a function the two views call) and then use
 it in both places: never a second version that looks or works differently. A shared partial takes
 its styles with it (`base.html`), never in the `{% block style %}` of the page it came from. Write
-the least code that does the job. Examples: the hero (`partials/_hero.html`), «Tavoli» (`events/_event_tables.html`, `tables_section`) and the
+the least code that does the job. Examples: the hero (`partials/_hero.html`, an event's, a festival's and a table's), «Tavoli» (`events/_event_tables.html`, `tables_section`) and the
 program (`events/_program.html`, `program_context`, `program_grid`) serve both an event and a
 festival, as the library (`events/_event_library.html`, `events/_library.html`,
 `library_context`); card and row share `appointment_body.html`.
@@ -142,7 +142,17 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
   (join, create a table here) sits in the side column on desktop and in the one fixed bar on
   phones: never twice on the same screen. On an event's and a festival's page «Partecipa» is in the
   banner at every width and, from lg up, at the top of the side column too, with «Condividi» under
-  it (`services/attend.py`).
+  it (`services/attend.py`). A table's page does the same with «Unisciti al tavolo»
+  (`tables/_join_actions.html`, `banner`): in the banner and in the side column's card, and on
+  phones the fixed bar slides away while either is on screen.
+- **The table page** opens with the back link and «Condividi», then the event page's hero
+  (`partials/_hero.html` with `tables/_hero_badges.html`, `_hero_meta.html`, `_hero_action.html`):
+  the state and the category, the title, the game, the day and time, where (`appointment_summary`'s
+  `place`), the seats and the call to join; then the `action_bar` and the columns. Its image is
+  `Table.own_cover_url` (its cover, else its game's) as a box (`hero_box`): game boxes are mostly
+  square, so it is shown whole on its own blurred copy, never cut; without one the brand gradient,
+  not the default cover, which stays on cards. A closed table's box is grey (`hero_muted`), and
+  its banner offers nothing to join; a members-only one leaves the reason to the side column.
 - **Navigation** (`partials/_navigation.html`, the same in the sidebar and the drawer): the main
   button is «Trova dove giocare» (the search, every type) for visitors and for who has no tie to a
   location, with "+ Crea" under it only when signed in; "+ Crea" itself for the others. Then Home,
