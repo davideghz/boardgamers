@@ -1,7 +1,6 @@
 import datetime
 import json
 import logging
-from collections import defaultdict
 from itertools import groupby
 from types import SimpleNamespace
 from urllib.parse import urlencode
@@ -33,12 +32,14 @@ from meta.views import Meta
 from phonenumber_field.phonenumber import to_python
 
 from webapp.messages import MSG_VERIFY_EMAIL_BEFORE_PROCEEDING
-from webapp.models import Event, Table, Player, Game, PlayArea, EventDate, Location, EventParticipant, EventParticipantDate, EventGame, EventGameTag, LocationAccess, Festival, FestivalLinkRequest, UserProfile, GuestProfile
+from webapp.models import Event, Table, Player, Game, PlayArea, EventDate, Location, EventParticipantDate, EventGame, EventGameTag, LocationAccess, Festival, FestivalLinkRequest, UserProfile, GuestProfile
 from webapp.services.appointments import with_matching_day, with_row_counts
-from webapp.services.attend import event_attend, with_gaps
+from webapp.services import event_attendance
+from webapp.services.attend import choosable_days, event_attend, is_held_only, with_gaps
 from webapp.services.duplication import can_duplicate_event, duplicate_event, duplicate_event_draft, loses_venue_layout
-from webapp.services.event_attendance import attendance_by_day, leave_event, select_event_days
-from webapp.services.presence import event_locks
+from webapp.services.event_attendance import (
+    EventActionError, attend_event, attendance_by_day, cancel_attendance, event_attendees,
+)
 from webapp.services.new_events import notify_new_event
 from webapp.services.event_games import catalog_entries, effective_catalog, library_preview, library_queryset
 from webapp.services.festival_catalog import festival_nav
@@ -425,42 +426,20 @@ class EventDetailView(EventPublicAccessMixin, CommentPostMixin, DetailView):
             for comment in comments:
                 comment.badge = badges.get(comment.author_id)
             context['comments'] = comments
+        # «Partecipa»: in the banner; the side column ticks the days chosen
+        attend_days = choosable_days(event, user_profile, participant, event_dates, today)
+        days = {}
         if event.organizer_location_id:
-            context['registration_dates'] = [day for day in event_dates if day.date >= today]
-            # The user's days: chosen, or held by their seats (services/presence.py)
-            locks = event_locks(user_profile, event)
-            context['selected_days'] = set(
-                participant.selected_dates.filter(chosen=True).values_list('event_date_id', flat=True)
-                if participant else ()) | {day.pk for day in event_dates if day.date in locks}
             days = attendance_by_day([event], public=not (context['is_manager'] or self.request.user.is_superuser))
-            # The tiles of «Partecipa» (components/attend_days_dialog.html): a day a seat holds is locked
-            for day in context['registration_dates']:
-                day.selected = day.pk in context['selected_days']
-                tables = ', '.join(f'«{table}» {table.time:%H:%M}' for table in locks.get(day.date, ()))
-                day.locked_by = _('Your table: %(tables)s') % {'tables': tables} if tables else ''
+            context['selected_days'] = {day.pk for day in event_dates if day.selected}
+            for day in attend_days:  # the tiles of components/attend_days_dialog.html
                 day.expected = len(days.get(day.date, ())) if event.show_participants else None
-            attendees = defaultdict(set)  # who -> the days they come
-            for day, people in days.items():
-                for who in people:
-                    attendees[who].add(day)
-            # Keep the registrations without any day in the total
-            for profile_id in event.participants.filter(selected_dates__isnull=True).values_list(
-                    'user_profile_id', flat=True):
-                attendees.setdefault(('profile', profile_id), set())
-        else:
-            attendees = {('profile', profile_id): set()
-                         for profile_id in event.participants.values_list('user_profile_id', flat=True)}
+        attendees = event_attendees(event, days)
         context['participants'] = _participant_list(attendees)
         context['participant_count'] = len(context['participants'])
-        # «Partecipa»: in the banner; the side column ticks the days chosen
-        for day in event_dates:
-            day.selected = day.pk in context.get('selected_days', ())
         context['attend'] = event_attend(
-            self.request, event, days=context.get('registration_dates', []), is_participant=is_participant,
-            is_concluded=is_concluded, access=context['event_join'],
-            held_only=bool(participant and event.organizer_location_id
-                           and not participant.selected_dates.filter(chosen=True).exists()
-                           and participant.selected_dates.exists()))
+            user_profile, event, days=attend_days, is_participant=is_participant, is_concluded=is_concluded,
+            access=context['event_join'], held_only=is_held_only(event, participant))
         context['multiple_days'] = len(event_dates) > 1
         if context['program_url']:
             context.update(tables_section(self.request, Table.objects.filter(event=event),
@@ -836,67 +815,50 @@ class EventProgramView(EventPublicAccessMixin, DetailView):
 class EventJoinView(LoginRequiredMixin, View):
     """Register the logged-in user as a participant of the event."""
 
-    @transaction.atomic
     def post(self, request, slug):
-        event = get_object_or_404(Event.objects.select_for_update(), slug=slug)
-        user_profile = request.user.user_profile
-        if not event.is_published and not (
-                request.user.is_superuser or event.is_manager(user_profile)):
-            raise Http404
-        if event.is_concluded():
-            messages.info(request, _("This event has already ended, registration is closed."))
-            return redirect('event_detail', slug=slug)
-        if event.organizer_location_id and not event.organizer_location.can_join_events(user_profile):
-            raise PermissionDenied
-        if not event.participation_enabled:
-            raise PermissionDenied
-        is_participant = event.participants.filter(user_profile=user_profile).exists()
-        if event.organizer_location_id and not request.POST.getlist('days') and is_participant:
-            # No day left in the panel: the participation is cancelled
-            return _leave_event(request, event, user_profile)
-        if not (user_profile.is_email_verified or is_participant):
-            # As joining a table: a new participation needs a verified email; who is in already may
-            # still change their days or leave
-            messages.error(request, MSG_VERIFY_EMAIL_BEFORE_PROCEEDING, extra_tags="danger")
-            return redirect('event_detail', slug=slug)
-        if event.organizer_location_id:
-            try:
-                created = select_event_days(event, user_profile, request.POST.getlist('days'))
-            except ValidationError as error:
-                messages.error(request, error.messages[0])
-                return redirect('event_detail', slug=slug)
-        else:
-            participant, created = EventParticipant.objects.get_or_create(event=event, user_profile=user_profile)
-        if created:
-            # Shown once by the detail page as a confirmation modal with the share CTA
-            request.session['event_just_joined'] = event.pk
-        elif event.organizer_location_id:
-            messages.success(request, _('Your dates were saved.'))
-        else:
-            messages.info(request, _("You are already registered for this event."))
-        return redirect('event_detail', slug=slug)
+        event = get_object_or_404(Event, slug=slug)
+        try:
+            outcome = attend_event(request.user.user_profile, event, request.POST.getlist('days'))
+        except EventActionError as error:
+            return _event_action_refused(request, event, error)
+        return _event_action_done(request, event, outcome)
 
 
 class EventLeaveView(LoginRequiredMixin, View):
     """Unregister the logged-in user from the event (not allowed once it ended)."""
 
-    @transaction.atomic
     def post(self, request, slug):
-        event = get_object_or_404(Event.objects.select_for_update(), slug=slug)
-        profile = request.user.user_profile
-        if not event.is_published and not (request.user.is_superuser or event.is_manager(profile)):
-            raise Http404
-        if event.is_concluded():
-            messages.info(request, _("This event has already ended, you can't leave it."))
-            return redirect('event_detail', slug=slug)
-        return _leave_event(request, event, profile)
+        event = get_object_or_404(Event, slug=slug)
+        try:
+            outcome = cancel_attendance(request.user.user_profile, event)
+        except EventActionError as error:
+            return _event_action_refused(request, event, error)
+        return _event_action_done(request, event, outcome)
 
 
-def _leave_event(request, event, profile):
-    left = leave_event(event, profile)
-    if left:
+def _event_action_refused(request, event, error):
+    if error.code == 'unknown_event':
+        raise Http404
+    if error.code in ('members_only', 'participation_off'):
+        raise PermissionDenied
+    if error.code == 'event_concluded':
+        messages.info(request, error.message)
+    else:
+        messages.error(request, error.message, extra_tags="danger" if error.code == 'email_not_verified' else '')
+    return redirect('event_detail', slug=event.slug)
+
+
+def _event_action_done(request, event, outcome):
+    if outcome == event_attendance.JOINED:
+        # Shown once by the detail page as a confirmation modal with the share CTA
+        request.session['event_just_joined'] = event.pk
+    elif outcome == event_attendance.SAVED:
+        messages.success(request, _('Your dates were saved.'))
+    elif outcome == event_attendance.ALREADY_IN:
+        messages.info(request, _("You are already registered for this event."))
+    elif outcome == event_attendance.LEFT:
         messages.success(request, _('Your participation was cancelled.'))
-    elif left is False:
+    elif outcome == event_attendance.HELD:
         messages.info(request, _('You are still attending on the days of your tables: leave them to cancel.'))
     return redirect('event_detail', slug=event.slug)
 

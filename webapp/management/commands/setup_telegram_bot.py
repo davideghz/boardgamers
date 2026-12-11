@@ -22,12 +22,12 @@ from webapp.services.telegram import TELEGRAM_API_BASE, redact_token
 
 COMMANDS = {
     None: [
-        {'command': 'tables', 'description': 'Upcoming tables at this location'},
+        {'command': 'tables', 'description': 'Upcoming tables and events at this location'},
         {'command': 'join', 'description': 'Open the app and book a seat'},
         {'command': 'setup', 'description': 'Connect this group to a location'},
     ],
     'it': [
-        {'command': 'tables', 'description': 'I prossimi tavoli di questa location'},
+        {'command': 'tables', 'description': 'I prossimi tavoli ed eventi di questa location'},
         {'command': 'join', 'description': 'Apri l\'app e prenota il tuo posto'},
         {'command': 'setup', 'description': 'Collega questo gruppo a una location'},
     ],

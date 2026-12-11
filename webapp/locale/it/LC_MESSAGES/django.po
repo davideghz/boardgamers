@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-10 18:23+0100\n"
+"POT-Creation-Date: 2026-12-11 12:17+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -136,6 +136,20 @@ msgstr "Blocca"
 #, python-format
 msgid "%(name)s was blocked."
 msgstr "%(name)s è stata bloccata."
+
+#, python-format
+msgid "Reserved for members of %(name)s"
+msgstr "Riservato ai soci di %(name)s"
+
+msgid "Event not found."
+msgstr "Evento non trovato."
+
+msgid "Connect your Board-Gamers account to attend."
+msgstr "Collega il tuo account Board-Gamers per partecipare."
+
+msgid ""
+"You are still attending on the days of your tables: leave them to cancel."
+msgstr "Resti iscritto nelle giornate dei tuoi tavoli: lasciali per annullare."
 
 msgid "Connect your Board-Gamers account to book a seat."
 msgstr "Collega il tuo account Board-Gamers per prenotare un posto."
@@ -1840,6 +1854,10 @@ msgstr "Questo account %(provider)s è già collegato a un altro utente."
 msgid "The Google email address is already associated with another account."
 msgstr "L'indirizzo email Google è già associato a un altro account."
 
+#, python-format
+msgid "Your table: %(tables)s"
+msgstr "Il tuo tavolo: %(tables)s"
+
 msgid "An admin blocked this event."
 msgstr "Un amministratore ha bloccato questo evento."
 
@@ -1938,6 +1956,19 @@ msgstr "Questa è già la tua email."
 
 msgid "Error. Invalid verification code."
 msgstr "Errore. Codice di verifica non valido."
+
+msgid "This event has already ended, registration is closed."
+msgstr "Questo evento è già terminato, le iscrizioni sono chiuse."
+
+msgid "This event is reserved for members."
+msgstr "Evento riservato ai soci."
+
+msgid "This event does not collect participants."
+msgstr "Questo evento non raccoglie partecipazioni."
+
+msgid "This event has already ended, you can't leave it."
+msgstr ""
+"Questo evento è già terminato, non puoi più annullare la partecipazione."
 
 #, python-format
 msgid "Days not in the calendar: %(dates)s"
@@ -6010,8 +6041,8 @@ msgstr ""
 "Copia il comando e incollalo nel gruppo Telegram. Il bot confermerà la "
 "connessione."
 
-msgid "Use /tables in the group to see the open tables."
-msgstr "Usa /tables nel gruppo per vedere i tavoli aperti."
+msgid "Use /tables in the group to see the upcoming tables and events."
+msgstr "Usa /tables nel gruppo per vedere i prossimi tavoli ed eventi."
 
 msgid "Connected groups"
 msgstr "Gruppi connessi"
@@ -6046,11 +6077,9 @@ msgid "Booking link"
 msgstr "Link di prenotazione"
 
 msgid ""
-"Opens the table list inside Telegram, where members can book a seat. Pin it "
-"in your group or add it to the group description."
-msgstr ""
-"Apre l’elenco dei tavoli dentro Telegram, dove i soci possono prenotare un "
-"posto. Fissalo nel gruppo o mettilo nella descrizione."
+"Opens the tables and events inside Telegram, where people can book a seat "
+"and say they attend. Pin it in your group or add it to the group description."
+msgstr "Apre tavoli ed eventi dentro Telegram, dove ci si può iscrivere ai tavoli e partecipare agli eventi. Fissalo nel gruppo o mettilo nella descrizione."
 
 msgid ""
 "Only users who connected their Telegram account to Board-Gamers can book; "
@@ -6067,8 +6096,8 @@ msgstr ""
 "Collega questo gruppo a un'associazione (esegui una sola volta, con un token "
 "valido)."
 
-msgid "Show upcoming open tables for this location."
-msgstr "Mostra i prossimi tavoli aperti di questa associazione."
+msgid "Show the upcoming tables and events of this location."
+msgstr "Mostra i prossimi tavoli ed eventi di questa associazione."
 
 msgid "Post a button that opens the booking app."
 msgstr "Pubblica un bottone che apre l’app di prenotazione."
@@ -6273,10 +6302,6 @@ msgstr "Widget per il tuo sito"
 
 msgid "Free and open source"
 msgstr "Gratuito e Open source"
-
-#, python-format
-msgid "Reserved for members of %(name)s"
-msgstr "Riservato ai soci di %(name)s"
 
 msgid "Log in to attend"
 msgstr "Accedi per partecipare"
@@ -7583,6 +7608,9 @@ msgstr[1] "%(counter)s iniziative"
 msgid "Conflict"
 msgstr "Conflitto"
 
+msgid "Tables and events"
+msgstr "Tavoli ed eventi"
+
 msgid "person expected"
 msgid_plural "people expected"
 msgstr[0] "persona attesa"
@@ -7924,10 +7952,6 @@ msgstr "Eventi organizzati – %(name)s"
 msgid "Event unavailable"
 msgstr "Evento non disponibile"
 
-#, python-format
-msgid "Your table: %(tables)s"
-msgstr "Il tuo tavolo: %(tables)s"
-
 msgid "Program as a grid, by area"
 msgstr "Programma a griglia, per area"
 
@@ -7953,25 +7977,14 @@ msgstr "Tutte le aree"
 msgid "Program unavailable"
 msgstr "Programma non disponibile"
 
-msgid "This event has already ended, registration is closed."
-msgstr "Questo evento è già terminato, le iscrizioni sono chiuse."
-
 msgid "Your dates were saved."
 msgstr "Le tue giornate sono state salvate."
 
 msgid "You are already registered for this event."
 msgstr "Sei già iscritto a questo evento."
 
-msgid "This event has already ended, you can't leave it."
-msgstr ""
-"Questo evento è già terminato, non puoi più annullare la partecipazione."
-
 msgid "Your participation was cancelled."
 msgstr "La tua partecipazione è stata annullata."
-
-msgid ""
-"You are still attending on the days of your tables: leave them to cancel."
-msgstr "Resti iscritto nelle giornate dei tuoi tavoli: lasciali per annullare."
 
 msgid "Phone number saved."
 msgstr "Numero di telefono salvato."
@@ -8937,11 +8950,8 @@ msgstr[1] "%(count)d tavoli creati"
 msgid "Table was deleted successfully"
 msgstr "Tavolo eliminato"
 
-msgid "Loading tables…"
-msgstr "Carico i tavoli…"
-
-msgid "Open this page from Telegram to see the tables."
-msgstr "Apri questa pagina da Telegram per vedere i tavoli."
+msgid "Open this page from Telegram to see tables and events."
+msgstr "Apri questa pagina da Telegram per vedere tavoli ed eventi."
 
 msgid "This link does not specify a location."
 msgstr "Questo link non indica nessuna associazione."
@@ -8952,8 +8962,8 @@ msgstr "Associazione non trovata."
 msgid "Something went wrong. Try reopening the app."
 msgstr "Qualcosa è andato storto. Prova a riaprire l’app."
 
-msgid "No upcoming tables here yet."
-msgstr "Non c’è ancora nessun tavolo in programma."
+msgid "No upcoming activities here yet."
+msgstr "Non c’è ancora nessuna attività in programma."
 
 #, python-format
 msgid "%(count)s seats left"
@@ -8964,9 +8974,6 @@ msgstr "1 posto libero"
 
 msgid "Full"
 msgstr "Completo"
-
-msgid "You are in"
-msgstr "Ci sei"
 
 msgid "Bring a guest"
 msgstr "Porta un ospite"
@@ -8981,8 +8988,29 @@ msgstr "1 iscritto altrove"
 msgid "Open on Board-Gamers"
 msgstr "Apri su Board-Gamers"
 
+msgid "1 table"
+msgstr "1 tavolo"
+
+#, python-format
+msgid "%(count)s tables"
+msgstr "%(count)s tavoli"
+
+msgid "No tables to book"
+msgstr "Nessun tavolo prenotabile"
+
+msgid "Information only"
+msgstr "Solo informativo"
+
+#, python-format
+msgid "%(count)s attending"
+msgstr "%(count)s partecipanti"
+
+msgid "1 attending"
+msgstr "1 partecipante"
+
+msgctxt "table"
 msgid "Join"
-msgstr "Partecipa"
+msgstr "Iscriviti"
 
 msgid "Leave"
 msgstr "Esci"
@@ -8994,14 +9022,21 @@ msgid "Connect your account to book"
 msgstr "Collega il tuo account per prenotare"
 
 msgid ""
-"Link your Telegram account to Board-Gamers and you can join a table straight "
-"from here."
-msgstr ""
-"Collega il tuo account Telegram a Board-Gamers e potrai unirti a un tavolo "
-"direttamente da qui."
+"Link your Telegram account to Board-Gamers and you can join tables and "
+"attend events straight from here."
+msgstr "Collega il tuo account Telegram a Board-Gamers e potrai iscriverti ai tavoli e partecipare agli eventi direttamente da qui."
 
 msgid "Connect account"
 msgstr "Collega account"
+
+#~ msgid "Loading tables…"
+#~ msgstr "Carico i tavoli…"
+
+#~ msgid "No upcoming tables here yet."
+#~ msgstr "Non c’è ancora nessun tavolo in programma."
+
+#~ msgid "You are in"
+#~ msgstr "Ci sei"
 
 #~ msgid "They fill in the document above. Check them before signing."
 #~ msgstr "Compilano il documento qui sopra. Controllali prima di firmare."
@@ -9011,9 +9046,6 @@ msgstr "Collega account"
 
 #~ msgid "Now sign the membership documents."
 #~ msgstr "Ora firma i documenti di adesione."
-
-#~ msgid "Tables and events"
-#~ msgstr "Tavoli ed eventi"
 
 #~ msgid "Create events, publish drafts and follow their tables"
 #~ msgstr "Crea eventi, pubblica le bozze e segui i loro tavoli"
@@ -9076,9 +9108,6 @@ msgstr "Collega account"
 
 #~ msgid "No past tables from the locations you follow."
 #~ msgstr "Nessun tavolo passato nelle associazioni che segui."
-
-#~ msgid "No past tables yet."
-#~ msgstr "Ancora nessun tavolo passato."
 
 #~ msgid "See all tables"
 #~ msgstr "Vedi tutti i tavoli"
@@ -9516,9 +9545,6 @@ msgstr "Collega account"
 
 #~ msgid "Invalid date or times."
 #~ msgstr "Data o orari non validi."
-
-#~ msgid "Attending"
-#~ msgstr "Partecipi"
 
 #~ msgctxt "location"
 #~ msgid "Created by you"

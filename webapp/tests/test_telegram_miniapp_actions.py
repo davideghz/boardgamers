@@ -54,9 +54,6 @@ class TableActionEndpointTest(TestCase):
         self.assertEqual(table['players_count'], 0)
 
     def test_join_reports_no_warnings(self):
-        """The only warning join_table can raise is the overlapping-event-table
-        one, and event tables are unreachable here — so `warnings` is always
-        empty for now. The field is kept so the contract survives phase 4."""
         response = self.post('telegram-miniapp-join')
 
         self.assertEqual(response.json()['warnings'], [])
@@ -147,9 +144,7 @@ class TableActionEndpointTest(TestCase):
 
     # ── Reachability ──────────────────────────────────────────────────────
 
-    def test_event_tables_are_unreachable(self):
-        """They are never listed here and have their own sign-up flow on the
-        website; a crafted request must not be able to book one."""
+    def test_tables_of_an_unpublished_event_are_unreachable(self):
         event = Event.objects.create(name='Con')
         event_table = make_table(author=self.profile, event=event)
 

@@ -8,8 +8,10 @@ from dataclasses import dataclass, field
 from urllib.parse import urlencode
 
 from django.urls import reverse
+from django.utils.translation import gettext as _
 
 from webapp.models import LocationAccess
+from webapp.services.presence import event_locks
 
 DIALOG_ID = 'attend-days'
 LEAVE_DIALOG_ID = 'attend-leave'
@@ -70,9 +72,33 @@ def _login_url(page, choose):
     return f"{reverse('login')}?{urlencode({'next': page + ('#' + DIALOG_ID if choose else '')})}"
 
 
-def event_attend(request, event, *, days, is_participant, is_concluded, access, held_only=False):
-    """`days`: the dates one may still choose, with `selected`; `access`: event_join_access;
-    `held_only`: the user is in only through their seats."""
+def choosable_days(event, profile, participant, dates, today):
+    """Marks the event's `dates` the user comes on (`selected`: chosen, or held by a seat) and
+    returns those one may still choose, with `locked_by`, the seats that hold them."""
+    if not event.organizer_location_id:
+        return []
+    locks = event_locks(profile, event)
+    chosen = set(participant.selected_dates.filter(chosen=True).values_list('event_date_id', flat=True)
+                 if participant else ())
+    for day in dates:
+        day.selected = day.pk in chosen or day.date in locks
+    days = [day for day in dates if day.date >= today]
+    for day in days:
+        tables = ', '.join(f'«{table}» {table.time:%H:%M}' for table in locks.get(day.date, ()))
+        day.locked_by = _('Your table: %(tables)s') % {'tables': tables} if tables else ''
+    return days
+
+
+def is_held_only(event, participant):
+    """In only through their seats: nothing to cancel on the event's page."""
+    return bool(participant and event.organizer_location_id
+                and not participant.selected_dates.filter(chosen=True).exists()
+                and participant.selected_dates.exists())
+
+
+def event_attend(profile, event, *, days, is_participant, is_concluded, access, held_only=False):
+    """`profile`: None for a visitor; `days`: the dates one may still choose, with `selected`;
+    `access`: event_join_access; `held_only`: the user is in only through their seats."""
     attend = Attend('event', None, days=days if event.organizer_location_id else [],
                     join_url=reverse('event-join', args=[event.slug]),
                     leave_url=reverse('event-leave', args=[event.slug]),
@@ -86,7 +112,7 @@ def event_attend(request, event, *, days, is_participant, is_concluded, access, 
         pass
     elif access.needs_membership and not is_participant:
         attend.state = 'members'
-    elif not request.user.is_authenticated:
+    elif profile is None:
         attend.state = 'login'
     elif is_participant:
         attend.state = 'joined'

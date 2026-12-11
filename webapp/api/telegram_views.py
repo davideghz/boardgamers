@@ -171,7 +171,7 @@ def _miniapp_button(location):
     link = miniapp_link(location)
     if not link:
         return None
-    return {"text": "Prenota un tavolo", "url": link}
+    return {"text": "Tavoli ed eventi", "url": link}
 
 
 def _handle_join(chat_id, message_thread_id=None):
@@ -193,7 +193,7 @@ def _handle_join(chat_id, message_thread_id=None):
     send_message(
         chat_id,
         f"🎲 <b>{escape(location.name)}</b>\n\n"
-        f"Apri la lista dei tavoli e prenota il tuo posto.",
+        f"Apri l'elenco di tavoli ed eventi e prenota il tuo posto.",
         reply_markup={"inline_keyboard": [[button]]},
         message_thread_id=message_thread_id,
     )

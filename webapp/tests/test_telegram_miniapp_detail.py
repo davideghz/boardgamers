@@ -89,7 +89,7 @@ class MiniAppDetailTest(TestCase):
         self.assertFalse(body['is_joined'])
         self.assertEqual(body['guests'], [])
 
-    def test_event_tables_are_unreachable(self):
+    def test_tables_of_an_unpublished_event_are_unreachable(self):
         event = Event.objects.create(name='Con')
         event_table = make_table(author=self.profile, event=event)
 

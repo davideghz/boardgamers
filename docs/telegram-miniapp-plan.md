@@ -28,7 +28,7 @@ collegato l'account Board-Gamers a Telegram — può **prenotarsi / disiscrivers
 | Dettaglio tavolo (descrizione, giocatori, link extra) | ✅ |
 | Ospiti (`GuestProfile`) | ✅ |
 | Creazione tavolo dalla Mini App | ❌ fuori scope |
-| Tavoli legati a un `Event` | ❌ esclusi (hanno il loro flusso sul sito) |
+| Eventi della sede e i loro tavoli | ✅ (aggiunti dopo la v1, vedi §4.2) |
 | Notifica nel gruppo a ogni iscrizione | ❌ (solo annuncio alla **creazione** del tavolo) |
 
 ---
@@ -112,7 +112,17 @@ POST /api/telegram/app/tables/<slug>/join/
 POST /api/telegram/app/tables/<slug>/leave/
 POST /api/telegram/app/tables/<slug>/guests/add/
 POST /api/telegram/app/tables/<slug>/guests/remove/
+GET  /api/telegram/app/events/<slug>/              → pagina dell'evento: giornate, tavoli
+POST /api/telegram/app/events/<slug>/attend/       → {"days": [id, …]}
+POST /api/telegram/app/events/<slug>/leave/
 ```
+
+`bootstrap` restituisce anche `events[]`, gli eventi che la sede organizza, ospita o sponsorizza
+(come la sua pagina). Nella lista un evento è **una card**, nel suo prossimo giorno, con il
+conteggio dei tavoli: i tavoli si prenotano nella pagina dell'evento. Il server dice alla card
+cosa offre «Partecipa» (`action`, dalle stesse regole del sito in `services/attend.py`); le
+azioni sono `attend_event` / `cancel_attendance` in `services/event_attendance.py`, usate anche
+dalle view web. Link diretto a un evento: `startapp=<location-slug>__<event-slug>`.
 
 Coerente con la convenzione del progetto: **`JsonResponse` puro, niente DRF** (DRF resta
 riservato alla API pubblica del widget).
