@@ -29,7 +29,7 @@ class TableParticipationUiTest(TestCase):
         table = self.data.tables['upcoming']
         response = self.get(self.table_url('upcoming'), 'player')
 
-        self.assertContains(response, italian("You're in"), count=2)  # sidebar and mobile bar
+        self.assertContains(response, italian("You're in"), count=3)  # banner, sidebar and mobile bar
         self.assertContains(response, LEAVE_DIALOG, count=1)
         self.assertContains(response, reverse('leave_table', args=[table.slug]), count=1)
         self.assertNotContains(response, reverse('join_table', args=[table.slug]))
@@ -40,7 +40,7 @@ class TableParticipationUiTest(TestCase):
         table = self.data.tables['upcoming']
         response = self.get(self.table_url('upcoming'), 'newcomer')
 
-        self.assertContains(response, reverse('join_table', args=[table.slug]), count=2)
+        self.assertContains(response, reverse('join_table', args=[table.slug]), count=3)  # banner, sidebar, bar
         self.assertNotContains(response, LEAVE_DIALOG)
         self.assertNotContains(response, italian("You're in"))
 
@@ -70,11 +70,11 @@ class TableParticipationUiTest(TestCase):
         url = reverse('event_table_detail', args=[self.data.event.slug, table.slug])
 
         response = self.get(url, 'player')
-        self.assertContains(response, italian("You're in"), count=2)
+        self.assertContains(response, italian("You're in"), count=3)
         self.assertContains(response, LEAVE_DIALOG, count=1)
 
         response = self.get(url, 'newcomer')
-        self.assertContains(response, reverse('join_table', args=[table.slug]), count=2)
+        self.assertContains(response, reverse('join_table', args=[table.slug]), count=3)
 
 
 class EventMembersOnlyUiTest(TestCase):

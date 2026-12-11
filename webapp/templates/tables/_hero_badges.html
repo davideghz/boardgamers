@@ -1,0 +1,4 @@
+{% load custom_tags %}
+{# The table banner's state and category (partials/_hero.html, hero_badges), on a light ground so they read on the dark blue too #}
+<span class="flex rounded-full bg-surface">{% status_badge table.status %}</span>
+{% if table.category %}<span class="flex rounded-full bg-surface">{% badge table.category.name "info" %}</span>{% endif %}

@@ -881,12 +881,16 @@ class Table(DateTimeModel, ModelMeta, SlugModel):
 
     @cached_property
     def cover_url(self):
+        return self.own_cover_url or settings.DOMAIN_URL + settings.STATIC_URL + settings.DEFAULT_GAME_COVER_URL
+
+    @cached_property
+    def own_cover_url(self):
+        """The table's own cover, else its game's; None without either (no default)."""
         if self.custom_cover and hasattr(self.custom_cover, 'url'):
             return self.custom_cover.url
         if self.game and self.game.image and hasattr(self.game.image, 'url'):
             return self.game.image.url
-        else:
-            return settings.DOMAIN_URL + settings.STATIC_URL + settings.DEFAULT_GAME_COVER_URL
+        return None
 
     @property
     def status_badge_class(self):
