@@ -3,9 +3,10 @@
 What the viewer can do about joining a table: the sidebar card, the mobile bar and the banner share it.
 Expects table, table_join (a LocationAccess), join_location (the location whose members may
 join, or None), is_player, available_seats and login_url; `bar` draws the compact mobile version,
-`banner` the banner's (partials/_hero.html, as an event's «Partecipa»): only the call to join or
-«Ci sei», with «Lascia il tavolo» next to it on phones, where the side column is far down; a
-closed table and one for members only leave it to the badge and the side column.
+`banner` the banner's (partials/_hero.html, as an event's «Partecipa», from md up: on phones the
+fixed bar has it): only the call to join or «Ci sei», with «Lascia il tavolo» next to it below lg,
+where the side column is far down; a closed table and one for members only leave it to the badge
+and the side column.
 Leaving opens #leave-table-dialog (tables/_leave_dialog.html), included once by the page.
 {% endcomment %}
 {% with full=banner|yesno:",1" %}
@@ -14,7 +15,7 @@ Leaving opens #leave-table-dialog (tables/_leave_dialog.html), included once by 
 
 {% elif is_player %}
   {% if banner %}
-    {% participation_status leave_dialog="leave-table-dialog" actions_class="lg:hidden" full=True on_dark=hero_image|yesno:",1" %}
+    {% participation_status leave_dialog="leave-table-dialog" actions_class="lg:hidden" full=True on_dark=True %}
   {% elif bar %}
     {# The bar only reminds: the side column, further down, has «Lascia il tavolo» #}
     <div class="flex items-center gap-3">

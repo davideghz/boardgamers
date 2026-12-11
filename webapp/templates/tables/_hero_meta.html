@@ -1,10 +1,12 @@
 {% load i18n %}
 {% comment %}
 The table banner's lines (partials/_hero.html): its game, the day and time, where (`place_label`,
-the words of its rows: the place, the play area, the station) and the seats. With `hero_image` the
-phones show them on a light card, as the event's (events/_hero_meta.html).
+the words of its rows: the place, the play area, the station) and the seats, the free ones in a
+green pill (orange when full: the tokens, on their own light ground as the badges, read on the
+dark blue too), the line that decides. With `hero_image` the phones show them on a light
+card (text-content-soft: they are read, not skimmed), from md up on the dark blue.
 {% endcomment %}
-{% with icon_class=hero_image|yesno:"text-link lg:text-blue-300,text-blue-300" text_class=hero_image|yesno:"text-content-muted lg:text-slate-200,text-slate-200" %}
+{% with icon_class=hero_image|yesno:"text-link md:text-blue-300,text-blue-300" text_class=hero_image|yesno:"text-content-soft md:text-slate-200,text-slate-200" %}
   {% if table.game %}
     <a href="{% url 'game-detail' table.game.slug %}" target="_blank"
        class="block text-base font-bold hover:underline text-decoration-none {{ icon_class }}">{{ table.game }}</a>
@@ -26,10 +28,10 @@ phones show them on a light card, as the event's (events/_hero_meta.html).
       {% include "components/icon.html" with name="users" class="w-4 h-4 "|add:icon_class only %}
       {% if table.unlimited_seats %}{{ current_players }} {% trans "players" %}{% else %}{{ current_players }}/{{ table.max_players }} {% trans "players" %}{% endif %}
     </span>
-    {% if table.unlimited_seats %}
-      <span class="font-normal">· {% trans "Unlimited seats" %}</span>
-    {% elif table.is_session_active %}
-      <span class="font-normal">· {% if available_seats > 0 %}{{ available_seats }} {% trans "available seats" %}{% else %}{% trans "Table is full" %}{% endif %}</span>
+    {% if table.unlimited_seats or table.is_session_active %}
+      <span class="rounded-full px-2 py-0.5 font-bold {% if table.unlimited_seats or available_seats > 0 %}bg-success-soft text-success{% else %}bg-warning-soft text-warning{% endif %}">
+        {% if table.unlimited_seats %}{% trans "Unlimited seats" %}{% elif available_seats > 0 %}{{ available_seats }} {% trans "available seats" %}{% else %}{% trans "Table is full" %}{% endif %}
+      </span>
     {% endif %}
   </p>
 {% endwith %}

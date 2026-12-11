@@ -40,8 +40,8 @@ class TablePageTest(TestCase):
                 # No cover of its own nor a game with one: the banner's brand gradient, no facts tiles
                 self.assertIn('rounded-2xl px-6 lg:px-10 pt-10 lg:pt-14 pb-7 lg:pb-9 bg-brand-gradient', html)
                 self.assertNotIn('rounded-xl bg-brand-gradient', html)
-                self.assertIn('id="table-hero-action"', html)
-                self.assertIn('id="table-cta-bar"', html)  # the phone bar steps aside for the card and the banner
+                self.assertIn('id="table-hero-action" class="hidden md:flex', html)  # from md up
+                self.assertIn('id="table-cta-bar"', html)  # the phones' call, from the first screen
 
     def test_what_belongs_to_the_event_or_the_location(self):
         event_table, location_table = self.data.tables['event'], self.data.tables['upcoming']
@@ -76,8 +76,20 @@ class TablePageTest(TestCase):
         hero = self.hero(table)
         self.assertEqual(hero.count(f'src="{table.own_cover_url}"'), 2)  # the blurred ground and the box
         self.assertIn('blur-2xl', hero)
+        self.assertIn('md:bg-slate-900', hero)  # a tablet already gets the dark banner
         self.assertNotIn('grayscale', hero)
         self.assertNotIn('bg-brand-gradient', hero)
+        # On the phones' light card the lines are read, not skimmed: not the muted grey
+        self.assertIn('text-content-soft md:text-slate-200', hero)
+        self.assertNotIn('text-content-muted', hero[hero.index('<h1'):])
+
+    def test_the_free_seats_stand_out(self):
+        table = self.data.tables['upcoming']
+        hero = self.hero(table, persona=None)
+        self.assertIn('font-bold bg-success-soft text-success', hero)  # a pill, read on the dark blue too
+        html = self.page(table, persona=None).content.decode()
+        card = html[html.index('id="table-cta-card"'):]
+        self.assertIn('text-sm font-bold text-success', card)
 
     def test_a_closed_table_is_grey_with_nothing_to_join(self):
         table = self.data.tables['past']
