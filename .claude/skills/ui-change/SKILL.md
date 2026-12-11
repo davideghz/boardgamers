@@ -142,15 +142,19 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
   (join, create a table here) sits in the side column on desktop and in the one fixed bar on
   phones: never twice on the same screen. On an event's and a festival's page «Partecipa» is in the
   banner at every width and, from lg up, at the top of the side column too, with «Condividi» under
-  it (`services/attend.py`). A table's page does the same with «Unisciti al tavolo»
-  (`tables/_join_actions.html`, `banner`): in the banner and in the side column's card, and on
-  phones the fixed bar slides away while either is on screen.
+  it (`services/attend.py`). A table's page keeps the rule for «Unisciti al tavolo»
+  (`tables/_join_actions.html`): on phones the fixed bar only, from the first screen; from md up
+  in the banner (`banner`), and in the side column's card at every width. The bar slides away
+  while either of those is on screen.
 - **The table page** opens with the back link and «Condividi», then the event page's hero
   (`partials/_hero.html` with `tables/_hero_badges.html`, `_hero_meta.html`, `_hero_action.html`):
   the state and the category, the title, the game, the day and time, where (`appointment_summary`'s
-  `place`), the seats and the call to join; then the `action_bar` and the columns. Its image is
+  `place`), the seats (the free ones in a green pill, orange when full: the line that decides) and,
+  from md up, the call to join; then the `action_bar` and the columns. On the phones' light card
+  the lines are `text-content-soft`, not muted: they are the page's content. Its image is
   `Table.own_cover_url` (its cover, else its game's) as a box (`hero_box`): game boxes are mostly
-  square, so it is shown whole on its own blurred copy, never cut; without one the brand gradient,
+  square, so it is shown whole on its own blurred copy, never cut, and from md up, a tablet
+  already, the banner is dark with the box on the right; without one the brand gradient,
   not the default cover, which stays on cards. A closed table's box is grey (`hero_muted`), and
   its banner offers nothing to join; a members-only one leaves the reason to the side column.
 - **Navigation** (`partials/_navigation.html`, the same in the sidebar and the drawer): the main

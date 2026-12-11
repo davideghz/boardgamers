@@ -7,7 +7,7 @@
 A table's page, at a location (TableDetailView) or at an event (EventTableDetailView, with `event`):
 the back link and «Condividi», then the banner of an event's page (partials/_hero.html: the game's
 box whole on its blurred cover, else the brand gradient; the state and category, the title, the
-game, when, where, the seats and the call to join), the action bar, the main column and the side
+game, when, where, the seats and, from md up, the call to join: on phones the fixed bar has it), the action bar, the main column and the side
 column with the joining card. The event's adds its status banner, its way back (`back`) and its
 card in the side column; the location's, the location's card and «Duplica».
 {% endcomment %}
@@ -118,7 +118,8 @@ card in the side column; the location's, the location's card and «Duplica».
               <div class="h-1.5 rounded-full bg-surface-input overflow-hidden">
                 <div class="h-full rounded-full bg-primary transition-all" style="width:{{ availability_percent }}%"></div>
               </div>
-              <p class="text-xs text-content-muted mt-1.5">
+              {# The free seats decide: as strong as the banner's #}
+              <p class="mt-1.5 text-sm font-bold {% if available_seats > 0 %}text-success{% else %}text-warning{% endif %}">
                 {% if available_seats > 0 %}
                   {{ available_seats }} {% trans "available seats" %}
                 {% else %}
@@ -164,7 +165,7 @@ card in the side column; the location's, the location's card and «Duplica».
   </div>{# /grid #}
 
   {# ── Mobile sticky CTA ────────────────────────────────────────────── #}
-  {# It slides away while the CTA card or the banner's call, the same actions, is on screen: never twice at once #}
+  {# The phones' call to join (the banner's shows from md up). It slides away while the CTA card or the banner's call, the same actions, is on screen: never twice at once #}
   <div id="table-cta-bar" class="lg:hidden fixed bottom-0 left-0 md:left-[var(--sidebar-width)] right-0 z-30 bg-surface border-t border-divider px-4 py-3 transition-transform duration-200">
     {% include "tables/_join_actions.html" with bar=True %}
   </div>
