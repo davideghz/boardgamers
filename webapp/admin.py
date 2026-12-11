@@ -442,7 +442,8 @@ class LocationGameAdmin(LoanRelatedAdminMixin, admin.ModelAdmin):
 
 @admin.register(LocationGameTag)
 class LocationGameTagAdmin(admin.ModelAdmin):
-    list_display = ('name', 'location', 'order')
+    list_display = ('name', 'location', 'is_public', 'order')
+    list_filter = ('is_public',)
     search_fields = ('name', 'location__name')
     autocomplete_fields = ('location',)
 
