@@ -6,6 +6,7 @@ from html import escape
 
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
+from django.db.models import Count
 from django.http import JsonResponse, HttpResponseForbidden
 from django.shortcuts import get_object_or_404
 from django.utils import formats, timezone, translation
@@ -14,9 +15,14 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
 from webapp.models import Location, Table, TelegramGroupConfig, TelegramSetupToken
+from webapp.services.appointments import by_day, events_at
 from webapp.services.telegram import miniapp_link, send_message
+from webapp.views.event_views import upcoming_events_queryset
 
 logger = logging.getLogger(__name__)
+
+# The lines of a /tables reply, tables and events together
+LISTING_LIMIT = 10
 
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
@@ -152,7 +158,7 @@ def _not_configured(chat_id, message_thread_id):
 
 def _create_table_button(location):
     base_url = f"{settings.SITE_PROTOCOL}://{settings.SITE_DOMAIN}"
-    return {"text": "➕ Crea un tavolo",
+    return {"text": "Crea un tavolo",
             "url": f"{base_url}/locations/{location.slug}/"}
 
 
@@ -165,7 +171,7 @@ def _miniapp_button(location):
     link = miniapp_link(location)
     if not link:
         return None
-    return {"text": "📅 Prenota un tavolo", "url": link}
+    return {"text": "Prenota un tavolo", "url": link}
 
 
 def _handle_join(chat_id, message_thread_id=None):
@@ -199,26 +205,19 @@ def _handle_tables(chat_id, message_thread_id=None):
         _not_configured(chat_id, message_thread_id)
         return
 
-    today = timezone.localdate()
-    tables = (
-        Table.objects.public()
-        .filter(location=config.location, date__gte=today, status=Table.OPEN)
-        .select_related('game')
-        .prefetch_related('player_set')
-        .order_by('date', 'time')[:10]
-    )
-
     location = config.location
+    items = _upcoming_items(location)
+
     miniapp_button = _miniapp_button(location)
     rows = [[miniapp_button]] if miniapp_button else []
     rows.append([_create_table_button(location)])
 
-    if not tables:
+    if not items:
         # Still offer the app: it is where a table gets created or watched for,
         # and an empty listing is exactly when people go looking.
         send_message(
             chat_id,
-            "Nessun tavolo aperto al momento.",
+            "Nessun tavolo o evento in programma al momento.",
             reply_markup={"inline_keyboard": rows},
             message_thread_id=message_thread_id,
         )
@@ -226,9 +225,10 @@ def _handle_tables(chat_id, message_thread_id=None):
 
     send_message(
         chat_id,
-        _tables_text(tables),
+        _items_text(items),
         reply_markup={"inline_keyboard": rows},
         message_thread_id=message_thread_id,
+        link_preview=False,
     )
 
 
@@ -239,19 +239,59 @@ def _seats_label(table):
     return f"{label} · completo" if table.seats_available <= 0 else label
 
 
-def _tables_text(tables):
-    """Tables grouped by day: a day header, then one compact line per table."""
+def _upcoming_items(location):
+    """The location's open tables and its events, as (day, time, line): what its page lists under
+    «Attività». An event is one line, on its next day, whatever the tables it has."""
+    today = timezone.localdate()
+    tables = list(
+        Table.objects.public()
+        .filter(location=location, date__gte=today, status=Table.OPEN)
+        .select_related('game')
+        .prefetch_related('player_set')
+        .order_by('date', 'time')[:LISTING_LIMIT]
+    )
+    events = list(upcoming_events_queryset().filter(
+        pk__in=events_at([location.pk]).values('pk'))[:LISTING_LIMIT])
+    open_tables = dict(
+        Table.objects.public()
+        .filter(event__in=events, date__gte=today, status=Table.OPEN)
+        .order_by().values_list('event_id').annotate(Count('pk')))
+
+    items = []
+    for kind, item in by_day(tables, events, today)[:LISTING_LIMIT]:
+        if kind == 'table':
+            items.append((item.date, item.time, _table_label(item)))
+        else:
+            day = next(d for d in item.sorted_dates if d.date >= today)
+            items.append((day.date, day.opening_time, _event_label(item, open_tables.get(item.pk, 0))))
+    return items
+
+
+def _table_label(table):
+    name = table.game.name if table.game else table.title
+    return f"{escape(name)} · {_seats_label(table)}"
+
+
+def _event_label(event, open_tables):
+    url = f"{settings.SITE_PROTOCOL}://{settings.SITE_DOMAIN}{event.get_absolute_url()}"
+    label = f'<a href="{escape(url)}">{escape(event.name)}</a>'
+    if open_tables:
+        label += " · 1 tavolo" if open_tables == 1 else f" · {open_tables} tavoli"
+    return label
+
+
+def _items_text(items):
+    """The items grouped by day: a day header, then one compact line each."""
     lines = []
     current_day = None
     with translation.override('it'):
-        for t in tables:
-            if t.date != current_day:
-                current_day = t.date
+        for day, start, label in items:
+            if day != current_day:
+                current_day = day
                 if lines:
                     lines.append("")
-                lines.append(f"<b>{capfirst(formats.date_format(t.date, 'l j E').lower())}</b>")
-            name = t.game.name if t.game else t.title
-            lines.append(f"{t.time.strftime('%H:%M')} · {escape(name)} · {_seats_label(t)}")
+                lines.append(f"<b>{capfirst(formats.date_format(day, 'l j E').lower())}</b>")
+            lines.append(f"{start.strftime('%H:%M')} · {label}" if start else label)
     return "\n".join(lines)
 
 

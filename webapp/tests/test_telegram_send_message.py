@@ -28,6 +28,15 @@ class SendMessageTest(SimpleTestCase):
 
         self.assertEqual(post.call_count, 2)
 
+    def test_link_previews_can_be_turned_off(self, post, sleep):
+        post.return_value = Mock(ok=True, text='ok')
+
+        send_message(1, 'ciao')
+        self.assertNotIn('link_preview_options', post.call_args.kwargs['json'])
+
+        send_message(1, 'ciao', link_preview=False)
+        self.assertEqual(post.call_args.kwargs['json']['link_preview_options'], {'is_disabled': True})
+
     def test_gives_up_after_one_retry_without_logging_the_token(self, post, sleep):
         post.side_effect = unreachable()
 

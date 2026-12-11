@@ -65,7 +65,7 @@ def _post(url, payload):
     return requests.post(url, json=payload, timeout=5)
 
 
-def send_message(chat_id, text, reply_markup=None, message_thread_id=None):
+def send_message(chat_id, text, reply_markup=None, message_thread_id=None, link_preview=True):
     """Send a message through the bot. Never raises: Telegram being down must
     not break the request that triggered the notification."""
     token = settings.TELEGRAM_BOT_TOKEN
@@ -77,6 +77,8 @@ def send_message(chat_id, text, reply_markup=None, message_thread_id=None):
         payload['message_thread_id'] = message_thread_id
     if reply_markup:
         payload['reply_markup'] = reply_markup
+    if not link_preview:
+        payload['link_preview_options'] = {'is_disabled': True}
     try:
         resp = _post(f"{TELEGRAM_API_BASE}/bot{token}/sendMessage", payload)
         if not resp.ok:
