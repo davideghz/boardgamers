@@ -29,6 +29,7 @@ from webapp.models import Event, Table, TableLink, Comment, Player, UserProfile,
 from webapp.services.duplication import MAX_DUPLICATES
 from webapp.services.station_conflicts import station_conflict_ids
 from webapp.services.viewer import get_viewer
+from webapp.templatetags.custom_tags import appointment_summary
 from webapp.services.tables import (
     TableActionError, add_guest, can_comment, can_duplicate_table, can_edit_leaderboard, can_manage_roster,
     comment_badges, duplicate_draft, duplicate_table, is_table_host, join_table,
@@ -246,6 +247,8 @@ class BaseTableDetailView(CommentPostMixin, generic.DetailView):
             'user_can_edit_leaderboard': user_can_edit_leaderboard,
             'user_available_guests': user_available_guests,
             'user_has_guests': user_has_guests,
+            # The banner's place line, in the words of the table's rows and cards
+            'place_label': appointment_summary('table', table)['place'],
             'meta': table.as_meta(self.request),
             'table_jsonld': (
                 json.dumps(table_data, ensure_ascii=False) if table_data else None),

@@ -25,9 +25,6 @@ PAGES = [
     # TEMP: Mini App on demo data
     ('telegram-app/', static_page_views.telegram_app_mockup, 'dev-telegram-app',
      'Mini App Telegram', 'Copia della Mini App su dati demo, per provare i layout.'),
-    # TEMP: a table's page with a banner
-    ('table-proposal/', static_page_views.table_proposal, 'dev-table-proposal',
-     'Pagina del tavolo con banner', "La pagina di un tavolo con un banner come quello dell'evento."),
 ]
 
 

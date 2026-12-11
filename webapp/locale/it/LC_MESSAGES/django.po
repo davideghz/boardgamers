@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-10 18:23+0100\n"
+"POT-Creation-Date: 2026-12-11 10:11+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -7203,6 +7203,15 @@ msgstr "Modulo di contatto"
 msgid "Select language"
 msgstr "Seleziona lingua"
 
+msgid "players"
+msgstr "giocatori"
+
+msgid "available seats"
+msgstr "posti disponibili"
+
+msgid "Table is full"
+msgstr "Tavolo completo"
+
 msgid "This table is closed"
 msgstr "Questo tavolo è chiuso"
 
@@ -7211,9 +7220,6 @@ msgstr "Aggiungi al Calendario"
 
 msgid "Login to join table"
 msgstr "Accedi per unirti al tavolo"
-
-msgid "Table is full"
-msgstr "Tavolo completo"
 
 msgid "Join this table"
 msgstr "Unisciti a questo tavolo"
@@ -7498,9 +7504,6 @@ msgstr "Elimina tavolo"
 msgid "This table is closed and cannot be deleted."
 msgstr "Questo tavolo è chiuso e non può essere eliminato."
 
-msgid "players"
-msgstr "giocatori"
-
 msgid "up to"
 msgstr "fino a"
 
@@ -7518,18 +7521,6 @@ msgstr "Sei sicuro di voler eliminare"
 msgid "Useful links"
 msgstr "Link utili"
 
-msgid "Time"
-msgstr "Orario"
-
-msgid "Seats"
-msgstr "Posti"
-
-msgid "free"
-msgstr "liberi"
-
-msgid "Play area"
-msgstr "Area di gioco"
-
 msgid "Only players, the organizer and the managers can comment on this page."
 msgstr ""
 "Solo i giocatori, l'organizzatore e i gestori possono commentare in questa "
@@ -7537,9 +7528,6 @@ msgstr ""
 
 msgid "max"
 msgstr "max"
-
-msgid "available seats"
-msgstr "posti disponibili"
 
 msgid "Games are better with friends: invite them to the table!"
 msgstr "Si gioca meglio in compagnia: invita i tuoi amici al tavolo!"
@@ -9002,6 +8990,18 @@ msgstr ""
 
 msgid "Connect account"
 msgstr "Collega account"
+
+#~ msgid "Time"
+#~ msgstr "Orario"
+
+#~ msgid "Seats"
+#~ msgstr "Posti"
+
+#~ msgid "free"
+#~ msgstr "liberi"
+
+#~ msgid "Play area"
+#~ msgstr "Area di gioco"
 
 #~ msgid "They fill in the document above. Check them before signing."
 #~ msgstr "Compilano il documento qui sopra. Controllali prima di firmare."
