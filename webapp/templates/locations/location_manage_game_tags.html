@@ -3,14 +3,14 @@
 
 {% comment %}
 A page of the location's library (LocationGameTagsView): the library's tags
-(partials/_game_tags_panel.html, an event's too), which only its managers see.
+(partials/_game_tags_panel.html, an event's too), internal unless shown on the public library.
 {% endcomment %}
 
 {% block content %}
   {% url 'location-manage-games' location.slug as library_url %}
   <div class="max-w-xl">
-    {% trans "Group the games of the library. Only managers see them: they don't appear on the public library." as subtitle %}
+    {% trans "Group the games of the library. Only managers see them, except those shown on the public library: there they filter the games and label their covers." as subtitle %}
     {% page_header _("Tags") count=tags|length subtitle=subtitle back_url=library_url back_label=_("Library") %}
-    {% include "partials/_game_tags_panel.html" with slug=location.slug add_url_name="location-game-tag-add" update_url_name="location-game-tag-update" delete_url_name="location-game-tag-delete" reorder_url_name="location-game-tags-reorder" %}
+    {% include "partials/_game_tags_panel.html" with slug=location.slug flag="is_public" flag_label=_("Show on the public library") add_url_name="location-game-tag-add" update_url_name="location-game-tag-update" delete_url_name="location-game-tag-delete" reorder_url_name="location-game-tags-reorder" %}
   </div>
 {% endblock content %}

@@ -3,7 +3,8 @@
   The tags of a game library (an event's or a location's), on their page of its management: rename,
   delete, reorder, add. Context: tags, tag_form, slug (of the event or location) and the URL names
   add_url_name, update_url_name, delete_url_name, reorder_url_name.
-  show_on_event_page: render the event-only "Show on the event page" flag.
+  flag and flag_label: the tags' yes/no field and its label, an event's show_on_event_page, a
+  location's is_public (each tag model has one of the two).
 {% endcomment %}
 <div class="rounded-xl border border-divider bg-surface overflow-hidden">
   <ul id="tags-list" class="divide-y divide-divider-soft">
@@ -28,12 +29,12 @@
             </button>
           </form>
         </div>
-        {% if show_on_event_page %}
+        {% if flag %}
           <label class="flex items-center gap-2 text-xs text-content-soft cursor-pointer pl-6">
-            <input type="checkbox" name="show_on_event_page" form="tag-update-{{ tag.pk }}"
+            <input type="checkbox" name="{{ flag }}" form="tag-update-{{ tag.pk }}"
                    class="w-4 h-4 rounded border-divider text-link focus:ring-focus"
-                   onchange="this.form.requestSubmit()"{% if tag.show_on_event_page %} checked{% endif %}>
-            {% trans "Show on the event page" %}
+                   onchange="this.form.requestSubmit()"{% if tag.show_on_event_page or tag.is_public %} checked{% endif %}>
+            {{ flag_label }}
           </label>
         {% endif %}
       </li>
@@ -45,10 +46,10 @@
     {% csrf_token %}
     <label class="block text-xs font-semibold text-content-soft" for="{{ tag_form.name.id_for_label }}">{% trans "Add tag" %}</label>
     {{ tag_form.name }}
-    {% if show_on_event_page %}
+    {% if flag %}
       <label class="flex items-center gap-2 text-xs text-content-soft cursor-pointer">
-        {{ tag_form.show_on_event_page }}
-        {% trans "Show on the event page" %}
+        <input type="checkbox" name="{{ flag }}" class="w-4 h-4 rounded border-divider text-link focus:ring-focus">
+        {{ flag_label }}
       </label>
     {% endif %}
     {% trans "Add tag" as button_label %}{% button button_label icon="plus" %}

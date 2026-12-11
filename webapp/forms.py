@@ -2156,7 +2156,7 @@ class EventLibrarySettingsForm(_LibrarySettingsForm):
 class LocationGameTagForm(_GameTagNameMixin, ModelForm, TailwindForm):
     class Meta:
         model = LocationGameTag
-        fields = ['name']
+        fields = ['name', 'is_public']
 
     def __init__(self, *args, location, **kwargs):
         self.location = location

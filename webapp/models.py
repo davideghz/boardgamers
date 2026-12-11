@@ -1823,11 +1823,12 @@ class SignedMembershipDocument(DateTimeModel):
 
 
 class LocationGameTag(DateTimeModel):
-    """A label for the games of a location's library, defined by its managers.
-    Internal only: tags are not shown on the public library."""
+    """A label for the games of a location's library, defined by its managers. Internal unless
+    flagged `is_public`: then a filter of the public library and a label on its games' covers."""
     location = models.ForeignKey(
         Location, on_delete=models.CASCADE, related_name='game_tags', verbose_name=_('Location'))
     name = models.CharField(max_length=64, verbose_name=_('Name'))
+    is_public = models.BooleanField(default=False, verbose_name=_('Show on the public library'))
     order = models.PositiveIntegerField(default=0, verbose_name=_('Order'))
 
     def __str__(self):
