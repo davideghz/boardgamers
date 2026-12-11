@@ -2,8 +2,8 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils.html import escape
 
-from webapp.models import Event, LocationGame
-from webapp.services.ui_personas import CLUB_GAMES, seed_ui_personas
+from webapp.models import Event, LocationGame, LocationGameTag
+from webapp.services.ui_personas import CLUB_GAMES, CLUB_TAGS, seed_ui_personas
 from webapp.tests.test_location_table_access import italian
 
 AT_HOME, ON_LOAN = CLUB_GAMES[:2]  # seed_ui_personas: Agricola at a member's home, Brass on loan
@@ -44,6 +44,29 @@ class LocationLibraryTest(TestCase):
         self.assertEqual(str(entries[ON_LOAN].availability), italian('On loan'))
         # On site is the usual case: no word
         self.assertEqual({entries[name].availability for name in CLUB_GAMES[2:]}, {None})
+
+    def test_public_tags_filter_and_label_the_games(self):
+        public = {name: tagged for name, is_public, tagged in CLUB_TAGS if is_public}
+        internal = [name for name, is_public, _tagged in CLUB_TAGS if not is_public]
+        tags = {tag.name: tag for tag in LocationGameTag.objects.filter(location=self.circolo)}
+        # The visitor, the member and the manager all see the public tags only
+        for persona in (None, 'member', 'manager'):
+            with self.subTest(persona=persona):
+                response = self.get(self.library_url, persona)
+                self.assertEqual([name for _pk, name in response.context['tag_options']], list(public))
+                entries = self.entries(response)
+                for name, tagged in public.items():
+                    for game in tagged:
+                        self.assertIn(name, [tag.name for tag in entries[game].tags])
+                for name in internal:
+                    self.assertNotContains(response, name)
+        for name, tagged in public.items():
+            response = self.get(f'{self.library_url}?tag={tags[name].pk}')
+            self.assertEqual(set(self.entries(response)), set(tagged))
+        # An internal tag can't be guessed in the URL: no filter, the whole library
+        response = self.get(f'{self.library_url}?tag={tags[internal[0]].pk}')
+        self.assertEqual(set(self.entries(response)), set(CLUB_GAMES))
+        self.assertFalse(response.context['has_filters'])
 
     def test_the_same_word_on_its_events(self):
         event = Event.objects.create(

@@ -74,7 +74,7 @@ class GameDetailView(DetailView):
             ).first()
             if location and can_view_game_library(location, is_member=is_active_member(location, profile)):
                 context['back_location'] = location
-                context['back_library_query'] = {key: params[key] for key in ('q', 'page') if key in params}
+                context['back_library_query'] = {key: params[key] for key in ('q', 'tag', 'page') if key in params}
         if from_event:
             event = Event.objects.select_related('organizer_location').filter(slug=from_event).first()
             if event and event.can_view_catalog(self.request.user) and effective_catalog(event).filter(pk=game.pk).exists():

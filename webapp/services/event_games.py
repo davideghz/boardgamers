@@ -12,7 +12,7 @@ from django.db.models import Count, Exists, Min, OuterRef, Prefetch, Q
 from django.urls import reverse
 from django.utils import timezone
 
-from webapp.models import Event, EventGame, Game, Location, LocationGame, Table
+from webapp.models import Event, EventGame, Game, Location, LocationGame, LocationGameTag, Table
 from webapp.services.game_loans import availability, with_game_loan_status
 
 #: Games shown on the event page, the rest are one click away in the library.
@@ -154,10 +154,11 @@ def location_library(location):
 def location_entries(location, games, *, include_dates=False, include_borrower=False, can_borrow=False):
     """The entries to show for `games`, a page of the location's library: where each is and, for
     its active members, the loan's dates (`include_dates`), who has it (`include_borrower`) and
-    the way to borrow it (`can_borrow`)."""
+    the way to borrow it (`can_borrow`); its public tags."""
     games = list(games)
     titles = {title.game_id: title for title in with_game_loan_status(
-        LocationGame.objects.filter(location=location, is_archived=False, game__in=games),
+        LocationGame.objects.filter(location=location, is_archived=False, game__in=games).prefetch_related(
+            Prefetch('tags', queryset=LocationGameTag.objects.filter(is_public=True), to_attr='public_tags')),
         include_dates=include_dates, include_borrower=include_borrower,
     )}
     entries = []
@@ -166,7 +167,7 @@ def location_entries(location, games, *, include_dates=False, include_borrower=F
         borrow_url = None
         if can_borrow and title.is_lendable and not title.is_on_loan:
             borrow_url = reverse('location-game-loan-borrow', args=[location.slug, title.uuid])
-        entries.append(CatalogEntry(game, title, availability(title), borrow_url))
+        entries.append(CatalogEntry(game, title, availability(title), borrow_url, tags=title.public_tags))
     return entries
 
 

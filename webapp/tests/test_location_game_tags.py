@@ -3,6 +3,7 @@ import csv
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import translation
+from django.utils.html import escape
 
 from webapp.factories import UserProfileFactory, LocationFactory, GameFactory
 from webapp.models import LocationGame, LocationGameTag
@@ -137,12 +138,37 @@ class LocationGameTagsTest(TestCase):
         response = self.client.get(reverse('location-games-csv', kwargs=self.slug))
         self.assertEqual(response.status_code, 403)
 
-    def test_tags_stay_out_of_the_public_library(self):
-        self.entry("Azul", self.loan)
+    def test_flag_shows_a_tag_on_the_public_library(self):
+        add = reverse('location-game-tag-add', kwargs=self.slug)
+        self.client.post(add, {'name': 'Family', 'is_public': 'on'})
+        self.client.post(add, {'name': 'Spare parts'})
+        tag = self.location.game_tags.get(name='Family')
+        self.assertTrue(tag.is_public)
+        self.assertFalse(self.location.game_tags.get(name='Spare parts').is_public)
+
+        update = reverse('location-game-tag-update', kwargs={**self.slug, 'pk': tag.pk})
+        self.client.post(update, {'name': 'Family'})  # the box unticked
+        tag.refresh_from_db()
+        self.assertFalse(tag.is_public)
+
+    def test_only_public_tags_reach_the_public_library(self):
+        family = LocationGameTag.objects.create(location=self.location, name="Family", is_public=True)
+        self.entry("Azul", self.loan, family)
         self.client.logout()
         response = self.client.get(reverse('location-games', kwargs=self.slug))
         self.assertContains(response, "Azul")
+        self.assertContains(response, "Family")
         self.assertNotContains(response, "On loan")
+        self.assertEqual(response.context['tag_options'], [(family.pk, "Family")])
+
+    def test_game_detail_links_back_to_the_filtered_library(self):
+        family = LocationGameTag.objects.create(location=self.location, name="Family", is_public=True)
+        entry = self.entry("Azul", family)
+        library_url = reverse('location-games', kwargs=self.slug)
+        game_url = reverse('game-detail', args=[entry.game.slug],
+                           query={'from_location': self.location.slug, 'tag': family.pk})
+        self.assertContains(self.client.get(library_url, {'tag': family.pk}), f'href="{escape(game_url)}"')
+        self.assertContains(self.client.get(game_url), f'href="{library_url}?tag={family.pk}"')
 
     def test_merge_folds_the_tags(self):
         kept = self.entry("Keeper", self.loan)

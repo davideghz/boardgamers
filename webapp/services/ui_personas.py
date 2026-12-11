@@ -21,7 +21,7 @@ from django.utils import timezone
 
 from webapp.models import (
     Event, EventDate, EventGame, EventGameTag, EventParticipant, EventTableCategory, Game, Location, LocationFollower,
-    LocationGame, LocationGameLoan, LocationNetwork, Festival, FestivalDate, FestivalDateParticipant, FestivalLinkRequest,
+    LocationGame, LocationGameLoan, LocationGameTag, LocationNetwork, Festival, FestivalDate, FestivalDateParticipant, FestivalLinkRequest,
     Member, Membership, MembershipDocument, Network, PhysicalTable, PlayArea, Player, Sponsor, Table, UserProfile,
 )
 
@@ -42,6 +42,9 @@ EVENT_GAMES = ('Catan', 'Dixit', '7 Wonders')
 #: The Circolo's game library, more games than its page shows (EVENT_PAGE_GAMES): the first is at a
 #: member's home, the second on loan to the member, the others on site and lendable.
 CLUB_GAMES = ('Agricola', 'Brass', 'Codenames', 'Concordia', 'Splendor', 'Terraforming Mars', 'Wingspan')
+#: The Circolo's library tags: (name, shown on the public library, its games)
+CLUB_TAGS = (('Per famiglie', True, ('Codenames', 'Splendor')), ('Strategici', True, ('Brass', 'Terraforming Mars')),
+             ('Da controllare', False, ('Splendor',)))
 #: The shop's rooms and their tables (stations), which its events use: (area, stations)
 SHOP_LAYOUT = (('Sala grande', ('Tavolo 1', 'Tavolo 2')), ('Saletta', ('Tavolo 3',)))
 #: Evento Demo's categories, and its tables besides «Tavolo dell'evento», so its program has areas
@@ -216,12 +219,16 @@ def _game_libraries(shop, event):
 
 def _club_library(circolo, member, manager, today):
     """The Circolo's library (CLUB_GAMES), with loans open to its members: one game at a member's
-    home, one on loan to `member` (a Member), the others on site."""
+    home, one on loan to `member` (a Member), the others on site. Its tags (CLUB_TAGS): two shown on
+    the public library, one the managers' only."""
+    tags = {name: LocationGameTag.objects.create(location=circolo, name=name, is_public=is_public, order=n)
+            for n, (name, is_public, _tagged) in enumerate(CLUB_TAGS)}
     for n, game in enumerate(_games(CLUB_GAMES)):
         title = LocationGame.objects.create(
             location=circolo, game=game,
             **({'ownership': LocationGame.OWNED_BY_MEMBER, 'owner_member': member,
                 'physical_location': LocationGame.AT_HOME} if n == 0 else {}))
+        title.tags.add(*(tags[name] for name, _public, tagged in CLUB_TAGS if game.name in tagged))
         if n == 1:
             LocationGameLoan.objects.create(
                 location=circolo, location_game=title, member=member, loaned_by=manager,

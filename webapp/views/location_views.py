@@ -1412,7 +1412,7 @@ class LocationGameTagsView(LoginRequiredMixin, View):
 @method_decorator(never_cache, name='dispatch')
 class LocationGamesView(View):
     """Browse the library, the event library's page (events/_library.html, library_context), with
-    loan details for the location's active members. Its tags are the managers' only: no filter.
+    loan details for the location's active members, filtered by its public tags.
     Its managers get «Gestisci» and see it while private too."""
 
     def get(self, request, slug):
@@ -1430,10 +1430,13 @@ class LocationGamesView(View):
                 location, games, include_dates=is_member,
                 include_borrower=is_member and location.show_game_loan_borrower,
                 can_borrow=is_member and member_loans),
+            tags=list(location.game_tags.filter(is_public=True)),
+            filter_tag=lambda games, tag: games.filter(location_games__tags=tag),
         )
-        # Back from a game to the same search and page
-        back = {key: value for key, value in (('q', context['q']), ('page', context['page_obj'].number))
-                if value and value != 1}
+        # Back from a game to the same search, tag and page
+        tag, page = context['selected_tag'], context['page_obj'].number
+        back = {key: value for key, value in (
+            ('q', context['q']), ('tag', tag and tag.pk), ('page', page if page > 1 else None)) if value}
         return render(request, 'locations/location_games.html', {
             **context,
             'location': location,
