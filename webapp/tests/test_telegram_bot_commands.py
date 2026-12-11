@@ -4,9 +4,10 @@ from unittest.mock import patch
 
 from django.test import TestCase, override_settings
 from django.urls import reverse
+from django.utils import timezone
 
 from webapp.factories import LocationFactory, UserProfileFactory
-from webapp.models import TelegramGroupConfig
+from webapp.models import Event, EventDate, TelegramGroupConfig
 from webapp.services.telegram import miniapp_link
 from webapp.tests.test_telegram_miniapp_bootstrap import make_table
 
@@ -97,7 +98,7 @@ class BotCommandTest(TestCase):
     def test_tables_without_tables_still_offers_the_mini_app(self):
         send = self.send('/tables')
 
-        self.assertIn('Nessun tavolo aperto', send.call_args.args[1])
+        self.assertIn('Nessun tavolo o evento', send.call_args.args[1])
         self.assertEqual(self.buttons(send)[0]['url'], miniapp_link(self.location))
 
     def test_tables_offers_creating_one(self):
@@ -106,13 +107,13 @@ class BotCommandTest(TestCase):
         send = self.send('/tables')
 
         labels = [b['text'] for b in self.buttons(send)]
-        self.assertIn('➕ Crea un tavolo', labels)
+        self.assertIn('Crea un tavolo', labels)
 
     def test_empty_listing_offers_creating_one(self):
         send = self.send('/tables')
 
         labels = [b['text'] for b in self.buttons(send)]
-        self.assertIn('➕ Crea un tavolo', labels)
+        self.assertIn('Crea un tavolo', labels)
 
     def test_tables_shows_only_booking_and_create_buttons(self):
         make_table(location=self.location, author=UserProfileFactory())
@@ -120,7 +121,7 @@ class BotCommandTest(TestCase):
         send = self.send('/tables')
 
         labels = [b['text'] for b in self.buttons(send)]
-        self.assertEqual(labels, ['📅 Prenota un tavolo', '➕ Crea un tavolo'])
+        self.assertEqual(labels, ['Prenota un tavolo', 'Crea un tavolo'])
         self.assertEqual(self.buttons(send)[1]['url'].rstrip('/').rsplit('/', 1)[-1],
                          self.location.slug)
 
@@ -157,6 +158,102 @@ class BotCommandTest(TestCase):
         text = self.send('/tables').call_args.args[1]
 
         self.assertIn('Tom &amp; Jerry', text)
+
+    # ── /tables: the location's events ────────────────────────────────────
+
+    def make_event(self, days_ahead=7, opening_time=datetime.time(21, 0), **kwargs):
+        event = Event.objects.create(**{
+            'name': 'Game Night', 'organizer_location': self.location, 'status': Event.PUBLISHED,
+            'creator': self.location.creator, **kwargs})
+        self.add_day(event, days_ahead, opening_time)
+        return event
+
+    def add_day(self, event, days_ahead, opening_time=datetime.time(21, 0)):
+        return EventDate.objects.create(
+            event=event, date=timezone.localdate() + datetime.timedelta(days=days_ahead),
+            opening_time=opening_time)
+
+    def lines(self):
+        return self.send('/tables').call_args.args[1].split('\n')
+
+    def test_tables_lists_events_and_tables_by_day_and_time(self):
+        author = UserProfileFactory()
+        make_table(location=self.location, author=author, title='Presto', time=datetime.time(20, 30))
+        make_table(location=self.location, author=author, title='Tardi', time=datetime.time(21, 30))
+        event = self.make_event()
+
+        lines = self.lines()
+
+        self.assertEqual(len(lines), 4)  # one day: its header and three lines
+        self.assertIn('Presto', lines[1])
+        self.assertTrue(lines[2].startswith('21:00 · <a href="'))
+        self.assertTrue(lines[2].endswith(f'/events/{event.slug}/">Game Night</a>'))
+        self.assertIn('Tardi', lines[3])
+
+    def test_an_event_alone_is_listed_without_a_link_preview(self):
+        self.make_event()
+
+        send = self.send('/tables')
+
+        self.assertIn('Game Night', send.call_args.args[1])
+        self.assertIs(send.call_args.kwargs['link_preview'], False)
+
+    def test_an_events_tables_are_counted_not_listed(self):
+        event = self.make_event()
+        make_table(event=event, author=UserProfileFactory(), title='Wingspan')
+        self.assertTrue(self.lines()[1].endswith('</a> · 1 tavolo'))
+
+        make_table(event=event, author=UserProfileFactory(), title='Cascadia')
+        lines = self.lines()
+        self.assertTrue(lines[1].endswith('</a> · 2 tavoli'))
+        self.assertEqual(len(lines), 2)
+
+    def test_tables_not_open_to_the_public_are_not_counted(self):
+        event = self.make_event(table_booking_enabled=False)
+        make_table(event=event, author=UserProfileFactory())
+
+        self.assertTrue(self.lines()[1].endswith('</a>'))
+
+    def test_an_event_of_more_days_is_on_its_next_one_only(self):
+        event = self.make_event(days_ahead=-1)
+        self.add_day(event, 3, datetime.time(15, 0))
+        self.add_day(event, 4)
+
+        lines = self.lines()
+
+        self.assertEqual(len(lines), 2)
+        self.assertTrue(lines[1].startswith('15:00 · '))
+
+    def test_an_event_without_an_opening_time_has_no_hour(self):
+        self.make_event(opening_time=None)
+
+        self.assertTrue(self.lines()[1].startswith('<a href='))
+
+    def test_events_hosted_here_are_listed_others_and_drafts_are_not(self):
+        elsewhere = LocationFactory(creator=UserProfileFactory())
+        self.make_event(name='Ospite', organizer_location=elsewhere, venue_location=self.location)
+        self.make_event(name='Altrove', organizer_location=elsewhere)
+        self.make_event(name='Bozza', status=Event.DRAFT)
+
+        text = self.send('/tables').call_args.args[1]
+
+        self.assertIn('Ospite', text)
+        self.assertNotIn('Altrove', text)
+        self.assertNotIn('Bozza', text)
+
+    def test_the_limit_covers_tables_and_events_together(self):
+        for day in range(1, 7):
+            make_table(location=self.location, author=UserProfileFactory(), days_ahead=day)
+            self.make_event(days_ahead=day, name=f'Evento {day}')
+
+        lines = self.lines()
+
+        self.assertEqual(sum(' · ' in line for line in lines), 10)
+
+    def test_event_names_are_escaped(self):
+        self.make_event(name='Dungeons & <Dragons>')
+
+        self.assertIn('Dungeons &amp; &lt;Dragons&gt;', self.lines()[1])
 
     def test_inactive_config_is_ignored(self):
         self.config.active = False
