@@ -121,7 +121,7 @@ class BotCommandTest(TestCase):
         send = self.send('/tables')
 
         labels = [b['text'] for b in self.buttons(send)]
-        self.assertEqual(labels, ['Prenota un tavolo', 'Crea un tavolo'])
+        self.assertEqual(labels, ['Tavoli ed eventi', 'Crea un tavolo'])
         self.assertEqual(self.buttons(send)[1]['url'].rstrip('/').rsplit('/', 1)[-1],
                          self.location.slug)
 

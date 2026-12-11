@@ -7,7 +7,7 @@ from django.utils import timezone
 from social_django.models import UserSocialAuth
 
 from webapp.factories import LocationFactory, UserProfileFactory
-from webapp.models import Event, Player, Table
+from webapp.models import Event, EventDate, Player, Table
 from webapp.tests.test_telegram_miniapp import BOT_TOKEN, build_init_data
 
 
@@ -120,7 +120,9 @@ class BootstrapTest(TestCase):
         self.assertEqual([t['title'] for t in body['tables']], ['Futuro'])
 
     def test_event_tables_are_not_listed(self):
-        event = Event.objects.create(name='Con')
+        event = Event.objects.create(
+            name='Con', organizer_location=self.location, status=Event.PUBLISHED)
+        EventDate.objects.create(event=event, date=timezone.localdate() + datetime.timedelta(days=7))
         make_table(author=self.profile, event=event, title='Tavolo evento')
         make_table(location=self.location, author=self.profile, title='Tavolo location')
 

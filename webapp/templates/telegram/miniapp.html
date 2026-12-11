@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>{% trans "Tables" %}</title>
+  <title>{% trans "Tables and events" %}</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     /* Colours come from Telegram's themeParams, so the app follows the light or
@@ -68,6 +68,10 @@
     .card.tappable { cursor: pointer; }
     .card h2 { margin: 0; font-size: 16px; font-weight: 600; }
     .card .game { margin: 2px 0 0; font-size: 14px; color: var(--hint); }
+
+    /* An event among the tables */
+    .card.event { border-left: 4px solid var(--accent); }
+    .card .note { margin: 10px 0 0; font-size: 13px; color: var(--hint); }
 
     .meta {
       display: flex;
@@ -164,6 +168,19 @@
     .block .prose p:last-child { margin-bottom: 0; }
     .block .prose ul, .block .prose ol { margin: 0 0 8px; padding-left: 20px; }
 
+    /* A table in its event's page */
+    .block .card { margin: 8px 0 0; border: 1px solid var(--secondary-bg); }
+    .block .card h2 { margin: 0; font-size: 16px; letter-spacing: normal; text-transform: none; color: var(--text); }
+    .block .day { margin: 16px 0 0; }
+    .block .note { margin: 0; font-size: 14px; color: var(--hint); }
+
+    .days { list-style: none; margin: 0; padding: 0; }
+    .days li { border-bottom: 1px solid var(--secondary-bg); }
+    .days li:last-child { border-bottom: 0; }
+    .days label { display: flex; align-items: center; gap: 12px; padding: 10px 0; cursor: pointer; }
+    .days input { width: 20px; height: 20px; margin: 0; flex: none; accent-color: var(--accent); }
+    .days small { display: block; font-size: 13px; color: var(--hint); }
+
     .roster { list-style: none; margin: 0; padding: 0; }
     .roster li {
       display: flex;
@@ -244,6 +261,9 @@
   const DETAIL_URL = "{{ detail_url|escapejs }}";
   const JOIN_URL = "{{ join_url|escapejs }}";
   const LEAVE_URL = "{{ leave_url|escapejs }}";
+  const EVENT_URL = "{{ event_url|escapejs }}";
+  const ATTEND_URL = "{{ attend_url|escapejs }}";
+  const EVENT_LEAVE_URL = "{{ event_leave_url|escapejs }}";
   const GUEST_ADD_URL = "{{ guest_add_url|escapejs }}";
   const GUEST_REMOVE_URL = "{{ guest_remove_url|escapejs }}";
   const SLUG_PLACEHOLDER = "{{ slug_placeholder|escapejs }}";
@@ -259,6 +279,11 @@
 
   let linked = false;
   let mainButtonHandler = null;
+  // The event whose page is open, or whose table was opened from it: «Back» returns there
+  let currentEvent = null;
+  let eventScroll = 0;
+  let showing = 'list';
+  let started = false;
 
   // ── Helpers ─────────────────────────────────────────────────────────────
 
@@ -311,7 +336,7 @@
     if (table.unlimited_seats) return STRINGS.unlimited;
     if (table.seats_available === 0) return STRINGS.no_seats;
     if (table.seats_available === 1) return STRINGS.one_seat_free;
-    return STRINGS.seats_free.replace('%(count)s', table.seats_available);
+    return count(STRINGS.seats_free, table.seats_available);
   }
 
   function headcount(table) {
@@ -320,18 +345,26 @@
       : '👥 ' + table.players_count + '/' + table.max_players;
   }
 
+  function count(template, n) {
+    return template.replace('%(count)s', n);
+  }
+
+  function act(target, payload) {
+    return post(target, payload).then(function (body) {
+      if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+      (body.warnings || []).forEach(function (w) { tg.showAlert(w.detail); });
+      return body;
+    });
+  }
+
   function toggleSeat(table) {
-    return post(url(table.is_joined ? LEAVE_URL : JOIN_URL, table.slug))
-      .then(function (body) {
-        if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
-        (body.warnings || []).forEach(function (w) { tg.showAlert(w.detail); });
-        return body;
-      });
+    return act(url(table.is_joined ? LEAVE_URL : JOIN_URL, table.slug));
   }
 
   // ── List ────────────────────────────────────────────────────────────────
 
-  function actionButton(table, el) {
+  // `reload` redraws the page the card is in, when that is not the list
+  function actionButton(table, el, reload) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'btn' + (table.is_joined ? ' secondary' : '');
@@ -345,18 +378,18 @@
       button.disabled = true;
       button.textContent = STRINGS.working;
       toggleSeat(table)
-        .then(function (body) { el.replaceWith(card(body.table)); })
+        .then(function (body) { return reload ? reload() : el.replaceWith(card(body.table)); })
         .catch(function (error) {
           // The refusal may itself be the news (the table filled up while the
           // list was open), so redraw from the server's view.
           fail(error);
-          refresh();
+          (reload || refresh)();
         });
     });
     return button;
   }
 
-  function card(table) {
+  function card(table, event, reload) {
     const el = document.createElement('article');
     el.className = 'card tappable';
     el.appendChild(text('h2', null, table.title || table.game));
@@ -380,14 +413,102 @@
 
     // Booking is only offered once the Telegram account is connected; everyone
     // else reads the list and sees the banner at the top.
-    if (linked) {
+    // At an event the viewer may not take part in, a table can only be left.
+    if (linked && (table.is_joined || !event || !event.members_note)) {
       const actions = document.createElement('div');
       actions.className = 'actions';
-      actions.appendChild(actionButton(table, el));
+      actions.appendChild(actionButton(table, el, reload));
       el.appendChild(actions);
     }
 
     el.addEventListener('click', function () { openDetail(table.slug); });
+    return el;
+  }
+
+  // ── Events in the list ──────────────────────────────────────────────────
+
+  function hours(event) {
+    return [event.time_label, event.end_time_label].filter(Boolean).join('–');
+  }
+
+  // What the event offers, in one pill: its tables and their free seats, else that it only informs
+  function eventOffer(event) {
+    if (!event.tables_count) {
+      return event.participation_enabled ? STRINGS.no_tables_event : STRINGS.only_info;
+    }
+    const tables = event.tables_count === 1 ? STRINGS.one_table : count(STRINGS.tables_count, event.tables_count);
+    // Without a limit at one of its tables, the seats are not counted
+    if (event.seats_available === null) return tables;
+    return tables + ' · ' + seatsLabel(event);
+  }
+
+  function attend(event, days) {
+    return act(url(ATTEND_URL, event.slug), {days: days});
+  }
+
+  // The event's action that needs no days to be chosen: {label, secondary, run}, or null
+  function directAction(event) {
+    if (!linked) return null;
+    if (event.action === 'attend') {
+      return {label: STRINGS.attend, run: function () {
+        return attend(event, event.attend_day ? [event.attend_day] : []);
+      }};
+    }
+    if (event.action === 'leave') {
+      return {label: STRINGS.cancel_attendance, secondary: true, run: function () {
+        return act(url(EVENT_LEAVE_URL, event.slug));
+      }};
+    }
+    return null;
+  }
+
+  // Why there is no action, in words
+  function eventNote(event) {
+    if (event.is_concluded) return STRINGS.concluded;
+    if (event.action === 'held') return STRINGS.held;
+    return event.action === 'members' ? event.members_note : '';
+  }
+
+  // The same lines in the same places as a table's card
+  function eventCard(event) {
+    const el = document.createElement('article');
+    el.className = 'card tappable event';
+    el.appendChild(text('h2', null, event.name));
+    el.appendChild(text('p', 'game', [event.type, event.place].filter(Boolean).join(' · ')));
+
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    if (hours(event)) meta.appendChild(text('span', 'time', hours(event)));
+    if (event.participants_count) meta.appendChild(text('span', null, '👥 ' + event.participants_count));
+    meta.appendChild(text('span', 'pill', eventOffer(event)));
+    if (event.is_attending) meta.appendChild(text('span', 'pill joined', STRINGS.attending));
+    el.appendChild(meta);
+
+    const note = eventNote(event);
+    if (note) el.appendChild(text('p', 'note', note));
+
+    const action = directAction(event);
+    if (action || (linked && event.action === 'choose')) {
+      const actions = document.createElement('div');
+      actions.className = 'actions';
+      const secondary = action ? action.secondary : event.is_attending;
+      const button = text('button', 'btn' + (secondary ? ' secondary' : ''),
+        action ? action.label : event.is_attending ? STRINGS.edit_attendance : STRINGS.attend);
+      button.type = 'button';
+      button.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (!action) return openEvent(event.slug);  // the days are chosen on its page
+        button.disabled = true;
+        button.textContent = STRINGS.working;
+        action.run()
+          // The list, not the answer: that counts all the event's people, the card its next day's
+          .then(refresh, function (error) { fail(error); refresh(); });
+      });
+      actions.appendChild(button);
+      el.appendChild(actions);
+    }
+
+    el.addEventListener('click', function () { openEvent(event.slug); });
     return el;
   }
 
@@ -428,7 +549,7 @@
     if (table.external_players) {
       const label = table.external_players === 1
         ? STRINGS.one_external_player
-        : STRINGS.external_players.replace('%(count)s', table.external_players);
+        : count(STRINGS.external_players, table.external_players);
       const row = document.createElement('li');
       row.appendChild(text('span', 'name', label));
       list.appendChild(row);
@@ -485,38 +606,72 @@
     return el;
   }
 
-  function setMainButton(table) {
+  // Telegram's own button: `action` returns a promise, whatever it draws included; no label hides it
+  function setMainButton(label, action) {
     if (!tg.MainButton) return;
     if (mainButtonHandler) tg.MainButton.offClick(mainButtonHandler);
     mainButtonHandler = null;
 
-    if (!linked || (!table.is_joined && isFull(table))) {
+    if (!label) {
       tg.MainButton.hide();
       return;
     }
 
     mainButtonHandler = function () {
       tg.MainButton.showProgress();
-      toggleSeat(table)
-        .catch(fail)
-        .then(function () { return openDetail(table.slug); })
-        .then(function () { tg.MainButton.hideProgress(); });
+      action().then(function () { tg.MainButton.hideProgress(); });
     };
-    tg.MainButton.setText(table.is_joined ? STRINGS.leave : STRINGS.join);
+    tg.MainButton.setText(label);
     tg.MainButton.onClick(mainButtonHandler);
     tg.MainButton.show();
+  }
+
+  function showPage(name) {
+    showing = name;
+    headerEl.hidden = true;
+    connectEl.hidden = true;
+    listEl.hidden = true;
+    stateEl.hidden = true;
+    detailEl.hidden = false;
+    if (tg.BackButton) tg.BackButton.show();
+    window.scrollTo(0, 0);
+  }
+
+  function coverImage(source) {
+    const cover = document.createElement('img');
+    cover.className = 'cover';
+    cover.src = source;
+    cover.alt = '';
+    return cover;
+  }
+
+  function descriptionBlock(html) {
+    const el = block(STRINGS.description_title);
+    const prose = document.createElement('div');
+    prose.className = 'prose';
+    // Sanitised server-side by nh3 down to p/strong/em/ul/ol/li/br — the same
+    // filter the website renders descriptions with.
+    prose.innerHTML = html;
+    el.appendChild(prose);
+    return el;
+  }
+
+  function websiteBlock(target) {
+    const el = block(null);
+    const anchor = text('a', null, STRINGS.open_website);
+    anchor.href = target;
+    anchor.addEventListener('click', function (event) {
+      event.preventDefault();
+      tg.openLink(target);
+    });
+    el.appendChild(anchor);
+    return el;
   }
 
   function renderDetail(table) {
     detailEl.innerHTML = '';
 
-    if (table.cover_url) {
-      const cover = document.createElement('img');
-      cover.className = 'cover';
-      cover.src = table.cover_url;
-      cover.alt = '';
-      detailEl.appendChild(cover);
-    }
+    if (table.cover_url) detailEl.appendChild(coverImage(table.cover_url));
 
     const head = document.createElement('div');
     head.className = 'detail-head';
@@ -536,54 +691,156 @@
     head.appendChild(facts);
     detailEl.appendChild(head);
 
-    if (table.description_html) {
-      const el = block(STRINGS.description_title);
-      const prose = document.createElement('div');
-      prose.className = 'prose';
-      // Sanitised server-side by nh3 down to p/strong/em/ul/ol/li/br — the same
-      // filter the website renders table descriptions with.
-      prose.innerHTML = table.description_html;
-      el.appendChild(prose);
-      detailEl.appendChild(el);
-    }
+    if (table.description_html) detailEl.appendChild(descriptionBlock(table.description_html));
 
     detailEl.appendChild(rosterBlock(table));
     if (table.guests.length) detailEl.appendChild(guestBlock(table));
     if (table.links.length) detailEl.appendChild(linksBlock(table));
 
-    const openWeb = block(null);
-    const anchor = text('a', null, STRINGS.open_website);
-    anchor.href = table.web_url;
-    anchor.addEventListener('click', function (event) {
-      event.preventDefault();
-      tg.openLink(table.web_url);
+    detailEl.appendChild(websiteBlock(table.web_url));
+
+    const bookable = linked && (table.is_joined || !isFull(table));
+    setMainButton(bookable ? (table.is_joined ? STRINGS.leave : STRINGS.join) : '', function () {
+      return toggleSeat(table).catch(fail).then(function () { return openDetail(table.slug); });
     });
-    openWeb.appendChild(anchor);
-    detailEl.appendChild(openWeb);
-
-    setMainButton(table);
-
-    headerEl.hidden = true;
-    connectEl.hidden = true;
-    listEl.hidden = true;
-    stateEl.hidden = true;
-    detailEl.hidden = false;
-    if (tg.BackButton) tg.BackButton.show();
-    window.scrollTo(0, 0);
+    showPage('table');
   }
 
   function openDetail(slug) {
+    if (showing === 'event') eventScroll = window.scrollY;
     return request(url(DETAIL_URL, slug))
       .then(function (body) { renderDetail(body.table); })
       .catch(fail);
   }
 
-  function closeDetail() {
-    if (mainButtonHandler) {
-      tg.MainButton.offClick(mainButtonHandler);
-      mainButtonHandler = null;
+  // ── An event's page ─────────────────────────────────────────────────────
+
+  function daysBlock(event) {
+    const el = block(STRINGS.days_title);
+    el.appendChild(text('p', 'note', STRINGS.days_hint));
+    const list = document.createElement('ul');
+    list.className = 'days';
+    event.days.forEach(function (day) {
+      const row = document.createElement('li');
+      const label = document.createElement('label');
+      const box = document.createElement('input');
+      box.type = 'checkbox';
+      box.value = day.id;
+      box.checked = day.selected || !!day.locked_by;
+      box.disabled = !!day.locked_by;
+      box.addEventListener('change', function () { setEventMainButton(event, list); });
+      const words = text('span', null, day.label);
+      [day.time_label, day.locked_by].filter(Boolean).forEach(function (line) {
+        words.appendChild(text('small', null, line));
+      });
+      label.append(box, words);
+      row.appendChild(label);
+      list.appendChild(row);
+    });
+    el.appendChild(list);
+    return el;
+  }
+
+  function setEventMainButton(event, daysList) {
+    function run(action) {
+      return function () {
+        return action().catch(fail).then(function () { return openEvent(event.slug, window.scrollY); });
+      };
     }
-    if (tg.MainButton) tg.MainButton.hide();
+    const direct = directAction(event);
+    if (direct) return setMainButton(direct.label, run(direct.run));
+    if (!daysList) return setMainButton('');
+
+    // The days held by a table are not for this button to change
+    const boxes = Array.from(daysList.querySelectorAll('input:not(:disabled)'));
+    const ticked = boxes.filter(function (box) { return box.checked; })
+      .map(function (box) { return Number(box.value); });
+    const before = event.days.filter(function (day) { return day.selected && !day.locked_by; })
+      .map(function (day) { return day.id; });
+    if (ticked.join() === before.join()) return setMainButton('');
+    if (!ticked.length) {
+      return setMainButton(STRINGS.cancel_attendance, run(function () {
+        return act(url(EVENT_LEAVE_URL, event.slug));
+      }));
+    }
+    setMainButton(event.is_attending ? STRINGS.edit_attendance : STRINGS.attend,
+                  run(function () { return attend(event, ticked); }));
+  }
+
+  function eventTablesBlock(event) {
+    const el = block(STRINGS.tables_title);
+    const severalDays = event.tables.some(function (table) { return table.date !== event.tables[0].date; });
+    let day = null;
+    event.tables.forEach(function (table) {
+      if (severalDays && table.date !== day) {
+        day = table.date;
+        el.appendChild(text('h3', 'day', table.day_label));
+      }
+      // A seat taken or left also changes whether the viewer attends
+      el.appendChild(card(table, event, function () { return openEvent(event.slug, window.scrollY); }));
+    });
+    return el;
+  }
+
+  function renderEvent(event, scroll) {
+    currentEvent = event.slug;
+    detailEl.innerHTML = '';
+    detailEl.appendChild(coverImage(event.cover_url));
+
+    const head = document.createElement('div');
+    head.className = 'detail-head';
+    head.appendChild(text('h1', null, event.name));
+    head.appendChild(text('p', 'game', [event.type, event.place].filter(Boolean).join(' · ')));
+    const facts = document.createElement('div');
+    facts.className = 'facts';
+    const people = event.participants_count === 1 ? STRINGS.one_participant
+      : event.participants_count ? count(STRINGS.participants, event.participants_count) : '';
+    [event.day_label, hours(event), people].filter(Boolean).forEach(function (fact) {
+      facts.appendChild(text('span', 'pill', fact));
+    });
+    if (event.is_attending) facts.appendChild(text('span', 'pill joined', STRINGS.attending));
+    head.appendChild(facts);
+    detailEl.appendChild(head);
+
+    const note = eventNote(event);
+    if (note) {
+      const el = block(null);
+      el.appendChild(text('p', 'note', note));
+      detailEl.appendChild(el);
+    }
+
+    // Before the description: it is what «Partecipa» on the card leads to
+    let daysList = null;
+    if (linked && event.action === 'choose') {
+      const el = daysBlock(event);
+      daysList = el.querySelector('.days');
+      detailEl.appendChild(el);
+    }
+
+    if (event.description_html) detailEl.appendChild(descriptionBlock(event.description_html));
+    if (event.tables.length) detailEl.appendChild(eventTablesBlock(event));
+    detailEl.appendChild(websiteBlock(event.web_url));
+
+    setEventMainButton(event, daysList);
+    showPage('event');
+    if (scroll) window.scrollTo(0, scroll);
+  }
+
+  function openEvent(slug, scroll) {
+    return request(url(EVENT_URL, slug))
+      .then(function (body) { renderEvent(body.event, scroll); })
+      .catch(fail);
+  }
+
+  function closeDetail() {
+    // A table opened from its event goes back to the event
+    if (showing === 'table' && currentEvent) {
+      openEvent(currentEvent, eventScroll);
+      return;
+    }
+    currentEvent = null;
+    showing = 'list';
+    setMainButton('');
     if (tg.BackButton) tg.BackButton.hide();
 
     detailEl.hidden = true;
@@ -607,6 +864,8 @@
   }
 
   function render(data) {
+    // A page opened while the list was loading stays in front of it
+    if (showing !== 'list') return;
     linked = data.linked;
     Object.assign(STRINGS, data.strings || {});
 
@@ -621,20 +880,26 @@
     if (!linked) renderConnectBanner();
 
     listEl.innerHTML = '';
-    if (!data.tables.length) {
-      showState(STRINGS.no_tables);
+    // Tables and events in one list, by day and time
+    const items = data.tables.map(function (table) { return {item: table, draw: card}; })
+      .concat(data.events.map(function (event) { return {item: event, draw: eventCard}; }))
+      .sort(function (a, b) {
+        return (a.item.date + a.item.time_label).localeCompare(b.item.date + b.item.time_label);
+      });
+    if (!items.length) {
+      showState(STRINGS.no_activities);
       listEl.appendChild(createTableButton(data.location));
       return;
     }
 
     stateEl.hidden = true;
     let currentDay = null;
-    data.tables.forEach(function (table) {
-      if (table.date !== currentDay) {
-        currentDay = table.date;
-        listEl.appendChild(text('h2', 'day', table.day_label));
+    items.forEach(function (entry) {
+      if (entry.item.date !== currentDay) {
+        currentDay = entry.item.date;
+        listEl.appendChild(text('h2', 'day', entry.item.day_label));
       }
-      listEl.appendChild(card(table));
+      listEl.appendChild(entry.draw(entry.item));
     });
 
     listEl.appendChild(createTableButton(data.location));
@@ -659,7 +924,12 @@
 
   function refresh() {
     return request(BOOTSTRAP_URL)
-      .then(render)
+      .then(function (data) {
+        render(data);
+        // The link may point at an event: its page opens once, over the list
+        if (!started && data.open_event) openEvent(data.open_event);
+        started = true;
+      })
       .catch(function (error) {
         showState(ERRORS[error.error] || STRINGS.generic_error);
       });

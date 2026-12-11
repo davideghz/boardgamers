@@ -6,8 +6,69 @@ from django.db.models import Q
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
+from webapp.messages import MSG_VERIFY_EMAIL_BEFORE_PROCEEDING
 from webapp.models import Event, EventParticipant, EventParticipantDate, FestivalDateParticipant, Player
 from webapp.services import presence
+
+
+class EventActionError(Exception):
+    """An action on an event refused by the rules, as tables.TableActionError: `code` for the JSON
+    API, `message` for people."""
+
+    def __init__(self, code, message=''):
+        super().__init__(message)
+        self.code = code
+        self.message = message
+
+
+# What «Partecipa» and «Annulla partecipazione» led to
+JOINED, SAVED, ALREADY_IN, LEFT, HELD, NOT_IN = 'joined', 'saved', 'already_in', 'left', 'held', 'not_in'
+
+
+def _open_event(profile, event, concluded_message):
+    """The event, locked for a change to its participants: visible to `profile` and not over."""
+    event = Event.objects.select_for_update().get(pk=event.pk)
+    if not event.is_published and not (profile.user.is_superuser or event.is_manager(profile)):
+        raise EventActionError('unknown_event')
+    if event.is_concluded():
+        raise EventActionError('event_concluded', concluded_message)
+    return event
+
+
+@transaction.atomic
+def attend_event(profile, event, day_ids):
+    """«Partecipa» of `profile` at `event`, on the days `day_ids`; without any, who is in leaves (no
+    day left in the panel). JOINED, SAVED (the days changed), ALREADY_IN, or cancel_attendance's."""
+    event = _open_event(profile, event, _("This event has already ended, registration is closed."))
+    if event.organizer_location_id and not event.organizer_location.can_join_events(profile):
+        raise EventActionError('members_only', _('This event is reserved for members.'))
+    if not event.participation_enabled:
+        raise EventActionError('participation_off', _('This event does not collect participants.'))
+    is_participant = event.participants.filter(user_profile=profile).exists()
+    if event.organizer_location_id and not day_ids and is_participant:
+        return _cancel(event, profile)
+    if not (profile.is_email_verified or is_participant):
+        # As joining a table: a new participation needs a verified email; who is in already may
+        # still change their days or leave
+        raise EventActionError('email_not_verified', MSG_VERIFY_EMAIL_BEFORE_PROCEEDING)
+    if not event.organizer_location_id:
+        _participant, created = EventParticipant.objects.get_or_create(event=event, user_profile=profile)
+        return JOINED if created else ALREADY_IN
+    try:
+        return JOINED if select_event_days(event, profile, day_ids) else SAVED
+    except ValidationError as error:
+        raise EventActionError('invalid_days', error.messages[0]) from error
+
+
+@transaction.atomic
+def cancel_attendance(profile, event):
+    """«Annulla partecipazione»: LEFT, HELD (a seat still holds a day) or NOT_IN."""
+    event = _open_event(profile, event, _("This event has already ended, you can't leave it."))
+    return _cancel(event, profile)
+
+
+def _cancel(event, profile):
+    return {True: LEFT, False: HELD, None: NOT_IN}[leave_event(event, profile)]
 
 
 @transaction.atomic
@@ -98,6 +159,20 @@ def attendance_by_day(events, *, public=False):
     for day, profile, guest in _players(Player.objects.filter(table__event__in=events), public):
         days[day].add(('profile', profile) if profile else ('guest', guest))
     return days
+
+
+def event_attendees(event, days):
+    """Who comes to `event` and when, {identity: its days}, from its attendance_by_day, with who
+    registered without any day. An event without an organizer only has undated registrations."""
+    attendees = defaultdict(set)
+    if not event.organizer_location_id:
+        return {('profile', pk): set() for pk in event.participants.values_list('user_profile_id', flat=True)}
+    for day, people in days.items():
+        for who in people:
+            attendees[who].add(day)
+    for pk in event.participants.filter(selected_dates__isnull=True).values_list('user_profile_id', flat=True):
+        attendees.setdefault(('profile', pk), set())
+    return attendees
 
 
 def _players(players, public):

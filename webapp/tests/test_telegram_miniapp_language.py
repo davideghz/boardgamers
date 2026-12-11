@@ -53,7 +53,7 @@ class BootstrapLanguageTest(TestCase):
     def test_an_italian_client_gets_italian_labels(self):
         body = self.bootstrap('it')
 
-        self.assertEqual(body['strings']['join'], 'Partecipa')
+        self.assertEqual(body['strings']['join'], 'Iscriviti')
         self.assertEqual(body['strings']['leave'], 'Esci')
         self.assertEqual(body['strings']['no_seats'], 'Completo')
 

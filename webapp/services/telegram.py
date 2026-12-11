@@ -89,8 +89,13 @@ def send_message(chat_id, text, reply_markup=None, message_thread_id=None, link_
         logger.error("Telegram sendMessage failed: %s", redact_token(e))
 
 
-def miniapp_link(location):
-    """Shareable link that opens the Mini App on `location`.
+# Between the location's slug and an event's in `startapp`: Telegram allows only A-Za-z0-9_- there,
+# and a generated slug has no underscores
+START_PARAM_SEPARATOR = '__'
+
+
+def miniapp_link(location, event=None):
+    """Shareable link that opens the Mini App on `location`, or on the page of one of its events.
 
     BotFather hosts one Mini App short name per URL, so the location travels in
     `startapp` — Telegram hands it back as `start_param` inside the signed
@@ -101,7 +106,8 @@ def miniapp_link(location):
     short_name = settings.TELEGRAM_MINIAPP_SHORT_NAME
     if not username or not short_name:
         return ''
-    return f"https://t.me/{username}/{short_name}?startapp={location.slug}"
+    start = location.slug if event is None else f'{location.slug}{START_PARAM_SEPARATOR}{event.slug}'
+    return f"https://t.me/{username}/{short_name}?startapp={start}"
 
 
 # ── Mini App initData ─────────────────────────────────────────────────────────

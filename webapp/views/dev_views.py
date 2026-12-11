@@ -22,9 +22,6 @@ PAGES = [
     # TEMP: the home's events in FullCalendar
     ('calendar/', static_page_views.activity_calendar, 'dev-calendar',
      'Calendario eventi', 'Gli eventi della home in un calendario FullCalendar.'),
-    # TEMP: Mini App on demo data
-    ('telegram-app/', static_page_views.telegram_app_mockup, 'dev-telegram-app',
-     'Mini App Telegram', 'Copia della Mini App su dati demo, per provare i layout.'),
     # TEMP: a table's page with a banner
     ('table-proposal/', static_page_views.table_proposal, 'dev-table-proposal',
      'Pagina del tavolo con banner', "La pagina di un tavolo con un banner come quello dell'evento."),
@@ -33,7 +30,7 @@ PAGES = [
 
 def dev_page(view):
     """DEBUG only, and kept out of the search engines. The header covers every kind of response
-    (the Mini App has its own <head>, the calendar answers JSON too). No robots.txt rule: it would
+    (the calendar answers JSON too). No robots.txt rule: it would
     stop the crawlers from reading the header, and make /dev/ public."""
     @wraps(view)
     def wrapper(request, *args, **kwargs):
