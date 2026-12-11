@@ -277,7 +277,14 @@ def event_attend(request, slug):
     days = payload.get('days', []) if isinstance(payload, dict) else None
     if not isinstance(days, list):
         return JsonResponse({'error': 'invalid_days'}, status=400)
-    return _event_action(request, slug, lambda profile, event: attend_event(profile, event, days))
+
+    def action(profile, event):
+        # attend_event takes no days as leaving, for the site's panel; here that is event_leave's job
+        if event.organizer_location_id and not days:
+            raise EventActionError('invalid_days', _('Choose one of the event dates.'))
+        return attend_event(profile, event, days)
+
+    return _event_action(request, slug, action)
 
 
 @csrf_exempt

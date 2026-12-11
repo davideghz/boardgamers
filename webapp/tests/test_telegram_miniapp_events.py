@@ -246,6 +246,19 @@ class MiniAppEventTest(TestCase):
                 content_type='application/json', headers=self.headers())
             self.assertEqual(response.status_code, 400)
 
+    def test_attending_without_days_never_cancels(self):
+        """On the site unticking every day leaves; here leaving has an endpoint of its own."""
+        for days in ((3,), (3, 4)):
+            with self.subTest(days=days):
+                event = self.make_event(*days, name=f'Evento {days}')
+                self.attend(event, *event.dates.all())
+
+                response = self.attend(event)
+
+                self.assertEqual((response.status_code, response.json()['error']), (409, 'invalid_days'))
+                self.assertTrue(response.json()['detail'])
+                self.assertTrue(event.participants.filter(user_profile=self.profile).exists())
+
     def test_a_concluded_event(self):
         event = self.make_event(-3)
 
