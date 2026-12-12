@@ -32,7 +32,7 @@ from webapp.services.viewer import get_viewer
 from webapp.services.tables import (
     TableActionError, add_guest, can_comment, can_duplicate_table, can_edit_leaderboard, can_manage_roster,
     comment_badges, duplicate_draft, duplicate_table, is_table_host, join_table,
-    can_change_result_mode, leaderboard_turned_off, leave_table, remove_guest, save_table_result,
+    can_change_result_mode, leaderboard_turned_off, leave_table, remove_guest, save_table_result, set_member_names,
 )
 from webapp.views.decorators import only_author_or_admin_can_edit, only_admin_can_edit_closed_table, author_or_admin_required
 
@@ -114,7 +114,7 @@ def _leaderboard_context(table, players, profile, can_edit):
                 'id': p.pk,
                 'name': p.guest_profile.name if p.guest_profile_id else (p.user_profile.nickname if p.user_profile_id else '—'),
                 'guestOf': p.guest_profile.owner.nickname if p.guest_profile_id else None,
-                'fullName': p.user_profile.public_full_name if p.user_profile_id else '',
+                'fullName': p.shown_full_name,
                 'position': p.position if is_set(p.position) else None,
                 'score': p.score if show_scores else None,
                 'team': p.team,
@@ -191,12 +191,13 @@ class BaseTableDetailView(CommentPostMixin, generic.DetailView):
         external_players = table.external_players
         today = timezone.localdate()
 
-        players = Player.objects.filter(table=table).select_related(
+        players = list(Player.objects.filter(table=table).select_related(
             'user_profile__user', 'guest_profile', 'guest_profile__owner'
-        ).order_by('position')
-        current_players = players.count() + external_players
+        ).order_by('position'))
+        current_players = len(players) + external_players
 
         profile = self.request.user.user_profile if self.request.user.is_authenticated else None
+        set_member_names([(table, players)], get_viewer(self.request).member_location_ids)
         # Reused by the subclasses for their own manager checks
         self.is_table_host = is_table_host(profile, table)
         comments = list(table.comments.all())
@@ -204,7 +205,7 @@ class BaseTableDetailView(CommentPostMixin, generic.DetailView):
         for comment in comments:
             comment.badge = badges.get(comment.author_id)
         user_can_edit_leaderboard = can_edit_leaderboard(profile, table)
-        leaderboard = _leaderboard_context(table, list(players), profile, user_can_edit_leaderboard)
+        leaderboard = _leaderboard_context(table, players, profile, user_can_edit_leaderboard)
         leaderboard_visible = leaderboard['compiled']
         # Every table with a game has a leaderboard section ("none" ones say so); results always show.
         leaderboard_enabled = leaderboard_visible or bool(table.game_id)
@@ -219,7 +220,7 @@ class BaseTableDetailView(CommentPostMixin, generic.DetailView):
                 table.status == Table.OPEN and
                 (can_manage_roster(profile, table)
                  or Player.objects.filter(table=table, user_profile=profile).exists())):
-            already_at_table = players.filter(guest_profile__isnull=False).values_list('guest_profile_id', flat=True)
+            already_at_table = [p.guest_profile_id for p in players if p.guest_profile_id]
             guests = GuestProfile.objects.filter(owner=self.request.user.user_profile)
             user_has_guests = guests.exists()
             user_available_guests = [{'id': guest.id, 'title': guest.name}
@@ -230,7 +231,7 @@ class BaseTableDetailView(CommentPostMixin, generic.DetailView):
         context.update({
             'comment_form': CommentForm(),
             'can_comment': can_comment(profile, table, is_host=self.is_table_host),
-            'is_player': bool(profile) and players.filter(user_profile=profile).exists(),
+            'is_player': bool(profile) and any(p.user_profile_id == profile.pk for p in players),
             'just_joined': self.request.session.pop('table_just_joined', None) == table.pk,
             'login_url': f"{reverse('login')}?{urlencode({'next': self.request.path})}",
             'comments': comments,
@@ -301,13 +302,15 @@ def table_players_view(request, slug):
         messages.error(request, "You do not have permission to manage players for this table.", extra_tags="danger")
         return redirect("table-detail", slug=slug)
 
-    players = Player.objects.filter(table=table).select_related("user_profile__user", "guest_profile", "guest_profile__owner")
+    players = list(
+        Player.objects.filter(table=table).select_related("user_profile__user", "guest_profile", "guest_profile__owner"))
+    set_member_names([(table, players)], get_viewer(request).member_location_ids)
     add_player_form = AddTablePlayerForm(table=table)
 
     return render(request, "tables/table_players.html", {
         "table": table,
         "players": players,
-        'available_seats': max(0, table.max_players - players.count() - table.external_players),
+        'available_seats': max(0, table.max_players - len(players) - table.external_players),
         'add_player_form': add_player_form,
     })
 

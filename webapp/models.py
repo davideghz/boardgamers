@@ -680,12 +680,6 @@ class UserProfile(DateTimeModel, ModelMeta, SlugModel):
         """First and last name, only for who chose to show them (`show_full_name`), else ''."""
         return self.user.get_full_name() if self.show_full_name else ''
 
-    @property
-    def name_with_full_name(self):
-        """The nickname, with the public full name in brackets when there is one."""
-        full_name = self.public_full_name
-        return f"{self.nickname} ({full_name})" if full_name else self.nickname
-
     @cached_property
     def avatar_url(self):
         if self.avatar and hasattr(self.avatar, 'url'):
@@ -1306,7 +1300,18 @@ class Player(DateTimeModel):
     def display_name(self):
         if self.guest_profile:
             return f"{self.guest_profile.name} (ospite di {self.guest_profile.owner.nickname})"
-        return self.user_profile.name_with_full_name if self.user_profile else "—"
+        if not self.user_profile:
+            return "—"
+        full_name = self.shown_full_name
+        return f"{self.user_profile.nickname} ({full_name})" if full_name else self.user_profile.nickname
+
+    @property
+    def shown_full_name(self):
+        """The name next to the nickname: the member registry's, set by the page for the other members
+        (services.tables.set_member_names), else the one the user chose to show, else ''."""
+        if not self.user_profile:
+            return ''
+        return getattr(self, 'member_name', '') or self.user_profile.public_full_name
 
     @property
     def is_guest(self):

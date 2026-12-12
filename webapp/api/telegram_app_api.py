@@ -6,7 +6,7 @@ Every endpoint authenticates from the signed `initData` header — see
 
 import json
 
-from django.db.models import Prefetch
+from django.db.models import Prefetch, prefetch_related_objects
 from django.http import JsonResponse
 from django.urls import reverse
 from django.utils import formats, timezone
@@ -23,7 +23,7 @@ from webapp.services.event_attendance import (
 )
 from webapp.services.tables import (
     TableActionError, add_guest, can_manage_roster, join_table, leave_table,
-    remove_guest,
+    remove_guest, set_member_names, viewer_member_location_ids,
 )
 from webapp.services.telegram import START_PARAM_SEPARATOR
 from webapp.templatetags.custom_tags import render_markdown
@@ -32,8 +32,8 @@ from webapp.views.event_views import upcoming_events_queryset
 from webapp.views.telegram_app_views import ui_strings
 
 
-def _serialize_table(table, joined_table_ids):
-    players = [p.display_name for p in table.player_set.all()]
+def _serialize_table(table, joined_table_ids, players_by_table):
+    players = [p.display_name for p in players_by_table[table.pk]]
     return {
         'slug': table.slug,
         'title': table.title,
@@ -52,14 +52,26 @@ def _serialize_table(table, joined_table_ids):
     }
 
 
+def _players_prefetch():
+    return Prefetch('player_set', queryset=Player.objects.select_related(
+        'user_profile__user', 'guest_profile', 'guest_profile__owner'))
+
+
+def _players_by_table(tables, profile):
+    """Each table's players (prefetched), with the member registry's names where the viewer
+    is a member of the table's location too (services.tables.set_member_names)."""
+    players = {table.pk: list(table.player_set.all()) for table in tables}
+    set_member_names([(table, players[table.pk]) for table in tables], viewer_member_location_ids(profile))
+    return players
+
+
 def _upcoming_tables():
     """The tables one may still join or leave, by date and time, ready to be serialized."""
-    players = Player.objects.select_related('user_profile__user', 'guest_profile', 'guest_profile__owner')
     return (
         Table.objects.public()
         .filter(date__gte=timezone.localdate(), status__in=Table.JOIN_LEAVE_STATUSES)
         .select_related('game')
-        .prefetch_related(Prefetch('player_set', queryset=players))
+        .prefetch_related(_players_prefetch())
         .order_by('date', 'time')
     )
 
@@ -96,6 +108,7 @@ def bootstrap(request):
 
     tables = list(_upcoming_tables().filter(location=location))
     joined_table_ids = _joined_ids(tables, profile)
+    players_by_table = _players_by_table(tables, profile)
     # As the location's page: the events it organizes, hosts or sponsors
     events = list(upcoming_events_queryset().filter(pk__in=events_at([location.pk]).values('pk')))
 
@@ -116,7 +129,7 @@ def bootstrap(request):
             'web_url': request.build_absolute_uri(
                 reverse('location-detail', kwargs={'slug': location.slug})),
         },
-        'tables': [_serialize_table(t, joined_table_ids) for t in tables],
+        'tables': [_serialize_table(t, joined_table_ids, players_by_table) for t in tables],
         'events': _serialize_events(events, profile),
         # The event the link points at, opened right away
         'open_event': event_slug,
@@ -210,6 +223,7 @@ def _serialize_events(events, profile):
 def _serialize_event_detail(event, profile, request):
     tables = list(_upcoming_tables().filter(event=event))
     joined = _joined_ids(tables, profile)
+    players_by_table = _players_by_table(tables, profile)
     payload = _serialize_event(event, profile, tables, day_attendance([event]))
     return {
         **payload,
@@ -220,7 +234,7 @@ def _serialize_event_detail(event, profile, request):
         'is_concluded': event.is_concluded(),
         # Sanitised as a table's description
         'description_html': str(render_markdown(event.description)),
-        'tables': [_serialize_table(table, joined) for table in tables],
+        'tables': [_serialize_table(table, joined, players_by_table) for table in tables],
         'web_url': request.build_absolute_uri(event.get_absolute_url()),
     }
 
@@ -309,7 +323,8 @@ def _table_state(table, profile):
         .filter(user_profile=profile, table=table)
         .values_list('table_id', flat=True)
     )
-    return _serialize_table(table, joined)
+    prefetch_related_objects([table], _players_prefetch())
+    return _serialize_table(table, joined, _players_by_table([table], profile))
 
 
 def _table_action(request, slug, action):
@@ -369,6 +384,7 @@ def _serialize_detail(table, profile, request):
         .all()
     )
     is_joined = any(p.user_profile_id == getattr(profile, 'id', None) for p in players)
+    set_member_names([(table, players)], viewer_member_location_ids(profile))
 
     # Guests this viewer could still bring: their own, not already seated here.
     guests = []
