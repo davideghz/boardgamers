@@ -45,7 +45,7 @@
       + '      <input data-input type="text" autocomplete="off" class="w-full pl-10 pr-4 py-3 rounded-2xl border border-divider bg-surface text-sm text-content placeholder:text-content-muted focus:outline-none focus:ring-2 focus:ring-focus/20 focus:border-focus transition-colors">'
       + '    </div>'
       + '    <p data-hint class="mt-2 px-1 text-xs text-content-muted"></p>'
-      + '    <label data-filter hidden class="mt-3 px-1 flex items-center gap-2 text-sm text-content cursor-pointer">'
+      + '    <label data-filter style="display:none" class="mt-3 px-1 flex items-center gap-2 text-sm text-content cursor-pointer">'
       + '      <input data-filter-input type="checkbox" class="w-4 h-4 rounded border-divider accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">'
       + '      <span data-filter-label></span>'
       + '    </label>'
@@ -107,7 +107,8 @@
     input.setAttribute('aria-label', picker.dataset.placeholder);
     closeButton.setAttribute('aria-label', picker.dataset.closeText);
     hint.textContent = picker.dataset.hint;
-    filter.hidden = !picker.dataset.filterParam;
+    // style, not the hidden attribute: the flex class would win over [hidden]
+    filter.style.display = picker.dataset.filterParam ? '' : 'none';
     filterInput.checked = true;
     filterLabel.textContent = picker.dataset.filterLabel || '';
     input.value = '';
