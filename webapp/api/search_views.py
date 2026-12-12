@@ -15,7 +15,7 @@ from webapp.models import (
     Member, Membership, Table, UserProfile,
 )
 from webapp.services.appointments import appointment_filter_locations
-from webapp.services.game_loans import active_members
+from webapp.services.game_loans import active_members, member_profiles
 from webapp.services.tables import can_manage_roster
 from webapp.services.festivals import days_off_calendar, linkable_events, open_festivals, unrequested, with_event_fit
 from webapp.services.viewer import get_viewer
@@ -87,23 +87,23 @@ def _excluded_ids(request):
 
 
 def _members_of_table(request, profile):
-    """The profiles of the active members of the location of the table in ?members_of_table=,
-    for who manages its players; None without the parameter, False when not allowed."""
+    """The profiles of the members (any membership) of the location of the table in
+    ?members_of_table=, for who manages its players; None without the parameter, False when
+    not allowed."""
     slug = request.GET.get('members_of_table')
     if not slug:
         return None
     table = Table.objects.visible_to(request.user).select_related('location').filter(slug=slug).first()
     if not table or not table.location or not can_manage_roster(profile, table):
         return False
-    return UserProfile.objects.filter(
-        pk__in=active_members(table.location).filter(user_profile__isnull=False).values('user_profile'))
+    return member_profiles(table.location)
 
 
 def user_search_view(request):
     """Users for the user picker. The email is never returned: `badge` only
     flags an exact email match. With `favorites=1` it returns the current
     user's favorites instead of searching. `members_of_table=<slug>` keeps only
-    the active members of that table's location (the add-player picker)."""
+    the members of that table's location (the add-player picker)."""
     if not request.user.is_authenticated:
         return JsonResponse({'results': []}, status=403)
     owner = request.user.user_profile

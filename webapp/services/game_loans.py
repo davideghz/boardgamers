@@ -6,7 +6,7 @@ from django.db.models import Exists, OuterRef, Subquery
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
-from webapp.models import Location, LocationGame, LocationGameLoan, Membership
+from webapp.models import Location, LocationGame, LocationGameLoan, Membership, UserProfile
 
 
 class GameLoanError(Exception):
@@ -22,9 +22,11 @@ def active_members(location, on_date=None):
     return location.members.filter(Exists(memberships))
 
 
-def has_active_member_accounts(location):
-    """True when the location keeps a member registry with active members who have an account."""
-    return active_members(location).filter(user_profile__isnull=False).exists()
+def member_profiles(location):
+    """The accounts of the location's members in the registry, whatever their membership
+    (active, pending, expired or none)."""
+    return UserProfile.objects.filter(pk__in=location.members.filter(
+        user_profile__isnull=False).values('user_profile'))
 
 
 def is_active_member(location, profile):

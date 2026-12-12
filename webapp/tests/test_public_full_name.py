@@ -57,8 +57,8 @@ class PublicFullNameTest(TestCase):
 
 
 class MembersOnlyUserSearchTest(TestCase):
-    """At a location with active members, the add-player picker offers «search only among the
-    members», on by default; the search then keeps only the location's active members."""
+    """At a location with members in its registry (any membership, or none), the add-player picker
+    offers «search only among the members», on by default; the search then keeps only them."""
 
     @classmethod
     def setUpTestData(cls):
@@ -83,12 +83,20 @@ class MembersOnlyUserSearchTest(TestCase):
         html = self.client.get(reverse('table-players', args=[self.members_table.slug])).content.decode()
         self.assertIn(f'data-filter-param="members_of_table={self.members_table.slug}"', html)
 
-    def test_search_keeps_only_active_members(self):
-        # The player's membership at the Circolo is pending: left out
+    def test_search_keeps_the_members_whatever_their_membership(self):
+        # The player's membership at the Circolo is pending: a member all the same
         titles = [r['title'] for r in self.search('member', self.members_table, q='demo_').json()['results']]
-        self.assertEqual(titles, ['demo_socio'])
+        self.assertEqual(titles, ['demo_giocatore', 'demo_socio'])
         everyone = [r['title'] for r in self.client.get(reverse('user-search'), {'q': 'demo_'}).json()['results']]
-        self.assertIn('demo_giocatore', everyone)
+        self.assertIn('demo_gestore', everyone)
+
+    def test_a_member_without_membership_is_enough(self):
+        self.assertFalse(AddTablePlayerForm(table=self.shop_table).fields['player'].widget.filter_param)
+        Member.objects.create(location=self.shop_table.location, user_profile=self.personas.profile('newcomer'),
+                              first_name='Demo', last_name='Nuovo')
+        self.assertTrue(AddTablePlayerForm(table=self.shop_table).fields['player'].widget.filter_param)
+        titles = [r['title'] for r in self.search('manager', self.shop_table, q='demo_').json()['results']]
+        self.assertEqual(titles, ['demo_nuovo'])
 
     def test_who_cannot_manage_the_players_is_refused(self):
         self.assertEqual(self.search('player', self.members_table, q='demo_').status_code, 403)
