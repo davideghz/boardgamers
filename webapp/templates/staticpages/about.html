@@ -391,6 +391,6 @@
 
 {% if faq_jsonld %}
 {% block jsonld %}
-<script type="application/ld+json">{{ faq_jsonld|safe }}</script>
+<script type="application/ld+json">{{ faq_jsonld|jsonld }}</script>
 {% endblock jsonld %}
 {% endif %}

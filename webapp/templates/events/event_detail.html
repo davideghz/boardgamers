@@ -193,5 +193,5 @@
 {% endblock %}
 
 {% block jsonld %}
-  {% if event_jsonld %}<script type="application/ld+json">{{ event_jsonld|safe }}</script>{% endif %}
+  {% if event_jsonld %}<script type="application/ld+json">{{ event_jsonld|jsonld }}</script>{% endif %}
 {% endblock %}

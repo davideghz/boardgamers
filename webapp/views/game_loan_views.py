@@ -1,4 +1,3 @@
-import csv
 
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
@@ -17,6 +16,7 @@ from meta.views import Meta
 
 from webapp.forms import LocationGameLoanForm
 from webapp.models import Location
+from webapp.services import csv_export
 from webapp.services.game_loans import (
     GameLoanError, active_members, check_game_loan_availability, create_game_loan, default_loan_due_date,
     get_borrowing_member, return_game_loan,
@@ -41,7 +41,7 @@ class LocationGameLoansCSVView(LoginRequiredMixin, View):
         response = HttpResponse(content_type='text/csv; charset=utf-8')
         response['Content-Disposition'] = f'attachment; filename="loans-{location.slug}.csv"'
         response.write('\ufeff')  # BOM for Excel UTF-8
-        writer = csv.writer(response)
+        writer = csv_export.writer(response)
         writer.writerow([_('Game'), _('Member'), _('Loaned on'), _('Due date'), _('Returned on'),
                          _('Loan recorded by'), _('Return recorded by')])
         loans = location.game_loans.select_related(

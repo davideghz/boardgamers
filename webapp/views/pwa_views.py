@@ -1,5 +1,6 @@
 import json
 import logging
+from urllib.parse import urlsplit
 
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
@@ -11,6 +12,16 @@ from django.views.decorators.http import require_http_methods
 from webapp.models import PushSubscription
 
 logger = logging.getLogger(__name__)
+
+# The browsers' push services: the server POSTs to the endpoint, so any other host is refused
+PUSH_SERVICE_HOSTS = ('fcm.googleapis.com', 'push.services.mozilla.com', 'push.apple.com', 'notify.windows.com')
+
+
+def is_push_service_endpoint(endpoint):
+    parts = urlsplit(endpoint)
+    host = parts.hostname or ''
+    return parts.scheme == 'https' and any(
+        host == allowed or host.endswith('.' + allowed) for allowed in PUSH_SERVICE_HOSTS)
 
 
 def manifest_json(request):
@@ -38,7 +49,7 @@ def push_subscribe(request):
     p256dh = keys.get('p256dh', '')
     auth = keys.get('auth', '')
 
-    if not endpoint or not p256dh or not auth:
+    if not endpoint or not p256dh or not auth or not is_push_service_endpoint(endpoint):
         return JsonResponse({'error': 'invalid subscription'}, status=400)
 
     PushSubscription.objects.update_or_create(

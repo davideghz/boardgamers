@@ -34,6 +34,16 @@ def render_markdown(value):
     return mark_safe(clean)
 
 
+_JSONLD_ESCAPES = {ord('<'): '\\u003c', ord('>'): '\\u003e', ord('&'): '\\u0026'}
+
+
+@register.filter
+def jsonld(value):
+    """JSON already serialized for a <script type="application/ld+json">: escapes <, > and &
+    so that user text (a title, a description) can't close the tag."""
+    return mark_safe(str(value).translate(_JSONLD_ESCAPES))
+
+
 @register.filter
 def render_guide(value):
     """A guide's body (Guide.body), written in the admin: render_markdown's tags plus headings and links."""

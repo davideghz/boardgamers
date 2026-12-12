@@ -375,7 +375,6 @@ urlpatterns = [
 
     # DEBUGGING UTILS
     path('dev/', include(dev_views.urlpatterns)),  # DEBUG only: the pages are listed in dev_views.PAGES
-    path('test/telegram-login', static_page_views.test_telegram_login, name='test_telegram_login'),
     path('telegram/app/', telegram_app_views.miniapp, name='telegram-miniapp'),
 
 ]

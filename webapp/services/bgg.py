@@ -4,7 +4,7 @@ import time
 import requests
 from django.db import connection, transaction
 from django.db.models import Q
-from xml.etree import ElementTree
+from defusedxml import ElementTree
 from webapp.services.images import COVER_MAX_SIDE, shrink_content_file
 
 logger = logging.getLogger(__name__)
