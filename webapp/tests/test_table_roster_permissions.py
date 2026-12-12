@@ -156,6 +156,33 @@ class WebRosterPagesTest(TestCase):
         self.assertFalse(Player.objects.filter(
             table=self.table, user_profile=self.newcomer).exists())
 
+    def test_manager_can_add_and_remove_external_players(self):
+        self.client.force_login(self.manager.user)
+        slug = self.table.slug
+
+        self.client.post(reverse('add_external_player', kwargs={'slug': slug, 'available_seats': 1}))
+        self.client.post(reverse('add_external_player', kwargs={'slug': slug, 'available_seats': 1}))
+        self.table.refresh_from_db()
+        self.assertEqual(self.table.external_players, 2)
+
+        self.client.post(reverse('remove_external_player', kwargs={'slug': slug}))
+        self.table.refresh_from_db()
+        self.assertEqual(self.table.external_players, 1)
+
+        self.client.post(reverse('clear_external_players', kwargs={'slug': slug}))
+        self.table.refresh_from_db()
+        self.assertEqual(self.table.external_players, 0)
+
+    def test_stranger_cannot_add_external_players(self):
+        self.client.force_login(self.stranger.user)
+
+        response = self.client.post(reverse(
+            'add_external_player', kwargs={'slug': self.table.slug, 'available_seats': 1}))
+
+        self.assertEqual(response.status_code, 403)
+        self.table.refresh_from_db()
+        self.assertEqual(self.table.external_players, 0)
+
     def test_manager_can_add_a_guest_without_joining(self):
         guest = GuestProfile.objects.create(owner=self.manager, name='Ospite')
         self.client.force_login(self.manager.user)
