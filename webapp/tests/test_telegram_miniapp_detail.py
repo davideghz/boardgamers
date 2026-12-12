@@ -1,9 +1,11 @@
+from datetime import date, timedelta
+
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from social_django.models import UserSocialAuth
 
 from webapp.factories import GameFactory, LocationFactory, UserProfileFactory
-from webapp.models import Event, GuestProfile, Player, TableLink
+from webapp.models import Event, GuestProfile, Member, Membership, Player, TableLink
 from webapp.services.tables import add_guest, join_table
 from webapp.tests.test_telegram_miniapp import BOT_TOKEN, build_init_data
 from webapp.tests.test_telegram_miniapp_bootstrap import make_table
@@ -205,3 +207,38 @@ class MiniAppDetailTest(TestCase):
 
         self.assertEqual(response.status_code, 404)
         self.assertTrue(Player.objects.filter(id=me.id).exists())
+
+
+@override_settings(TELEGRAM_BOT_TOKEN=BOT_TOKEN)
+class MiniAppMemberNamesTest(TestCase):
+    """The mini app shows the member registry's names as the website does: to the other members."""
+
+    def setUp(self):
+        self.profile = UserProfileFactory()
+        self.location = LocationFactory(creator=UserProfileFactory())
+        self.author = UserProfileFactory(nickname='autore')
+        self.table = make_table(location=self.location, author=self.author)
+        join_table(self.author, self.table)
+        UserSocialAuth.objects.create(user=self.profile.user, provider='telegram', uid=str(TELEGRAM_ID))
+        self.make_member(self.author, 'Mario', 'Rossi')
+
+    def make_member(self, profile, first_name, last_name):
+        member = Member.objects.create(location=self.location, user_profile=profile,
+                                       first_name=first_name, last_name=last_name)
+        Membership.objects.create(member=member, status=Membership.ACTIVE,
+                                  start_date=date.today() - timedelta(days=1),
+                                  end_date=date.today() + timedelta(days=30))
+
+    def get(self, name, **kwargs):
+        return self.client.get(reverse(name, kwargs=kwargs), headers={
+            'X-Telegram-Init-Data': build_init_data(telegram_id=TELEGRAM_ID, start_param=self.location.slug)})
+
+    def names(self):
+        detail = self.get('telegram-miniapp-detail', slug=self.table.slug).json()['table']['players']
+        listed = self.get('telegram-miniapp-bootstrap').json()['tables'][0]['players']
+        return [p['name'] for p in detail], listed
+
+    def test_only_members_see_the_registry_names(self):
+        self.assertEqual(self.names(), (['autore'], ['autore']))
+        self.make_member(self.profile, 'Anna', 'Bianchi')
+        self.assertEqual(self.names(), (['autore (Mario Rossi)'], ['autore (Mario Rossi)']))

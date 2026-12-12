@@ -1,8 +1,11 @@
+from datetime import date, timedelta
+
 from django.test import TestCase
 from django.urls import reverse
 
 from webapp.forms import AddTablePlayerForm
-from webapp.models import Player, UserProfile
+from webapp.models import Member, Membership, Player, UserProfile
+from webapp.services.tables import set_member_names, viewer_member_location_ids
 from webapp.services.ui_personas import seed_ui_personas
 from webapp.tests.test_location_table_access import italian
 
@@ -22,9 +25,7 @@ class PublicFullNameTest(TestCase):
     def test_profile_helpers(self):
         player = UserProfile.objects.get(pk=self.player.pk)
         self.assertEqual(player.public_full_name, 'demo_giocatore Demo')
-        self.assertEqual(player.name_with_full_name, 'demo_giocatore (demo_giocatore Demo)')
         self.assertEqual(self.member.public_full_name, '')
-        self.assertEqual(self.member.name_with_full_name, 'demo_socio')
         player_at_table = Player.objects.get(table=self.table, user_profile=self.player)
         self.assertEqual(player_at_table.display_name, 'demo_giocatore (demo_giocatore Demo)')
 
@@ -92,3 +93,65 @@ class MembersOnlyUserSearchTest(TestCase):
     def test_who_cannot_manage_the_players_is_refused(self):
         self.assertEqual(self.search('player', self.members_table, q='demo_').status_code, 403)
         self.assertEqual(self.search('member', self.shop_table, q='demo_').status_code, 403)
+
+
+class MemberNamesOnTablesTest(TestCase):
+    """On a table of a location, the players who are its active members show the member registry's
+    name, only to who is an active member of it too; it wins over the name chosen on the profile."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.personas = seed_ui_personas()
+        cls.player = cls.personas.profile('player')
+        cls.table = cls.personas.tables['members']  # at the Circolo, run and played by the member
+        circolo = cls.table.location
+        # The player's request at the Circolo approved, and the player at the table
+        Membership.objects.filter(member__location=circolo, member__user_profile=cls.player).update(
+            status=Membership.ACTIVE, start_date=date.today() - timedelta(days=1),
+            end_date=date.today() + timedelta(days=30))
+        Player.objects.create(table=cls.table, user_profile=cls.player)
+        UserProfile.objects.filter(pk=cls.player.pk).update(show_full_name=True)
+        # The newcomer, a member of the Associazione only
+        newcomer = cls.personas.profile('newcomer')
+        member = Member.objects.create(location=cls.personas.associazione, user_profile=newcomer,
+                                       first_name='Demo', last_name='Nuovo')
+        Membership.objects.create(member=member, status=Membership.ACTIVE,
+                                  start_date=date.today() - timedelta(days=1),
+                                  end_date=date.today() + timedelta(days=30))
+
+    def page(self, persona, name='table-detail'):
+        self.client.force_login(self.personas.profile(persona).user)
+        response = self.client.get(reverse(name, args=[self.table.slug]))
+        self.assertEqual(response.status_code, 200, persona)
+        return response.content.decode()
+
+    def test_members_see_the_registry_names(self):
+        for persona, other in (('member', 'Demo Giocatore'), ('player', 'Demo Socio')):
+            html = self.page(persona)
+            self.assertIn(other, html, persona)
+            self.assertNotIn('demo_giocatore Demo', html, persona)  # the registry wins
+
+    def test_others_see_only_the_public_name(self):
+        # The manager runs the Circolo without being a member; the newcomer is a member elsewhere
+        for persona in ('manager', 'newcomer'):
+            html = self.page(persona)
+            self.assertIn('demo_giocatore Demo', html, persona)
+            self.assertNotIn('Demo Giocatore', html, persona)
+            self.assertNotIn('Demo Socio', html, persona)
+
+    def test_players_page(self):
+        html = self.page('member', 'table-players')
+        self.assertIn('Demo Giocatore', html)
+        self.assertNotIn('demo_giocatore Demo', html)
+
+    def test_one_query_and_only_for_members(self):
+        players = list(Player.objects.filter(table=self.table).select_related('user_profile__user'))
+        with self.assertNumQueries(0):
+            set_member_names([(self.table, players)], viewer_member_location_ids(None))
+            set_member_names([(self.table, players)], {self.personas.associazione.pk})
+        self.assertEqual({p.shown_full_name for p in players}, {'', 'demo_giocatore Demo'})
+        member_ids = viewer_member_location_ids(self.personas.profile('member'))
+        with self.assertNumQueries(1):
+            set_member_names([(self.table, players)], member_ids)
+        self.assertEqual({p.user_profile.nickname: p.display_name for p in players}, {
+            'demo_socio': 'demo_socio (Demo Socio)', 'demo_giocatore': 'demo_giocatore (Demo Giocatore)'})

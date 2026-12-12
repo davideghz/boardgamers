@@ -13,13 +13,14 @@ import datetime
 from collections import namedtuple
 
 from django.db import IntegrityError, transaction
+from django.db.models import Exists, OuterRef, Q
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from webapp.messages import MSG_VERIFY_EMAIL_BEFORE_PROCEEDING
 from webapp.models import (
-    Comment, CommentType, GameOutcome, Location, Notification, NotificationType, Player, ResultMode,
-    Table, TableLink,
+    Comment, CommentType, GameOutcome, Location, Member, Membership, Notification, NotificationType, Player,
+    ResultMode, Table, TableLink,
 )
 from webapp.services.duplication import inherited_image
 
@@ -123,6 +124,53 @@ def _comment_badges(comments, organizer_id, host):
         elif author_id in host_ids:
             badges[author_id] = COMMENT_BADGE_MANAGER
     return badges
+
+
+def table_location_id(table):
+    """The location whose members a table's players may be: its own, or its event's organizer."""
+    if table.location_id:
+        return table.location_id
+    return table.event.organizer_location_id if table.event_id else None
+
+
+def viewer_member_location_ids(profile):
+    """The locations where `profile` has a membership covering today (as `Viewer.member_location_ids`)."""
+    if profile is None:
+        return set()
+    return set(Membership.active_for(profile).values_list('member__location_id', flat=True))
+
+
+def set_member_names(tables_players, member_location_ids):
+    """Sets on each player the first and last name of the member registry (`Player.member_name`)
+    when the player is an active member of the table's location and so is the viewer, whose
+    `member_location_ids` are given: only the other members see the registry's names.
+
+    `tables_players` are (table, players) pairs, the players as listed by the page; one query
+    for all of them, none when the viewer is a member of none of their locations.
+    """
+    wanted = {}
+    for table, players in tables_players:
+        location_id = table_location_id(table)
+        if location_id in member_location_ids:
+            wanted[location_id] = [p for p in players if p.user_profile_id]
+    if not wanted:
+        return
+    profile_ids = {p.user_profile_id for players in wanted.values() for p in players}
+    today = timezone.localdate()
+    active = Membership.objects.filter(
+        Q(start_date__isnull=True) | Q(start_date__lte=today),
+        Q(end_date__isnull=True) | Q(end_date__gte=today),
+        member=OuterRef('pk'), status=Membership.ACTIVE,
+    )
+    names = {
+        (location_id, profile_id): f'{first_name} {last_name}'.strip()
+        for location_id, profile_id, first_name, last_name in Member.objects
+        .filter(Exists(active), location_id__in=wanted, user_profile_id__in=profile_ids)
+        .values_list('location_id', 'user_profile_id', 'first_name', 'last_name')
+    }
+    for location_id, players in wanted.items():
+        for player in players:
+            player.member_name = names.get((location_id, player.user_profile_id), '')
 
 
 def can_manage_roster(profile, table):
