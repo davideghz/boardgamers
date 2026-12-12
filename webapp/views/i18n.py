@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_POST
 from django.views.i18n import set_language
@@ -13,7 +14,7 @@ def custom_set_language(request):
     if request.user.is_authenticated:
         # Update user profile language
         lang_code = request.POST.get('language')
-        if lang_code:
+        if lang_code in dict(settings.LANGUAGES):
             try:
                 profile = request.user.user_profile
                 profile.preferred_language = lang_code

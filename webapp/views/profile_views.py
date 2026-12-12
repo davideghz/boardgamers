@@ -20,6 +20,7 @@ from boardGames.settings import env
 from webapp.forms import UserProfileAvatarForm, UserProfileForm
 from webapp.models import UserProfile, Game, Table, FavoriteUser, Event, EventParticipant
 from webapp.services import email_change
+from webapp.views.auth_views import get_next_url
 
 from django.utils.translation import gettext_lazy as _
 
@@ -235,7 +236,7 @@ def disconnect_social(request, provider):
 @login_required
 def upload_avatar(request):
     default_url = reverse('user-profile-detail', args=[request.user.user_profile.slug])
-    next_url = request.POST.get('next') or request.GET.get('next') or default_url
+    next_url = get_next_url(request) or default_url
     if request.method == 'POST':
         form = UserProfileAvatarForm(request.POST, request.FILES, instance=request.user.user_profile)
         if form.is_valid():

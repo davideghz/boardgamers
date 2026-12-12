@@ -14,6 +14,19 @@
         return raw;
     }
 
+    function escapeHtml(value) {
+        return String(value ?? '').replace(/[&<>"']/g, c => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        })[c]);
+    }
+
+    // Only http(s) URLs, with the characters that could leave CSS url('...') percent-encoded
+    function cssUrl(value) {
+        const url = String(value || '');
+        if (!/^https?:\/\//i.test(url)) return '';
+        return url.replace(/['"()\\\s]/g, c => '%' + c.charCodeAt(0).toString(16).padStart(2, '0'));
+    }
+
     function cleanBase(url) {
         return (url || '').replace(/\/+$/, '');
     }
@@ -65,8 +78,9 @@
             tableCard.target = "_blank";
             tableCard.rel = "noopener noreferrer";
 
-            const shortTitle = table.title.length > 65 ? table.title.slice(0, 65).trim() + "…" : table.title;
-            const shortDescription = table.description.length > 75 ? table.description.slice(0, 75).trim() + "…" : table.description;
+            const shortTitle = (table.title || '').length > 65 ? table.title.slice(0, 65).trim() + "…" : (table.title || '');
+            const description = table.description || '';
+            const shortDescription = description.length > 75 ? description.slice(0, 75).trim() + "…" : description;
 
             const date = new Date(`${table.date}T${table.time}`);
             const day = date.toLocaleDateString(`${langCode}`, { day: '2-digit', month: 'short' });
@@ -78,32 +92,32 @@
                             rgba(0,0,0,0.8) 0%,
                             rgba(0,0,0,0.3) 40%,
                             rgba(0,0,0,0) 100%),
-                            url('${table.cover_url}');
+                            url('${cssUrl(table.cover_url)}');
                         background-position: center;
                         background-size: cover;
                         height: 150px;">
-                <span class="bg-card-status bg-card-status-${table.status}"
+                <span class="bg-card-status bg-card-status-${escapeHtml(table.status)}"
                       style="position: absolute; top: 8px; right: 12px; color: white; font-size: 0.75rem; font-family: sans-serif; padding: 4px 8px; border-radius: 8px;">
-                    ${table.status}
+                    ${escapeHtml(table.status)}
                 </span>
                 <div style="position: absolute; bottom: 8px; left: 12px; color: white; font-weight: bold; text-shadow: 1px 1px 2px rgba(0,0,0,0.6); font-size: 20px;">
-                    ${table.game?.name || ""}
+                    ${escapeHtml(table.game?.name)}
                 </div>
             </div>
 
             <div class="bg-card-body">
-                <p class="bg-title">${shortTitle}</p>
-                <p class="bg-description">${shortDescription}</p>
+                <p class="bg-title">${escapeHtml(shortTitle)}</p>
+                <p class="bg-description">${escapeHtml(shortDescription)}</p>
             </div>
 
             <div class="bg-card-footer">
-                <small>${table.location_name}</small>
+                <small>${escapeHtml(table.location_name)}</small>
             </div>
 
             <div class="bg-card-footer" style="display: flex; justify-content: space-between; align-items: center;">
                 <div>📅 ${day}</div>
                 <div>⏰ ${time}</div>
-                <div>👾 ${table.current_players}/${table.unlimited_seats ? '∞' : table.max_players}</div>
+                <div>👾 ${escapeHtml(table.current_players)}/${table.unlimited_seats ? '∞' : escapeHtml(table.max_players)}</div>
             </div>
             `;
 

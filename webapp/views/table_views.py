@@ -19,6 +19,7 @@ from urllib.parse import urlencode
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _, ngettext
 from django.views import generic, View
+from django.views.decorators.http import require_POST
 from meta.views import Meta
 
 from webapp.forms import TableForm, TableLinkFormSet, TableDuplicateForm, DuplicateTableLinkForm, CommentForm, AddTablePlayerForm, \
@@ -358,6 +359,7 @@ class AddTablePlayerView(LoginRequiredMixin, View):
 
 
 @login_required
+@require_POST
 def remove_player_view(request, slug, player_id):
     table = get_object_or_404(Table.objects.visible_to(request.user), slug=slug)
     player = get_object_or_404(Player, id=player_id, table=table)
@@ -641,10 +643,11 @@ def table_duplicate_view(request, slug):
 @login_required
 @author_or_admin_required
 def add_external_player(request, slug, available_seats):
+    # `available_seats` in the URL is only what the page showed: the server counts again
     table = get_object_or_404(Table.objects.visible_to(request.user), slug=slug)
 
     if request.method == "POST":
-        if available_seats > 0 or table.unlimited_seats:
+        if table.seats_available > 0 or table.unlimited_seats:
             table.external_players += 1
             table.save()
 

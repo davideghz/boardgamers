@@ -278,5 +278,5 @@ side column; the location's, the location's card and «Duplica».
 {% endblock extrabodyjs %}
 
 {% block jsonld %}
-  {% if table_jsonld %}<script type="application/ld+json">{{ table_jsonld|safe }}</script>{% endif %}
+  {% if table_jsonld %}<script type="application/ld+json">{{ table_jsonld|jsonld }}</script>{% endif %}
 {% endblock %}

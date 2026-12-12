@@ -504,7 +504,9 @@ class AreaTaggedSelect(Select):
 class TableForm(ModelForm, TailwindForm):
     class Meta:
         model = Table
-        exclude = ['slug', 'author', 'players', 'status', 'leaderboard_status', 'category', 'series_root']
+        # Results, season and external players are set by their own views, never by this form
+        exclude = ['slug', 'author', 'players', 'status', 'leaderboard_status', 'category', 'series_root',
+                   'result_mode', 'game_outcome', 'coop_score', 'season', 'external_players']
         widgets = {
             'location': HiddenInput(),
             'physical_table': AreaTaggedSelect(),
@@ -628,7 +630,9 @@ class DuplicateTableLinkForm(TableLinkForm):
 class EventTableForm(ModelForm, TailwindForm):
     class Meta:
         model = Table
-        exclude = ['slug', 'author', 'players', 'status', 'leaderboard_status', 'location', 'series_root']
+        # Results, season and external players are set by their own views, never by this form
+        exclude = ['slug', 'author', 'players', 'status', 'leaderboard_status', 'location', 'series_root',
+                   'result_mode', 'game_outcome', 'coop_score', 'season', 'external_players']
         widgets = {
             'event': HiddenInput(),
             'physical_table': AreaTaggedSelect(),
