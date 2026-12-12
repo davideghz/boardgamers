@@ -631,7 +631,7 @@ class UserProfile(DateTimeModel, ModelMeta, SlugModel):
         default="it",
     )
 
-    show_full_name = models.BooleanField(default=False, verbose_name=_("Show first and last name"))
+    show_full_name = models.BooleanField(default=True, db_default=True, verbose_name=_("Show first and last name"))
 
     # Notifications (email)
     notification_new_table = models.BooleanField(default=True, verbose_name="Notification New Table")

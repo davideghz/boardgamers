@@ -1,8 +1,12 @@
 from datetime import date, timedelta
 
+from io import StringIO
+
+from django.core.management import call_command
 from django.test import TestCase
 from django.urls import reverse
 
+from webapp.factories import UserProfileFactory
 from webapp.forms import AddTablePlayerForm
 from webapp.models import Member, Membership, Player, UserProfile
 from webapp.services.tables import set_member_names, viewer_member_location_ids
@@ -19,13 +23,14 @@ class PublicFullNameTest(TestCase):
         cls.personas = seed_ui_personas()
         cls.player = cls.personas.profile('player')
         cls.member = cls.personas.profile('member')
-        UserProfile.objects.filter(pk=cls.player.pk).update(show_full_name=True)
+        # Shown by default: here only the player shows it
+        UserProfile.objects.exclude(pk=cls.player.pk).update(show_full_name=False)
         cls.table = cls.personas.tables['upcoming']  # the player plays it, with the manager
 
     def test_profile_helpers(self):
         player = UserProfile.objects.get(pk=self.player.pk)
         self.assertEqual(player.public_full_name, 'demo_giocatore Demo')
-        self.assertEqual(self.member.public_full_name, '')
+        self.assertEqual(UserProfile.objects.get(pk=self.member.pk).public_full_name, '')
         player_at_table = Player.objects.get(table=self.table, user_profile=self.player)
         self.assertEqual(player_at_table.display_name, 'demo_giocatore (demo_giocatore Demo)')
 
@@ -118,7 +123,8 @@ class MemberNamesOnTablesTest(TestCase):
             status=Membership.ACTIVE, start_date=date.today() - timedelta(days=1),
             end_date=date.today() + timedelta(days=30))
         Player.objects.create(table=cls.table, user_profile=cls.player)
-        UserProfile.objects.filter(pk=cls.player.pk).update(show_full_name=True)
+        # Shown by default: here only the player shows it
+        UserProfile.objects.exclude(pk=cls.player.pk).update(show_full_name=False)
         # The newcomer, a member of the Associazione only
         newcomer = cls.personas.profile('newcomer')
         member = Member.objects.create(location=cls.personas.associazione, user_profile=newcomer,
@@ -163,3 +169,25 @@ class MemberNamesOnTablesTest(TestCase):
             set_member_names([(self.table, players)], member_ids)
         self.assertEqual({p.user_profile.nickname: p.display_name for p in players}, {
             'demo_socio': 'demo_socio (Demo Socio)', 'demo_giocatore': 'demo_giocatore (Demo Giocatore)'})
+
+
+class ShowFullNameDefaultTest(TestCase):
+    """«Show first and last name» is on for new users; show_full_names turns it on for everyone."""
+
+    def test_on_by_default(self):
+        self.assertTrue(UserProfileFactory().show_full_name)
+
+    def test_command(self):
+        hidden = UserProfileFactory(show_full_name=False)
+        shown = UserProfileFactory()
+        out = StringIO()
+        call_command('show_full_names', '--dry-run', stdout=out)
+        self.assertIn('1 user(s) would', out.getvalue())
+        hidden.refresh_from_db()
+        self.assertFalse(hidden.show_full_name)
+
+        call_command('show_full_names', stdout=StringIO())
+        hidden.refresh_from_db()
+        shown.refresh_from_db()
+        self.assertTrue(hidden.show_full_name)
+        self.assertTrue(shown.show_full_name)
