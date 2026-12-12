@@ -6,7 +6,9 @@
    under data-unavailable-title.
    While the search is empty it lists the quick picks of data-defaults-url, if any.
    data-local-items filters a json_script list instead of searching; data-submit-on-select
-   submits the picker's form as soon as an item is picked. */
+   submits the picker's form as soon as an item is picked. data-filter-param ("key=value")
+   adds a checkbox under the search field, labelled data-filter-label and on at every opening,
+   that adds the parameter to the search and quick-pick URLs while ticked. */
 (function () {
   if (window.SearchPicker) return;  // the script can be included once per form
 
@@ -14,7 +16,7 @@
     + '<circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>'
     + '<path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg>';
 
-  var modal, input, title, hint, body, status, closeButton, opener, previousOverflow;
+  var modal, input, title, hint, filter, filterInput, filterLabel, body, status, closeButton, opener, previousOverflow;
   var picker = null;       // picker currently being filled
   var results = [];        // last results, indexed by the rendered rows
   var debounceTimer = null;
@@ -43,6 +45,10 @@
       + '      <input data-input type="text" autocomplete="off" class="w-full pl-10 pr-4 py-3 rounded-2xl border border-divider bg-surface text-sm text-content placeholder:text-content-muted focus:outline-none focus:ring-2 focus:ring-focus/20 focus:border-focus transition-colors">'
       + '    </div>'
       + '    <p data-hint class="mt-2 px-1 text-xs text-content-muted"></p>'
+      + '    <label data-filter hidden class="mt-3 px-1 flex items-center gap-2 text-sm text-content cursor-pointer">'
+      + '      <input data-filter-input type="checkbox" class="w-4 h-4 rounded border-divider accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">'
+      + '      <span data-filter-label></span>'
+      + '    </label>'
       + '  </div>'
       + '  <div class="border-t border-divider"></div>'
       + '  <p data-status role="status" class="sr-only"></p>'
@@ -53,6 +59,9 @@
     input = modal.querySelector('[data-input]');
     title = modal.querySelector('#search-picker-title');
     hint = modal.querySelector('[data-hint]');
+    filter = modal.querySelector('[data-filter]');
+    filterInput = modal.querySelector('[data-filter-input]');
+    filterLabel = modal.querySelector('[data-filter-label]');
     body = modal.querySelector('[data-body]');
     status = modal.querySelector('[data-status]');
     closeButton = modal.querySelector('[data-close]');
@@ -63,6 +72,13 @@
       if (row) select(results[+row.dataset.index]);
     });
     input.addEventListener('input', search);
+    filterInput.addEventListener('change', function () {
+      // Other people match now: reload the quick picks and run the search again
+      showingDefaults = false;
+      loadDefaults();
+      search();
+      input.focus();
+    });
     input.addEventListener('keydown', function (e) {
       if (e.key === 'Enter') {
         e.preventDefault();  // never submit the page form from here
@@ -91,6 +107,9 @@
     input.setAttribute('aria-label', picker.dataset.placeholder);
     closeButton.setAttribute('aria-label', picker.dataset.closeText);
     hint.textContent = picker.dataset.hint;
+    filter.hidden = !picker.dataset.filterParam;
+    filterInput.checked = true;
+    filterLabel.textContent = picker.dataset.filterLabel || '';
     input.value = '';
     status.textContent = '';
     showingDefaults = false;
@@ -115,10 +134,14 @@
     (focusTarget || opener)?.focus();
   }
 
-  // Appends the ids the picker must not offer (data-exclude) to a search URL.
+  // Appends the ids the picker must not offer (data-exclude) and, while its checkbox is
+  // ticked, the data-filter-param query to a search URL.
   function withExclude(url) {
-    if (!picker.dataset.exclude) return url;
-    return url + (url.indexOf('?') === -1 ? '?' : '&') + 'exclude=' + encodeURIComponent(picker.dataset.exclude);
+    var params = [];
+    if (picker.dataset.exclude) params.push('exclude=' + encodeURIComponent(picker.dataset.exclude));
+    if (picker.dataset.filterParam && filterInput.checked) params.push(picker.dataset.filterParam);
+    if (!params.length) return url;
+    return url + (url.indexOf('?') === -1 ? '?' : '&') + params.join('&');
   }
 
   // Quick picks (data-defaults-url, e.g. the user's favorites) while the search is too

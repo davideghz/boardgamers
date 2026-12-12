@@ -18,11 +18,12 @@ from django_recaptcha.widgets import ReCaptchaV2Checkbox, ReCaptchaV2Invisible
 from webapp.models import Table, TableLink, UserProfile, Comment, Player, Location, GuestProfile, Member, Membership, MembershipDocument, Game, LocationGame, PlayArea, Festival, FestivalDate, Sponsor, Event, EventDate, PhysicalTable, EventTableCategory, EventGame, EventGameTag, LocationGameTag, LocationNetwork, Network, Banner
 from webapp.services.duplication import MAX_DUPLICATES
 from webapp.services.game_library_csv import read_game_library_csv
-from webapp.services.game_loans import active_members, default_loan_due_date
+from webapp.services.game_loans import active_members, default_loan_due_date, has_active_member_accounts
 from webapp.services.images import COVER_MAX_SIDE, COVER_UPLOAD_MAX_BYTES, COVER_UPLOAD_MAX_JPEG_PIXELS, COVER_UPLOAD_MAX_PIXELS, \
     validate_network_logo
 
 from django.urls import reverse
+from django.utils.http import urlencode
 from django.template.defaultfilters import filesizeformat
 from django.utils import timezone
 from django.utils.text import format_lazy
@@ -147,6 +148,10 @@ class SearchPickerWidget(Widget):
             self.button_label = button_label
         #: Ids never offered by the search (e.g. the players already at the table).
         self.exclude_ids = []
+        #: An optional narrowing of the search: a checkbox in the modal, on by default, labelled
+        #: `filter_label`, that adds the `filter_param` query ("key=value") to the search URLs.
+        self.filter_param = ''
+        self.filter_label = ''
 
     def get_search_url(self):
         return reverse(self.search_url_name)
@@ -182,6 +187,8 @@ class SearchPickerWidget(Widget):
             'unavailable_title': self.unavailable_title,
             'show_favorite': self.show_favorite,
             'exclude': ','.join(str(pk) for pk in self.exclude_ids),
+            'filter_param': self.filter_param,
+            'filter_label': self.filter_label,
         })
         return context
 
@@ -192,7 +199,7 @@ class UserPickerWidget(SearchPickerWidget):
     image_class = 'rounded-full'
     button_label = _('Select a user')
     placeholder = _('Nickname, name or email…')
-    hint = _('Search by nickname, by name (if the user shows it on their profile) or by full email address.')
+    hint = _('Search by nickname, by name (if the user chose to show it) or by full email address.')
     no_results_text = _('No users found.')
     badge_text = _('Email match')
     defaults_title = _('Your favorites')
@@ -1479,9 +1486,14 @@ class AddTablePlayerForm(TailwindForm):
     def __init__(self, *args, table=None, **kwargs):
         super().__init__(*args, **kwargs)
         if table is not None:
+            widget = self.fields['player'].widget
             # Don't offer the players already at the table (AddTablePlayerView
             # still reports them if posted)
-            self.fields['player'].widget.exclude_ids = list(table.players.values_list('pk', flat=True))
+            widget.exclude_ids = list(table.players.values_list('pk', flat=True))
+            if table.location and has_active_member_accounts(table.location):
+                # user_search_view narrows to the active members of the table's location
+                widget.filter_param = urlencode({'members_of_table': table.slug})
+                widget.filter_label = _('Search only among the members of the association')
 
 
 #: Personal-data fields shared by the manager-facing and member-facing forms.

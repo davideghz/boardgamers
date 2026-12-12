@@ -114,6 +114,7 @@ def _leaderboard_context(table, players, profile, can_edit):
                 'id': p.pk,
                 'name': p.guest_profile.name if p.guest_profile_id else (p.user_profile.nickname if p.user_profile_id else '—'),
                 'guestOf': p.guest_profile.owner.nickname if p.guest_profile_id else None,
+                'fullName': p.user_profile.public_full_name if p.user_profile_id else '',
                 'position': p.position if is_set(p.position) else None,
                 'score': p.score if show_scores else None,
                 'team': p.team,
@@ -191,7 +192,7 @@ class BaseTableDetailView(CommentPostMixin, generic.DetailView):
         today = timezone.localdate()
 
         players = Player.objects.filter(table=table).select_related(
-            'user_profile', 'guest_profile', 'guest_profile__owner'
+            'user_profile__user', 'guest_profile', 'guest_profile__owner'
         ).order_by('position')
         current_players = players.count() + external_players
 
@@ -300,7 +301,7 @@ def table_players_view(request, slug):
         messages.error(request, "You do not have permission to manage players for this table.", extra_tags="danger")
         return redirect("table-detail", slug=slug)
 
-    players = Player.objects.filter(table=table).select_related("user_profile", "guest_profile", "guest_profile__owner")
+    players = Player.objects.filter(table=table).select_related("user_profile__user", "guest_profile", "guest_profile__owner")
     add_player_form = AddTablePlayerForm(table=table)
 
     return render(request, "tables/table_players.html", {

@@ -631,7 +631,7 @@ class UserProfile(DateTimeModel, ModelMeta, SlugModel):
         default="it",
     )
 
-    show_full_name = models.BooleanField(default=False, verbose_name=_("Show full name on profile"))
+    show_full_name = models.BooleanField(default=False, verbose_name=_("Show first and last name"))
 
     # Notifications (email)
     notification_new_table = models.BooleanField(default=True, verbose_name="Notification New Table")
@@ -674,6 +674,17 @@ class UserProfile(DateTimeModel, ModelMeta, SlugModel):
     @property
     def username(self):
         return self.nickname
+
+    @property
+    def public_full_name(self):
+        """First and last name, only for who chose to show them (`show_full_name`), else ''."""
+        return self.user.get_full_name() if self.show_full_name else ''
+
+    @property
+    def name_with_full_name(self):
+        """The nickname, with the public full name in brackets when there is one."""
+        full_name = self.public_full_name
+        return f"{self.nickname} ({full_name})" if full_name else self.nickname
 
     @cached_property
     def avatar_url(self):
@@ -1295,7 +1306,7 @@ class Player(DateTimeModel):
     def display_name(self):
         if self.guest_profile:
             return f"{self.guest_profile.name} (ospite di {self.guest_profile.owner.nickname})"
-        return self.user_profile.nickname if self.user_profile else "—"
+        return self.user_profile.name_with_full_name if self.user_profile else "—"
 
     @property
     def is_guest(self):
