@@ -85,11 +85,7 @@ def author_or_admin_required(view_func):
     @wraps(view_func)
     def _wrapped_view(request, *args, **kwargs):
         table = get_object_or_404(Table.objects.visible_to(request.user), slug=kwargs['slug'])
-        if table.event_id and table.event.organizer_location_id:
-            allowed = can_manage_roster(request.user.user_profile, table)
-        else:
-            allowed = table.author_id == request.user.user_profile.pk or request.user.is_superuser
-        if allowed:
+        if can_manage_roster(request.user.user_profile, table):
             return view_func(request, *args, **kwargs)
         return HttpResponseForbidden("Request not allowed")
     return _wrapped_view

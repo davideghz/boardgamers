@@ -63,10 +63,10 @@
       {% endif %}
     </div>
 
-    {# ── Invite / Full ────────────────────────────────────────────────── #}
+    {# ── Add / Full ────────────────────────────────────────────────── #}
     {% if available_seats > 0 or table.unlimited_seats %}
       <div class="rounded-xl border border-divider bg-surface p-4">
-        <p class="text-xs font-bold uppercase tracking-widest text-content-muted mb-3">{% trans "Invite a gamer" %}</p>
+        <p class="text-xs font-bold uppercase tracking-widest text-content-muted mb-3">{% trans "Add a gamer" %}</p>
         <form method="post" action="{% url 'table-add-player' table.slug %}" class="flex flex-col sm:flex-row gap-2">
           {% csrf_token %}
           <div class="flex-1 min-w-0">{{ add_player_form.player }}</div>
