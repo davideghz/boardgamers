@@ -12,10 +12,11 @@ from django.utils import timezone
 from webapp.forms import USER_SEARCH_MIN_LENGTH
 from webapp.models import (
     Event, EventDate, FavoriteUser, Location, Festival, FestivalDate, FestivalLinkRequest,
-    Member, Membership, UserProfile,
+    Member, Membership, Table, UserProfile,
 )
 from webapp.services.appointments import appointment_filter_locations
 from webapp.services.game_loans import active_members
+from webapp.services.tables import can_manage_roster
 from webapp.services.festivals import days_off_calendar, linkable_events, open_festivals, unrequested, with_event_fit
 from webapp.services.viewer import get_viewer
 
@@ -26,14 +27,15 @@ SEARCH_LIMIT = 12
 LOCATION_SEARCH_MIN_LENGTH = 2
 
 
-def search_user_profiles(query, owner=None, excluded=()):
+def search_user_profiles(query, owner=None, excluded=(), within=None):
     """Users matching `query`, for the user picker.
 
     Every word must match the nickname, or the first/last name of users who
     chose to show their full name. A whole email address matches exactly:
     partial emails never match, so addresses can't be guessed piece by piece.
     The favorites of `owner` come right after an exact nickname match; the
-    `excluded` ids (e.g. players already at the table) are left out.
+    `excluded` ids (e.g. players already at the table) are left out; `within`,
+    a queryset of profiles, narrows the search to them.
     """
     query = query.strip()
     if len(query) < USER_SEARCH_MIN_LENGTH:
@@ -46,7 +48,7 @@ def search_user_profiles(query, owner=None, excluded=()):
             Q(user__first_name__icontains=word) | Q(user__last_name__icontains=word)))
 
     is_favorite = Exists(FavoriteUser.objects.filter(owner=owner, favorite=OuterRef('pk')))
-    return (UserProfile.objects
+    return ((within if within is not None else UserProfile.objects)
             .filter(user__is_active=True)
             .filter(words | Q(user__email__iexact=query))
             .exclude(pk__in=excluded)
@@ -74,7 +76,7 @@ def user_profile_result(profile):
     return {
         'id': profile.pk,
         'title': profile.nickname,
-        'subtitle': profile.user.get_full_name() if profile.show_full_name else '',
+        'subtitle': profile.public_full_name,
         'image_url': profile.avatar_url,
     }
 
@@ -84,18 +86,38 @@ def _excluded_ids(request):
     return [int(pk) for pk in request.GET.get('exclude', '').split(',') if pk.strip().isdigit()]
 
 
+def _members_of_table(request, profile):
+    """The profiles of the active members of the location of the table in ?members_of_table=,
+    for who manages its players; None without the parameter, False when not allowed."""
+    slug = request.GET.get('members_of_table')
+    if not slug:
+        return None
+    table = Table.objects.visible_to(request.user).select_related('location').filter(slug=slug).first()
+    if not table or not table.location or not can_manage_roster(profile, table):
+        return False
+    return UserProfile.objects.filter(
+        pk__in=active_members(table.location).filter(user_profile__isnull=False).values('user_profile'))
+
+
 def user_search_view(request):
     """Users for the user picker. The email is never returned: `badge` only
     flags an exact email match. With `favorites=1` it returns the current
-    user's favorites instead of searching."""
+    user's favorites instead of searching. `members_of_table=<slug>` keeps only
+    the active members of that table's location (the add-player picker)."""
     if not request.user.is_authenticated:
         return JsonResponse({'results': []}, status=403)
     owner = request.user.user_profile
     excluded = _excluded_ids(request)
+    within = _members_of_table(request, owner)
+    if within is False:
+        return JsonResponse({'results': []}, status=403)
     if request.GET.get('favorites'):
+        favorites = favorite_user_profiles(owner).exclude(pk__in=excluded)
+        if within is not None:
+            favorites = favorites.filter(pk__in=within.values('pk'))
         return JsonResponse({'results': [
             {**user_profile_result(profile), 'is_favorite': True}
-            for profile in favorite_user_profiles(owner).exclude(pk__in=excluded)
+            for profile in favorites
         ]})
     query = request.GET.get('q', '').strip()
     return JsonResponse({'results': [
@@ -104,7 +126,7 @@ def user_search_view(request):
             'badge': profile.user.email.lower() == query.lower(),
             'is_favorite': profile.is_favorite,
         }
-        for profile in search_user_profiles(query, owner, excluded)
+        for profile in search_user_profiles(query, owner, excluded, within)
     ]})
 
 

@@ -27,8 +27,8 @@
     {# Name + actions #}
     <div class="flex-1 min-w-0 pt-1">
       <h1 class="text-2xl font-extrabold text-content truncate">{{ userprofile.nickname }}</h1>
-      {% if userprofile.show_full_name and userprofile.user.first_name %}
-        <p class="text-sm text-content-soft mt-0.5">{{ userprofile.user.get_full_name }}</p>
+      {% if userprofile.public_full_name %}
+        <p class="text-sm text-content-soft mt-0.5">{{ userprofile.public_full_name }}</p>
       {% endif %}
       <p class="text-sm text-content-muted mt-0.5">
         {% blocktrans count counter=activities_count %}{{ counter }} activity{% plural %}{{ counter }} activities{% endblocktrans %}

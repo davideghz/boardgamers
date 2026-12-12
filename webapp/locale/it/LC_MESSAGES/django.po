@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 15:18+0100\n"
+"POT-Creation-Date: 2026-12-12 11:53+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -173,10 +173,10 @@ msgid "Nickname, name or email…"
 msgstr "Nickname, nome o email…"
 
 msgid ""
-"Search by nickname, by name (if the user shows it on their profile) or by "
-"full email address."
+"Search by nickname, by name (if the user chose to show it) or by full email "
+"address."
 msgstr ""
-"Cerca per nickname, per nome (se l'utente lo mostra nel profilo) o per "
+"Cerca per nickname, per nome (se l'utente ha scelto di mostrarlo) o per "
 "indirizzo email completo."
 
 msgid "No users found."
@@ -532,6 +532,9 @@ msgstr "Gamer"
 
 msgid "Select a gamer"
 msgstr "Seleziona un gamer"
+
+msgid "Search only among the members of the association"
+msgstr "Cerca solo tra i soci dell'associazione"
 
 msgid "Linked User Profile"
 msgstr "Profilo utente collegato"
@@ -954,8 +957,8 @@ msgstr "Affiliazioni delle associazioni"
 msgid "Phone"
 msgstr "Telefono"
 
-msgid "Show full name on profile"
-msgstr "Mostra nome e cognome sul profilo"
+msgid "Show first and last name"
+msgstr "Mostra nome e cognome"
 
 #, python-format
 msgid "Profile of %(nickname)s on Board-Gamers.com"
@@ -9036,6 +9039,9 @@ msgstr ""
 
 msgid "Connect account"
 msgstr "Collega account"
+
+#~ msgid "Show full name on profile"
+#~ msgstr "Mostra nome e cognome sul profilo"
 
 #~ msgid "Loading tables…"
 #~ msgstr "Carico i tavoli…"

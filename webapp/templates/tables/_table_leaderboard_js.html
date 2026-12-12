@@ -67,7 +67,7 @@ window.addEventListener('DOMContentLoaded', () => {
 
   // ── Stato iniziale dal risultato salvato ─────────────────────────
   function initialState(startMode) {
-    const players = D.players.map(p => ({ id: p.id, name: p.name, guestOf: p.guestOf, score: p.score ?? '', team: null }));
+    const players = D.players.map(p => ({ id: p.id, name: p.name, guestOf: p.guestOf, fullName: p.fullName, score: p.score ?? '', team: null }));
     const st = {
       mode: startMode, lostToGame: false, lowScoreWins: false, coopOutcome: null, coopScore: '',
       players, order: players.map(p => p.id), ties: [], teamOrder: [], teamTies: [], teamScores: {}, error: null,
@@ -94,7 +94,8 @@ window.addEventListener('DOMContentLoaded', () => {
   }
 
   const player = id => S.players.find(p => p.id === id);
-  const displayName = p => p.guestOf ? `${esc(p.name)} <span class="text-content-muted font-normal">${esc(fmt(T.guestOf, p.guestOf))}</span>` : esc(p.name);
+  const displayName = p => p.guestOf ? `${esc(p.name)} <span class="text-content-muted font-normal">${esc(fmt(T.guestOf, p.guestOf))}</span>`
+    : p.fullName ? `${esc(p.name)} <span class="text-content-muted font-normal">(${esc(p.fullName)})</span>` : esc(p.name);
   const teamMembers = label => S.players.filter(p => p.team === label);
 
   function rank(order, ties) {

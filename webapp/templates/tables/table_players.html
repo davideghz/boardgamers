@@ -40,7 +40,12 @@
               {% else %}
                 <img src="{{ player.user_profile.avatar_url }}" alt="{{ player.user_profile.nickname }}"
                      class="w-9 h-9 rounded-full object-cover flex-shrink-0">
-                <span class="flex-1 text-sm font-semibold text-content truncate">{{ player.user_profile.nickname }}{% favorite_star player.user_profile_id %}</span>
+                <div class="flex-1 min-w-0">
+                  <span class="text-sm font-semibold text-content truncate block">{{ player.user_profile.nickname }}{% favorite_star player.user_profile_id %}</span>
+                  {% if player.user_profile.public_full_name %}
+                    <span class="text-xs text-content-muted">{{ player.user_profile.public_full_name }}</span>
+                  {% endif %}
+                </div>
               {% endif %}
               <button type="button"
                       data-remove-url="{% url 'remove-player' table.slug player.id %}"

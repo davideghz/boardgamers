@@ -2263,7 +2263,7 @@ class LocationManageTableSummaryView(LoginRequiredMixin, View):
             .prefetch_related(
                 Prefetch(
                     'player_set',
-                    queryset=Player.objects.select_related('user_profile', 'guest_profile__owner'),
+                    queryset=Player.objects.select_related('user_profile__user', 'guest_profile__owner'),
                 )
             )
             .order_by('date', 'time')

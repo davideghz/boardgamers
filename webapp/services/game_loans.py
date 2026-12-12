@@ -22,6 +22,11 @@ def active_members(location, on_date=None):
     return location.members.filter(Exists(memberships))
 
 
+def has_active_member_accounts(location):
+    """True when the location keeps a member registry with active members who have an account."""
+    return active_members(location).filter(user_profile__isnull=False).exists()
+
+
 def is_active_member(location, profile):
     return bool(profile and active_members(location).filter(user_profile=profile).exists())
 

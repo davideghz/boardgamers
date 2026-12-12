@@ -54,7 +54,7 @@ def _serialize_table(table, joined_table_ids):
 
 def _upcoming_tables():
     """The tables one may still join or leave, by date and time, ready to be serialized."""
-    players = Player.objects.select_related('user_profile', 'guest_profile', 'guest_profile__owner')
+    players = Player.objects.select_related('user_profile__user', 'guest_profile', 'guest_profile__owner')
     return (
         Table.objects.public()
         .filter(date__gte=timezone.localdate(), status__in=Table.JOIN_LEAVE_STATUSES)
@@ -365,7 +365,7 @@ def _may_remove(player, table, profile):
 def _serialize_detail(table, profile, request):
     players = list(
         table.player_set
-        .select_related('user_profile', 'guest_profile', 'guest_profile__owner')
+        .select_related('user_profile__user', 'guest_profile', 'guest_profile__owner')
         .all()
     )
     is_joined = any(p.user_profile_id == getattr(profile, 'id', None) for p in players)
