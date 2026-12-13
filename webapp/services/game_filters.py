@@ -2,8 +2,8 @@
 takes, how one plays it and how complex it is. Shared by the library pages, an event's, a
 festival's and a location's (views.event_views.library_context)."""
 
-from django.db.models import Count, Q
-from django.db.models.functions import Coalesce
+from django.db.models import Count, Q, Value
+from django.db.models.functions import Coalesce, NullIf
 from django.utils.translation import gettext as _, ngettext, pgettext
 
 from webapp.models import ResultMode
@@ -61,11 +61,15 @@ def _filter_specs():
 
 
 def _annotated(games):
-    """A game without a maximum plays with its minimum, and the other way round."""
+    """A game without a maximum plays with its minimum, and the other way round. BoardGameGeek
+    gives 0 for what it does not know (services.bgg keeps it): no value, as a missing one."""
+    def known(field):
+        return NullIf(field, Value(0))
+
     return games.alias(
-        fewest_players=Coalesce('min_players', 'max_players'),
-        most_players=Coalesce('max_players', 'min_players'),
-        playtime=Coalesce('max_playtime', 'min_playtime'),
+        fewest_players=Coalesce(known('min_players'), known('max_players')),
+        most_players=Coalesce(known('max_players'), known('min_players')),
+        playtime=Coalesce(known('max_playtime'), known('min_playtime')),
     )
 
 

@@ -1,7 +1,7 @@
 from django.test import TestCase
 from django.urls import reverse
 
-from webapp.models import Event, Game
+from webapp.models import Event, Game, LocationGame
 from webapp.services.ui_personas import seed_ui_personas
 from webapp.tests.test_location_table_access import italian
 
@@ -55,6 +55,18 @@ class LibraryFiltersTest(TestCase):
         # Wingspan has no data: in the library, never in a filtered list
         self.assertIn('Wingspan', names(self.client.get(self.url)))
         self.assertNotIn('Wingspan', names(self.client.get(self.url, {'players': '2'})))
+
+    def test_zero_from_boardgamegeek_is_no_value(self):
+        """BoardGameGeek gives 0 for what it does not know: not a game of up to 30 minutes."""
+        game = Game.objects.create(name='Unknown', description='', min_players=0, max_players=0,
+                                   min_playtime=0, max_playtime=0)
+        LocationGame.objects.create(location=self.circolo, game=game)
+        self.assertNotIn('Unknown', names(self.client.get(self.url, {'duration': '30'})))
+        self.assertNotIn('Unknown', names(self.client.get(self.url, {'players': '1'})))
+        # A minimum it knows still counts when the maximum is 0
+        game.min_playtime, game.max_playtime = 150, 0
+        game.save()
+        self.assertIn('Unknown', names(self.client.get(self.url, {'duration': 'long'})))
 
     def test_the_chips_and_the_way_back(self):
         response = self.client.get(self.url, {'players': '4', 'duration': '60'})
