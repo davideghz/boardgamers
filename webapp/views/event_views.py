@@ -43,6 +43,7 @@ from webapp.services.event_attendance import (
 from webapp.services.new_events import notify_new_event
 from webapp.services.event_games import catalog_entries, effective_catalog, library_preview, library_queryset
 from webapp.services.festival_catalog import festival_nav
+from webapp.services.game_filters import game_filters
 from webapp.services.festivals import (
     decide_link_request, linkable_festivals, open_festivals, request_or_link, set_festival, unrequested,
 )
@@ -507,8 +508,9 @@ class EventGamesView(EventPublicAccessMixin, DetailView):
 def library_context(request, *, games, entries, tags=(), places=(), filter_tag=None, filter_place=None,
                     place_param='sponsor', per_page=16):
     """What a library page shows (events/_library.html), for an event or a festival: the `games`
-    (a queryset), searched by name and filtered by tag and by `places` (an event's sponsor
-    locations, a festival's initiatives) with the GET parameter `place_param`, a page of them as
+    (a queryset), searched by name and filtered by the games' own data (services.game_filters:
+    players, playtime, mode, complexity), by tag and by `places` (an event's sponsor locations,
+    a festival's initiatives) with the GET parameter `place_param`, a page of them as
     `entries(games)` (CatalogEntry). The filters are chips with a menu (filter_menu_chip)."""
     def selected(options, raw_id):
         return next((option for option in options if raw_id and str(option.pk) == raw_id), None)
@@ -517,6 +519,7 @@ def library_context(request, *, games, entries, tags=(), places=(), filter_tag=N
     selected_place = selected(places, request.GET.get(place_param))
     q = request.GET.get('q', '').strip()
     total_count = games.count()
+    filters, games = game_filters(games, request.GET)
     if q:
         games = games.filter(name__icontains=q)
     if selected_tag:
@@ -533,7 +536,9 @@ def library_context(request, *, games, entries, tags=(), places=(), filter_tag=N
         'place_param': place_param,
         'selected_tag': selected_tag,
         'selected_place': selected_place,
-        'has_filters': bool(q or selected_tag or selected_place),
+        'game_filters': filters,
+        'filter_query': {spec['param']: spec['selected'] for spec in filters if spec['selected']},
+        'has_filters': bool(q or selected_tag or selected_place or any(spec['selected'] for spec in filters)),
         'reset_url': request.path,
         'q': q,
         'paginator': paginator,

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 11:16+0100\n"
+"POT-Creation-Date: 2026-12-13 14:05+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2031,6 +2031,69 @@ msgstr "Richiesta ritirata."
 
 msgid "Invitation withdrawn."
 msgstr "Invito ritirato."
+
+#, python-format
+msgid "%(count)s player"
+msgid_plural "%(count)s players"
+msgstr[0] "%(count)s giocatore"
+msgstr[1] "%(count)s giocatori"
+
+#, python-format
+msgid "%(count)s+ players"
+msgstr "%(count)s+ giocatori"
+
+msgid "Players"
+msgstr "Giocatori"
+
+msgctxt "library filter"
+msgid "All"
+msgstr "Tutti"
+
+msgid "Playtime"
+msgstr "Durata"
+
+msgid "All"
+msgstr "Tutte"
+
+msgid "Up to 30 min"
+msgstr "Fino a 30 min"
+
+msgid "Up to 1 hour"
+msgstr "Fino a un'ora"
+
+msgid "Up to 2 hours"
+msgstr "Fino a 2 ore"
+
+msgid "Over 2 hours"
+msgstr "Oltre 2 ore"
+
+msgctxt "game"
+msgid "Mode"
+msgstr "Modalità"
+
+msgctxt "game mode"
+msgid "Competitive"
+msgstr "Competitivo"
+
+msgctxt "game mode"
+msgid "Cooperative"
+msgstr "Cooperativo"
+
+msgctxt "game mode"
+msgid "Team-based"
+msgstr "A squadre"
+
+msgid "Complexity"
+msgstr "Complessità"
+
+msgid "Low complexity"
+msgstr "Complessità bassa"
+
+msgid "Medium complexity"
+msgstr "Complessità media"
+
+msgid "High complexity"
+msgstr "Complessità alta"
 
 #, python-format
 msgid "The CSV could not be read. Check the format near line %(line)s."
@@ -4571,15 +4634,6 @@ msgstr "Ludoteca – %(name)s"
 msgid "Game info"
 msgstr "Info sul gioco"
 
-msgid "Players"
-msgstr "Giocatori"
-
-msgid "Playtime"
-msgstr "Durata"
-
-msgid "Complexity"
-msgstr "Complessità"
-
 msgid "Light"
 msgstr "Bassa"
 
@@ -5970,9 +6024,6 @@ msgstr ""
 
 msgid "Create stations"
 msgstr "Crea postazioni"
-
-msgid "All"
-msgstr "Tutte"
 
 msgid "Without station"
 msgstr "Senza postazione"
@@ -8400,10 +8451,6 @@ msgid "Affiliation removed."
 msgstr "Affiliazione rimossa."
 
 msgctxt "library filter"
-msgid "All"
-msgstr "Tutti"
-
-msgctxt "library filter"
 msgid "On loan"
 msgstr "In prestito"
 
@@ -9556,9 +9603,6 @@ msgstr "Collega account"
 
 #~ msgid "No dates added yet."
 #~ msgstr "Nessuna data aggiunta ancora."
-
-#~ msgid "Edit hours"
-#~ msgstr "Modifica orari"
 
 #~ msgid "Save date"
 #~ msgstr "Salva giornata"

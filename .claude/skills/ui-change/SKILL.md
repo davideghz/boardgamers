@@ -235,7 +235,9 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
     public libraries (a location's library counts here: a club brings its games to the fair), each
     with who brings it, filtered by initiative as the program. The library pages (an event's, a
     festival's, a location's) follow the list pattern: `page_header` with the count, the search
-    field alone, the filters as `filter_menu_chip` with «Azzera», `empty_state`.
+    field alone, the filters as `filter_menu_chip` with «Azzera» (first the games' own data,
+    `services/game_filters.py`: «Giocatori», «Durata», «Modalità», «Complessità», each with the
+    values some game of the library has; then the tags and the places), `empty_state`.
   A table opened from the festival's program (`?from=festival-program`, `TABLE_BACK_PAGES`) leads
   back there, also after joining it; opened from its event, to the event.
 - **Creating** goes through "+ Crea"; ask for the context (which location) only when it is not
