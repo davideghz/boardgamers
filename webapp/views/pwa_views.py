@@ -9,6 +9,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
 
 from webapp.models import PushSubscription
+from webapp.services.push import is_push_service_endpoint
 
 logger = logging.getLogger(__name__)
 
@@ -25,20 +26,29 @@ def service_worker_js(request):
 @require_http_methods(['POST', 'DELETE'])
 def push_subscribe(request):
     user_profile = request.user.user_profile
+    try:
+        body = json.loads(request.body)
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return JsonResponse({'error': 'invalid json'}, status=400)
+    if not isinstance(body, dict):
+        return JsonResponse({'error': 'invalid subscription'}, status=400)
 
     if request.method == 'DELETE':
-        body = json.loads(request.body)
         endpoint = body.get('endpoint', '')
+        if not isinstance(endpoint, str) or not endpoint:
+            return JsonResponse({'error': 'invalid subscription'}, status=400)
         PushSubscription.objects.filter(user_profile=user_profile, endpoint=endpoint).delete()
         return JsonResponse({'status': 'unsubscribed'})
 
-    body = json.loads(request.body)
     endpoint = body.get('endpoint', '')
-    keys = body.get('keys', {})
+    keys = body.get('keys')
+    if not isinstance(keys, dict):
+        return JsonResponse({'error': 'invalid subscription'}, status=400)
     p256dh = keys.get('p256dh', '')
     auth = keys.get('auth', '')
 
-    if not endpoint or not p256dh or not auth:
+    if (not isinstance(p256dh, str) or not isinstance(auth, str)
+            or not p256dh or not auth or not is_push_service_endpoint(endpoint)):
         return JsonResponse({'error': 'invalid subscription'}, status=400)
 
     PushSubscription.objects.update_or_create(

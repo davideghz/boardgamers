@@ -37,7 +37,7 @@ from webapp.models import Location, Table, UserProfile, Comment, Game, LocationF
     MembershipDocument, LocationGame, LocationGameTag, TelegramGroupConfig, Player, Event, \
     PhysicalTable, LocationNetwork, Network, GuestProfile, ResultMode, FestivalLinkRequest
 from webapp.services.bgg import BGGCollectionError, fetch_bgg_collection, import_games_from_bgg, normalize_bgg_id
-from webapp.services import game_loans, member_documents
+from webapp.services import csv_export, game_loans, member_documents
 from webapp.services.appointments import ACTIVITY_CARDS, by_day, events_at, past_events
 from webapp.services.event_attendance import day_attendance
 from webapp.services.event_games import location_entries, location_library, location_library_preview
@@ -973,7 +973,6 @@ class DownloadMembersCSVView(LoginRequiredMixin, View):
     """Download a CSV of all members for a location."""
 
     def get(self, request, slug):
-        import csv
         location = get_object_or_404(Location, slug=slug)
         user_profile = request.user.user_profile
         if not location.is_manager(user_profile):
@@ -983,7 +982,7 @@ class DownloadMembersCSVView(LoginRequiredMixin, View):
         response['Content-Disposition'] = f'attachment; filename="members-{location.slug}.csv"'
         response.write('\ufeff')  # BOM for Excel UTF-8
 
-        writer = csv.writer(response)
+        writer = csv_export.writer(response)
         writer.writerow([
             _('First Name'), _('Last Name'), _('Fiscal Code'), _('Identity document number'), _('Email'),
             _('Phone'), _('Date of Birth'), _('Place of Birth'), _('Nationality'),
@@ -2366,7 +2365,6 @@ class DownloadGamesCSVView(LoginRequiredMixin, View):
     """Download a CSV of all games in a location's library."""
 
     def get(self, request, slug):
-        import csv
         location = get_object_or_404(Location, slug=slug)
         _check_location_manager(request, location)
 
@@ -2374,7 +2372,7 @@ class DownloadGamesCSVView(LoginRequiredMixin, View):
         response['Content-Disposition'] = f'attachment; filename="games-{location.slug}.csv"'
         response.write('\ufeff')  # BOM for Excel UTF-8
 
-        writer = csv.writer(response)
+        writer = csv_export.writer(response)
         writer.writerow([
             _('Game'), _('Tags'), _('Ownership'), _('Owner Member'), _('Physical Location'), _('Notes'),
             _('BGG ID'),

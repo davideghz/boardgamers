@@ -16,7 +16,7 @@ class PushSubscribeTest(TestCase):
         self.url = reverse('push-subscribe')
 
     def subscribe(self, auth='auth-1'):
-        body = {'endpoint': 'https://push.example/abc', 'keys': {'p256dh': 'key', 'auth': auth}}
+        body = {'endpoint': 'https://fcm.googleapis.com/fcm/send/abc', 'keys': {'p256dh': 'key', 'auth': auth}}
         return self.client.post(self.url, json.dumps(body), content_type='application/json')
 
     def test_resubscribing_updates_the_existing_row(self):
@@ -29,5 +29,5 @@ class PushSubscribeTest(TestCase):
         self.subscribe()
         with self.assertRaises(IntegrityError), transaction.atomic():
             PushSubscription.objects.create(
-                user_profile=self.user_profile, endpoint='https://push.example/abc',
+                user_profile=self.user_profile, endpoint='https://fcm.googleapis.com/fcm/send/abc',
                 p256dh='key', auth='auth-1')

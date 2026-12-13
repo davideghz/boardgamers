@@ -761,8 +761,3 @@ def ui_gallery(request):
                                             chip_label=_('Venue')).render('location', ''),
         'meta': Meta(title='UI components'),
     })
-
-
-def test_telegram_login(request, template_name="staticpages/test_telegram_login.html"):
-    return render(request, template_name, {})
-

@@ -108,6 +108,8 @@ class UserLanguageRedirectMiddleware:
         # Priority 2: If no DB preference (or not authenticated), check cookie
         if not preferred_lang:
             preferred_lang = request.COOKIES.get(settings.LANGUAGE_COOKIE_NAME)
+        if preferred_lang not in dict(settings.LANGUAGES):
+            preferred_lang = None
 
         # If we have a preferred language, check if we need to redirect
         if preferred_lang:

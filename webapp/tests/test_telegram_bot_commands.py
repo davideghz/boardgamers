@@ -15,7 +15,7 @@ CHAT_ID = -100123
 
 BOT = dict(TELEGRAM_BOT_USERNAME='board_gamers_bot',
            TELEGRAM_MINIAPP_SHORT_NAME='join',
-           TELEGRAM_WEBHOOK_SECRET='')
+           TELEGRAM_WEBHOOK_SECRET='test-secret')
 
 
 @override_settings(**BOT)
@@ -49,7 +49,8 @@ class BotCommandTest(TestCase):
             response = self.client.post(
                 reverse('telegram-webhook'),
                 data=json.dumps(payload),
-                content_type='application/json')
+                content_type='application/json',
+                headers={'X-Telegram-Bot-Api-Secret-Token': 'test-secret'})
         self.assertEqual(response.status_code, 200)
         return send
 
@@ -275,6 +276,23 @@ class BotCommandTest(TestCase):
 
         send.assert_not_called()
 
+    def test_setup_escapes_location_name_in_html_reply(self):
+        self.location.name = 'Dungeons & <Dragons>'
+        self.location.save(update_fields=['name'])
+        from datetime import timedelta
+        from django.utils import timezone
+        from webapp.models import TelegramSetupToken
+        token = TelegramSetupToken.objects.create(
+            location=self.location, token='tok-escape',
+            expires_at=timezone.now() + timedelta(hours=1),
+        )
+
+        send = self.send(f'/setup {token.token}')
+
+        text = send.call_args.args[1]
+        self.assertIn('<b>Dungeons &amp; &lt;Dragons&gt;</b>', text)
+        self.assertNotIn('<Dragons>', text)
+
 
 @override_settings(**BOT)
 class ManagePageLinkTest(TestCase):
@@ -301,3 +319,20 @@ class ManagePageLinkTest(TestCase):
             reverse('location-manage-telegram', kwargs={'slug': self.location.slug}))
 
         self.assertNotContains(response, 'startapp=')
+
+
+class WebhookSecretTest(TestCase):
+    def post(self, secret=None):
+        headers = {'X-Telegram-Bot-Api-Secret-Token': secret} if secret is not None else {}
+        return self.client.post(reverse('telegram-webhook'), data='{}',
+                                content_type='application/json', headers=headers)
+
+    @override_settings(TELEGRAM_WEBHOOK_SECRET='test-secret')
+    def test_wrong_or_missing_secret_is_refused(self):
+        self.assertEqual(self.post().status_code, 403)
+        self.assertEqual(self.post('nope').status_code, 403)
+        self.assertEqual(self.post('test-secret').status_code, 200)
+
+    @override_settings(TELEGRAM_WEBHOOK_SECRET='')
+    def test_everything_is_refused_without_a_configured_secret(self):
+        self.assertEqual(self.post('').status_code, 403)

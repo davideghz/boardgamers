@@ -1,3 +1,4 @@
+import hmac
 import json
 import logging
 import secrets
@@ -40,16 +41,16 @@ def telegram_webhook(request):
     if request.method != 'POST':
         return JsonResponse({'error': 'Method not allowed'}, status=405)
 
+    # Without a configured secret anyone could post updates: refuse them all
     secret = request.headers.get('X-Telegram-Bot-Api-Secret-Token', '')
-    if settings.TELEGRAM_WEBHOOK_SECRET and secret != settings.TELEGRAM_WEBHOOK_SECRET:
+    if not settings.TELEGRAM_WEBHOOK_SECRET or not hmac.compare_digest(
+            secret.encode(), settings.TELEGRAM_WEBHOOK_SECRET.encode()):
         return HttpResponseForbidden()
 
     try:
         update = json.loads(request.body)
     except (json.JSONDecodeError, UnicodeDecodeError):
         return JsonResponse({'error': 'Invalid JSON'}, status=400)
-
-    logger.info("Telegram update received: %s", json.dumps(update))
 
     message = update.get('message') or update.get('my_chat_member')
     if not message:
@@ -117,7 +118,7 @@ def _handle_setup(chat_id, chat_title, args, message_thread_id=None, thread_titl
         token.save(update_fields=['used'])
         send_message(
             chat_id,
-            f"✅ Bot configurato per <b>{token.location.name}</b>!\n\n"
+            f"✅ Bot configurato per <b>{escape(token.location.name)}</b>!\n\n"
             f"Usa /tables per l'elenco e /join per prenotare.",
             message_thread_id=message_thread_id,
         )
@@ -135,7 +136,7 @@ def _handle_setup(chat_id, chat_title, args, message_thread_id=None, thread_titl
 
     send_message(
         chat_id,
-        f"✅ Bot configurato per <b>{token.location.name}</b>!\n\n"
+        f"✅ Bot configurato per <b>{escape(token.location.name)}</b>!\n\n"
         f"Usa /tables per l'elenco e /join per prenotare.",
         message_thread_id=message_thread_id,
     )

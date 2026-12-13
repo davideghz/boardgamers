@@ -21,6 +21,11 @@ class GoogleLoginStartTest(TestCase):
         self.assertTrue(response['Location'].startswith('https://accounts.google.com/'))
         self.assertEqual(self.client.session['social_auth_language'], 'en')
 
+    def test_post_ignores_unknown_language(self):
+        response = self.client.post('/login/google-oauth2/?lang=xx')
+        self.assertEqual(response.status_code, 302)
+        self.assertNotIn('social_auth_language', self.client.session)
+
     def test_login_page_renders_a_post_form(self):
         response = self.client.get('/accounts/login/')
         self.assertContains(response, 'action="/login/google-oauth2/?lang=it"')
@@ -75,4 +80,17 @@ class SaveLanguageFromStateTest(TestCase):
 
         profile.refresh_from_db()
         self.assertEqual(profile.preferred_language, 'en')
+        self.assertNotIn('social_auth_language', request.session)
+
+    def test_unknown_language_from_session_is_ignored(self):
+        profile = UserProfileFactory(preferred_language='it')
+        request = RequestFactory().get('/complete/google-oauth2/')
+        SessionMiddleware(lambda r: None).process_request(request)
+        request.session['social_auth_language'] = 'xx'
+        strategy = load_strategy(request)
+
+        save_language_from_state(strategy, backend=None, user=profile.user, response={})
+
+        profile.refresh_from_db()
+        self.assertEqual(profile.preferred_language, 'it')
         self.assertNotIn('social_auth_language', request.session)
