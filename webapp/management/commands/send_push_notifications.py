@@ -11,7 +11,7 @@ from django.utils.translation import gettext as _, ngettext, activate
 from pywebpush import webpush, WebPushException
 
 from webapp.models import Notification, NotificationType, PushSubscription, Table
-from webapp.views.pwa_views import is_push_service_endpoint
+from webapp.services.push import is_push_service_endpoint
 
 logger = logging.getLogger(__name__)
 
@@ -86,7 +86,9 @@ def _build_payload(notification):
 def _send_to_subscription(sub, payload_dict):
     """Send a push to a single PushSubscription. Returns True on success, False on expired."""
     if not is_push_service_endpoint(sub.endpoint):
-        logger.warning('Skipping push to disallowed endpoint: %s', sub.endpoint[:60])
+        # Saved before the allowlist: drop it, or its notifications are retried on every run
+        logger.warning('Deleting push subscription with disallowed endpoint: %s', sub.endpoint[:60])
+        sub.delete()
         return False
     subscription_info = {
         'endpoint': sub.endpoint,

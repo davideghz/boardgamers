@@ -1,6 +1,5 @@
 import json
 import logging
-from urllib.parse import urlsplit
 
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
@@ -10,25 +9,9 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
 
 from webapp.models import PushSubscription
+from webapp.services.push import is_push_service_endpoint
 
 logger = logging.getLogger(__name__)
-
-# The browsers' push services: the server POSTs to the endpoint, so any other host is refused
-PUSH_SERVICE_HOSTS = ('fcm.googleapis.com', 'push.services.mozilla.com', 'push.apple.com', 'notify.windows.com')
-
-
-def is_push_service_endpoint(endpoint):
-    if not isinstance(endpoint, str) or not endpoint:
-        return False
-    try:
-        parts = urlsplit(endpoint)
-        port = parts.port
-    except ValueError:
-        return False
-    host = parts.hostname or ''
-    if parts.scheme != 'https' or port is not None or parts.username or parts.password:
-        return False
-    return any(host == allowed or host.endswith('.' + allowed) for allowed in PUSH_SERVICE_HOSTS)
 
 
 def manifest_json(request):

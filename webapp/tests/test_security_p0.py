@@ -19,7 +19,7 @@ from webapp.services.csv_export import neutralize
 from webapp.services.tables import join_table
 from webapp.templatetags.custom_tags import jsonld
 from webapp.tests.test_telegram_miniapp_bootstrap import make_table
-from webapp.views.pwa_views import is_push_service_endpoint
+from webapp.services.push import is_push_service_endpoint
 
 PROTECTED_TABLE_FIELDS = ('result_mode', 'game_outcome', 'coop_score', 'season', 'external_players')
 
@@ -179,6 +179,7 @@ class PushSubscribeViewTest(TestCase):
 
         self.assertFalse(sent)
         webpush.assert_not_called()
+        self.assertFalse(PushSubscription.objects.filter(pk=sub.pk).exists())
 
 
 class AvatarUploadRedirectTest(TestCase):
