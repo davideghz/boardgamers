@@ -88,6 +88,39 @@ def can_comment_event(profile, event, is_manager=None):
     return is_manager or event.participants.filter(user_profile=profile).exists()
 
 
+def can_moderate_comments(profile, table=None, event=None, is_manager=None):
+    """Who may delete anyone's comments on a table's page or an event's: superusers; on a table its
+    author and the managers of its location or event; on an event its managers.
+
+    `is_manager` is an `is_table_host` (table) or `event.is_manager` (event) result the caller
+    already has, to skip its query.
+    """
+    if profile is None:
+        return False
+    if profile.user.is_superuser:
+        return True
+    if table is not None:
+        if table.author_id == profile.id:
+            return True
+        return is_table_host(profile, table) if is_manager is None else is_manager
+    return event.is_manager(profile) if is_manager is None else is_manager
+
+
+def can_delete_comment(profile, comment, can_moderate=None):
+    """A user comment may be deleted by its author and by who moderates the page it is on; the
+    system ones (who joined or left a table) stay.
+
+    `can_moderate` is a `can_moderate_comments` result the caller already has for the page.
+    """
+    if profile is None or comment.comment_type != CommentType.USER:
+        return False
+    if comment.author_id == profile.id:
+        return True
+    if can_moderate is None:
+        can_moderate = can_moderate_comments(profile, table=comment.table, event=comment.event)
+    return can_moderate
+
+
 COMMENT_BADGE_ORGANIZER = 'organizer'
 COMMENT_BADGE_MANAGER = 'manager'
 

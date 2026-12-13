@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-12 13:46+0100\n"
+"POT-Creation-Date: 2026-12-13 11:16+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -6372,6 +6372,9 @@ msgstr "%(name)s (ospite) si è unito al tavolo"
 msgid "%(name)s (guest) left the table"
 msgstr "%(name)s (ospite) ha lasciato il tavolo"
 
+msgid "Delete comment"
+msgstr "Elimina commento"
+
 msgid "There are no comments yet."
 msgstr "Non ci sono ancora commenti."
 
@@ -8958,6 +8961,9 @@ msgstr[1] "%(count)d tavoli creati"
 
 msgid "Table was deleted successfully"
 msgstr "Tavolo eliminato"
+
+msgid "Comment deleted."
+msgstr "Commento eliminato."
 
 msgid "Open this page from Telegram to see tables and events."
 msgstr "Apri questa pagina da Telegram per vedere tavoli ed eventi."

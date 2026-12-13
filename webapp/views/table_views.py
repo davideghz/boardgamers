@@ -30,7 +30,7 @@ from webapp.services.duplication import MAX_DUPLICATES
 from webapp.services.station_conflicts import station_conflict_ids
 from webapp.services.viewer import get_viewer
 from webapp.services.tables import (
-    TableActionError, add_guest, can_comment, can_duplicate_table, can_edit_leaderboard, can_manage_roster,
+    TableActionError, add_guest, can_comment, can_delete_comment, can_duplicate_table, can_moderate_comments, can_edit_leaderboard, can_manage_roster,
     comment_badges, duplicate_draft, duplicate_table, is_table_host, join_table,
     can_change_result_mode, leaderboard_turned_off, leave_table, remove_guest, save_table_result, set_member_names,
 )
@@ -202,8 +202,10 @@ class BaseTableDetailView(CommentPostMixin, generic.DetailView):
         self.is_table_host = is_table_host(profile, table)
         comments = list(table.comments.all())
         badges = comment_badges(table, comments)
+        can_moderate = can_moderate_comments(profile, table=table, is_manager=self.is_table_host)
         for comment in comments:
             comment.badge = badges.get(comment.author_id)
+            comment.can_delete = can_delete_comment(profile, comment, can_moderate)
         user_can_edit_leaderboard = can_edit_leaderboard(profile, table)
         leaderboard = _leaderboard_context(table, players, profile, user_can_edit_leaderboard)
         leaderboard_visible = leaderboard['compiled']
@@ -709,18 +711,18 @@ class TableDeleteView(
         return reverse('home')
 
 
-class CommentDeleteView(LoginRequiredMixin, IsAuthorOrAdminTestMixin, SuccessMessageMixin, generic.DeleteView):
-    model = Comment
-    # template_name = 'comments/comment_delete.html'
-    context_object_name = 'comment'
-    success_message = "Comment was deleted successfully"
+class CommentDeleteView(LoginRequiredMixin, View):
+    """Deletes a comment: its author, or who moderates the page it is on (`can_delete_comment`)."""
+    http_method_names = ['post']
 
-    def get_object(self, queryset=None):
-        uuid = self.kwargs.get('uuid')
-        return get_object_or_404(Comment, uuid=uuid)
-
-    def get_success_url(self):
-        return self.object.get_absolute_url()
+    def post(self, request, uuid):
+        comment = get_object_or_404(Comment.objects.select_related('table', 'event'), uuid=uuid)
+        if not can_delete_comment(request.user.user_profile, comment):
+            raise PermissionDenied
+        url = comment.get_absolute_url()
+        comment.delete()
+        messages.success(request, _('Comment deleted.'))
+        return redirect(url)
 
 
 def _report_table_action_error(request, error):
