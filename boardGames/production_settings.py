@@ -26,7 +26,11 @@ DATABASES['default'] = dj_database_url.config(conn_max_age=600, ssl_require=True
 if DATABASES['default']['ENGINE'] == 'django.db.backends.postgresql':
     DATABASES['default']['ENGINE'] = 'django.contrib.gis.db.backends.postgis'
 
-MIDDLEWARE.append('whitenoise.middleware.WhiteNoiseMiddleware')
+# Right after SecurityMiddleware, as WhiteNoise's docs say: static files skip the rest of the stack
+MIDDLEWARE.insert(
+    MIDDLEWARE.index('django.middleware.security.SecurityMiddleware') + 1,
+    'whitenoise.middleware.WhiteNoiseMiddleware',
+)
 MIDDLEWARE.append('webapp.middleware.SocialAuthErrorMiddleware')
 
 DOMAIN = "board-gamers.com"
