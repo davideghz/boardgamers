@@ -2,20 +2,25 @@
 {% comment %}
 The body of a library page, an event's (events/event_games.html), a festival's
 (festivals/catalog.html) or a location's (locations/location_games.html: its public tags only), from views.event_views.library_context, on the list pattern: the search
-field, the filters as chips with a menu (filter_menu_chip: by tag, by `place_options`, an event's
-sponsor locations or a festival's initiatives) and «Azzera», the games as components/game_card.html,
+field, the filters as chips with a menu (filter_menu_chip: the games' own data, `game_filters`
+from services.game_filters, then by tag and by `place_options`, an event's sponsor locations or a
+festival's initiatives) and «Azzera», the games as components/game_card.html,
 empty_state, pagination. The page gives the header (page_header with paginator.count).
 {% endcomment %}
 {% if total_count %}
   <form method="get" action="{{ request.path }}" role="search" class="mb-4">
+    {% for filter in game_filters %}{% if filter.selected %}<input type="hidden" name="{{ filter.param }}" value="{{ filter.selected }}">{% endif %}{% endfor %}
     {% if selected_tag %}<input type="hidden" name="tag" value="{{ selected_tag.pk }}">{% endif %}
     {% if selected_place %}<input type="hidden" name="{{ place_param }}" value="{{ selected_place.pk }}">{% endif %}
     <label for="library-query" class="sr-only">{% trans "Keywords" %}</label>
     {% trans "Search by game name…" as search_placeholder %}
     {% include "partials/_search_input.html" with placeholder=search_placeholder input_id="library-query" max_length=200 %}
     {# A filter with one value shows nothing (filter_menu_chip): no row then #}
-    {% if tag_options|length > 1 or place_options|length > 1 or has_filters %}
+    {% if game_filters or tag_options|length > 1 or place_options|length > 1 or has_filters %}
       <div role="group" aria-label="{% trans 'Filters' %}" class="mt-3 flex flex-wrap items-center gap-2">
+        {% for filter in game_filters %}
+          {% filter_menu_chip filter.param filter.label filter.options filter.all_label icon=filter.icon %}
+        {% endfor %}
         {% filter_menu_chip 'tag' _("Tag") tag_options _("All tags") icon="squares" %}
         {% filter_menu_chip place_param places_label place_options places_all_label icon="map-pin" %}
         {% if has_filters %}

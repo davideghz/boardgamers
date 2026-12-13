@@ -42,6 +42,16 @@ EVENT_GAMES = ('Catan', 'Dixit', '7 Wonders')
 #: The Circolo's game library, more games than its page shows (EVENT_PAGE_GAMES): the first is at a
 #: member's home, the second on loan to the member, the others on site and lendable.
 CLUB_GAMES = ('Agricola', 'Brass', 'Codenames', 'Concordia', 'Splendor', 'Terraforming Mars', 'Wingspan')
+#: What BoardGameGeek says of the demo's games, so the libraries have something to filter by:
+#: (players, playtime in minutes, weight, mode); a game left out has none, as one added by hand.
+GAME_DETAILS = {
+    'Carcassonne': ((2, 5), (30, 45), '1.90', 'ffa'), 'Azul': ((2, 4), (30, 45), '1.76', 'ffa'),
+    'Ticket to Ride': ((2, 5), (30, 60), '1.83', 'ffa'), 'Catan': ((3, 4), (60, 120), '2.29', 'ffa'),
+    'Dixit': ((3, 6), (30, 30), '1.20', 'ffa'), '7 Wonders': ((2, 7), (30, 30), '2.32', 'ffa'),
+    'Agricola': ((1, 5), (30, 150), '3.64', 'ffa'), 'Brass': ((2, 4), (60, 120), '3.87', 'ffa'),
+    'Codenames': ((2, 8), (15, 15), '1.27', 'teams'), 'Concordia': ((2, 5), (100, 100), '2.98', 'ffa'),
+    'Splendor': ((2, 4), (30, 30), '1.79', 'ffa'), 'Terraforming Mars': ((1, 5), (120, 120), '3.26', 'ffa'),
+}
 #: The Circolo's library tags: (name, shown on the public library, its games)
 CLUB_TAGS = (('Per famiglie', True, ('Codenames', 'Splendor')), ('Strategici', True, ('Brass', 'Terraforming Mars')),
              ('Da controllare', False, ('Splendor',)))
@@ -200,9 +210,17 @@ def _event(name, organizer, creator, dates, status=Event.PUBLISHED, hours=EVENIN
 
 
 def _games(names):
-    """The demo's games, reused when a database already has them."""
-    return [Game.objects.filter(name=name).order_by('pk').first() or Game.objects.create(name=name, description='')
-            for name in names]
+    """The demo's games, reused when a database already has them, with their GAME_DETAILS."""
+    return [Game.objects.filter(name=name).order_by('pk').first() or Game.objects.create(
+        name=name, description='', **_game_details(name)) for name in names]
+
+
+def _game_details(name):
+    if name not in GAME_DETAILS:
+        return {}
+    (min_players, max_players), (min_playtime, max_playtime), weight, mode = GAME_DETAILS[name]
+    return {'min_players': min_players, 'max_players': max_players, 'min_playtime': min_playtime,
+            'max_playtime': max_playtime, 'weight': weight, 'default_result_mode': mode}
 
 
 def _game_libraries(shop, event):
