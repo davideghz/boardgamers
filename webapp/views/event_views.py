@@ -47,7 +47,9 @@ from webapp.services.festivals import (
     decide_link_request, linkable_festivals, open_festivals, request_or_link, set_festival, unrequested,
 )
 from webapp.services.station_conflicts import station_conflict_ids
-from webapp.services.tables import can_comment_event, can_manage_roster, event_comment_badges
+from webapp.services.tables import (
+    can_comment_event, can_delete_comment, can_manage_roster, can_moderate_comments, event_comment_badges,
+)
 from webapp.services.cancellation import event_cancel_blocker
 from webapp.views.cancellation_views import Cancelled, cancelled_response
 from webapp.views.ordered_items import (
@@ -423,8 +425,10 @@ class EventDetailView(EventPublicAccessMixin, CommentPostMixin, DetailView):
         if self.has_comments():
             comments = list(event.comments.select_related('author', 'author__user'))
             badges = event_comment_badges(event, comments)
+            can_moderate = can_moderate_comments(user_profile, event=event, is_manager=is_manager)
             for comment in comments:
                 comment.badge = badges.get(comment.author_id)
+                comment.can_delete = can_delete_comment(user_profile, comment, can_moderate)
             context['comments'] = comments
         # «Partecipa»: in the banner; the side column ticks the days chosen
         attend_days = choosable_days(event, user_profile, participant, event_dates, today)

@@ -1391,7 +1391,7 @@ class Comment(DateTimeModel):
         """The page the comment is on."""
         if self.event_id:
             return reverse('event_detail', kwargs={'slug': self.event.slug})
-        return reverse('table-detail', kwargs={'slug': self.table.slug})
+        return self.table.get_absolute_url()
 
 
 class LocationFollower(DateTimeModel):
