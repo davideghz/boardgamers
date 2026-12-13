@@ -2,14 +2,18 @@
 import csv
 import re
 
-_FORMULA_START = ('=', '+', '-', '@', '\t', '\r')
+_FORMULA_START = ('=', '+', '-', '@', '\t', '\r', '\n')
 # Phone numbers and other plain numbers start with + or - but can't be formulas
-_PLAIN_NUMBER = re.compile(r'[+-]?[\d\s.,/()]+')
+_PLAIN_NUMBER = re.compile(r'[+-]?[\d .,()]*\d[\d .,()]*')
 
 
 def neutralize(value):
     """`value` with a leading ' when a spreadsheet would read it as a formula."""
-    if isinstance(value, str) and value.startswith(_FORMULA_START) and not _PLAIN_NUMBER.fullmatch(value):
+    if not isinstance(value, str) or not value:
+        return value
+    if _PLAIN_NUMBER.fullmatch(value):
+        return value
+    if value.startswith(_FORMULA_START) or value.lstrip(' \t\r\n').startswith(('=', '+', '-', '@')):
         return "'" + value
     return value
 
@@ -20,6 +24,10 @@ class _SafeWriter:
 
     def writerow(self, row):
         return self._writer.writerow([neutralize(value) for value in row])
+
+    def writerows(self, rows):
+        for row in rows:
+            self.writerow(row)
 
 
 def writer(f):

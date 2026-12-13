@@ -4,7 +4,7 @@ import time
 import requests
 from django.db import connection, transaction
 from django.db.models import Q
-from defusedxml import ElementTree
+from defusedxml import DefusedXmlException, ElementTree
 from webapp.services.images import COVER_MAX_SIDE, shrink_content_file
 
 logger = logging.getLogger(__name__)
@@ -239,7 +239,7 @@ def _get_collection(params, deadline):
 
     try:
         root = ElementTree.fromstring(resp.content)
-    except ElementTree.ParseError:
+    except (ElementTree.ParseError, DefusedXmlException):
         raise BGGCollectionError(BGGCollectionError.UNAVAILABLE)
     if root.tag == 'errors':
         message = ' '.join(el.text or '' for el in root.iter('message'))

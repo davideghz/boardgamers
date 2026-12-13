@@ -276,6 +276,23 @@ class BotCommandTest(TestCase):
 
         send.assert_not_called()
 
+    def test_setup_escapes_location_name_in_html_reply(self):
+        self.location.name = 'Dungeons & <Dragons>'
+        self.location.save(update_fields=['name'])
+        from datetime import timedelta
+        from django.utils import timezone
+        from webapp.models import TelegramSetupToken
+        token = TelegramSetupToken.objects.create(
+            location=self.location, token='tok-escape',
+            expires_at=timezone.now() + timedelta(hours=1),
+        )
+
+        send = self.send(f'/setup {token.token}')
+
+        text = send.call_args.args[1]
+        self.assertIn('<b>Dungeons &amp; &lt;Dragons&gt;</b>', text)
+        self.assertNotIn('<Dragons>', text)
+
 
 @override_settings(**BOT)
 class ManagePageLinkTest(TestCase):

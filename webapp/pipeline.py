@@ -1,6 +1,7 @@
 import random
 import string
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import transaction
 from social_django.models import UserSocialAuth
@@ -153,7 +154,7 @@ def save_language_from_state(strategy, backend, user, response, *args, **kwargs)
     if request:
         language = request.session.pop('social_auth_language', None)
 
-        if language:
+        if language in dict(settings.LANGUAGES):
             # Refresh per gestire profili appena creati nel pipeline
             try:
                 profile = UserProfile.objects.get(user=user)

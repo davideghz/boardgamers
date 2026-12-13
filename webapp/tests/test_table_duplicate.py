@@ -207,7 +207,7 @@ class TablesAddedPushPreferenceTest(TestCase):
         self.table = make_table(location=LocationFactory(creator=UserProfileFactory()), author=UserProfileFactory())
         self.recipient = UserProfileFactory()
         PushSubscription.objects.create(
-            user_profile=self.recipient, endpoint='https://push.example.com/1', p256dh='key', auth='auth')
+            user_profile=self.recipient, endpoint='https://fcm.googleapis.com/fcm/send/1', p256dh='key', auth='auth')
         self.notification = Notification.objects.create(
             recipient=self.recipient, table=self.table, location=self.table.location,
             notification_type=NotificationType.TABLES_ADDED, message='07/11/2026, 14/11/2026',

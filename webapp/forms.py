@@ -504,9 +504,12 @@ class AreaTaggedSelect(Select):
 class TableForm(ModelForm, TailwindForm):
     class Meta:
         model = Table
-        # Results, season and external players are set by their own views, never by this form
-        exclude = ['slug', 'author', 'players', 'status', 'leaderboard_status', 'category', 'series_root',
-                   'result_mode', 'game_outcome', 'coop_score', 'season', 'external_players']
+        # Explicit allowlist: results, season, external players, event and status are never set here
+        fields = [
+            'title', 'description', 'location', 'play_area', 'physical_table',
+            'min_players', 'max_players', 'unlimited_seats', 'date', 'time', 'duration',
+            'game', 'custom_cover',
+        ]
         widgets = {
             'location': HiddenInput(),
             'physical_table': AreaTaggedSelect(),
@@ -518,6 +521,10 @@ class TableForm(ModelForm, TailwindForm):
         image_input(self, 'custom_cover')
         self.fields['custom_cover'].help_text = _("Max %(size)s") % {'size': filesizeformat(COVER_UPLOAD_MAX_BYTES)}
         self.staff_assigned_station = False
+        if 'location' in self.fields:
+            self.fields['location'].queryset = (
+                Location.objects.filter(pk=location.pk) if location is not None else Location.objects.none()
+            )
         if 'date' in self.fields:  # not on TableDuplicateForm
             self.fields['date'].input_formats = ['%Y-%m-%d']
         self.fields['unlimited_seats'].widget.attrs.update({
@@ -630,9 +637,12 @@ class DuplicateTableLinkForm(TableLinkForm):
 class EventTableForm(ModelForm, TailwindForm):
     class Meta:
         model = Table
-        # Results, season and external players are set by their own views, never by this form
-        exclude = ['slug', 'author', 'players', 'status', 'leaderboard_status', 'location', 'series_root',
-                   'result_mode', 'game_outcome', 'coop_score', 'season', 'external_players']
+        # Explicit allowlist: results, season, external players, location and status are never set here
+        fields = [
+            'title', 'description', 'event', 'play_area', 'category', 'physical_table',
+            'min_players', 'max_players', 'unlimited_seats', 'date', 'time', 'duration',
+            'game', 'custom_cover',
+        ]
         widgets = {
             'event': HiddenInput(),
             'physical_table': AreaTaggedSelect(),
@@ -659,6 +669,7 @@ class EventTableForm(ModelForm, TailwindForm):
                                        event.layout_stations_for(user, include=current_station))
             self.fields['category'].queryset = EventTableCategory.objects.filter(event=event)
         else:
+            self.fields['event'].queryset = Event.objects.none()
             self.fields['date'].input_formats = ['%Y-%m-%d']
             self.fields['play_area'].queryset = PlayArea.objects.none()
             self.fields['physical_table'].queryset = PhysicalTable.objects.none()

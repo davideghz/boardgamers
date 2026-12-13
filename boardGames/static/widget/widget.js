@@ -74,7 +74,7 @@
         tables.forEach(table => {
             const tableCard = document.createElement("a");
             tableCard.classList.add("bg-card");
-            tableCard.href = joinUrl(siteRoot, 'tables', table.slug) + '/';
+            tableCard.href = joinUrl(siteRoot, 'tables', encodeURIComponent(table.slug || '')) + '/';
             tableCard.target = "_blank";
             tableCard.rel = "noopener noreferrer";
 
@@ -92,7 +92,7 @@
                             rgba(0,0,0,0.8) 0%,
                             rgba(0,0,0,0.3) 40%,
                             rgba(0,0,0,0) 100%),
-                            url('${cssUrl(table.cover_url)}');
+                            url('${escapeHtml(cssUrl(table.cover_url))}');
                         background-position: center;
                         background-size: cover;
                         height: 150px;">
@@ -115,8 +115,8 @@
             </div>
 
             <div class="bg-card-footer" style="display: flex; justify-content: space-between; align-items: center;">
-                <div>📅 ${day}</div>
-                <div>⏰ ${time}</div>
+                <div>📅 ${escapeHtml(day)}</div>
+                <div>⏰ ${escapeHtml(time)}</div>
                 <div>👾 ${escapeHtml(table.current_players)}/${table.unlimited_seats ? '∞' : escapeHtml(table.max_players)}</div>
             </div>
             `;

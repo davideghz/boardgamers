@@ -641,41 +641,44 @@ def table_duplicate_view(request, slug):
 
 
 @login_required
+@require_POST
 @author_or_admin_required
 def add_external_player(request, slug, available_seats):
     # `available_seats` in the URL is only what the page showed: the server counts again
-    table = get_object_or_404(Table.objects.visible_to(request.user), slug=slug)
-
-    if request.method == "POST":
+    with transaction.atomic():
+        table = get_object_or_404(
+            Table.objects.select_for_update(of=('self',)).visible_to(request.user), slug=slug)
         if table.seats_available > 0 or table.unlimited_seats:
             table.external_players += 1
-            table.save()
+            table.save(update_fields=['external_players'])
 
     return redirect("table-players", slug=slug)
 
 
 @login_required
+@require_POST
 @author_or_admin_required
 def remove_external_player(request, slug):
-    table = get_object_or_404(Table.objects.visible_to(request.user), slug=slug)
-
-    if request.method == "POST":
+    with transaction.atomic():
+        table = get_object_or_404(
+            Table.objects.select_for_update(of=('self',)).visible_to(request.user), slug=slug)
         if table.external_players > 0:
             table.external_players -= 1
-            table.save()
+            table.save(update_fields=['external_players'])
 
     return redirect("table-players", slug=slug)
 
 
 @login_required
+@require_POST
 @author_or_admin_required
 def clear_external_players(request, slug):
-    table = get_object_or_404(Table.objects.visible_to(request.user), slug=slug)
-
-    if request.method == "POST":
+    with transaction.atomic():
+        table = get_object_or_404(
+            Table.objects.select_for_update(of=('self',)).visible_to(request.user), slug=slug)
         if table.external_players > 0:
             table.external_players = 0
-            table.save()
+            table.save(update_fields=['external_players'])
 
     return redirect("table-players", slug=slug)
 
