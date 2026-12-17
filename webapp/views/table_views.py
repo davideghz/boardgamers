@@ -25,9 +25,10 @@ from meta.views import Meta
 from webapp.forms import TableForm, TableLinkFormSet, TableDuplicateForm, DuplicateTableLinkForm, CommentForm, AddTablePlayerForm, \
     CreatableLocationPickerWidget
 from webapp.messages import MSG_VERIFY_EMAIL_BEFORE_PROCEEDING
-from webapp.models import Event, Table, TableLink, Comment, Player, UserProfile, Location, CommentType, GuestProfile, LocationAccess, \
+from webapp.models import Event, Game, Table, TableLink, Comment, Player, UserProfile, Location, CommentType, GuestProfile, LocationAccess, \
     GameOutcome, PlayerOutcome, ResultMode
 from webapp.services.duplication import MAX_DUPLICATES
+from webapp.services.event_games import event_picker_games, location_picker_games
 from webapp.services.station_conflicts import station_conflict_ids
 from webapp.services.viewer import get_viewer
 from webapp.services.tables import (
@@ -404,6 +405,46 @@ def _links_formset_open(link_formset):
     return bool(link_formset.initial_forms) or any(f.errors for f in link_formset.forms)
 
 
+def _selected_game_for_form(form):
+    """Game chosen on `form`, surviving a POST validation error (and clearing when emptied)."""
+    if 'game' not in form.fields:
+        return form.instance.game if form.instance.game_id else None
+    raw = form['game'].value()
+    if not raw:
+        return None
+    if form.instance.game_id and str(form.instance.game_id) == str(raw):
+        return form.instance.game
+    try:
+        return Game.objects.defer('description').filter(pk=int(raw)).first()
+    except (TypeError, ValueError):
+        return None
+
+
+def table_form_context(form, *, is_create, location=None, event=None, user=None):
+    """Shared context for `tables/table_add_or_edit.html` (location, event, create, edit, duplicate)."""
+    selected_game = _selected_game_for_form(form)
+    title_value = (form['title'].value() or '').strip() if 'title' in form.fields else ''
+    title_errors = bool(form['title'].errors) if 'title' in form.fields else False
+    # On a fresh create, the table takes the game's name by default so custom title stays folded;
+    # on edit/duplicate (or when typed / invalid) it starts open for scan-and-edit.
+    title_section_open = (not is_create) or bool(title_value) or title_errors
+    if event is not None:
+        library_games = event_picker_games(event, user)
+        library_name = event.name
+    elif location is not None:
+        library_games = location_picker_games(location, user)
+        library_name = location.name
+    else:
+        library_games, library_name = [], ''
+    return {
+        'selected_game': selected_game,
+        'title_section_open': title_section_open,
+        'is_create': is_create,
+        'library_games': library_games,
+        'library_name': library_name,
+    }
+
+
 def _table_creation_refusal(request, location):
     """A redirect when the user may not create tables at `location`, else None.
     Shared by the create and the duplicate views."""
@@ -495,6 +536,7 @@ def table_create_view(request, location_slug):
         "links_formset_open": _links_formset_open(link_formset),
         "location": location,
         "meta": Meta(title=_("New table")),
+        **table_form_context(form, is_create=True, location=location, user=request.user),
     }
 
     return render(request, "tables/table_add_or_edit.html", context)
@@ -535,6 +577,7 @@ def table_update_view(request, location_slug, table_slug):
         "location": location,
         "table": table,
         "meta": Meta(title=_("Edit table")),
+        **table_form_context(form, is_create=False, location=location, user=request.user),
     }
     return render(request, "tables/table_add_or_edit.html", context)
 
@@ -638,6 +681,7 @@ def table_duplicate_view(request, slug):
             or bool(set(form.errors) - {"dates", "time"})
             or any(f.errors for f in link_formset.forms)
         ),
+        **table_form_context(form, is_create=False, location=source.location, user=request.user),
     }
     return render(request, "tables/table_add_or_edit.html", context)
 

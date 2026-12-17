@@ -92,7 +92,7 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
 | Management panels | `todo_card` for what waits for an answer, `manage_tile` for the tools: one page each, the tile saying its state («7 giochi», «Pubblica · prestiti attivi»). An area with pages of its own (a library) has one tile, to the page where its management starts, which links the others; each of those comes back to it. The settings of an area are a page, never a switch at the top of a list |
 | "You're in" / "You're attending" | `participation_status`; `joined_dialog` after joining |
 | Confirming a POST | `confirm_dialog` (a `<dialog>`); never `confirm()` |
-| Form errors | `error_summary` at the top and `field_errors` by each field (aria-describedby, aria-invalid) |
+| Form errors | `error_summary` at the top (no focus ring on the `tabindex="-1"` container; field label underlined, message plain, with `exclamation` icon) and `field_errors` by each field (aria-describedby, aria-invalid) |
 | A description (location, event, festival) | `partials/_about.html`: three lines and «Espandi» when long, first in the main column |
 | A yes/no setting in a form | `components/switch_field.html`: title, what on and off do, the switch (the field's label and help text by default) |
 | Choosing the days to attend | `components/attend_days_dialog.html` (an event's and a festival's) |
@@ -246,6 +246,7 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
   location (the dashed card closing «Associazioni» and the banner under it) only who is signed in
   and has no location: neither runs one nor is a member of one (`viewer.has_no_location`);
   visitors have the hero's «Porta qui la tua associazione» instead.
+- **A table's form and page** put the game first (`tables/table_add_or_edit.html`): picking a game cascades into players, suggested playtime/duration (on create, until edited by hand) and the title default (`Table.display_title`: title, else the game's name, else «Gioco da decidere»). `_bgg_game_modal.html` lists the location's or event's library first whenever the user may view it (`location_picker_games`, `event_picker_games`). On create, «Titolo personalizzato» starts folded behind progressive disclosure (and opens on edit/duplicate, typed value or error). Table notes (`Table.description`, «Note del tavolo») stay separate from the game's description («Sul gioco» on `table_detail.html`, through `partials/_about.html`). When the title matches the game (or is empty), the table page names the game once in `<h1>` with a «Scheda del gioco» link carrying `?from_table=` so `game_detail.html` leads back to the table.
 - **A location's event** is created where most are: one evening at the location itself. The form
   asks for name, description, cover and the first day; the event takes place at the
   organizing location, with its tables (`layout_mode` venue) and its game library

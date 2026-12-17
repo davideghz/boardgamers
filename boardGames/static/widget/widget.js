@@ -78,9 +78,11 @@
             tableCard.target = "_blank";
             tableCard.rel = "noopener noreferrer";
 
-            const shortTitle = (table.title || '').length > 65 ? table.title.slice(0, 65).trim() + "…" : (table.title || '');
+            const rawTitle = table.title || '';
+            const shortTitle = rawTitle.length > 65 ? rawTitle.slice(0, 65).trim() + "…" : rawTitle;
             const description = table.description || '';
             const shortDescription = description.length > 75 ? description.slice(0, 75).trim() + "…" : description;
+            const coverGameName = table.game?.name && table.game.name !== rawTitle ? table.game.name : '';
 
             const date = new Date(`${table.date}T${table.time}`);
             const day = date.toLocaleDateString(`${langCode}`, { day: '2-digit', month: 'short' });
@@ -101,7 +103,7 @@
                     ${escapeHtml(table.status)}
                 </span>
                 <div style="position: absolute; bottom: 8px; left: 12px; color: white; font-weight: bold; text-shadow: 1px 1px 2px rgba(0,0,0,0.6); font-size: 20px;">
-                    ${escapeHtml(table.game?.name)}
+                    ${escapeHtml(coverGameName)}
                 </div>
             </div>
 

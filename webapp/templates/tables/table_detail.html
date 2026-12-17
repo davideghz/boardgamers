@@ -40,8 +40,16 @@ side column; the location's, the location's card and «Duplica».
     {% endif %}
     <h1 class="text-2xl lg:text-3xl font-extrabold text-content mb-1">{{ table.display_title }}</h1>
     {% if table.game %}
-      <a href="{% url 'game-detail' table.game.slug %}" target="_blank"
-         class="text-primary font-bold text-base hover:underline text-decoration-none">{{ table.game }}</a>
+      {% if table.title and table.title != table.game.name %}
+        <a href="{% url 'game-detail' table.game.slug %}?from_table={{ table.slug }}"
+           class="inline-flex items-center gap-1 rounded text-primary font-bold text-base hover:underline text-decoration-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">{{ table.game }}</a>
+      {% else %}
+        <a href="{% url 'game-detail' table.game.slug %}?from_table={{ table.slug }}"
+           class="inline-flex items-center gap-1 rounded text-sm font-semibold text-link hover:underline text-decoration-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
+          {% trans "Game page" %}
+          {% include "components/icon.html" with name="chevron-right" class="w-3.5 h-3.5" only %}
+        </a>
+      {% endif %}
     {% endif %}
     {% if can_manage_roster %}
       <div class="mt-4">
@@ -63,11 +71,48 @@ side column; the location's, the location's card and «Duplica».
     {# ── MAIN COLUMN (2/3) ────────────────────────────────────────────── #}
     <div class="lg:col-span-2 space-y-6">
 
-      {# Description #}
+      {# Table notes #}
       {% if table.description %}
         <section>
-          <h2 class="text-sm font-bold text-content mb-2">{% trans "Description" %}</h2>
+          <h2 class="text-sm font-bold text-content mb-2">{% trans "Table notes" %}</h2>
           {% include "partials/_about.html" with text=table.description dom_id="table-description" only %}
+        </section>
+      {% endif %}
+
+      {# About the game (kept separate from the table's own notes) #}
+      {% if table.game and table.game.description %}
+        <section class="rounded-xl border border-divider bg-surface p-4">
+          <div class="flex items-center justify-between gap-3 mb-2">
+            <h2 class="text-sm font-bold text-content">{% trans "About the game" %}</h2>
+            <a href="{% url 'game-detail' table.game.slug %}?from_table={{ table.slug }}"
+               class="inline-flex items-center gap-1 rounded text-xs font-semibold text-link hover:underline text-decoration-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
+              {% trans "Game page" %}
+              {% include "components/icon.html" with name="chevron-right" class="w-3.5 h-3.5" only %}
+            </a>
+          </div>
+          {% if table.game.min_players or table.game.max_players or table.game.min_playtime or table.game.max_playtime or table.game.weight %}
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-content-muted mb-2.5">
+              {% if table.game.min_players or table.game.max_players %}
+                <span class="inline-flex items-center gap-1">
+                  {% include "components/icon.html" with name="users" class="w-3.5 h-3.5" only %}
+                  {% if table.game.min_players and table.game.max_players %}{% if table.game.min_players == table.game.max_players %}{{ table.game.min_players }}{% else %}{{ table.game.min_players }}–{{ table.game.max_players }}{% endif %}{% elif table.game.max_players %}{% trans "up to" %} {{ table.game.max_players }}{% else %}{{ table.game.min_players }}+{% endif %} {% trans "players" %}
+                </span>
+              {% endif %}
+              {% if table.game.min_playtime or table.game.max_playtime %}
+                <span class="inline-flex items-center gap-1">
+                  {% include "components/icon.html" with name="clock" class="w-3.5 h-3.5" only %}
+                  {% if table.game.min_playtime and table.game.max_playtime %}{% if table.game.min_playtime == table.game.max_playtime %}{{ table.game.min_playtime }}{% else %}{{ table.game.min_playtime }}–{{ table.game.max_playtime }}{% endif %}{% elif table.game.max_playtime %}{{ table.game.max_playtime }}{% else %}{{ table.game.min_playtime }}+{% endif %} min
+                </span>
+              {% endif %}
+              {% if table.game.weight %}
+                <span class="inline-flex items-center gap-1">
+                  {% include "components/icon.html" with name="scale" class="w-3.5 h-3.5" only %}
+                  {{ table.game.weight }}/5
+                </span>
+              {% endif %}
+            </div>
+          {% endif %}
+          {% include "partials/_about.html" with text=table.game.description dom_id="table-game-description" only %}
         </section>
       {% endif %}
 

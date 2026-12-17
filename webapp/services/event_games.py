@@ -13,7 +13,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from webapp.models import Event, EventGame, Game, Location, LocationGame, LocationGameTag, Table
-from webapp.services.game_loans import availability, with_game_loan_status
+from webapp.services.game_loans import availability, can_view_game_library, is_active_member, with_game_loan_status
 
 #: Games shown on the event page, the rest are one click away in the library.
 FEATURED_GAMES_LIMIT = 12
@@ -179,3 +179,44 @@ def location_library_preview(location, limit=EVENT_PAGE_GAMES):
         titles.select_related('game').defer('game__description').order_by('game__name', 'pk')[:limit]))
     total = len(first) if len(first) < limit else titles.count()
     return [CatalogEntry(title.game, title, availability(title)) for title in first], total
+
+
+def picker_game_payload(game):
+    """Fields `_bgg_game_modal.html` passes back when a game is picked (players, playtime, cover)."""
+    return {
+        'id': game.id,
+        'name': game.name,
+        'year_published': game.year_published,
+        'min_players': game.min_players,
+        'max_players': game.max_players,
+        'min_playtime': game.min_playtime,
+        'max_playtime': game.max_playtime,
+        'is_expansion': game.is_expansion,
+        'cover_url': game.image.url if game.image and hasattr(game.image, 'url') else '',
+    }
+
+
+def location_picker_games(location, user):
+    """A location's library for `_bgg_game_modal.html`, when the user may view it."""
+    profile = user.user_profile if user and user.is_authenticated else None
+    can_see = bool(
+        (user and user.is_superuser)
+        or (profile and location.is_manager(profile))
+        or can_view_game_library(location, is_member=is_active_member(location, profile))
+    )
+    if not can_see:
+        return []
+    return [picker_game_payload(g) for g in location_library(location)]
+
+
+def event_picker_games(event, user):
+    """An event's catalog for `_bgg_game_modal.html`, when the user may view it."""
+    profile = user.user_profile if user and user.is_authenticated else None
+    can_see = bool(
+        (user and user.is_superuser)
+        or (profile and event.is_manager(profile))
+        or event.catalog_is_public
+    )
+    if not can_see:
+        return []
+    return [picker_game_payload(g) for g in effective_catalog(event)]

@@ -4,6 +4,7 @@ from django.utils import translation
 from django.utils.translation import pgettext
 
 from webapp.services.ui_personas import seed_ui_personas
+from webapp.tests.test_location_table_access import italian
 
 
 class TablePageTest(TestCase):
@@ -52,3 +53,67 @@ class TablePageTest(TestCase):
         html = self.page(table).content.decode()
         self.assertIn('aria-controls="table-description"', html)
         self.assertNotIn('table-description-toggle', html)
+
+    def test_untitled_table_does_not_repeat_game_name_and_shows_game_section(self):
+        """When title is empty (or matches the game), the page shows the game name once in h1
+        with a «Game page» link, and keeps the game's BGG description separate from table notes."""
+        table = self.data.tables['fair']
+        game = table.game
+        orig_title, orig_desc = table.title, game.description
+        type(table).objects.filter(pk=table.pk).update(title='')
+        type(game).objects.filter(pk=game.pk).update(description='A rich Eurogame about industrial Lancashire.')
+        try:
+            for persona in ('anonymous', 'player', 'manager'):
+                with self.subTest(persona=persona):
+                    if persona == 'anonymous':
+                        self.client.logout()
+                    else:
+                        self.client.force_login(self.data.profile(persona).user)
+                    url = reverse('event_table_detail', args=[table.event.slug, table.slug])
+                    html = self.client.get(url).content.decode()
+                    self.assertIn(f'>{game.name}</h1>', html)
+                    self.assertNotIn(f'>{game.name}</a>', html)
+                    self.assertIn(italian('Game page'), html)
+                    self.assertIn(italian('About the game'), html)
+                    self.assertIn('A rich Eurogame about industrial Lancashire.', html)
+        finally:
+            type(table).objects.filter(pk=table.pk).update(title=orig_title)
+            type(game).objects.filter(pk=game.pk).update(description=orig_desc)
+
+    def test_game_link_returns_to_its_table_when_visible(self):
+        """Opening the game page from a table carries ?from_table= so its back link leads back
+        to the table (location or event), unless the table is not visible to the viewer."""
+        event_table = self.data.tables['fair']
+        location_table = self.data.tables['upcoming']
+        game = event_table.game
+        orig_loc_game = location_table.game_id
+        type(location_table).objects.filter(pk=location_table.pk).update(game=game)
+        try:
+            for table, expected_url in (
+                (location_table, reverse('table-detail', args=[location_table.slug])),
+                (event_table, reverse('event_table_detail', args=[event_table.event.slug, event_table.slug])),
+            ):
+                with self.subTest(table=table.slug):
+                    detail_html = self.page(table).content.decode()
+                    game_url = f'{reverse("game-detail", args=[game.slug])}?from_table={table.slug}'
+                    self.assertIn(f'href="{game_url}"', detail_html)
+                    game_html = self.client.get(game_url).content.decode()
+                    self.assertIn(f'href="{expected_url}"', game_html)
+                    self.assertIn(table.display_title, game_html)
+
+            # A table hidden from anonymous visitors (draft event) must not be leaked via ?from_table=
+            orig_status = event_table.event.status
+            type(event_table.event).objects.filter(pk=event_table.event_id).update(status='draft')
+            try:
+                self.client.logout()
+                game_html = self.client.get(
+                    f'{reverse("game-detail", args=[game.slug])}?from_table={event_table.slug}'
+                ).content.decode()
+                self.assertNotIn(
+                    reverse('event_table_detail', args=[event_table.event.slug, event_table.slug]),
+                    game_html,
+                )
+            finally:
+                type(event_table.event).objects.filter(pk=event_table.event_id).update(status=orig_status)
+        finally:
+            type(location_table).objects.filter(pk=location_table.pk).update(game_id=orig_loc_game)

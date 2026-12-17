@@ -1129,7 +1129,7 @@ class Table(DateTimeModel, ModelMeta, SlugModel):
         fmt = "%Y%m%dT%H%M%S"
         params = {
             'action': 'TEMPLATE',
-            'text': self.title,
+            'text': self.display_title,
             'dates': f"{start_dt.strftime(fmt)}/{end_dt.strftime(fmt)}",
         }
         if self.description:
@@ -1153,16 +1153,10 @@ class Table(DateTimeModel, ModelMeta, SlugModel):
     }
 
     def get_meta_title(self):
-        if self.game:
-            return _("%(game)s – %(date)s") % {
-                'game': self.game.name,
-                'date': self.date.strftime('%d/%m/%Y')
-            }
-        else:
-            return _("%(title)s – %(date)s") % {
-                'title': self.title,
-                'date': self.date.strftime('%d/%m/%Y')
-            }
+        return _("%(title)s – %(date)s") % {
+            'title': self.display_title,
+            'date': self.date.strftime('%d/%m/%Y'),
+        }
 
     def get_meta_description(self):
         context_name = ''
@@ -1217,7 +1211,7 @@ class Table(DateTimeModel, ModelMeta, SlugModel):
         data = {
             '@context': 'https://schema.org',
             '@type': 'Event',
-            'name': self.title,
+            'name': self.display_title,
             'eventAttendanceMode': 'https://schema.org/OfflineEventAttendanceMode',
             'eventStatus': 'https://schema.org/EventScheduled',
             'startDate': self.start_datetime.isoformat(),
