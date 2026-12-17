@@ -1,6 +1,6 @@
 """Who creates and runs the tables of an event (`Event.table_creation_access`): its managers, and, as
-the event chooses, its table staff and the members of the organizing location, each on their own
-tables only."""
+the event chooses, its table staff, the members of the organizing location or anyone (the default),
+each on their own tables only."""
 from datetime import timedelta
 
 from django.test import TestCase
@@ -8,13 +8,14 @@ from django.urls import reverse
 from django.utils import timezone
 
 from webapp.factories import LocationFactory, TableFactory, UserProfileFactory
-from webapp.models import Event, EventDate, Location, LocationAccess, Membership, Table
+from webapp.models import Event, EventDate, Location, LocationAccess, Membership, Table, UserProfile
 from webapp.services.tables import can_manage_roster
 from webapp.services.ui_personas import seed_ui_personas
 from webapp.tests.access_matrix import add_membership
 from webapp.tests.test_location_table_access import italian
 
 MANAGERS, STAFF, MEMBERS = Location.PERM_MANAGERS_ONLY, Event.TABLE_CREATION_STAFF, Location.PERM_MEMBERS_ONLY
+ANYONE = Location.PERM_ANYONE
 
 
 class EventTableStaffTestCase(TestCase):
@@ -48,6 +49,7 @@ class TableCreationAccessTest(EventTableStaffTestCase):
             STAFF: {'staff': None, 'member': LocationAccess.MANAGERS_ONLY},
             MEMBERS: {'staff': None, 'member': None, 'pending': LocationAccess.MEMBERSHIP_PENDING,
                       'outsider': LocationAccess.MEMBERS_ONLY},
+            ANYONE: {'staff': None, 'member': None, 'pending': None, 'outsider': None},
         }
         for permission, reasons in expected.items():
             self.set_permission(permission)
@@ -60,17 +62,31 @@ class TableCreationAccessTest(EventTableStaffTestCase):
 
     def test_only_the_managers_while_the_event_is_a_draft_or_its_tables_are_internal(self):
         for fields in ({'status': Event.DRAFT}, {'table_booking_enabled': False}):
-            self.set_permission(MEMBERS, **fields)
-            with self.subTest(**fields):
-                self.assertFalse(self.event.can_create_table(self.staff))
-                self.assertFalse(self.event.can_create_table(self.member))
-                self.assertTrue(self.event.can_create_table(self.manager))
+            for permission in (MEMBERS, ANYONE):
+                self.set_permission(permission, **fields)
+                with self.subTest(permission=permission, **fields):
+                    self.assertFalse(self.event.can_create_table(self.staff))
+                    self.assertFalse(self.event.can_create_table(self.member))
+                    self.assertFalse(self.event.can_create_table(self.outsider))
+                    self.assertTrue(self.event.can_create_table(self.manager))
             Event.objects.filter(pk=self.event.pk).update(status=Event.PUBLISHED, table_booking_enabled=True)
+
+    def test_a_new_event_lets_anyone_in(self):
+        self.assertEqual(self.event.table_creation_permission, ANYONE)
+        self.assertTrue(self.event.can_create_table(self.outsider))
+
+    def test_anyone_stops_at_the_members_where_the_events_are_for_them(self):
+        Location.objects.filter(pk=self.location.pk).update(event_join_permission=MEMBERS)
+        event = Event.objects.get(pk=self.event.pk)
+        for name, reason in {'manager': None, 'staff': None, 'member': None,
+                             'pending': LocationAccess.MEMBERSHIP_PENDING,
+                             'outsider': LocationAccess.MEMBERS_ONLY}.items():
+            with self.subTest(name):
+                self.assertEqual(event.table_creation_access(getattr(self, name)).reason, reason)
 
     def test_a_legacy_event_lets_its_table_staff_in_whatever_the_choice(self):
         legacy = Event.objects.create(name='Legacy', creator=self.manager, status=Event.DRAFT)
         legacy.allowed_table_creators.add(self.staff)
-        self.assertEqual(legacy.table_creation_permission, MANAGERS)
         self.assertTrue(legacy.can_create_table(self.staff))
         self.assertTrue(legacy.can_create_table(self.manager))
         self.assertFalse(legacy.can_create_table(self.member))
@@ -136,6 +152,16 @@ class OwnTablesTest(EventTableStaffTestCase):
         self.client.force_login(self.member.user)
         self.assertRedirects(self.client.get(url), reverse('event_detail', args=[self.event.slug]))
 
+    def test_anyone_creates_a_table_once_their_email_is_verified(self):
+        self.set_permission(ANYONE)
+        self.client.force_login(self.outsider.user)
+        url = reverse('event-table-create', args=[self.event.slug])
+        self.assertEqual(self.client.get(url).status_code, 200)
+        UserProfile.objects.filter(pk=self.outsider.pk).update(is_email_verified=False)
+        self.assertRedirects(self.client.get(url), reverse('event_detail', args=[self.event.slug]))
+        self.client.logout()
+        self.assertRedirects(self.client.get(url), f"{reverse('login')}?next={url}")
+
 
 class ManageTableCreationTest(EventTableStaffTestCase):
     def url(self, event=None):
@@ -145,7 +171,9 @@ class ManageTableCreationTest(EventTableStaffTestCase):
         self.client.force_login(self.manager.user)
         response = self.client.get(self.url())
         self.assertContains(response, italian('Managers and table staff'))
-        self.assertNotContains(response, italian('Add to the table staff'))  # only the managers so far
+        self.assertNotContains(response, italian('Add to the table staff'))  # anyone, so no staff to pick
+        self.client.post(self.url(), {'table_creation_permission': MANAGERS})
+        self.assertNotContains(self.client.get(self.url()), italian('Add to the table staff'))
 
         self.client.post(self.url(), {'table_creation_permission': STAFF})
         self.event.refresh_from_db()
@@ -159,6 +187,7 @@ class ManageTableCreationTest(EventTableStaffTestCase):
 
     def test_members_need_membership_requests(self):
         Location.objects.filter(pk=self.location.pk).update(enable_membership=False)
+        self.set_permission(MANAGERS)
         self.client.force_login(self.manager.user)
         self.client.post(self.url(), {'table_creation_permission': MEMBERS})
         self.event.refresh_from_db()
@@ -192,6 +221,16 @@ class TableStaffPersonasTest(TestCase):
                 self.client.force_login(self.data.profile(persona).user)
                 response = self.client.get(reverse('event_detail', args=[event.slug]))
                 (self.assertContains if offered else self.assertNotContains)(response, create_url)
+
+    def test_an_event_with_the_default_offers_it_to_whoever_signed_in(self):
+        event = self.data.library_event
+        create_url = reverse('event-table-create', args=[event.slug])
+        for persona in ('manager', 'member', 'player', 'newcomer'):
+            with self.subTest(persona):
+                self.client.force_login(self.data.profile(persona).user)
+                self.assertContains(self.client.get(reverse('event_detail', args=[event.slug])), create_url)
+        self.client.logout()
+        self.assertNotContains(self.client.get(reverse('event_detail', args=[event.slug])), create_url)
 
     def test_the_management_panel_says_who_creates_tables(self):
         self.client.force_login(self.data.manager.user)

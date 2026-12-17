@@ -61,7 +61,8 @@ class TableNewTest(TestCase):
         # Not allowed there: the chooser instead
         self.assertEqual(self.client.get(self.url, {'location': closed.slug}).status_code, 200)
 
-        event = Event.objects.create(name='Fiera', organizer_location=closed, status=Event.PUBLISHED)
+        event = Event.objects.create(name='Fiera', organizer_location=closed, status=Event.PUBLISHED,
+                                     table_creation_permission=MANAGERS_ONLY)
         EventDate.objects.create(event=event, date=timezone.localdate() + timedelta(days=3))
         self.assertEqual(self.client.get(self.url, {'event': event.slug}).status_code, 200)
         closed.managers.add(self.profile)

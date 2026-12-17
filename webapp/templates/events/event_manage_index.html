@@ -135,7 +135,7 @@
         {% if not event.organizer_location_id %}
           {% blocktrans count n=event.allowed_table_creators.count asvar staff %}{{ n }} in the table staff{% plural %}{{ n }} in the table staff{% endblocktrans %}
           {% manage_tile url title staff icon="user-plus" %}
-        {% elif event.table_creation_permission == 'managers_only' %}
+        {% elif not event.has_table_staff %}
           {% manage_tile url title event.get_table_creation_permission_display icon="user-plus" %}
         {% else %}
           {% blocktrans count n=event.allowed_table_creators.count asvar staff %}{{ n }} in the table staff{% plural %}{{ n }} in the table staff{% endblocktrans %}

@@ -1445,6 +1445,10 @@ class EventTableCreationForm(ModelForm):
             Location.PERM_MEMBERS_ONLY: _(
                 'Also the members of %(name)s with an active membership. Each one runs their own tables.'
             ) % {'name': location.name},
+            Location.PERM_ANYONE: _('Anyone with an account. Each one runs their own tables.')
+            if location.event_join_permission == Location.PERM_ANYONE else _(
+                'Anyone who can join the events of %(name)s: now its members only. Each one runs their own tables.'
+            ) % {'name': location.name},
         }
         return [{'value': value, 'label': label, 'help': explanations[value], 'checked': value == current,
                  'disabled': value == Location.PERM_MEMBERS_ONLY and not location.enable_membership

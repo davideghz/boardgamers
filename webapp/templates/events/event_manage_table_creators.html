@@ -4,9 +4,9 @@
 
 {% comment %}
 «Who creates tables» in an event's management panel: the choice of an event of a location
-(EventTableCreationForm, as a location's permissions) and, unless only the managers create them, its
-table staff (partials/_team.html). A legacy event has only its staff.
-The staff and the members run their own tables only; the managers, all of them.
+(EventTableCreationForm, as a location's permissions) and, when the choice names it, its table
+staff (partials/_team.html): not for the managers only nor for anyone. A legacy event has only its staff.
+Everyone else runs their own tables only; the managers, all of them.
 {% endcomment %}
 
 {% block content %}
@@ -25,13 +25,13 @@ The staff and the members run their own tables only; the managers, all of them.
       {% error_summary permission_form %}
       {% url 'location-manage-members' event.organizer_location.slug as members_url %}
       {% include "locations/_permission_choices.html" with field=permission_form.table_creation_permission options=permission_form.options label=_("Who can create tables?") members_url=members_url only %}
-      <p class="text-xs text-content-muted">{% trans "The table staff and the members create tables while the event is published with its tables open to the public. The managers always do." %}</p>
+      <p class="text-xs text-content-muted">{% trans "While the event is a draft, or its tables are not open to the public, only the managers create tables." %}</p>
       {% trans "Save permissions" as save_label %}
       {% include "components/button.html" with label=save_label only %}
     </form>
     {% endif %}
 
-    {% if not event.organizer_location_id or event.table_creation_permission != 'managers_only' %}
+    {% if event.has_table_staff %}
       {% url 'event-manage-table-creators' event.slug as add_url %}
       {% include "partials/_team.html" with staff=True managers=table_creators can_remove=True remove_url_name="event-manage-table-creator-remove" slug=event.slug form=form add_url=add_url csrf_token=csrf_token only %}
     {% endif %}
