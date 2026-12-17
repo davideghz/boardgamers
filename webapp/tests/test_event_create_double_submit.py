@@ -27,6 +27,11 @@ class RepeatedEventCreateTest(TestCase):
         self.client.force_login(self.manager.user)
         self.url = reverse('location-event-create', args=[self.location.slug])
 
+    def test_the_button_says_it_is_creating(self):
+        response = self.client.get(self.url)
+        self.assertContains(response, 'data-busy-submit')
+        self.assertContains(response, 'Creazione in corso…')
+
     def test_the_same_event_sent_twice_is_created_once(self):
         first = self.client.post(self.url, event_data())
         second = self.client.post(self.url, event_data())

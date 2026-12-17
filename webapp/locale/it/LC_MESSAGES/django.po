@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 14:05+0100\n"
+"POT-Creation-Date: 2026-12-17 17:44+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3692,6 +3692,9 @@ msgstr[1] "Vedi tutto il programma, altri %(n)s tavoli"
 msgid "No tables yet for this day."
 msgstr "Ancora nessun tavolo per questo giorno."
 
+msgid "Saving…"
+msgstr "Salvataggio in corso…"
+
 msgid "Search by game name…"
 msgstr "Cerca per nome…"
 
@@ -4304,6 +4307,9 @@ msgstr "Primo evento? Scopri come funziona"
 
 msgid "Date and time"
 msgstr "Data e ora"
+
+msgid "Creating…"
+msgstr "Creazione in corso…"
 
 msgid "Overview"
 msgstr "Panoramica"

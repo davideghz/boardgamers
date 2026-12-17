@@ -377,7 +377,35 @@ preview_caption, help_text, image_alt: words around it.
         event.preventDefault();
         closeEditor();
       });
-      original.addEventListener('click', () => useFile(editor.source));
+      // The server keeps no more than data-crop-max-side pixels: send that, not a photo of several MB.
+      async function reducedOriginal({ source, sourceImage }) {
+        const { naturalWidth, naturalHeight } = sourceImage;
+        const longest = Math.max(naturalWidth, naturalHeight);
+        const maxSide = Number(input.dataset.cropMaxSide);
+        if (!longest || (longest <= maxSide && source.size <= 200 * 1024)) return source;
+        try {
+          const transparent = hasTransparency(source, sourceImage);
+          const scale = Math.min(1, maxSide / longest);
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(naturalWidth * scale));
+          canvas.height = Math.max(1, Math.round(naturalHeight * scale));
+          canvas.getContext('2d').drawImage(sourceImage, 0, 0, canvas.width, canvas.height);
+          const type = transparent ? 'image/png' : 'image/jpeg';
+          const blob = await new Promise(resolve => canvas.toBlob(resolve, type, 0.85));
+          if (!blob || blob.type !== type || blob.size >= source.size) return source;
+          const name = source.name.replace(/\.[^.]+$/, '');
+          return new File([blob], `${name}.${transparent ? 'png' : 'jpg'}`, { type });
+        } catch (error) {
+          return source;
+        }
+      }
+
+      original.addEventListener('click', async function () {
+        const session = editor;
+        original.disabled = true;
+        const file = await reducedOriginal(session);
+        if (editor === session) useFile(file);
+      });
       fit.addEventListener('click', function () {
         const { sourceImage } = editor;
         const width = Math.max(sourceImage.naturalWidth, sourceImage.naturalHeight * aspectRatio) * 1.1;

@@ -85,7 +85,8 @@
       </fieldset>
 
       {% if can_manage_festival %}{% trans "Create initiative" as submit_label %}{% else %}{% trans "Propose initiative" as submit_label %}{% endif %}
-      {% include "events/_form_actions.html" with cancel_url=initiatives_url submit_label=submit_label only %}
+      {% trans "Creating…" as busy_label %}
+      {% include "events/_form_actions.html" with cancel_url=initiatives_url submit_label=submit_label busy_label=busy_label only %}
     </form>
   </div>
 {% endblock %}
