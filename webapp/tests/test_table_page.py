@@ -73,7 +73,7 @@ class TablePageTest(TestCase):
                     html = self.client.get(url).content.decode()
                     self.assertIn(f'>{game.name}</h1>', html)
                     self.assertNotIn(f'>{game.name}</a>', html)
-                    self.assertIn(italian('Game page'), html)
+                    self.assertEqual(html.count(italian('Game page')), 1)
                     self.assertIn(italian('About the game'), html)
                     self.assertIn('A rich Eurogame about industrial Lancashire.', html)
         finally:

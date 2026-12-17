@@ -420,9 +420,32 @@ def _selected_game_for_form(form):
         return None
 
 
+def _duration_touched(form, selected_game, default_duration):
+    """True when the user edited duration by hand on a POST that came back with errors."""
+    if not form.is_bound or 'duration' not in form.fields:
+        return False
+    if form.data.get('duration_touched') == '1':
+        return True
+    raw = str(form['duration'].value() or '').strip()
+    if not raw:
+        return False
+    suggested = None
+    if selected_game:
+        if selected_game.max_playtime and selected_game.max_playtime > 0:
+            suggested = selected_game.max_playtime
+        elif selected_game.min_playtime and selected_game.min_playtime > 0:
+            suggested = selected_game.min_playtime
+    expected = {str(default_duration)}
+    if suggested is not None:
+        expected.add(str(suggested))
+    return raw not in expected
+
+
 def table_form_context(form, *, is_create, location=None, event=None, user=None):
     """Shared context for `tables/table_add_or_edit.html` (location, event, create, edit, duplicate)."""
     selected_game = _selected_game_for_form(form)
+    default_duration = Table._meta.get_field('duration').default
+    default_max_players = Table._meta.get_field('max_players').default
     title_value = (form['title'].value() or '').strip() if 'title' in form.fields else ''
     title_errors = bool(form['title'].errors) if 'title' in form.fields else False
     # On a fresh create, the table takes the game's name by default so custom title stays folded;
@@ -440,6 +463,9 @@ def table_form_context(form, *, is_create, location=None, event=None, user=None)
         'selected_game': selected_game,
         'title_section_open': title_section_open,
         'is_create': is_create,
+        'default_duration': default_duration,
+        'default_max_players': default_max_players,
+        'duration_touched': _duration_touched(form, selected_game, default_duration),
         'library_games': library_games,
         'library_name': library_name,
     }

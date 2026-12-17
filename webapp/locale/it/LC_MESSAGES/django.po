@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-15 14:51+0100\n"
+"POT-Creation-Date: 2026-12-17 19:57+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -257,6 +257,9 @@ msgstr "Max %(size)s"
 msgid "This field is required."
 msgstr "Questo campo è obbligatorio."
 
+msgid "Enter at least 1 player."
+msgstr "Inserisci almeno 1 giocatore."
+
 msgid "Maximum players cannot be less than minimum players."
 msgstr "Il numero massimo di giocatori non può essere inferiore al minimo."
 
@@ -271,8 +274,7 @@ msgstr "Note del tavolo"
 
 msgid ""
 "e.g. Rules explained from scratch, expansion included, beginner-friendly…"
-msgstr ""
-"es. Spiego le regole da zero, con espansione, adatto a principianti…"
+msgstr "es. Spiego le regole da zero, con espansione, adatto a principianti…"
 
 msgid "e.g. Rulebook, Score sheet…"
 msgstr "es. Regolamento, Foglio punteggi…"
@@ -1068,10 +1070,6 @@ msgstr "La postazione selezionata è cambiata. Scegli di nuovo la postazione."
 
 msgid "Game TBD"
 msgstr "Gioco da decidere"
-
-#, python-format
-msgid "%(title)s – %(date)s"
-msgstr "%(title)s – %(date)s"
 
 #, python-format
 msgid ""
@@ -7548,8 +7546,8 @@ msgid ""
 "The table takes the game's name and cover. If you haven't decided yet, leave "
 "it empty."
 msgstr ""
-"Il tavolo prende nome e copertina del gioco. Se non hai ancora deciso, lascia "
-"vuoto."
+"Il tavolo prende nome e copertina del gioco. Se non hai ancora deciso, "
+"lascia vuoto."
 
 msgid "Custom title"
 msgstr "Titolo personalizzato"
@@ -9118,6 +9116,10 @@ msgstr ""
 
 msgid "Connect account"
 msgstr "Collega account"
+
+#, python-format
+#~ msgid "%(title)s – %(date)s"
+#~ msgstr "%(title)s – %(date)s"
 
 #, python-format
 #~ msgid "%(game)s – %(date)s"

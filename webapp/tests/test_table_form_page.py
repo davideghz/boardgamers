@@ -133,9 +133,43 @@ class TableFormPageTest(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.context['selected_game'], game)
         self.assertTrue(response.context['title_section_open'])
+        self.assertFalse(response.context['duration_touched'])
         html = response.content.decode()
         self.assertIn(f'value="{game.pk}"', html)
         self.assertIn(game.name, html)
+
+        # A hand-typed duration survives a validation error so changing game won't overwrite it
+        response_custom = self.client.post(reverse('location-table-create', args=[negozio.slug]), {
+            'location': negozio.pk,
+            'game': game.pk,
+            'date': (timezone.localdate() + datetime.timedelta(days=5)).isoformat(),
+            'time': '21:00',
+            'duration': 180,
+            'duration_touched': '1',
+            'min_players': 5,
+            'max_players': 2,
+            'links-TOTAL_FORMS': 0,
+            'links-INITIAL_FORMS': 0,
+        })
+        self.assertEqual(response_custom.status_code, 200)
+        self.assertTrue(response_custom.context['duration_touched'])
+        self.assertIn('var durationTouched = true;', response_custom.content.decode())
+
+    def test_zero_players_is_rejected_on_limited_tables(self):
+        negozio = self.data.negozio
+        self.client.force_login(self.data.player.user)
+        response = self.client.post(reverse('location-table-create', args=[negozio.slug]), {
+            'location': negozio.pk,
+            'date': (timezone.localdate() + datetime.timedelta(days=5)).isoformat(),
+            'time': '21:00',
+            'duration': 120,
+            'min_players': 4,
+            'max_players': 0,
+            'links-TOTAL_FORMS': 0,
+            'links-INITIAL_FORMS': 0,
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('max_players', response.context['form'].errors)
 
     def test_library_games_passed_to_bgg_modal_respecting_visibility(self):
         negozio = self.data.negozio
@@ -192,20 +226,36 @@ class UntitledTableDisplayTitleTest(TestCase):
             title='', description='', game=None, location=self.location,
             author=self.owner, date=self.date, time=datetime.time(21, 0),
         )
+        self.custom_title = Table.objects.create(
+            title='Tavolo in fiera', description='', game=self.game, location=self.location,
+            author=self.owner, date=self.date, time=datetime.time(21, 0),
+        )
+        self.title_containing_game = Table.objects.create(
+            title='Brass: Birmingham per principianti', description='', game=self.game, location=self.location,
+            author=self.owner, date=self.date, time=datetime.time(21, 0),
+        )
 
     def test_calendar_meta_and_structured_data(self):
-        for table, expected in ((self.with_game, 'Brass: Birmingham'), (self.without_game, italian('Game TBD'))):
-            with self.subTest(expected=expected):
+        date_str = self.date.strftime('%d/%m/%Y')
+        for table, expected_single, expected_meta in (
+            (self.with_game, 'Brass: Birmingham', f'Brass: Birmingham – {date_str}'),
+            (self.without_game, italian('Game TBD'), f'{italian("Game TBD")} – {date_str}'),
+            (self.custom_title, 'Tavolo in fiera (Brass: Birmingham)', f'Tavolo in fiera – Brass: Birmingham – {date_str}'),
+            (self.title_containing_game, 'Brass: Birmingham per principianti', f'Brass: Birmingham per principianti – {date_str}'),
+        ):
+            with self.subTest(expected=expected_single):
                 parsed = urllib.parse.parse_qs(urllib.parse.urlparse(table.google_calendar_url).query)
-                self.assertEqual(parsed['text'], [expected])
-                self.assertIn(expected, str(table.get_meta_title()))
-                self.assertEqual(table.structured_data()['name'], expected)
+                self.assertEqual(parsed['text'], [expected_single])
+                self.assertEqual(str(table.get_meta_title()), expected_meta)
+                self.assertEqual(table.structured_data()['name'], expected_single)
 
     def test_serializer_and_telegram_label(self):
         self.assertEqual(TableSerializer(self.with_game).data['title'], 'Brass: Birmingham')
         self.assertEqual(TableSerializer(self.without_game).data['title'], italian('Game TBD'))
         self.assertIn('Brass: Birmingham', _table_label(self.with_game))
         self.assertIn(italian('Game TBD'), _table_label(self.without_game))
+        self.assertIn('Tavolo in fiera (Brass: Birmingham)', _table_label(self.custom_title))
+        self.assertNotIn('(Brass: Birmingham)', _table_label(self.title_containing_game))
 
     @override_settings(AWS_SES_REGION_NAME='eu', AWS_SES_ACCESS_KEY_ID='key', AWS_SES_SECRET_ACCESS_KEY='secret')
     def test_push_and_emails_use_display_title(self):
@@ -240,5 +290,7 @@ class UntitledTableDisplayTitleTest(TestCase):
         response = self.client.get(reverse('location-manage-station-assignment', args=[self.location.slug]))
         self.assertEqual(response.status_code, 200)
         html = response.content.decode()
-        self.assertEqual(html.count('Brass: Birmingham'), 1)
+        row_start = html.index(f'id="table-{self.with_game.pk}"')
+        row_html = html[row_start:html.index('</li>', row_start)]
+        self.assertEqual(row_html.count('Brass: Birmingham'), 1)
         self.assertIn(italian('Game TBD'), html)

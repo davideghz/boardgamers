@@ -57,11 +57,11 @@ def _build_payload(notification):
     if ntype == NotificationType.NEW_TABLE:
         location_name = table.location.name if table.location else ''
         title = _('New table')
-        body = f'{table.display_title}' + (f' — {location_name}' if location_name else '')
+        body = f'{table.title_with_game}' + (f' — {location_name}' if location_name else '')
 
     elif ntype == NotificationType.NEW_PLAYER:
         title = _('New player')
-        body = _('A new player joined "%(title)s"') % {'title': table.display_title}
+        body = _('A new player joined "%(title)s"') % {'title': table.title_with_game}
 
     elif ntype == NotificationType.TABLES_ADDED:
         count = len([d for d in (notification.message or '').split(', ') if d]) or 1
@@ -69,7 +69,7 @@ def _build_payload(notification):
         body = ngettext(
             'You were added to %(count)d session of "%(title)s"',
             'You were added to %(count)d sessions of "%(title)s"', count,
-        ) % {'count': count, 'title': table.display_title}
+        ) % {'count': count, 'title': table.title_with_game}
 
     elif item:
         title = str(notification.title)

@@ -269,7 +269,7 @@ def _upcoming_items(location):
 
 
 def _table_label(table):
-    name = table.display_title
+    name = table.title_with_game
     return f"{escape(name)} · {_seats_label(table)}"
 
 

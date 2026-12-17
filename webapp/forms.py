@@ -453,9 +453,11 @@ def clean_table_seats(form, cleaned_data):
     for name in ('min_players', 'max_players'):
         if name not in form.errors and cleaned_data.get(name) is None:
             form.add_error(name, _("This field is required."))
+        elif name not in form.errors and cleaned_data.get(name) < 1:
+            form.add_error(name, _("Enter at least 1 player."))
     min_players = cleaned_data.get('min_players')
     max_players = cleaned_data.get('max_players')
-    if min_players and max_players and max_players < min_players:
+    if min_players is not None and max_players is not None and min_players >= 1 and max_players >= 1 and max_players < min_players:
         form.add_error('max_players', _("Maximum players cannot be less than minimum players."))
 
 

@@ -201,6 +201,7 @@ progressive disclosure, while edit keeps it open for quick scanning.
         <div>
           <label class="block text-xs font-semibold text-content-soft mb-1" for="{{ form.duration.id_for_label }}">{{ form.duration.label }}</label>
           {{ form.duration }}
+          <input type="hidden" name="duration_touched" id="duration-touched-input" value="{% if duration_touched %}1{% endif %}">
           {% field_errors form.duration %}
         </div>
       </div>
@@ -443,23 +444,31 @@ progressive disclosure, while edit keeps it open for quick scanning.
 
     /* ── BGG callback: cascade game → title placeholder, players & duration ── */
     var IS_CREATE = {% if is_create %}true{% else %}false{% endif %};
-    var durationTouched = false;
+    var DEFAULT_DURATION = {{ default_duration|default:120 }};
+    var DEFAULT_MAX_PLAYERS = {{ default_max_players|default:5 }};
+    var durationTouched = {% if duration_touched %}true{% else %}false{% endif %};
     var TITLE_PLACEHOLDER_DEFAULT = '{% filter escapejs %}{% trans "Optional: without one, the game's name is used" %}{% endfilter %}';
     var TITLE_PLACEHOLDER_GAME = '{% filter escapejs %}{% trans "{game} (default) — e.g. Introductory game" %}{% endfilter %}';
 
+    function positiveInt(value) {
+      return value > 0 ? value : null;
+    }
+
     function playersRangeLabel(minPlayers, maxPlayers) {
       var P = '{% filter escapejs %}{% trans "players" %}{% endfilter %}';
-      if (minPlayers != null && maxPlayers != null) {
-        return (minPlayers === maxPlayers ? String(minPlayers) : minPlayers + '–' + maxPlayers) + ' ' + P;
+      var minVal = positiveInt(minPlayers);
+      var maxVal = positiveInt(maxPlayers);
+      if (minVal != null && maxVal != null) {
+        return (minVal === maxVal ? String(minVal) : minVal + '–' + maxVal) + ' ' + P;
       }
-      if (maxPlayers != null) return '{% filter escapejs %}{% trans "up to" %}{% endfilter %} ' + maxPlayers + ' ' + P;
-      if (minPlayers != null) return minPlayers + '+ ' + P;
+      if (maxVal != null) return '{% filter escapejs %}{% trans "up to" %}{% endfilter %} ' + maxVal + ' ' + P;
+      if (minVal != null) return minVal + '+ ' + P;
       return '';
     }
 
     function playtimeRangeLabel(minPlaytime, maxPlaytime) {
-      var minVal = minPlaytime > 0 ? minPlaytime : null;
-      var maxVal = maxPlaytime > 0 ? maxPlaytime : null;
+      var minVal = positiveInt(minPlaytime);
+      var maxVal = positiveInt(maxPlaytime);
       if (minVal != null && maxVal != null) {
         return (minVal === maxVal ? String(minVal) : minVal + '–' + maxVal) + ' min';
       }
@@ -538,19 +547,25 @@ progressive disclosure, while edit keeps it open for quick scanning.
       updateGameMeta(minPlayers, maxPlayers, meta.minPlaytime, meta.maxPlaytime);
       updateTitlePlaceholder(gameName);
 
-      // Prefill players from the selected game, when defined
+      // Prefill players from the selected game, treating BGG's 0 as unknown
+      var minVal = positiveInt(minPlayers);
+      var maxVal = positiveInt(maxPlayers);
       var minInput = document.getElementById('{{ form.min_players.id_for_label }}');
       var maxInput = document.getElementById('{{ form.max_players.id_for_label }}');
-      if (minInput && minPlayers != null) minInput.value = minPlayers;
-      if (maxInput && maxPlayers != null) maxInput.value = maxPlayers;
-      updatePlayersHint(gameName, minPlayers, maxPlayers);
+      if (minInput && minVal != null) minInput.value = minVal;
+      if (maxInput && maxVal != null) {
+        maxInput.value = maxVal;
+      } else if (maxInput && minVal != null) {
+        var currentMax = parseInt(maxInput.value, 10);
+        if (!(currentMax >= minVal)) maxInput.value = Math.max(minVal, DEFAULT_MAX_PLAYERS);
+      }
+      updatePlayersHint(gameName, minVal, maxVal);
 
-      // On create, suggest duration from the game's playtime unless already edited by hand
+      // On create, suggest duration from the game's playtime (or restore initial default) unless edited by hand
       var durationInput = document.getElementById('{{ form.duration.id_for_label }}');
-      var suggestedDuration = (meta.maxPlaytime > 0 ? meta.maxPlaytime : null)
-        || (meta.minPlaytime > 0 ? meta.minPlaytime : null);
-      if (IS_CREATE && !durationTouched && durationInput && suggestedDuration) {
-        durationInput.value = suggestedDuration;
+      var suggestedDuration = positiveInt(meta.maxPlaytime) || positiveInt(meta.minPlaytime);
+      if (IS_CREATE && !durationTouched && durationInput) {
+        durationInput.value = suggestedDuration || DEFAULT_DURATION;
       }
       updateDurationHint(gameName, meta.minPlaytime, meta.maxPlaytime);
     };
@@ -565,12 +580,20 @@ progressive disclosure, while edit keeps it open for quick scanning.
       updateTitlePlaceholder('');
       updatePlayersHint('', null, null);
       updateDurationHint('', null, null);
+      var durationInput = document.getElementById('{{ form.duration.id_for_label }}');
+      if (IS_CREATE && !durationTouched && durationInput) {
+        durationInput.value = DEFAULT_DURATION;
+      }
     };
 
     document.addEventListener('DOMContentLoaded', function () {
       var durationInput = document.getElementById('{{ form.duration.id_for_label }}');
+      var durationTouchedInput = document.getElementById('duration-touched-input');
       if (durationInput) {
-        durationInput.addEventListener('input', function () { durationTouched = true; });
+        durationInput.addEventListener('input', function () {
+          durationTouched = true;
+          if (durationTouchedInput) durationTouchedInput.value = '1';
+        });
       }
       {% if selected_game %}
         updateTitlePlaceholder('{{ selected_game.name|escapejs }}');

@@ -1129,7 +1129,7 @@ class Table(DateTimeModel, ModelMeta, SlugModel):
         fmt = "%Y%m%dT%H%M%S"
         params = {
             'action': 'TEMPLATE',
-            'text': self.display_title,
+            'text': self.title_with_game,
             'dates': f"{start_dt.strftime(fmt)}/{end_dt.strftime(fmt)}",
         }
         if self.description:
@@ -1143,6 +1143,19 @@ class Table(DateTimeModel, ModelMeta, SlugModel):
         """What names the table: its title, optional, else its game, else «Game TBD»."""
         return self.title or (str(self.game) if self.game_id else str(_('Game TBD')))
 
+    @property
+    def _game_missing_from_title(self):
+        """True when a custom title does not already mention the table's game."""
+        return bool(self.title and self.game_id and self.game.name.casefold() not in self.title.casefold())
+
+    @property
+    def title_with_game(self):
+        """Title plus the game in parentheses when they differ, for single-line contexts
+        (Telegram, Google Calendar, push notifications, structured data)."""
+        if self._game_missing_from_title:
+            return f'{self.title} ({self.game.name})'
+        return self.display_title
+
     def __str__(self):
         return self.display_title
 
@@ -1153,10 +1166,11 @@ class Table(DateTimeModel, ModelMeta, SlugModel):
     }
 
     def get_meta_title(self):
-        return _("%(title)s – %(date)s") % {
-            'title': self.display_title,
-            'date': self.date.strftime('%d/%m/%Y'),
-        }
+        parts = [self.display_title]
+        if self._game_missing_from_title:
+            parts.append(self.game.name)
+        parts.append(self.date.strftime('%d/%m/%Y'))
+        return ' – '.join(parts)
 
     def get_meta_description(self):
         context_name = ''
@@ -1211,7 +1225,7 @@ class Table(DateTimeModel, ModelMeta, SlugModel):
         data = {
             '@context': 'https://schema.org',
             '@type': 'Event',
-            'name': self.display_title,
+            'name': self.title_with_game,
             'eventAttendanceMode': 'https://schema.org/OfflineEventAttendanceMode',
             'eventStatus': 'https://schema.org/EventScheduled',
             'startDate': self.start_datetime.isoformat(),
