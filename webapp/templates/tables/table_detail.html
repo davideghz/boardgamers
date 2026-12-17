@@ -109,10 +109,10 @@ card in the side column; the location's, the location's card and «Duplica».
                 {% include "components/icon.html" with name="users" class="w-4 h-4 text-link" only %}
                 {% trans "Unlimited seats" %}
               </div>
-              <p class="text-xs text-content-muted mt-1.5">{{ current_players }} {% trans "players" %}</p>
+              <p class="text-xs text-content-muted mt-1.5">{% blocktrans count counter=current_players %}{{ counter }} player{% plural %}{{ counter }} players{% endblocktrans %}</p>
             {% else %}
               <div class="flex justify-between text-xs text-content-muted mb-1.5">
-                <span>{{ current_players }} {% trans "players" %}</span>
+                <span>{% blocktrans count counter=current_players %}{{ counter }} player{% plural %}{{ counter }} players{% endblocktrans %}</span>
                 <span>{{ table.max_players }} {% trans "max" %}</span>
               </div>
               <div class="h-1.5 rounded-full bg-surface-input overflow-hidden">
@@ -121,7 +121,7 @@ card in the side column; the location's, the location's card and «Duplica».
               {# The free seats decide: as strong as the banner's #}
               <p class="mt-1.5 text-sm font-bold {% if available_seats > 0 %}text-success{% else %}text-warning{% endif %}">
                 {% if available_seats > 0 %}
-                  {{ available_seats }} {% trans "available seats" %}
+                  {% blocktrans count counter=available_seats %}{{ counter }} available seat{% plural %}{{ counter }} available seats{% endblocktrans %}
                 {% else %}
                   {% trans "Table is full" %}
                 {% endif %}

@@ -3,7 +3,7 @@ from django.urls import reverse
 from django.utils import translation
 from django.utils.translation import pgettext
 
-from webapp.models import Table
+from webapp.models import Player, Table
 from webapp.services.ui_personas import seed_ui_personas
 from webapp.tests.test_location_table_access import italian
 
@@ -90,6 +90,21 @@ class TablePageTest(TestCase):
         html = self.page(table, persona=None).content.decode()
         card = html[html.index('id="table-cta-card"'):]
         self.assertIn('text-sm font-bold text-success', card)
+
+    def test_one_seat_and_one_player_are_singular(self):
+        table = self.data.tables['upcoming']
+        players = Player.objects.filter(table=table)
+        taken = players.count() + table.external_players
+        Table.objects.filter(pk=table.pk).update(max_players=taken + 1)
+        html = self.page(table, persona=None).content.decode()
+        self.assertIn('1 posto disponibile', html)
+        self.assertNotIn('1 posti', html)
+        Table.objects.filter(pk=table.pk).update(unlimited_seats=True)
+        players.exclude(pk=players.first().pk).delete()
+        Table.objects.filter(pk=table.pk).update(external_players=0)
+        html = self.page(table, persona=None).content.decode()
+        self.assertIn('1 giocatore', html)
+        self.assertNotIn('1 giocatori', html)
 
     def test_a_closed_table_is_grey_with_nothing_to_join(self):
         table = self.data.tables['past']
