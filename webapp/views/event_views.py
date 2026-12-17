@@ -984,6 +984,11 @@ def event_table_create_view(request, event_slug):
         messages.error(request, _("You don't have permission to create tables at this event."), extra_tags="danger")
         return redirect('event_detail', slug=event_slug)
 
+    if not (user_profile.is_email_verified or request.user.is_superuser):
+        # As at a location (table_views._table_creation_refusal)
+        messages.error(request, MSG_VERIFY_EMAIL_BEFORE_PROCEEDING, extra_tags="danger")
+        return redirect('event_detail', slug=event_slug)
+
     if not event.dates.exists():
         messages.error(request, _("You must define at least one date for the event before creating tables."), extra_tags="danger")
         return redirect('event_detail', slug=event_slug)
