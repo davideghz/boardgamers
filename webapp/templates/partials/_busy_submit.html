@@ -1,0 +1,33 @@
+{% comment %}
+A form sent by a button with a `busy_label` (components/button.html) goes out once: the button shows
+a spinner and its busy label, and further clicks, or Enter, do nothing until the next page.
+{% endcomment %}
+<script>
+  (function () {
+    function setBusy(form, busy) {
+      form.toggleAttribute('data-busy', busy);
+      form.setAttribute('aria-busy', busy);
+      form.querySelectorAll('[data-busy-submit]').forEach(function (button) {
+        button.disabled = busy;
+        button.style.opacity = busy ? '0.7' : '';  // its words are to be read, unlike a disabled button's
+        button.querySelector('[data-busy-idle]').classList.toggle('hidden', busy);
+        button.querySelector('[data-busy-label]').classList.toggle('hidden', !busy);
+      });
+    }
+
+    // On window, after the page's own handlers: one that stops the form (a confirmation) leaves it as it is.
+    window.addEventListener('submit', function (event) {
+      const form = event.target;
+      if (event.defaultPrevented || !form.querySelector('[data-busy-submit]')) return;
+      if (form.hasAttribute('data-busy')) { event.preventDefault(); return; }
+      form.setAttribute('data-busy', '');
+      // Once the browser has read the form: a disabled button would not send its name and value.
+      setTimeout(() => setBusy(form, true));
+    });
+
+    // Back to a page the browser kept as it was
+    window.addEventListener('pageshow', function (event) {
+      if (event.persisted) document.querySelectorAll('form[data-busy]').forEach(form => setBusy(form, false));
+    });
+  })();
+</script>

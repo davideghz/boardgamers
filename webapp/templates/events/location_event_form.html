@@ -84,7 +84,8 @@
           {% include "events/_location_event_schedule_fields.html" with schedule=date_form only %}
         </fieldset>
       {% endif %}
-      {% include "events/_form_actions.html" with cancel_url=cancel_url submit_label=submit_label submit_label_id=duplicate_source|yesno:"duplicate-submit-label," only %}
+      {% if duplicate_source or date_form %}{% trans "Creating…" as busy_label %}{% endif %}
+      {% include "events/_form_actions.html" with cancel_url=cancel_url submit_label=submit_label busy_label=busy_label submit_label_id=duplicate_source|yesno:"duplicate-submit-label," only %}
     </form>
   </div>
 {% endblock %}
