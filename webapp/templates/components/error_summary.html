@@ -5,9 +5,9 @@ it takes the focus on load (base_webapp.html) without drawing a ring around the 
 container; each entry links to its field with the underline on the field's label alone.
 {% endcomment %}
 {% if errors %}
-  <div id="error-summary" tabindex="-1" role="alert" aria-labelledby="error-summary-title" data-error-summary
+  <div{% if not preview %} id="error-summary" tabindex="-1" role="alert" aria-labelledby="error-summary-title" data-error-summary{% endif %}
        class="rounded-xl border border-danger/35 bg-danger-soft p-4 focus:outline-none">
-    <h2 id="error-summary-title" class="flex items-center gap-2 text-sm font-bold text-danger">
+    <h2{% if not preview %} id="error-summary-title"{% endif %} class="flex items-center gap-2 text-sm font-bold text-danger">
       {% include "components/icon.html" with name="exclamation" class="h-4 w-4 text-danger" only %}
       <span>{% blocktrans count n=errors|length %}There is a problem to fix{% plural %}There are {{ n }} problems to fix{% endblocktrans %}</span>
     </h2>

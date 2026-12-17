@@ -20,7 +20,7 @@ import mistune
 import nh3
 
 from webapp import emails
-from webapp.forms import CustomLoginForm, ContactForm, EventDateForm, LocationPickerWidget
+from webapp.forms import CustomLoginForm, ContactForm, EventDateForm, LocationPickerWidget, TailwindForm
 from webapp.messages import MSG_INSERT_ADDRESS_TO_FIND_NEAR_LOCATIONS, MSG_CONTACT_MESSAGE_SENT_SUCCESSFULLY, \
     MSG_CONTACT_MESSAGE_ERROR
 from webapp.models import Comment, UserProfile, Game, Table, Location, FAQ, Guide, Player, Event, Festival, \
@@ -695,6 +695,19 @@ class _SwitchSample(forms.Form):
     dark_digest = forms.BooleanField(initial=True, label=_('New comments'))
 
 
+class _ErrorSample(TailwindForm):
+    max_players = forms.IntegerField(label=_('Maximum players'))
+
+    def clean_max_players(self):
+        raise forms.ValidationError(_('Maximum players cannot be less than minimum players.'))
+
+
+def _error_sample(prefix):
+    form = _ErrorSample({f'{prefix}-max_players': '2'}, prefix=prefix)
+    form.is_valid()
+    return form
+
+
 def ui_gallery(request):
     """Every UI component, in the light and the dark theme side by side. DEBUG only."""
     if not settings.DEBUG:
@@ -737,6 +750,8 @@ def ui_gallery(request):
                        'puzzle', 'magnifying-glass', 'bars'],
         # A yes/no setting (components/switch_field.html), one per theme so their ids differ
         'switch_sample': _SwitchSample(),
+        # Form errors (components/error_summary.html + components/field_errors.html), one per theme
+        'error_sample': {'light': _error_sample('demo-err-light'), 'dark': _error_sample('demo-err-dark')},
         # A filter with more values (filter_menu_chip) and the games' tiles (components/game_card.html)
         'filter_options': [(1, 'Negozio Demo in fiera'), (2, 'Associazione Demo in fiera')],
         # More than FILTER_MENU_LOOKUP values: the menu looks them up
