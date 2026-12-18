@@ -1,0 +1,6 @@
+{% if s.count is not None %}
+  <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-content-soft">
+    {% if s.availability %}<span class="font-bold {% if s.full %}text-warning{% else %}text-success{% endif %}">{{ s.availability }}</span>{% endif %}
+    <span class="{% if s.availability and row %}sr-only sm:not-sr-only {% endif %}flex items-center gap-1">{% include "components/icon.html" with name="users" class="h-3.5 w-3.5 shrink-0" only %}{{ s.count }}<span>{{ s.count_label }}</span></span>
+  </div>
+{% endif %}

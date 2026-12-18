@@ -1,14 +1,22 @@
 """The developer pages under /dev/: their list, their URLs and the index at /dev/. A new page goes
 in PAGES and nowhere else: that gives it its URL, its entry in the index and its protections."""
 from functools import wraps
+from pathlib import Path
 
 from django.conf import settings
-from django.http import Http404
+from django.http import FileResponse, Http404
 from django.shortcuts import render
 from django.urls import path
 from meta.views import Meta
 
 from webapp.views import static_page_views
+
+
+def activity_comparison(request):
+    """Serve the same self-contained snapshot as the offline review, outside public static files."""
+    preview = Path(__file__).resolve().parents[1] / 'data' / 'activity_comparison.html'
+    return FileResponse(preview.open('rb'), content_type='text/html; charset=utf-8')
+
 
 # (path under /dev/, view, URL name, title, description); not translated on purpose
 PAGES = [
@@ -16,6 +24,8 @@ PAGES = [
      'Componenti UI', "Tutti i componenti dell'interfaccia, nel tema chiaro e in quello scuro."),
     ('personas/', static_page_views.ui_personas_view, 'dev-personas',
      'Persone demo', 'Entra con un clic come uno degli utenti demo, o esci per vedere il sito da visitatore.'),
+    ('activity-comparison/', activity_comparison, 'dev-activity-comparison',
+     'Attività prima e dopo', 'Confronta tavoli, eventi, manifestazioni e ricerca su telefono e desktop.'),
     # TEMP: next activities with images
     ('home-options/', static_page_views.home_options, 'dev-home-options',
      'Home: prossime attività', '«Le tue prossime attività» con e senza immagini. Serve entrare come persona demo.'),

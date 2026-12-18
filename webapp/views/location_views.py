@@ -33,8 +33,8 @@ from webapp.forms import LocationForm, LocationManageDataForm, AddLocationManage
     MembershipRequestForm, MembershipEditForm, MembershipDocumentForm, LocationGameForm, LocationPermissionsForm, \
     PhysicalTableForm, LocationGameTagForm, LocationGameWithdrawalForm, BGGCollectionImportForm, AddLocationNetworkForm, \
     LocationNetworkForm, LocationGamesCSVImportForm, LocationLibrarySettingsForm
-from webapp.models import Location, Table, UserProfile, Comment, Game, LocationFollower, Member, Membership, \
-    MembershipDocument, LocationGame, LocationGameTag, TelegramGroupConfig, Player, Event, \
+from webapp.models import Location, Table, UserProfile, Game, LocationFollower, Member, Membership, \
+    MembershipDocument, LocationGame, LocationGameTag, TelegramGroupConfig, Player, Event, EventParticipant, \
     PhysicalTable, LocationNetwork, Network, GuestProfile, ResultMode, FestivalLinkRequest
 from webapp.services.bgg import BGGCollectionError, fetch_bgg_collection, import_games_from_bgg, normalize_bgg_id
 from webapp.services import csv_export, game_loans, member_documents
@@ -230,17 +230,15 @@ class LocationDetailView(DetailView):
             event_creation = viewer.event_creation_access(location)
 
         # Prefetching per ottimizzare le query
-        comments_prefetch = Prefetch('comments', queryset=Comment.objects.select_related('author', 'author__user'))
         players_prefetch = Prefetch('player_set', queryset=Player.objects.select_related('user_profile__user', 'guest_profile'))
-        games_prefetch = Prefetch('game', queryset=Game.objects.all())
 
         # Query per i tavoli futuri di questa location
         future_tables = Table.objects.filter(
             location=location,
             date__gte=today,
             event__isnull=True
-        ).select_related('author', 'author__user', 'location', 'play_area', 'physical_table').prefetch_related(
-            comments_prefetch, players_prefetch, games_prefetch
+        ).select_related('author', 'author__user', 'location', 'play_area', 'physical_table', 'category', 'game').prefetch_related(
+            players_prefetch
         ).order_by('date', 'time')
 
         # Query per i tavoli passati di questa location
@@ -248,8 +246,8 @@ class LocationDetailView(DetailView):
             location=location,
             date__lt=today,
             event__isnull=True
-        ).select_related('author', 'author__user', 'location', 'play_area', 'physical_table').prefetch_related(
-            comments_prefetch, players_prefetch, games_prefetch
+        ).select_related('author', 'author__user', 'location', 'play_area', 'physical_table', 'category', 'game').prefetch_related(
+            players_prefetch
         ).order_by('-date', '-time')
 
         popular_games = []
@@ -322,6 +320,9 @@ class LocationDetailView(DetailView):
         # «Attività»: the location's tables and the events it organizes, hosts or sponsors, by day, as
         # on the home; ACTIVITY_CARDS each way, the search has the rest
         location_events = upcoming_events_queryset().filter(pk__in=events_at([location.pk]).values('pk'))
+        if viewer.profile:
+            location_events = location_events.annotate(viewer_attending=Exists(
+                EventParticipant.objects.filter(event=OuterRef('pk'), user_profile=viewer.profile)))
         upcoming_events = list(location_events[:ACTIVITY_CARDS])
         if relation != 'manager' and not context['membership']:  # who gets the «In breve» chips
             context['upcoming_activities_count'] = future_tables.count() + location_events.count()

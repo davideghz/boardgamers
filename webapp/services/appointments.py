@@ -82,6 +82,7 @@ def with_row_counts(items):
     tables = [item for kind, item in items if kind == 'table']
     events = [item for kind, item in items if kind == 'event' and item.status == Event.PUBLISHED]
     prefetch_related_objects(tables, 'player_set')
+    prefetch_related_objects([item for kind, item in items if kind == 'festival'], 'dates')
     counts = day_attendance(events) if events else {}
     for event in events:
         event.row_attendance = counts.get((event.pk, getattr(event, 'matching_date', None)), 0)

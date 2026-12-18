@@ -28,18 +28,19 @@ next activities. Delete with the view (static_page_views.home_options) once one 
   {# ── OPTION E ── #}
   <section class="mb-12">
     <p class="mb-1 text-xs font-bold uppercase tracking-widest text-link">Opzione E · La prossima con l'immagine</p>
-    <p class="mb-4 text-sm text-content-muted">La prima è una card con la copertina (della partita, dell'evento o quella predefinita), dove c'è l'attenzione; le altre sono le righe compatte.</p>
+    <p class="mb-4 text-sm text-content-muted">La prima è una card con la copertina (della partita, dell'evento se presente), dove c'è l'attenzione; le altre sono le righe compatte.</p>
     <h2 class="mb-3 text-lg font-bold text-content">Le tue prossime attività</h2>
     {% with e=entries.0 %}
       <a href="{{ e.s.url }}" class="group mb-2 flex flex-col overflow-hidden rounded-xl border border-divider bg-surface text-decoration-none transition-shadow hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus sm:flex-row">
-        <div class="h-36 w-full flex-shrink-0 overflow-hidden bg-surface-input sm:h-auto sm:w-48">
-          <img src="{{ e.s.image_url }}" alt="" class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105">
-        </div>
+        {% if e.s.image_url %}<div class="h-36 w-full flex-shrink-0 overflow-hidden bg-surface-input sm:h-auto sm:w-48">
+          <img src="{{ e.s.image_url }}" alt="" class="h-full w-full object-contain transition-transform duration-300 group-hover:scale-105">
+        </div>{% endif %}
         <div class="min-w-0 flex-1 px-4 py-3">
           <p class="truncate text-xs font-bold uppercase tracking-wide text-link">{{ e.s.day|date:"l j F" }}{% if e.s.time %}, {{ e.s.time|time:"H:i" }}{% endif %}</p>
           <p class="mt-1 truncate text-lg font-bold text-content">{{ e.s.title }}</p>
           <p class="mb-2 truncate text-xs text-content-muted"><span class="text-[10px] font-semibold uppercase tracking-wide">{{ e.s.type_label }}</span>{% if e.s.detail %} · {{ e.s.detail }}{% endif %}</p>
-          {% include "components/place_line.html" with place=e.s.place count=e.s.count count_label=e.s.count_label only %}
+          {% include "components/place_line.html" with place=e.s.place only %}
+          {% include "components/_availability.html" with s=e.s only %}
         </div>
       </a>
     {% endwith %}
@@ -49,14 +50,14 @@ next activities. Delete with the view (static_page_views.home_options) once one 
   {# ── OPTION F ── #}
   <section class="mb-12">
     <p class="mb-1 text-xs font-bold uppercase tracking-widest text-link">Opzione F · Miniatura solo se l'immagine è vera</p>
-    <p class="mb-4 text-sm text-content-muted">Le righe compatte con una miniatura a destra solo quando c'è un'immagine vera (la copertina del gioco o dell'evento, quella dell'associazione); senza, niente segnaposto.</p>
+    <p class="mb-4 text-sm text-content-muted">Le righe compatte con una miniatura a destra solo quando c'è un'immagine vera (la copertina del gioco o dell'evento); senza, niente segnaposto.</p>
     <h2 class="mb-3 text-lg font-bold text-content">Le tue prossime attività</h2>
     <style>.ho-thumb > a > div:last-child { padding-right: 4.25rem; }</style>
     <ul class="space-y-2">
       {% for e in entries %}
         <li class="relative{% if e.real_image %} ho-thumb{% endif %}">
           {% appointment_row e.kind e.item mine=True compact=True %}
-          {% if e.real_image %}<img src="{{ e.real_image }}" alt="" class="pointer-events-none absolute right-2 top-1/2 h-12 w-12 -translate-y-1/2 rounded-lg border border-divider object-cover">{% endif %}
+          {% if e.real_image %}<img src="{{ e.real_image }}" alt="" class="pointer-events-none absolute right-2 top-1/2 h-12 w-12 -translate-y-1/2 rounded-lg border border-divider object-contain">{% endif %}
         </li>
       {% endfor %}
     </ul>
@@ -65,7 +66,7 @@ next activities. Delete with the view (static_page_views.home_options) once one 
   {# ── OPTION G ── #}
   <section class="mb-12">
     <p class="mb-1 text-xs font-bold uppercase tracking-widest text-link">Opzione G · Le righe delle liste, più leggere</p>
-    <p class="mb-4 text-sm text-content-muted">Le righe di «Le mie attività» e della ricerca, con la copertina sul bordo sinistro, con le stesse regole delle righe compatte.</p>
+    <p class="mb-4 text-sm text-content-muted">Le righe di «Le mie attività» e della ricerca, con la copertina a destra, con le stesse regole delle righe compatte.</p>
     <h2 class="mb-3 text-lg font-bold text-content">Le tue prossime attività</h2>
     <ul class="space-y-2">{% for e in entries %}<li>{% include "components/appointment_row.html" with s=e.g url=e.s.url csrf_token=csrf_token only %}</li>{% endfor %}</ul>
   </section>

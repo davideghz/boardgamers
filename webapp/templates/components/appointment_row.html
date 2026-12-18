@@ -1,12 +1,4 @@
 {% load custom_tags %}
-{% comment %}
-A table, an event or a festival in a list (appointment_row): its body (components/appointment_body.html)
-with the cover on the left edge, as tall as the row; or, `compact` (the user's own lists), no cover
-and the date block itself as the left edge. A festival has its violet (`festival`) on its left edge, as on
-its type (its card is its page's band). The whole row is the link; `actions` (label, url, icon) sit
-under it as links of their own, `post_actions` (PostAction) as buttons, each in a form of its own,
-after a `caption`.
-{% endcomment %}
 {% if actions or post_actions %}<div class="rounded-xl border border-divider bg-surface transition-shadow hover:shadow-md{% if s.kind == 'festival' %} border-l-4 border-l-festival{% endif %}">{% endif %}
 <a href="{{ url }}"
    class="group relative flex items-stretch overflow-hidden {% if actions or post_actions %}rounded-t-xl{% else %}rounded-xl border border-divider bg-surface transition-shadow hover:shadow-md{% if s.kind == 'festival' %} border-l-4 border-l-festival{% endif %}{% endif %} text-decoration-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus">
@@ -18,12 +10,10 @@ after a `caption`.
     {% endif %}
     <div class="min-w-0 flex-1 px-3 py-1.5">{% include "components/appointment_body.html" with date_outside=True %}</div>
   {% else %}
-    {# The cover fills a box of its own, so its aspect ratio never sets the row's height #}
-    <div class="relative min-h-[84px] w-[84px] flex-shrink-0 border-r border-divider bg-surface-input sm:min-h-24 sm:w-24">
-      <img loading="lazy" decoding="async" src="{{ s.image_url }}" alt="" class="absolute inset-0 h-full w-full object-cover">
-    </div>
-    <div class="min-w-0 flex-1 py-3 pl-3">{% include "components/appointment_body.html" %}</div>
-    <span class="flex items-center px-3">{% include "components/icon.html" with name="chevron-right" class="w-4 h-4 text-content-muted" only %}</span>
+    <div class="min-w-0 flex-1 {% if by_date %}px-3 py-2{% else %}p-3{% endif %}">{% include "components/appointment_body.html" %}</div>
+    {% if s.image_url and not by_date %}
+      <img loading="lazy" decoding="async" src="{{ s.image_url }}" alt="" class="mr-3 hidden h-12 w-12 shrink-0 self-center object-contain min-[360px]:block sm:h-16 sm:w-16">
+    {% endif %}
   {% endif %}
 </a>
 {% if actions %}

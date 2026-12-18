@@ -91,6 +91,10 @@
           {% trans "No upcoming activities." as empty_message %}
         {% endif %}
         {% empty_state empty_message icon="calendar" %}
+        {% if not has_filters and tab != 'past' %}
+          {% url 'appointment-search' as search_url %}
+          <div class="mt-3 text-center">{% trans "Activities" context "navigation" as search_title %}{% button search_title url=search_url icon="calendar" %}</div>
+        {% endif %}
       {% endif %}
     </div>
   </div>

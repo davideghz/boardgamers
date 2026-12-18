@@ -41,6 +41,17 @@ class DevPagesTest(TestCase):
                 self.assertContains(response, title)
 
     @WITH_DEBUG
+    def test_activity_comparison_is_a_standalone_preview(self):
+        response = self.client.get(reverse('dev-activity-comparison'))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['Content-Type'], 'text/html; charset=utf-8')
+        page = b''.join(response.streaming_content).decode()
+        for stamp in ('8915632', '67b1c28', 'Gloomhaven', 'Venerdì in asso', 'Vicenza Comics', 'data:image/jpeg;base64,'):
+            self.assertIn(stamp, page)
+        self.assertNotIn('file:///', page)
+        self.assertNotIn('<script src=', page)
+
+    @WITH_DEBUG
     def test_not_linked_from_the_site(self):
         for name in ('home', 'login', 'about', 'django.contrib.sitemaps.views.sitemap'):
             with self.subTest(name):

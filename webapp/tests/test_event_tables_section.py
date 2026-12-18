@@ -96,6 +96,10 @@ class EventTablesSectionTest(TestCase):
         self.assertNotIn('Second day table', self.section(self.page(event=fair)))
         section = self.section(self.page(event=fair, day=second.isoformat()))
         self.assertIn('Second day table', section)
+        response = self.client.get(fair.get_absolute_url(), {'day': second.isoformat()})
+        self.assertEqual(response.context['hero_day'].date, second)
+        Event.objects.filter(pk=fair.pk).update(show_participants=False)
+        self.assertNotIn('hero_expected', self.client.get(fair.get_absolute_url()).context)
         self.assertIn(f'?day={first:%Y-%m-%d}', section)
 
     def test_who_may_create_a_table_gets_the_button(self):
@@ -106,8 +110,7 @@ class EventTablesSectionTest(TestCase):
 
 
 class TableCoverTest(TestCase):
-    """A table with a game shows a cover, its game's or the default one, never «Game TBD»: that is
-    only for a table without a game (partials/_table_cover.html)."""
+    """No placeholder artwork, with or without a game."""
 
     @classmethod
     def setUpTestData(cls):
@@ -119,9 +122,12 @@ class TableCoverTest(TestCase):
         url = reverse('event_table_detail', args=[table.event.slug, table.slug])
         response = self.client.get(url)
         self.assertNotContains(response, italian('Game TBD'))
-        self.assertContains(response, f'src="{table.cover_url}"')
+        self.assertNotContains(response, f'src="{table.cover_url}"')
+        self.assertContains(response, 'bg-brand-gradient')
         section = self.client.get(table.event.get_absolute_url()).content.decode()
-        self.assertIn(f'src="{table.cover_url}"', section)
+        section = section.split('id="event-tables"', 1)[1].split("</section>", 1)[0]
+        self.assertIn(str(table.game), section)
+        self.assertNotIn(f'src="{table.cover_url}"', section)
 
     def test_a_table_without_a_game(self):
         table = Table.objects.get(title='Tavolo in fiera')

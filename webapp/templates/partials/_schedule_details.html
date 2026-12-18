@@ -1,0 +1,11 @@
+{% load i18n %}
+{% if schedule|length > 1 %}
+  <details class="text-sm text-content-soft">
+    <summary class="cursor-pointer py-1 font-semibold text-link">{% trans "All dates and times" %} ({{ schedule|length }})</summary>
+    <ul class="space-y-1">
+      {% for day in schedule %}
+        <li>{{ day.date|date:"D j M Y" }} {% include "festivals/_date_hours.html" with day=day only %}</li>
+      {% endfor %}
+    </ul>
+  </details>
+{% endif %}
