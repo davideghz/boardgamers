@@ -186,16 +186,21 @@ class SendEmailVerificationCodeTest(TestCase):
 
     @mock.patch('webapp.views.auth_views.emails.send_user_email_verification_code')
     def test_unverified_user_gets_the_email(self, send):
+        from webapp.models import EmailVerificationCode
+        EmailVerificationCode.objects.filter(user_profile=self.profile).delete()
         self.client.force_login(self.profile.user, backend='django.contrib.auth.backends.ModelBackend')
-        self.client.get(self.url)
+        self.client.post(self.url)
 
-        send.assert_called_once_with(self.profile, next_url='')
+        send.assert_called_once()
+        self.assertEqual(send.call_args.args, (self.profile,))
+        self.assertEqual(send.call_args.kwargs['next_url'], '')
+        self.assertEqual(len(send.call_args.kwargs['code']), 6)
 
     @mock.patch('webapp.views.auth_views.emails.send_user_email_verification_code')
     def test_verified_user_gets_nothing(self, send):
         self.profile.is_email_verified = True
         self.profile.save(update_fields=['is_email_verified'])
         self.client.force_login(self.profile.user, backend='django.contrib.auth.backends.ModelBackend')
-        self.client.get(self.url)
+        self.client.post(self.url)
 
         send.assert_not_called()

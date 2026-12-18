@@ -142,6 +142,16 @@ class UiSmokeTest(TestCase):
                 self.assertEqual(response.status_code, 302)
                 self.assertIn(reverse('login'), response['Location'])
 
+    def test_verify_email_page_renders_for_unverified_user(self):
+        url = reverse('email-verify-code')
+        anon = self.client.get(url)
+        self.assertEqual(anon.status_code, 302)
+        self.assertIn(reverse('login'), anon['Location'])
+
+        unverified = UserProfileFactory(is_email_verified=False)
+        self.client.force_login(unverified.user)
+        self._assert_renders('email_verify_code', url)
+
     def test_manage_pages_render_for_their_manager(self):
         for page, (owner, url) in self._manage_pages().items():
             self._login(owner)

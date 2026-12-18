@@ -14,6 +14,7 @@ from webapp.forms import UserProfileForm, UserNotificationPreferencesForm, Guest
 from webapp.models import (
     GuestProfile, Member, Membership, Notification, Table,
 )
+from webapp.services import memberships as memberships_service
 from webapp.services.appointments import paginate_appointments
 from webapp.services.my_activities import my_activities
 from webapp.services.viewer import get_viewer
@@ -133,7 +134,7 @@ def notifications(request, template_name='accounts/account_notifications.html'):
 
     # Recupera tutte le notifiche dell'utente
     user_notifications = (Notification.objects.filter(Table.public_condition('table__'), recipient=user_profile)
-                          .select_related('table', 'location', 'event', 'festival').order_by('-created_at'))
+                          .select_related('table', 'location', 'member', 'event', 'festival').order_by('-created_at'))
 
     # Aggiorna in blocco quelle non ancora lette
     user_notifications.filter(is_read=False).update(is_read=True)
@@ -180,6 +181,8 @@ def memberships(request, template_name='accounts/account_memberships.html'):
     return render(request, template_name, {
         'active_memberships': active_memberships,
         'past_memberships': past_memberships,
+        'claimable_members': memberships_service.claimable_members(user_profile),
+        'show_push_prompt': request.session.pop('prompt_push', False),
         'meta': Meta(
             title=_("My Memberships"),
             description=_("View your active and past memberships."),

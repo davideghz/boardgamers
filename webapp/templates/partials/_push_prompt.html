@@ -1,0 +1,68 @@
+{% load i18n custom_tags %}
+{# Contextual push notification soft-prompt: shown only after high-intent actions (follow/claim/request) #}
+{# and triggers the native Notification.requestPermission() strictly inside a user click gesture. #}
+{# Pass `preview=True` (and optional `id_suffix`) in /dev/ui/ to render the static card in both themes. #}
+{% if preview or show_push_prompt and user.is_authenticated and vapid_public_key %}
+<section id="push-soft-prompt{% if id_suffix %}-{{ id_suffix }}{% endif %}"{% if not preview %} hidden{% endif %} aria-labelledby="push-soft-prompt-title{% if id_suffix %}-{{ id_suffix }}{% endif %}"
+         class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-xl border border-divider bg-surface p-4">
+  <div class="flex items-start gap-3 min-w-0">
+    <span class="mt-0.5 text-link">{% include "components/icon.html" with name="bell" class="w-5 h-5" only %}</span>
+    <div class="min-w-0">
+      <h2 id="push-soft-prompt-title{% if id_suffix %}-{{ id_suffix }}{% endif %}" class="text-sm font-bold text-content">{% trans "Get notified on this device" %}</h2>
+      <p id="push-soft-prompt-text{% if id_suffix %}-{{ id_suffix }}{% endif %}" class="mt-0.5 text-xs text-content-muted">
+        {% trans "Turn on push notifications to hear right away about new tables, events and membership updates." %}
+      </p>
+    </div>
+  </div>
+  <div class="flex items-center gap-2 sm:flex-shrink-0">
+    {% trans "Enable notifications" as enable_push_label %}
+    {% trans "Not now" as not_now_label %}
+    {% if preview %}
+      {% button enable_push_label type="button" size="sm" icon="bell" %}
+      {% button not_now_label type="button" variant="secondary" size="sm" %}
+    {% else %}
+      {% button enable_push_label type="button" size="sm" icon="bell" label_id="push-soft-enable" %}
+      {% button not_now_label type="button" variant="secondary" size="sm" label_id="push-soft-dismiss" %}
+    {% endif %}
+  </div>
+</section>
+{% if not preview %}
+<script>
+  (function () {
+    const box = document.getElementById('push-soft-prompt');
+    if (!box) return;
+    if (!('Notification' in window) || Notification.permission !== 'default') return;
+    if (!window.ensurePushSubscription) return;
+    try {
+      if (localStorage.getItem('bg:pushPromptDismissed') === '1') return;
+    } catch (e) {}
+
+    box.hidden = false;
+
+    const enableBtn = document.getElementById('push-soft-enable').closest('button');
+    const dismissBtn = document.getElementById('push-soft-dismiss').closest('button');
+    const textEl = document.getElementById('push-soft-prompt-text');
+
+    dismissBtn.addEventListener('click', function () {
+      box.hidden = true;
+      try { localStorage.setItem('bg:pushPromptDismissed', '1'); } catch (e) {}
+    });
+
+    enableBtn.addEventListener('click', async function () {
+      enableBtn.disabled = true;
+      const result = await window.ensurePushSubscription({ force: true });
+      if (result === 'subscribed') {
+        textEl.textContent = '{% trans "Push notifications are active on this device."|escapejs %}';
+        textEl.className = 'mt-0.5 text-xs font-semibold text-success';
+        enableBtn.hidden = true;
+        dismissBtn.hidden = true;
+      } else if (result === 'denied') {
+        box.hidden = true;
+      } else {
+        enableBtn.disabled = false;
+      }
+    });
+  })();
+</script>
+{% endif %}
+{% endif %}

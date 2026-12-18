@@ -1,0 +1,27 @@
+{% extends "emails/base/base_email_html.html" %}
+
+{% load i18n %}
+
+{% block title %}
+  {% if approved %}{% trans "Membership approved" %}{% else %}{% trans "Membership request not accepted" %}{% endif %}
+{% endblock title %}
+
+{% block main_content %}
+  {% trans "Hey" %} {{ nickname }},<br><br>
+  {% if approved %}
+    {% blocktrans with location=location_name %}Your membership for <strong>{{ location }}</strong> has been approved!{% endblocktrans %}
+    {% if end_date %}<br>{% blocktrans with date=end_date|date:"d/m/Y" %}Active until {{ date }}.{% endblocktrans %}{% endif %}<br><br>
+    {% trans "You can now join members-only activities and use the club's member perks." %}
+  {% else %}
+    {% blocktrans with location=location_name %}Your membership request for <strong>{{ location }}</strong> was not accepted.{% endblocktrans %}<br><br>
+    {% trans "If you think this is a mistake, contact the association managers." %}
+  {% endif %}
+{% endblock main_content %}
+
+{% block cta_label %}
+  {% if approved %}{% trans "Open location" %}{% else %}{% trans "My memberships" %}{% endif %}
+{% endblock cta_label %}
+
+{% block cta_href %}
+  {{ button_href }}
+{% endblock cta_href %}

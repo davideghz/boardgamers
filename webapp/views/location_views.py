@@ -33,11 +33,12 @@ from webapp.forms import LocationForm, LocationManageDataForm, AddLocationManage
     MembershipRequestForm, MembershipEditForm, MembershipDocumentForm, LocationGameForm, LocationPermissionsForm, \
     PhysicalTableForm, LocationGameTagForm, LocationGameWithdrawalForm, BGGCollectionImportForm, AddLocationNetworkForm, \
     LocationNetworkForm, LocationGamesCSVImportForm, LocationLibrarySettingsForm
+from webapp.messages import MSG_VERIFY_EMAIL_BEFORE_PROCEEDING
 from webapp.models import Location, Table, UserProfile, Comment, Game, LocationFollower, Member, Membership, \
     MembershipDocument, LocationGame, LocationGameTag, TelegramGroupConfig, Player, Event, \
     PhysicalTable, LocationNetwork, Network, GuestProfile, ResultMode, FestivalLinkRequest
 from webapp.services.bgg import BGGCollectionError, fetch_bgg_collection, import_games_from_bgg, normalize_bgg_id
-from webapp.services import csv_export, game_loans, member_documents
+from webapp.services import csv_export, game_loans, member_documents, memberships as memberships_service
 from webapp.services.appointments import ACTIVITY_CARDS, by_day, events_at, past_events
 from webapp.services.event_attendance import day_attendance
 from webapp.services.event_games import location_entries, location_library, location_library_preview
@@ -45,6 +46,7 @@ from webapp.services.manager_todo import manager_todo
 from webapp.services.viewer import MANAGER, get_viewer
 from webapp.services.station_conflicts import station_conflict_ids
 from webapp.services.tables import reopen_location_leaderboards
+from webapp.views.auth_views import get_next_url, get_verify_code_url
 from webapp.views.event_views import (
     LIBRARY_MANAGE_PAGE, answer_link_request, library_context, library_list_query, upcoming_events_queryset,
 )
@@ -224,10 +226,12 @@ class LocationDetailView(DetailView):
             table_creation = visitor_access(location.table_creation_permission)
             table_join = visitor_access(location.table_join_permission)
             event_creation = visitor_access(location.event_creation_permission)
+            event_join = visitor_access(location.event_join_permission)
         else:
             table_creation = viewer.table_creation_access(location)
             table_join = viewer.table_join_access(location)
             event_creation = viewer.event_creation_access(location)
+            event_join = viewer.event_join_access(location)
 
         # Prefetching per ottimizzare le query
         comments_prefetch = Prefetch('comments', queryset=Comment.objects.select_related('author', 'author__user'))
@@ -331,6 +335,19 @@ class LocationDetailView(DetailView):
         context['past_appointments'] = by_day(
             past_tables[:ACTIVITY_CARDS], ended_events, today, past=True)[:ACTIVITY_CARDS]
         context['event_creation'] = event_creation
+        context['event_join'] = event_join
+        context['needs_membership_to_participate'] = (
+            table_creation.needs_membership or table_join.needs_membership or event_join.needs_membership
+        )
+        claimable = (
+            memberships_service.claimable_members(viewer.profile, location=location)
+            if viewer.is_authenticated and not table_creation.is_manager and not context['membership']
+            else []
+        )
+        context['claimable_member'] = claimable[0] if claimable else None
+        context['show_push_prompt'] = (
+            self.request.session.pop('prompt_push', False) if viewer.is_authenticated else False
+        )
         context['day_attendance'] = day_attendance([*upcoming_events, *ended_events])
         context['today'] = today
         context['meta'] = location.as_meta(self.request)
@@ -345,6 +362,14 @@ class LocationCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView):
     form_class = LocationForm
     template_name = 'locations/location_add_or_edit.html'
     success_message = _("Location was created successfully")
+
+    def dispatch(self, request, *args, **kwargs):
+        if request.user.is_authenticated and not (
+            request.user.user_profile.is_email_verified or request.user.is_superuser
+        ):
+            messages.warning(request, MSG_VERIFY_EMAIL_BEFORE_PROCEEDING)
+            return redirect(get_verify_code_url(request.get_full_path()))
+        return super().dispatch(request, *args, **kwargs)
 
     def get_form_class(self):
         return LocationForm
@@ -528,6 +553,7 @@ class FollowLocationView(LoginRequiredMixin, View):
 
         if created:
             # Nuovo follow
+            request.session['prompt_push'] = True
             messages.success(request, _("You are now following %(name)s.") % {'name': location.name})
         else:
             # Già seguiva → unfollow
@@ -905,13 +931,15 @@ class ApproveMembershipView(LoginRequiredMixin, View):
             if pending:
                 pending.status = Membership.REJECTED
                 pending.save()
+                transaction.on_commit(
+                    lambda: memberships_service.notify_membership_decision(pending, approved=False)
+                )
                 messages.success(request, _("Membership for %(name)s rejected.") % {'name': member.full_name})
             return redirect('location-manage-members', slug=location.slug)
 
         if action == 'approve':
             form = ApproveMembershipForm(request.POST)
             if form.is_valid():
-                import datetime
                 pending = member.memberships.filter(status=Membership.PENDING).first()
                 if pending:
                     pending.status = Membership.ACTIVE
@@ -921,6 +949,9 @@ class ApproveMembershipView(LoginRequiredMixin, View):
                     pending.signed_document = form.cleaned_data.get('signed_document', False)
                     pending.approved_by = user_profile
                     pending.save()
+                    transaction.on_commit(
+                        lambda: memberships_service.notify_membership_decision(pending, approved=True)
+                    )
                     messages.success(request, _("Membership for %(name)s approved.") % {'name': member.full_name})
                 return redirect('location-manage-members', slug=location.slug)
 
@@ -1107,6 +1138,14 @@ class MembershipDocumentActionView(LoginRequiredMixin, View):
 class RequestMembershipView(LoginRequiredMixin, View):
     """View for a logged-in user to request a membership for a location."""
 
+    def dispatch(self, request, *args, **kwargs):
+        if request.user.is_authenticated and not (
+            request.user.user_profile.is_email_verified or request.user.is_superuser
+        ):
+            messages.warning(request, MSG_VERIFY_EMAIL_BEFORE_PROCEEDING)
+            return redirect(get_verify_code_url(request.get_full_path()))
+        return super().dispatch(request, *args, **kwargs)
+
     def _get_existing_membership(self, user_profile, location):
         """A membership that blocks the request: pending, or active and not yet renewable."""
         return Membership.blocking_request(user_profile, location)
@@ -1115,12 +1154,15 @@ class RequestMembershipView(LoginRequiredMixin, View):
         """
         The request form also collects the personal data the association needs
         on its membership form. Bind it to the member record of this location
-        when there is one, otherwise prefill it from the member's most recent
+        when there is one (or to a single unlinked record matching the user's
+        verified email), otherwise prefill it from the member's most recent
         record elsewhere, falling back to the account's own details.
         """
         member = Member.objects.filter(location=location, user_profile=user_profile).first()
+        if member is None:
+            member = memberships_service.find_unlinked_member_by_email(location, user_profile)
         known = {
-            'first_name': request.user.first_name or user_profile.nickname,
+            'first_name': request.user.first_name or '',
             'last_name': request.user.last_name or '',
             'email': request.user.email or '',
             'phone_number': user_profile.phone or '',
@@ -1138,11 +1180,16 @@ class RequestMembershipView(LoginRequiredMixin, View):
 
     def _render(self, request, location, form):
         documents = list(location.membership_documents.filter(is_active=True))
+        is_following = LocationFollower.objects.filter(
+            user_profile=request.user.user_profile, location=location,
+        ).exists()
         return render(request, 'locations/location_request_membership.html', {
             'location': location,
             'form': form,
             'documents': documents,
             'signs_online': any(document.is_online for document in documents),
+            'is_following': is_following,
+            'next': get_next_url(request),
             'meta': Meta(
                 title=_("Request Membership – %(name)s") % {'name': location.name},
             ),
@@ -1168,16 +1215,31 @@ class RequestMembershipView(LoginRequiredMixin, View):
 
         if form.is_valid():
             # Check if there's already a pending or active membership
-            if member is not None and self._get_existing_membership(user_profile, location):
+            if self._get_existing_membership(user_profile, location):
                 messages.warning(request, _("You already have a pending or active membership for this location."))
                 return redirect('location-detail', slug=location.slug)
 
             # The form doubles as the member's personal data: create the member
-            # record on the first request, update it on a later one.
+            # record on the first request, update/link it on a later or unlinked one.
+            was_unlinked = member is not None and member.user_profile_id is None
             member = form.save(commit=False)
             member.location = location
             member.user_profile = user_profile
             member.save()
+
+            if form.cleaned_data.get('follow_location'):
+                LocationFollower.objects.get_or_create(user_profile=user_profile, location=location)
+            request.session['prompt_push'] = True
+
+            next_url = get_next_url(request)
+
+            # If we just linked an unlinked member who already holds an active membership, no new request needed.
+            if was_unlinked and member.active_membership is not None:
+                messages.success(
+                    request,
+                    _("Your existing membership for %(name)s is now linked to your account.") % {'name': location.name},
+                )
+                return redirect(next_url or reverse('location-detail', kwargs={'slug': location.slug}))
 
             # Create pending membership
             membership = Membership.objects.create(
@@ -1185,9 +1247,13 @@ class RequestMembershipView(LoginRequiredMixin, View):
                 status=Membership.PENDING,
                 notes=form.cleaned_data.get('notes', ''),
             )
+            transaction.on_commit(lambda: memberships_service.notify_membership_request(membership))
+
             # Documents signed online come right after the request, one by one.
             to_sign = member_documents.pending_online_documents(membership).first()
             if to_sign is not None:
+                if next_url:
+                    request.session['membership_return_url'] = next_url
                 messages.success(request, _("Membership request sent. Now read and sign the documents."))
                 return redirect('location-sign-document', slug=location.slug, document_uuid=to_sign.uuid)
             messages.success(request, _("Membership request sent. A manager will review it."))
@@ -1195,9 +1261,41 @@ class RequestMembershipView(LoginRequiredMixin, View):
                 messages.info(request, _(
                     "Remember to print and sign the membership documents: you can download "
                     "them from \"My memberships\"."))
-            return redirect('location-detail', slug=location.slug)
+            return redirect(next_url or reverse('location-detail', kwargs={'slug': location.slug}))
 
         return self._render(request, location, form)
+
+
+class ClaimMemberView(LoginRequiredMixin, View):
+    """Link an unlinked Member matching the user's verified email and auto-follow the location."""
+
+    def post(self, request, slug, member_uuid):
+        location = get_object_or_404(Location, slug=slug)
+        member = get_object_or_404(Member, uuid=member_uuid, location=location)
+        profile = request.user.user_profile
+        next_url = get_next_url(request) or reverse('location-detail', kwargs={'slug': location.slug})
+
+        if memberships_service.claim_member(profile, member):
+            request.session['prompt_push'] = True
+            messages.success(
+                request,
+                _("Account linked as a member of %(name)s. You are now following this location too.")
+                % {'name': location.name},
+            )
+        else:
+            messages.warning(request, _("This membership record could not be linked to your account."))
+        return redirect(next_url)
+
+
+class DismissMemberClaimView(LoginRequiredMixin, View):
+    """Hide the member claim prompt for this user and unlinked Member."""
+
+    def post(self, request, slug, member_uuid):
+        location = get_object_or_404(Location, slug=slug)
+        member = get_object_or_404(Member, uuid=member_uuid, location=location)
+        memberships_service.dismiss_member_claim(request.user.user_profile, member)
+        next_url = get_next_url(request) or reverse('location-detail', kwargs={'slug': location.slug})
+        return redirect(next_url)
 
 
 # ---- Game Library Management Views ----

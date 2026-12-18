@@ -9,6 +9,18 @@
     <h1 class="text-2xl font-extrabold text-content">{% trans "My memberships" %}</h1>
   </div>
 
+  {% if show_push_prompt %}
+    <div class="mb-6">{% include "partials/_push_prompt.html" %}</div>
+  {% endif %}
+
+  {% if claimable_members %}
+    <div class="space-y-3 mb-8">
+      {% for claimable in claimable_members %}
+        {% include "partials/_member_claim_banner.html" with member=claimable next_url=request.get_full_path csrf_token=csrf_token only %}
+      {% endfor %}
+    </div>
+  {% endif %}
+
   {# ── Active / Pending ───────────────────────────────────────────────── #}
   {% if active_memberships %}
     <h2 class="text-xs font-bold uppercase tracking-widest text-content-muted mb-3">{% trans "Active memberships" %}</h2>
@@ -112,7 +124,7 @@
         </svg>
       </div>
       <p class="text-sm font-semibold text-content">{% trans "No active memberships" %}</p>
-      <p class="text-xs text-content-muted mt-1">{% trans "Some locations manage memberships on board-gamers. In questo momento non hai membership attive." %}</p>
+      <p class="text-xs text-content-muted mt-1">{% trans "Some locations manage memberships on Board Gamers. You have no active memberships right now." %}</p>
     </div>
   {% endif %}
 
