@@ -26,6 +26,14 @@ def km(value):
 
 
 @register.filter
+def complexity(weight):
+    """A game's BoardGameGeek weight as the level of the library's filter: rendered, its label
+    («Complessità media»); `value` and `short_label` («Media») for a «Complessità» title."""
+    from webapp.services.game_filters import complexity_level
+    return complexity_level(weight)
+
+
+@register.filter
 def render_markdown(value):
     if not value:
         return ""

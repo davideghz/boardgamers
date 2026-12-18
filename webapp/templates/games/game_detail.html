@@ -93,13 +93,9 @@
           <p class="text-xs text-content-muted">{% trans "Complexity" %}</p>
           <div class="flex items-baseline gap-1.5">
             <p class="text-sm font-semibold text-content">{{ game.weight }}/5</p>
-            {% if game.weight < 2.5 %}
-              <p class="text-xs text-success font-medium">{% trans "Light" %}</p>
-            {% elif game.weight < 3.5 %}
-              <p class="text-xs text-warning font-medium">{% trans "Medium" %}</p>
-            {% else %}
-              <p class="text-xs text-danger font-medium">{% trans "Heavy" %}</p>
-            {% endif %}
+            {% with level=game.weight|complexity %}
+              <p class="text-xs font-medium {% if level.value == 'light' %}text-success{% elif level.value == 'medium' %}text-warning{% else %}text-danger{% endif %}">{{ level.short_label }}</p>
+            {% endwith %}
           </div>
         </div>
       </div>
