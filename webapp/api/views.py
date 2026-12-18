@@ -9,6 +9,7 @@ from django.utils.timezone import now
 from webapp.models import Table, Location, Game
 from webapp.api.serializers import TableSerializer
 from webapp.services.bgg import search_bgg, import_game_from_bgg, fetch_bgg_classifications
+from webapp.services.event_games import picker_game_payload
 
 logger = logging.getLogger(__name__)
 
@@ -69,14 +70,11 @@ def bgg_search_view(request):
     # Base games before expansions; names starting with the query first
     local_qs = (
         Game.objects.filter(name__icontains=query)
+        .defer('description')
         .annotate(prefix_match=Case(When(name__istartswith=query, then=0), default=1))
         .order_by('is_expansion', 'prefix_match', 'name')[:15]
     )
-    local_data = [
-        {'id': g.id, 'name': g.name, 'year_published': g.year_published,
-         'min_players': g.min_players, 'max_players': g.max_players, 'is_expansion': g.is_expansion}
-        for g in local_qs
-    ]
+    local_data = [picker_game_payload(g) for g in local_qs]
     return Response({'local': local_data})
 
 
@@ -112,9 +110,7 @@ def bgg_search_external_view(request):
     for r in bgg_results:
         game = existing.get(r['bgg_id'])
         if game:
-            r.update({'id': game.id, 'name': game.name, 'year_published': game.year_published,
-                      'min_players': game.min_players, 'max_players': game.max_players,
-                      'is_expansion': game.is_expansion})
+            r.update(picker_game_payload(game))
         else:
             info = classifications.get(r['bgg_id'])
             r['is_expansion'] = bool(info and info['is_expansion'])
@@ -145,7 +141,4 @@ def bgg_import_view(request):
     if not game:
         return Response({'error': 'Game not found on BGG'}, status=404)
 
-    return Response({
-        'id': game.id, 'name': game.name,
-        'min_players': game.min_players, 'max_players': game.max_players,
-    })
+    return Response(picker_game_payload(game))

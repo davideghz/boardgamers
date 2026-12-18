@@ -265,3 +265,30 @@ class SwitchFieldTest(TestCase):
         self.assertIn('aria-invalid="true"', html)
         self.assertIn(f'aria-describedby="{field.id_for_label}_helptext {field.auto_id}_error"', html)
 
+
+class ErrorSummaryTest(TestCase):
+    def test_underlines_only_the_label_and_renders_in_dev_ui(self):
+        from django import forms
+        from webapp.forms import TailwindForm
+
+        class Sample(TailwindForm):
+            max_players = forms.IntegerField(label='Massimo giocatori')
+
+            def clean_max_players(self):
+                raise forms.ValidationError('Troppo basso.')
+
+        form = Sample({'max_players': '2'})
+        self.assertFalse(form.is_valid())
+        html = render('{% error_summary form %}', form=form)
+        self.assertIn('id="error-summary" tabindex="-1" role="alert"', html)
+        self.assertIn('focus:outline-none', html)
+        self.assertNotIn('focus-visible:ring-focus"\n', html)
+        self.assertIn('>Massimo giocatori</span>: Troppo basso.', html)
+
+        with override_settings(DEBUG=True):
+            req = RequestFactory().get('/dev/ui/')
+            req.user = AnonymousUser()
+            gallery = ui_gallery(req).content.decode()
+            self.assertIn('error_summary · field_errors', gallery)
+            self.assertNotIn('id="error-summary"', gallery)  # preview does not hijack focus on /dev/ui/
+

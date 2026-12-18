@@ -1,17 +1,27 @@
 {% load i18n %}
 {% comment %}
 What to fix, at the top of a form sent with errors (plan F4, after GOV.UK's error summary):
-it takes the focus on load (base_webapp.html) and each entry leads to its field.
+it takes the focus on load (base_webapp.html) without drawing a ring around the non-interactive
+container; each entry links to its field with the underline on the field's label alone.
 {% endcomment %}
 {% if errors %}
-  <div id="error-summary" tabindex="-1" role="alert" aria-labelledby="error-summary-title" data-error-summary
-       class="rounded-xl border-2 border-danger bg-danger-soft p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
-    <h2 id="error-summary-title" class="text-sm font-bold text-danger">
-      {% blocktrans count n=errors|length %}There is a problem to fix{% plural %}There are {{ n }} problems to fix{% endblocktrans %}
+  <div{% if not preview %} id="error-summary" tabindex="-1" role="alert" aria-labelledby="error-summary-title" data-error-summary{% endif %}
+       class="rounded-xl border border-danger/35 bg-danger-soft p-4 focus:outline-none">
+    <h2{% if not preview %} id="error-summary-title"{% endif %} class="flex items-center gap-2 text-sm font-bold text-danger">
+      {% include "components/icon.html" with name="exclamation" class="h-4 w-4 text-danger" only %}
+      <span>{% blocktrans count n=errors|length %}There is a problem to fix{% plural %}There are {{ n }} problems to fix{% endblocktrans %}</span>
     </h2>
-    <ul class="mt-2 list-disc space-y-1 pl-5 text-sm text-content">
-      {% for message, anchor in errors %}
-        <li>{% if anchor %}<a href="#{{ anchor }}" data-error-link class="font-semibold text-danger underline">{{ message }}</a>{% else %}{{ message }}{% endif %}</li>
+    <ul class="mt-2 list-disc space-y-1.5 pl-5 text-sm text-content marker:text-danger/60">
+      {% for label, message, anchor in errors %}
+        <li>
+          {% if anchor and label %}
+            <a href="#{{ anchor }}" data-error-link class="group rounded text-content focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"><span class="font-semibold text-danger underline decoration-danger/40 underline-offset-2 group-hover:decoration-danger">{{ label }}</span>: {{ message }}</a>
+          {% elif anchor %}
+            <a href="#{{ anchor }}" data-error-link class="rounded font-semibold text-danger underline decoration-danger/40 underline-offset-2 hover:decoration-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">{{ message }}</a>
+          {% else %}
+            {{ message }}
+          {% endif %}
+        </li>
       {% endfor %}
     </ul>
   </div>

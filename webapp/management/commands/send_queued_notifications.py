@@ -101,7 +101,7 @@ class Command(BaseCommand):
                 with translation.override(language):
                     template_data = _html_and_text(
                         name=profile.nickname,
-                        title=table.title,
+                        title=table.display_title,
                         # game vuoto => nascosto nell'oggetto e "Non ancora deciso" nel corpo (via Handlebars)
                         game=game_name,
                         creator_name=table.author.nickname if table.author else gettext("a user"),
@@ -147,7 +147,7 @@ class Command(BaseCommand):
             with translation.override(language):
                 template_data = _html_and_text(
                     name=n.recipient.nickname,
-                    title=table.title,
+                    title=table.display_title,
                     game=table.game.name if table.game else "",
                     organizer_name=table.author.nickname if table.author else gettext("a user"),
                     location_name=table.location.name if table.location else gettext("Location not available"),

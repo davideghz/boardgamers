@@ -36,7 +36,7 @@ def _serialize_table(table, joined_table_ids, players_by_table):
     players = [p.display_name for p in players_by_table[table.pk]]
     return {
         'slug': table.slug,
-        'title': table.title,
+        'title': table.display_title,
         'game': table.game.name if table.game else '',
         'date': table.date.isoformat(),
         # 'l j E' = weekday + day + month in the locale's long-date form
@@ -397,7 +397,7 @@ def _serialize_detail(table, profile, request):
 
     return {
         'slug': table.slug,
-        'title': table.title,
+        'title': table.display_title,
         'game': table.game.name if table.game else '',
         'cover_url': table.cover_url,
         'date': table.date.isoformat(),

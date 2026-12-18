@@ -142,6 +142,31 @@
   </div>
 
   <div>
+    <h2 class="mb-3 text-xs font-bold uppercase tracking-wide text-content-muted">error_summary · field_errors</h2>
+    <div class="space-y-4">
+      {% if theme == 'dark' %}
+        {% with sample=error_sample.dark %}
+          {% error_summary sample preview=True %}
+          <div class="max-w-xs">
+            <label class="block text-xs font-semibold text-content-soft mb-1" for="{{ sample.max_players.id_for_label }}">{{ sample.max_players.label }}</label>
+            {{ sample.max_players }}
+            {% field_errors sample.max_players %}
+          </div>
+        {% endwith %}
+      {% else %}
+        {% with sample=error_sample.light %}
+          {% error_summary sample preview=True %}
+          <div class="max-w-xs">
+            <label class="block text-xs font-semibold text-content-soft mb-1" for="{{ sample.max_players.id_for_label }}">{{ sample.max_players.label }}</label>
+            {{ sample.max_players }}
+            {% field_errors sample.max_players %}
+          </div>
+        {% endwith %}
+      {% endif %}
+    </div>
+  </div>
+
+  <div>
     <h2 class="mb-3 text-xs font-bold uppercase tracking-wide text-content-muted">icon</h2>
     <div class="flex flex-wrap gap-3 text-content-soft">
       {% for name in icon_names %}
