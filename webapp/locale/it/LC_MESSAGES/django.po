@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 18:19+0100\n"
+"POT-Creation-Date: 2026-12-18 06:42+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -399,6 +399,9 @@ msgstr ""
 msgid "Optional: without one, the type names it"
 msgstr "Opzionale: senza nome si usa il tipo"
 
+msgid "Without a name, the event uses the chosen type."
+msgstr "Senza un nome, l'evento usa il tipo scelto."
+
 msgid "A button with a link needs a title."
 msgstr "Un pulsante con un link deve avere un titolo."
 
@@ -517,7 +520,9 @@ msgstr "Chiunque abbia un account. Ognuno gestisce i propri tavoli."
 msgid ""
 "Anyone who can join the events of %(name)s: now its members only. Each one "
 "runs their own tables."
-msgstr "Chi può partecipare agli eventi di %(name)s: ora solo i soci. Ognuno gestisce i propri tavoli."
+msgstr ""
+"Chi può partecipare agli eventi di %(name)s: ora solo i soci. Ognuno "
+"gestisce i propri tavoli."
 
 msgid ""
 "Turn on membership requests first: without them nobody can become a member."
@@ -3587,6 +3592,19 @@ msgstr ""
 "Clicca sul pulsante qui sotto per confermare il tuo indirizzo email e "
 "completare la configurazione del tuo account."
 
+msgid "Preview"
+msgstr "Anteprima"
+
+msgid ""
+"Choose a landscape image. Without a cover, the event uses the location image "
+"or the default image."
+msgstr ""
+"Scegli un’immagine orizzontale. In assenza di una copertina, l’evento usa "
+"l’immagine dell’associazione oppure quella predefinita."
+
+msgid "Cover image"
+msgstr "Immagine di copertina"
+
 msgid ""
 "The copies are drafts, to publish one by one: they take the venue, the "
 "settings, the categories, the spaces and the game library of this event."
@@ -3844,6 +3862,10 @@ msgstr ""
 "Disattivata: i tavoli restano interni, li vedono e li creano solo i gestori "
 "nel programma interno."
 
+#, python-brace-format
+msgid "{type} (default)"
+msgstr "{type} (predefinito)"
+
 msgid "The venue has approved this event’s use of its play areas and stations."
 msgstr ""
 "L'associazione ha autorizzato questo evento a usare le sue aree di gioco e "
@@ -3890,8 +3912,8 @@ msgstr "Vedi gli eventi"
 msgid "Create event"
 msgstr "Crea evento"
 
-msgid "Choose an organizing location"
-msgstr "Scegli l'associazione organizzatrice"
+msgid "Choose an organizing location."
+msgstr "Scegli l'associazione organizzatrice."
 
 msgid "You have no locations where you can create an event."
 msgstr "Non ci sono associazioni in cui puoi creare un evento."
@@ -3932,19 +3954,6 @@ msgstr "Condividi evento"
 
 msgid "General info"
 msgstr "Info generali"
-
-msgid "Cover image"
-msgstr "Immagine di copertina"
-
-msgid "Preview"
-msgstr "Anteprima"
-
-msgid ""
-"Choose a landscape image. Without a cover, the event uses the location image "
-"or the default image."
-msgstr ""
-"Scegli un’immagine orizzontale. In assenza di una copertina, l’evento usa "
-"l’immagine dell’associazione oppure quella predefinita."
 
 msgid "We'll use this to show the location on the map."
 msgstr "Lo useremo per mostrare l'associazione sulla mappa."
@@ -4231,7 +4240,9 @@ msgstr "Chi può creare i tavoli?"
 msgid ""
 "While the event is a draft, or its tables are not open to the public, only "
 "the managers create tables."
-msgstr "Finché l’evento è una bozza, o i suoi tavoli non sono aperti al pubblico, solo i gestori creano tavoli."
+msgstr ""
+"Finché l’evento è una bozza, o i suoi tavoli non sono aperti al pubblico, "
+"solo i gestori creano tavoli."
 
 msgid "Save permissions"
 msgstr "Salva permessi"
@@ -4287,6 +4298,9 @@ msgstr "Eventi organizzati"
 msgid "Create location event"
 msgstr "Crea evento"
 
+msgid "Date and time"
+msgstr "Data e ora"
+
 #, python-format
 msgid ""
 "It takes place at <strong>%(name)s</strong>, with its tables and its game "
@@ -4312,9 +4326,6 @@ msgstr ""
 msgid "First event? See how it works"
 msgstr "Primo evento? Scopri come funziona"
 
-msgid "Date and time"
-msgstr "Data e ora"
-
 msgid "Creating…"
 msgstr "Creazione in corso…"
 
@@ -4329,6 +4340,26 @@ msgid ""
 msgstr ""
 "Si gioca meglio in compagnia: invita i tuoi amici a venire con te alla "
 "manifestazione!"
+
+msgid "Festival dates"
+msgstr "Giornate della manifestazione"
+
+msgid ""
+"Choose the days your initiative will run. Opening hours are copied from the "
+"festival and can be edited afterwards."
+msgstr ""
+"Scegli le giornate in cui si svolgerà la tua iniziativa. Gli orari vengono "
+"copiati dalla manifestazione e si possono modificare in seguito."
+
+msgid ""
+"Some days have no opening hours yet: set them in the initiative's Dates "
+"before publishing it."
+msgstr ""
+"Alcune giornate non hanno ancora gli orari: indicali nelle Date "
+"dell’iniziativa prima di pubblicarla."
+
+msgid "Hours to be set"
+msgstr "Orari da definire"
 
 #, python-format
 msgid ""
@@ -4360,26 +4391,6 @@ msgstr ""
 "L’evento nasce in bozza e invia una richiesta agli organizzatori della "
 "manifestazione. Comparirà nella manifestazione una volta accettato e "
 "pubblicato."
-
-msgid "Festival dates"
-msgstr "Giornate della manifestazione"
-
-msgid ""
-"Choose the days your initiative will run. Opening hours are copied from the "
-"festival and can be edited afterwards."
-msgstr ""
-"Scegli le giornate in cui si svolgerà la tua iniziativa. Gli orari vengono "
-"copiati dalla manifestazione e si possono modificare in seguito."
-
-msgid ""
-"Some days have no opening hours yet: set them in the initiative's Dates "
-"before publishing it."
-msgstr ""
-"Alcune giornate non hanno ancora gli orari: indicali nelle Date "
-"dell’iniziativa prima di pubblicarla."
-
-msgid "Hours to be set"
-msgstr "Orari da definire"
 
 msgid "Create initiative"
 msgstr "Crea iniziativa"

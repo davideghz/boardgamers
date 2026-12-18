@@ -1061,6 +1061,7 @@ class EventForm(OptionalTypeMixin, CroppedCoverMixin, ModelForm, TailwindForm):
         # Optional: left empty, the type's word names the event (clean)
         self.fields['name'].required = False
         self.fields['name'].widget.attrs['placeholder'] = _('Optional: without one, the type names it')
+        self.fields['name'].help_text = _('Without a name, the event uses the chosen type.')
         if 'phone' in self.fields:  # not when creating a location's event (OrganizedEventCreateForm)
             _enhance_phone_widget(self.fields['phone'])
 

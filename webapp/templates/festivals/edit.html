@@ -17,7 +17,7 @@
       {% csrf_token %}
       {% error_summary form %}
       {% include "events/_form_field.html" with field=form.name only %}
-      {% include "events/_form_field.html" with field=form.type only %}
+      {% include "events/_form_field.html" with field=form.type hide_optional=True only %}
       {% include "events/_form_field.html" with field=form.description only %}
       {# The same cover field as the events: landscape, cropped in the browser #}
       <div>

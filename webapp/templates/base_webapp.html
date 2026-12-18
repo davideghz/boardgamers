@@ -362,7 +362,8 @@
     };
 
     // ── Form errors (components/error_summary.html): the summary takes the focus, its
-    // links move it to their field (a search picker's button when the field is hidden)
+    // links move it to their field (a search picker's button when the field is hidden,
+    // or the first control inside a radio/checkbox fieldset, opening closed disclosures)
     const errorSummary = document.querySelector('[data-error-summary]');
     if (errorSummary) {
       errorSummary.focus();
@@ -371,10 +372,19 @@
         const field = link && document.getElementById(link.hash.slice(1));
         if (!field) return;
         event.preventDefault();
-        const target = field.type === 'hidden'
-          ? field.closest('.js-search-picker')?.querySelector('[data-picker-open]') : field;
-        (target || field).scrollIntoView({block: 'center'});
-        (target || field).focus({preventScroll: true});
+        let ancestor = field.closest('details');
+        while (ancestor) {
+          ancestor.open = true;
+          ancestor = ancestor.parentElement?.closest('details');
+        }
+        let target = field;
+        if (field.type === 'hidden') {
+          target = field.closest('.js-search-picker')?.querySelector('[data-picker-open]') || field;
+        } else if (!field.matches('input, select, textarea, button, a[href], [tabindex]')) {
+          target = field.querySelector('input:not([type="hidden"]), select, textarea, button') || field;
+        }
+        target.scrollIntoView({block: 'center'});
+        target.focus({preventScroll: true});
       });
     }
 

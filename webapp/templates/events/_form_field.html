@@ -1,7 +1,10 @@
-{% load custom_tags %}
-{# A field of the event and festival forms: its label, the field, its errors #}
+{% load i18n custom_tags %}
+{# A field of the event and festival forms: its label (marking optional fields), the field, optional help text and its errors #}
 <div class="min-w-0">
-  <label for="{{ field.id_for_label }}" class="mb-1 block text-xs font-semibold text-content-soft">{{ field.label }}</label>
+  <label for="{{ field.id_for_label }}" class="mb-1 block text-xs font-semibold text-content-soft">
+    {{ field.label }}{% if not field.field.required and not hide_optional %} <span class="font-normal text-content-muted">({% trans "optional" %})</span>{% endif %}
+  </label>
   {{ field }}
+  {% if help %}<p id="{{ field.auto_id }}_helptext" class="mt-1 text-[11px] text-content-muted">{{ help }}</p>{% endif %}
   {% field_errors field %}
 </div>

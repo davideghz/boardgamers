@@ -246,8 +246,14 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
   location (the dashed card closing «Associazioni» and the banner under it) only who is signed in
   and has no location: neither runs one nor is a member of one (`viewer.has_no_location`);
   visitors have the hero's «Porta qui la tua associazione» instead.
-- **A location's event** is created where most are: one evening at the location itself. The form
-  asks for name, description, cover and the first day; the event takes place at the
+- **A location's event** is created where most are: one evening at the location itself. `EventCreateView`
+  skips the chooser when the user has only one location and otherwise lists them with `location_row`
+  (`page_header`, `empty_state`). The form (`location_event_form.html`, and `festivals/create_initiative.html`)
+  opens with the organizing location (`location_row`), puts the event type first as visible radio pills
+  (`events/_type_field.html`) before the optional name (which defaults to the chosen type and updates its
+  placeholder on switch), then the date and hours, optional description, and the optional cover folded
+  inside a native `<details>` on create (`events/_cover_section.html`). Both `form` and `date_form` feed
+  `error_summary`. The event takes place at the
   organizing location, with its tables (`layout_mode` venue) and its game library
   (`catalog_mode` location), as a box in the form says. Another venue, the event's own spaces or
   a selection of games are chosen afterwards from «Dati e pubblicazione»; moving to another

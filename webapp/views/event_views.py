@@ -102,8 +102,13 @@ class EventCreateView(LoginRequiredMixin, View):
     template_name = 'events/event_create.html'
 
     def get(self, request):
-        locations = Location.event_creation_locations(request.user).order_by('name', 'pk')
-        return render(request, self.template_name, {'locations': locations})
+        locations = list(Location.event_creation_locations(request.user).order_by('name', 'pk'))
+        if len(locations) == 1:
+            return redirect('location-event-create', slug=locations[0].slug)
+        return render(request, self.template_name, {
+            'locations': locations,
+            'meta': Meta(title=_('Create event')),
+        })
 
 
 @login_required
@@ -123,18 +128,22 @@ def organized_event_create(request, slug):
                                     instance=event)
     date_form = EventDateForm(request.POST if request.method == 'POST' else None)
     can_manage = request.user.is_superuser or location.is_manager(request.user.user_profile)
-    if request.method == 'POST' and form.is_valid() and date_form.is_valid():
-        created = _event_just_created(location, request.user.user_profile, form.cleaned_data, date_form.cleaned_data)
-        if created:
-            event = created
-        else:
-            event = form.save()
-            EventDate.objects.create(event=event, **date_form.cleaned_data)
-        messages.success(request, _('Event created as a draft.'))
-        if can_manage:
-            return redirect('event-manage', slug=event.slug)
-        # A member's proposal: its page says it waits for the managers
-        return redirect('event_detail', slug=event.slug)
+    if request.method == 'POST':
+        # Validate both forms without short-circuiting so error_summary lists every problem at once
+        form_valid = form.is_valid()
+        date_valid = date_form.is_valid()
+        if form_valid and date_valid:
+            created = _event_just_created(location, request.user.user_profile, form.cleaned_data, date_form.cleaned_data)
+            if created:
+                event = created
+            else:
+                event = form.save()
+                EventDate.objects.create(event=event, **date_form.cleaned_data)
+            messages.success(request, _('Event created as a draft.'))
+            if can_manage:
+                return redirect('event-manage', slug=event.slug)
+            # A member's proposal: its page says it waits for the managers
+            return redirect('event_detail', slug=event.slug)
     return render(request, 'events/location_event_form.html', {
         'location': location, 'form': form, 'date_form': date_form, 'can_manage_location_events': can_manage,
         'meta': Meta(title=_('Create event')),

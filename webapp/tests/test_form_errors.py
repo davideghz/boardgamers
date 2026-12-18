@@ -45,9 +45,11 @@ class FormErrorsTest(TestCase):
         self.assert_readable_errors('manager', reverse('event-table-create', args=[self.data.event.slug]))
 
     def test_event_and_festival_forms(self):
-        # An event's name is optional (its type's word names it): a type it doesn't have is the error
+        # An event's name is optional (its type's word names it): invalid type + missing date both surface
         self.assert_readable_errors('manager', reverse('location-event-create', args=[self.data.negozio.slug]),
                                     {'type': 'unknown'})
         self.assert_readable_errors('manager', reverse('event-manage-data', args=[self.data.event.slug]),
                                     {'type': 'unknown'})
+        self.assert_readable_errors('manager', reverse('festival-create-initiative', args=[self.data.festival.slug]),
+                                    {'organizer_location': self.data.negozio.pk})
         self.assert_readable_errors('organizer', reverse('festival-create'))
