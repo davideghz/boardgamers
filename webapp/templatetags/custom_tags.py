@@ -186,7 +186,14 @@ def _card(summary):
 def table_card(context, table):
     # Pages that pass `joined_table_ids` (the viewer's upcoming tables) mark the ones they're in
     joined = table.pk in context.get('joined_table_ids', ())
-    return _card(appointment_summary('table', table, participation='table' if joined else None))
+    summary = appointment_summary('table', table, participation='table' if joined else None)
+    # TEMPORARY, to compare before choosing (remove before merging): ?card=band|title on a page
+    # with table cards draws them with the table banner's band (tags/activity_card.html)
+    request = context.get('request')
+    card = request.GET.get('card') if request else None
+    summary['card_mock'] = card if card in ('band', 'title') else None
+    summary['box_image'] = table.own_cover_url
+    return _card(summary)
 
 
 @register.inclusion_tag("tags/activity_card.html", takes_context=True)

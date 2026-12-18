@@ -11,6 +11,26 @@ container: a strip gives it its width.
 {% endcomment %}
 <a href="{{ s.url }}"
    class="group relative flex h-full w-full flex-col overflow-hidden rounded-xl border border-divider bg-surface transition-shadow hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
+  {# TEMPORARY (remove before merging): a table's card with the banner's band, ?card=band (the title under it) or ?card=title (the title in it) #}
+  {% if s.card_mock %}
+  <div class="relative h-24 w-full flex-shrink-0 overflow-hidden bg-slate-900 md:h-[130px]">
+    {% if s.box_image %}
+      <img loading="lazy" src="{{ s.box_image }}" alt="" class="pointer-events-none absolute inset-0 h-full w-full scale-125 object-cover opacity-70 blur-xl">
+      <div class="pointer-events-none absolute inset-0 bg-brand-fade"></div>
+      <img loading="lazy" src="{{ s.box_image }}" alt="" class="pointer-events-none absolute right-3 top-1/2 h-[72px] w-[72px] -translate-y-1/2 rotate-2 rounded-md object-cover shadow-lg ring-1 ring-white/15 transition-transform duration-300 group-hover:rotate-0 md:right-4 md:h-24 md:w-24">
+    {% else %}
+      <div class="pointer-events-none absolute inset-0 bg-brand-gradient"></div>
+    {% endif %}
+    {% if s.note_label %}
+      <span class="absolute left-2.5 top-2.5 flex items-center rounded-full bg-surface px-2 py-0.5 shadow-sm">{% include "components/note.html" with label=s.note_label tone=s.note_tone only %}</span>
+    {% endif %}
+    {% if s.card_mock == "title" %}
+      <p class="absolute inset-x-0 bottom-0 line-clamp-2 px-3 pb-2.5 {% if s.box_image %}pr-24 md:pr-32{% endif %} text-base font-extrabold leading-tight text-white">{{ s.title }}</p>
+    {% else %}
+      <span class="absolute bottom-0 left-0 {% if s.box_image %}right-24 md:right-32{% else %}right-0{% endif %} truncate px-3 pb-2 text-[11px] font-semibold text-blue-200"><span class="text-[10px] uppercase tracking-wide">{{ s.type_label }}</span>{% if s.caption %} · {{ s.caption }}{% endif %}</span>
+    {% endif %}
+  </div>
+  {% else %}
   <div class="relative h-24 w-full flex-shrink-0 overflow-hidden bg-surface-input md:h-[130px]">
     <img loading="lazy" decoding="async" src="{{ s.image_url }}" alt=""
          class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105">
@@ -19,11 +39,16 @@ container: a strip gives it its width.
     {% endif %}
     <span class="absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-black/70 to-transparent px-2.5 pb-1.5 pt-4 text-[11px] font-semibold text-white"><span class="text-[10px] uppercase tracking-wide">{{ s.type_label }}</span>{% if s.caption %} · {{ s.caption }}{% endif %}</span>
   </div>
+  {% endif %}
   <div class="flex-1 p-3">
     <div class="flex items-start gap-2.5">
       {% if s.day %}{% include "components/date_block.html" with day=s.day other_year=s.other_year only %}{% endif %}
       <div class="flex min-w-0 flex-1 flex-col gap-1">
+        {% if s.card_mock == "title" %}
+          <p class="truncate text-xs font-semibold text-content-soft"><span class="uppercase tracking-wide text-[10px]">{{ s.type_label }}</span>{% if s.caption %} · {{ s.caption }}{% endif %}</p>
+        {% else %}
         <p class="line-clamp-1 text-sm font-bold leading-snug text-content md:line-clamp-2">{{ s.title }}</p>
+        {% endif %}
         {% if s.card_detail %}<p class="truncate text-xs text-content-muted">{{ s.card_detail }}</p>{% endif %}
         {% if s.venue %}
           <p class="flex min-w-0 items-center gap-1 text-xs text-content-muted">{% include "components/icon.html" with name="map-pin" class="w-3 h-3 flex-shrink-0" only %}<span class="truncate">{{ s.venue }}</span></p>

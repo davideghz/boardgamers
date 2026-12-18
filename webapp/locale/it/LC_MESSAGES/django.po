@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 18:19+0100\n"
+"POT-Creation-Date: 2026-12-18 07:07+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -517,7 +517,9 @@ msgstr "Chiunque abbia un account. Ognuno gestisce i propri tavoli."
 msgid ""
 "Anyone who can join the events of %(name)s: now its members only. Each one "
 "runs their own tables."
-msgstr "Chi può partecipare agli eventi di %(name)s: ora solo i soci. Ognuno gestisce i propri tavoli."
+msgstr ""
+"Chi può partecipare agli eventi di %(name)s: ora solo i soci. Ognuno "
+"gestisce i propri tavoli."
 
 msgid ""
 "Turn on membership requests first: without them nobody can become a member."
@@ -3317,8 +3319,11 @@ msgstr "Hai"
 msgid "new unread messages in the following tables:"
 msgstr "nuovi messaggi non letti nei seguenti tavoli:"
 
-msgid "new messages"
-msgstr "nuovi messaggi"
+#, python-format
+msgid "%(counter)s new message"
+msgid_plural "%(counter)s new messages"
+msgstr[0] "%(counter)s nuovo messaggio"
+msgstr[1] "%(counter)s nuovi messaggi"
 
 msgid "Link to table"
 msgstr "Link al tavolo"
@@ -4231,7 +4236,9 @@ msgstr "Chi può creare i tavoli?"
 msgid ""
 "While the event is a draft, or its tables are not open to the public, only "
 "the managers create tables."
-msgstr "Finché l’evento è una bozza, o i suoi tavoli non sono aperti al pubblico, solo i gestori creano tavoli."
+msgstr ""
+"Finché l’evento è una bozza, o i suoi tavoli non sono aperti al pubblico, "
+"solo i gestori creano tavoli."
 
 msgid "Save permissions"
 msgstr "Salva permessi"
@@ -6772,11 +6779,11 @@ msgstr[1] "%(counter)s attività"
 msgid "Add to favorites"
 msgstr "Aggiungi ai preferiti"
 
-msgid "tables"
-msgstr "tavoli"
-
-msgid "victories"
-msgstr "vittorie"
+#, python-format
+msgid "%(counter)s victory"
+msgid_plural "%(counter)s victories"
+msgstr[0] "%(counter)s vittoria"
+msgstr[1] "%(counter)s vittorie"
 
 msgid "No tables played yet."
 msgstr "Ancora nessun tavolo giocato."
@@ -7304,6 +7311,18 @@ msgstr "Modulo di contatto"
 msgid "Select language"
 msgstr "Seleziona lingua"
 
+msgid "players"
+msgstr "giocatori"
+
+#, python-format
+msgid "%(counter)s available seat"
+msgid_plural "%(counter)s available seats"
+msgstr[0] "%(counter)s posto disponibile"
+msgstr[1] "%(counter)s posti disponibili"
+
+msgid "Table is full"
+msgstr "Tavolo completo"
+
 msgid "This table is closed"
 msgstr "Questo tavolo è chiuso"
 
@@ -7312,9 +7331,6 @@ msgstr "Aggiungi al Calendario"
 
 msgid "Login to join table"
 msgstr "Accedi per unirti al tavolo"
-
-msgid "Table is full"
-msgstr "Tavolo completo"
 
 msgid "Join this table"
 msgstr "Unisciti a questo tavolo"
@@ -7599,9 +7615,6 @@ msgstr "Elimina tavolo"
 msgid "This table is closed and cannot be deleted."
 msgstr "Questo tavolo è chiuso e non può essere eliminato."
 
-msgid "players"
-msgstr "giocatori"
-
 msgid "up to"
 msgstr "fino a"
 
@@ -7619,18 +7632,6 @@ msgstr "Sei sicuro di voler eliminare"
 msgid "Useful links"
 msgstr "Link utili"
 
-msgid "Time"
-msgstr "Orario"
-
-msgid "Seats"
-msgstr "Posti"
-
-msgid "free"
-msgstr "liberi"
-
-msgid "Play area"
-msgstr "Area di gioco"
-
 msgid "Only players, the organizer and the managers can comment on this page."
 msgstr ""
 "Solo i giocatori, l'organizzatore e i gestori possono commentare in questa "
@@ -7638,9 +7639,6 @@ msgstr ""
 
 msgid "max"
 msgstr "max"
-
-msgid "available seats"
-msgstr "posti disponibili"
 
 msgid "Games are better with friends: invite them to the table!"
 msgstr "Si gioca meglio in compagnia: invita i tuoi amici al tavolo!"
@@ -9105,6 +9103,30 @@ msgstr ""
 
 msgid "Connect account"
 msgstr "Collega account"
+
+#~ msgid "new messages"
+#~ msgstr "nuovi messaggi"
+
+#~ msgid "tables"
+#~ msgstr "tavoli"
+
+#~ msgid "victories"
+#~ msgstr "vittorie"
+
+#~ msgid "Time"
+#~ msgstr "Orario"
+
+#~ msgid "Seats"
+#~ msgstr "Posti"
+
+#~ msgid "free"
+#~ msgstr "liberi"
+
+#~ msgid "Play area"
+#~ msgstr "Area di gioco"
+
+#~ msgid "available seats"
+#~ msgstr "posti disponibili"
 
 #~ msgid ""
 #~ "The table staff and the members create tables while the event is "
