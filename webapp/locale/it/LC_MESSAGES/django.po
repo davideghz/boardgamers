@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 19:57+0100\n"
+"POT-Creation-Date: 2026-12-17 18:19+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -522,6 +522,15 @@ msgid ""
 msgstr ""
 "Anche i soci di %(name)s con l’adesione attiva. Ognuno gestisce i propri "
 "tavoli."
+
+msgid "Anyone with an account. Each one runs their own tables."
+msgstr "Chiunque abbia un account. Ognuno gestisce i propri tavoli."
+
+#, python-format
+msgid ""
+"Anyone who can join the events of %(name)s: now its members only. Each one "
+"runs their own tables."
+msgstr "Chi può partecipare agli eventi di %(name)s: ora solo i soci. Ognuno gestisce i propri tavoli."
 
 msgid ""
 "Turn on membership requests first: without them nobody can become a member."
@@ -3697,6 +3706,9 @@ msgstr[1] "Vedi tutto il programma, altri %(n)s tavoli"
 msgid "No tables yet for this day."
 msgstr "Ancora nessun tavolo per questo giorno."
 
+msgid "Saving…"
+msgstr "Salvataggio in corso…"
+
 msgid "Search by game name…"
 msgstr "Cerca per nome…"
 
@@ -4222,11 +4234,9 @@ msgid "Who can create tables?"
 msgstr "Chi può creare i tavoli?"
 
 msgid ""
-"The table staff and the members create tables while the event is published "
-"with its tables open to the public. The managers always do."
-msgstr ""
-"Lo staff dei tavoli e i soci creano tavoli mentre l’evento è pubblicato con "
-"i tavoli aperti al pubblico. I gestori sempre."
+"While the event is a draft, or its tables are not open to the public, only "
+"the managers create tables."
+msgstr "Finché l’evento è una bozza, o i suoi tavoli non sono aperti al pubblico, solo i gestori creano tavoli."
 
 msgid "Save permissions"
 msgstr "Salva permessi"
@@ -4309,6 +4319,9 @@ msgstr "Primo evento? Scopri come funziona"
 
 msgid "Date and time"
 msgstr "Data e ora"
+
+msgid "Creating…"
+msgstr "Creazione in corso…"
 
 msgid "Overview"
 msgstr "Panoramica"
@@ -9134,6 +9147,13 @@ msgstr "Collega account"
 #~ msgstr ""
 #~ "Se non trovi il gioco, puoi lasciare questo campo vuoto. Lo aggiungeremo "
 #~ "noi!"
+
+#~ msgid ""
+#~ "The table staff and the members create tables while the event is "
+#~ "published with its tables open to the public. The managers always do."
+#~ msgstr ""
+#~ "Lo staff dei tavoli e i soci creano tavoli mentre l’evento è pubblicato "
+#~ "con i tavoli aperti al pubblico. I gestori sempre."
 
 #~ msgid "Invite a gamer"
 #~ msgstr "Invita un gamer"

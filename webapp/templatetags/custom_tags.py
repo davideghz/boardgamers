@@ -279,10 +279,11 @@ def social_auth_url(context, backend):
 @register.inclusion_tag("components/button.html")
 def button(label, url=None, variant="primary", size="md", type="submit", icon=None, full=False,
            disabled=False, extra_class="", target=None, dialog=None, tone=None, label_id=None, name=None, value=None,
-           popover=None):
+           popover=None, busy_label=None):
     return {"label": label, "label_id": label_id, "url": url, "variant": variant, "size": size, "type": type, "icon": icon,
             "full": full, "disabled": disabled, "extra_class": extra_class, "target": target,
-            "dialog": dialog, "tone": tone, "name": name, "value": value, "popover": popover}
+            "dialog": dialog, "tone": tone, "name": name, "value": value, "popover": popover,
+            "busy_label": busy_label}
 
 
 @register.inclusion_tag("components/icon.html")

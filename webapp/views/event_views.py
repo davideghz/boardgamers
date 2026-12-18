@@ -80,6 +80,24 @@ def _participant_list(attendees):
     return sorted(people, key=lambda person: person.name.lower())
 
 
+#: The same event sent again within this time is the same click, not a second event
+DOUBLE_SUBMIT_WINDOW = datetime.timedelta(minutes=2)
+
+
+def _event_just_created(location, creator, event_data, date_data):
+    """The event a double click on "Create event" has already created, if any.
+
+    Both requests check the slug before either commits: the second one failed on the unique slug.
+    Locking the creator makes it wait for the first, and then find its event. Call it in a transaction.
+    """
+    UserProfile.objects.select_for_update(no_key=True).only('pk').get(pk=creator.pk)
+    return Event.objects.filter(
+        organizer_location=location, creator=creator, created_at__gte=timezone.now() - DOUBLE_SUBMIT_WINDOW,
+        name=event_data['name'], type=event_data['type'], description=event_data['description'],
+        pk__in=EventDate.objects.filter(**date_data).values('event'),
+    ).order_by('-pk').first()
+
+
 class EventCreateView(LoginRequiredMixin, View):
     template_name = 'events/event_create.html'
 
@@ -106,8 +124,12 @@ def organized_event_create(request, slug):
     date_form = EventDateForm(request.POST if request.method == 'POST' else None)
     can_manage = request.user.is_superuser or location.is_manager(request.user.user_profile)
     if request.method == 'POST' and form.is_valid() and date_form.is_valid():
-        event = form.save()
-        EventDate.objects.create(event=event, **date_form.cleaned_data)
+        created = _event_just_created(location, request.user.user_profile, form.cleaned_data, date_form.cleaned_data)
+        if created:
+            event = created
+        else:
+            event = form.save()
+            EventDate.objects.create(event=event, **date_form.cleaned_data)
         messages.success(request, _('Event created as a draft.'))
         if can_manage:
             return redirect('event-manage', slug=event.slug)
@@ -960,6 +982,11 @@ def event_table_create_view(request, event_slug):
 
     if not event.can_create_table(user_profile) and not request.user.is_superuser:
         messages.error(request, _("You don't have permission to create tables at this event."), extra_tags="danger")
+        return redirect('event_detail', slug=event_slug)
+
+    if not (user_profile.is_email_verified or request.user.is_superuser):
+        # As at a location (table_views._table_creation_refusal)
+        messages.error(request, MSG_VERIFY_EMAIL_BEFORE_PROCEEDING, extra_tags="danger")
         return redirect('event_detail', slug=event_slug)
 
     if not event.dates.exists():

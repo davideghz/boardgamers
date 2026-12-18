@@ -1,3 +1,4 @@
+import os
 from urllib.parse import urljoin
 
 from django.conf import settings
@@ -7,12 +8,22 @@ from django.dispatch import receiver
 from django.utils.encoding import filepath_to_uri
 from django.utils.functional import LazyObject, empty
 from storages.backends.s3boto3 import S3Boto3Storage
+from storages.utils import clean_name
+
+from webapp.fields import UNIQUE_SUFFIX
 
 
 class PublicMediaStorage(S3Boto3Storage):
     location = settings.PUBLIC_MEDIA_LOCATION
     file_overwrite = False
     default_acl = 'public-read'
+
+    def get_available_name(self, name, max_length=None):
+        """A ManagedImageField's name is already unique: don't ask S3 if it is taken at every upload."""
+        root = os.path.splitext(name)[0]
+        if UNIQUE_SUFFIX.search(root) and (max_length is None or len(name) <= max_length):
+            return clean_name(name)
+        return super().get_available_name(name, max_length)
 
 
 class LocalMediaStorage(FileSystemStorage):

@@ -35,6 +35,13 @@ class ButtonTest(TestCase):
     def test_icon(self):
         self.assertIn('<svg', render('{% button "Nuovo" url="/x/" icon="plus" %}'))
 
+    def test_busy_label(self):
+        html = render('{% button "Crea evento" icon="check" busy_label="Creazione in corso…" %}')
+        self.assertIn('data-busy-submit', html)
+        self.assertIn('animate-spin', html)
+        self.assertIn('Creazione in corso…', html)
+        self.assertNotIn('data-busy', render('{% button "Crea evento" %}'))
+
     def test_a_new_tab_a_dialog_and_the_tones(self):
         self.assertIn('<a href="/cal/" target="_blank" rel="noopener noreferrer"',
                       render('{% button "Calendario" url="/cal/" target="_blank" %}'))
