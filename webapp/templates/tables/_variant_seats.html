@@ -1,0 +1,13 @@
+{% load i18n %}
+{# TEMPORARY (tables/_hero_mobile_variants.html): the seats line of the banner variants, on light #}
+<p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold text-content-soft">
+  <span class="flex items-center gap-1.5">
+    {% include "components/icon.html" with name="users" class="w-4 h-4 text-link" only %}
+    {% if table.unlimited_seats %}{% blocktrans count counter=current_players %}{{ counter }} player{% plural %}{{ counter }} players{% endblocktrans %}{% else %}{{ current_players }}/{{ table.max_players }} {% trans "players" %}{% endif %}
+  </span>
+  {% if table.unlimited_seats or table.is_session_active %}
+    <span class="rounded-full px-2 py-0.5 font-bold {% if table.unlimited_seats or available_seats > 0 %}bg-success-soft text-success{% else %}bg-warning-soft text-warning{% endif %}">
+      {% if table.unlimited_seats %}{% trans "Unlimited seats" %}{% elif available_seats > 0 %}{% blocktrans count counter=available_seats %}{{ counter }} available seat{% plural %}{{ counter }} available seats{% endblocktrans %}{% else %}{% trans "Table is full" %}{% endif %}
+    </span>
+  {% endif %}
+</p>

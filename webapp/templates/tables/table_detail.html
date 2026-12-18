@@ -31,9 +31,12 @@ card in the side column; the location's, the location's card and «Duplica».
   </div>
 
   {# ── BANNER: the event's (partials/_hero.html), the game's box whole on its blurred cover ── #}
+  {# TEMPORARY (remove before merging): ?v=a|b|c shows a variant of the banner on phones #}
+  {% with v=request.GET.v %}{% if v == "a" or v == "b" or v == "c" %}{% include "tables/_hero_mobile_variants.html" %}<div class="hidden md:block">{% else %}<div>{% endif %}{% endwith %}
   {% with muted=table.is_session_active|yesno:",1" %}
     {% include "partials/_hero.html" with hero_title=table.display_title hero_image=table.own_cover_url hero_box=True hero_low=True hero_muted=muted hero_badges="tables/_hero_badges.html" hero_meta="tables/_hero_meta.html" hero_action="tables/_hero_action.html" %}
   {% endwith %}
+  </div>
 
   {# ── Actions: Edit, Players, More ───────────────────────────────────── #}
   {% if can_manage_roster %}

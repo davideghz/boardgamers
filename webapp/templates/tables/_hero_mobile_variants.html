@@ -1,0 +1,112 @@
+{% load i18n custom_tags %}
+{% comment %}
+TEMPORARY, to compare before choosing (remove before merging): the table banner on phones in three
+variants, chosen with ?v=a|b|c on a table's page; from md up the page keeps its banner.
+A: the md banner shrunk (dark top with the state, the title and the box; the lines on light below).
+B: the list card, larger (the cover band with type and game, the date block, the seats at the bottom).
+C: A's top with B's date block.
+{% endcomment %}
+{% with img=table.own_cover_url v=request.GET.v %}
+<section class="mb-4 md:hidden">
+
+{% if v == "a" %}
+  {# A: the md banner shrunk: dark top with badges, title, game and the box; the lines on light below #}
+  <div class="overflow-hidden rounded-2xl border border-divider bg-surface">
+    <div class="relative flex min-h-[9rem] flex-col justify-end overflow-hidden bg-slate-900 px-5 pt-5 pb-5">
+      {% if img %}
+        <img src="{{ img }}" alt="" class="pointer-events-none absolute inset-0 h-full w-full scale-125 object-cover opacity-70 blur-2xl">
+        <div class="pointer-events-none absolute inset-0 bg-brand-fade"></div>
+        <img src="{{ img }}" alt="" class="pointer-events-none absolute right-4 top-1/2 h-24 w-24 -translate-y-1/2 rotate-2 rounded-lg object-cover shadow-xl ring-1 ring-white/15">
+      {% else %}
+        <div class="pointer-events-none absolute inset-0 bg-brand-gradient"></div>
+      {% endif %}
+      <div class="relative {% if img %}pr-28{% endif %}">
+        <div class="mb-2 flex flex-wrap items-center gap-1.5">{% include "tables/_hero_badges.html" %}</div>
+        <h1 class="text-2xl font-extrabold leading-tight text-white">{{ table.display_title }}</h1>
+        {% if table.game and table.title and table.title != table.game.name %}
+          <a href="{% url 'game-detail' table.game.slug %}" target="_blank" class="mt-1 block text-sm font-bold text-blue-300">{{ table.game }}</a>
+        {% elif not table.game %}
+          <p class="mt-1 text-sm font-semibold italic text-slate-300">{% trans "Game TBD" %}</p>
+        {% endif %}
+      </div>
+    </div>
+    <div class="space-y-2 p-5">
+      <p class="flex items-center gap-1.5 text-sm font-semibold text-content-soft">
+        {% include "components/icon.html" with name="calendar" class="w-4 h-4 text-link" only %}
+        <span>{{ table.date|date:"l j F Y" }}{% if table.time %} · {{ table.time|time:"H:i" }}{% endif %}</span>
+      </p>
+      {% if place_label %}
+        <p class="flex items-start gap-1.5 text-sm font-semibold text-content-soft">
+          {% include "components/icon.html" with name="map-pin" class="mt-0.5 w-4 h-4 text-link" only %}<span>{{ place_label }}</span>
+        </p>
+      {% endif %}
+      {% include "tables/_variant_seats.html" %}
+    </div>
+  </div>
+
+{% elif v == "b" %}
+  {# B: the list card, larger: the cover band with type and game on its foot, then the date block, title and place, the seats at the bottom #}
+  <div class="overflow-hidden rounded-2xl border border-divider bg-surface">
+    <div class="relative h-36 overflow-hidden bg-slate-900">
+      {% if img %}
+        <img src="{{ img }}" alt="" class="pointer-events-none absolute inset-0 h-full w-full scale-125 object-cover opacity-70 blur-2xl">
+        <img src="{{ img }}" alt="" class="pointer-events-none absolute right-5 top-4 h-28 w-28 rotate-2 rounded-lg object-cover shadow-xl ring-1 ring-white/15">
+      {% else %}
+        <div class="pointer-events-none absolute inset-0 bg-brand-gradient"></div>
+      {% endif %}
+      <div class="absolute left-4 top-4 flex flex-wrap items-center gap-1.5">{% include "tables/_hero_badges.html" %}</div>
+      <span class="absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-black/70 to-transparent px-4 pb-2 pt-6 text-xs font-semibold text-white"><span class="text-[11px] uppercase tracking-wide">{% trans "Table" %}</span>{% if table.game %} · {{ table.game }}{% endif %}</span>
+    </div>
+    <div class="flex items-start gap-3 p-4">
+      {% include "components/date_block.html" with day=table.date time=table.time only %}
+      <div class="min-w-0 flex-1 space-y-1.5">
+        <h1 class="text-xl font-extrabold leading-tight text-content">{{ table.display_title }}</h1>
+        <p class="text-sm font-semibold text-content-soft">{{ table.date|date:"l j F" }}</p>
+        {% if place_label %}
+          <p class="flex items-start gap-1.5 text-sm font-semibold text-content-soft">
+            {% include "components/icon.html" with name="map-pin" class="mt-0.5 w-4 h-4 text-link" only %}<span>{{ place_label }}</span>
+          </p>
+        {% endif %}
+      </div>
+    </div>
+    <div class="border-t border-divider-soft bg-surface-alt px-4 py-2.5">{% include "tables/_variant_seats.html" %}</div>
+  </div>
+
+{% elif v == "c" %}
+  {# C: A's dark top, B's body: the date block beside the place and the seats #}
+  <div class="overflow-hidden rounded-2xl border border-divider bg-surface">
+    <div class="relative flex min-h-[9rem] flex-col justify-end overflow-hidden bg-slate-900 px-5 pt-5 pb-5">
+      {% if img %}
+        <img src="{{ img }}" alt="" class="pointer-events-none absolute inset-0 h-full w-full scale-125 object-cover opacity-70 blur-2xl">
+        <div class="pointer-events-none absolute inset-0 bg-brand-fade"></div>
+        <img src="{{ img }}" alt="" class="pointer-events-none absolute right-4 top-1/2 h-24 w-24 -translate-y-1/2 rotate-2 rounded-lg object-cover shadow-xl ring-1 ring-white/15">
+      {% else %}
+        <div class="pointer-events-none absolute inset-0 bg-brand-gradient"></div>
+      {% endif %}
+      <div class="relative {% if img %}pr-28{% endif %}">
+        <div class="mb-2 flex flex-wrap items-center gap-1.5">{% include "tables/_hero_badges.html" %}</div>
+        <h1 class="text-2xl font-extrabold leading-tight text-white">{{ table.display_title }}</h1>
+        {% if table.game and table.title and table.title != table.game.name %}
+          <a href="{% url 'game-detail' table.game.slug %}" target="_blank" class="mt-1 block text-sm font-bold text-blue-300">{{ table.game }}</a>
+        {% elif not table.game %}
+          <p class="mt-1 text-sm font-semibold italic text-slate-300">{% trans "Game TBD" %}</p>
+        {% endif %}
+      </div>
+    </div>
+    <div class="flex items-center gap-3 p-4">
+      {% include "components/date_block.html" with day=table.date time=table.time only %}
+      <div class="min-w-0 flex-1 space-y-1.5">
+        <p class="text-sm font-bold text-content">{{ table.date|date:"l j F" }}</p>
+        {% if place_label %}
+          <p class="flex items-start gap-1.5 text-sm font-semibold text-content-soft">
+            {% include "components/icon.html" with name="map-pin" class="mt-0.5 w-4 h-4 text-link" only %}<span>{{ place_label }}</span>
+          </p>
+        {% endif %}
+        {% include "tables/_variant_seats.html" %}
+      </div>
+    </div>
+  </div>
+{% endif %}
+
+</section>
+{% endwith %}
