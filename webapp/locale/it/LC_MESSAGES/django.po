@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 06:42+0100\n"
+"POT-Creation-Date: 2026-12-18 13:05+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2520,6 +2520,10 @@ msgstr "Nessuna attività passata."
 msgid "No upcoming activities."
 msgstr "Nessuna attività in programma."
 
+msgctxt "navigation"
+msgid "Activities"
+msgstr "Attività"
+
 msgid "Link Telegram account"
 msgstr "Collega account Telegram"
 
@@ -3726,6 +3730,12 @@ msgstr "Ancora nessun tavolo per questo giorno."
 
 msgid "Saving…"
 msgstr "Salvataggio in corso…"
+
+#, python-format
+msgid "%(counter)s person expected"
+msgid_plural "%(counter)s people expected"
+msgstr[0] "%(counter)s persona attesa"
+msgstr[1] "%(counter)s persone attese"
 
 msgid "Search by game name…"
 msgstr "Cerca per nome…"
@@ -5485,10 +5495,6 @@ msgstr "Decidi chi può creare tavoli ed eventi e chi può partecipare"
 msgid "Manage this location's affiliations with national networks"
 msgstr "Gestisci le affiliazioni nazionali di questa associazione"
 
-msgctxt "navigation"
-msgid "Activities"
-msgstr "Attività"
-
 msgid "From a game night with its participants to events over several days"
 msgstr ""
 "Da una serata di gioco con i suoi partecipanti a eventi di più giornate"
@@ -6628,6 +6634,15 @@ msgstr "Rimuovere questo tag da tutti i giochi?"
 msgid "Add tag"
 msgstr "Aggiungi tag"
 
+msgid "Enlarge artwork"
+msgstr "Ingrandisci immagine"
+
+msgid "View tables"
+msgstr "Vedi i tavoli"
+
+msgid "Attending the event does not reserve a seat at a table."
+msgstr "La partecipazione all’evento non prenota un posto al tavolo."
+
 msgid "Save and add another"
 msgstr "Salva e aggiungi un altro"
 
@@ -6693,6 +6708,9 @@ msgstr "Prima di pubblicare:"
 
 msgid "Unpublish"
 msgstr "Ritira la pubblicazione"
+
+msgid "All dates and times"
+msgstr "Tutte le date e gli orari"
 
 #, python-format
 msgid "Type at least %(count)s character"
@@ -6806,6 +6824,9 @@ msgstr "Rimuovi filtro"
 
 msgid "Your drafts"
 msgstr "Le tue bozze"
+
+msgid "Group by day"
+msgstr "Raggruppa per giorno"
 
 msgid "Create a free account"
 msgstr "Crea un account gratuito"
@@ -7320,6 +7341,21 @@ msgstr "Modulo di contatto"
 msgid "Select language"
 msgstr "Seleziona lingua"
 
+msgid "Game page"
+msgstr "Scheda del gioco"
+
+msgid "players"
+msgstr "giocatori"
+
+#, python-format
+msgid "%(counter)s available seat"
+msgid_plural "%(counter)s available seats"
+msgstr[0] "%(counter)s posto disponibile"
+msgstr[1] "%(counter)s posti disponibili"
+
+msgid "Table is full"
+msgstr "Tavolo completo"
+
 msgid "This table is closed"
 msgstr "Questo tavolo è chiuso"
 
@@ -7328,9 +7364,6 @@ msgstr "Aggiungi al Calendario"
 
 msgid "Login to join table"
 msgstr "Accedi per unirti al tavolo"
-
-msgid "Table is full"
-msgstr "Tavolo completo"
 
 msgid "Join this table"
 msgstr "Unisciti a questo tavolo"
@@ -7624,9 +7657,6 @@ msgstr "Questo tavolo è chiuso e non può essere eliminato."
 msgid "{game} (default) — e.g. Introductory game"
 msgstr "{game} (predefinito) — es. Partita introduttiva"
 
-msgid "players"
-msgstr "giocatori"
-
 msgid "up to"
 msgstr "fino a"
 
@@ -7645,26 +7675,11 @@ msgstr "Pubblicazione in corso..."
 msgid "Are you sure you want to delete"
 msgstr "Sei sicuro di voler eliminare"
 
-msgid "Game page"
-msgstr "Scheda del gioco"
-
 msgid "About the game"
 msgstr "Sul gioco"
 
 msgid "Useful links"
 msgstr "Link utili"
-
-msgid "Time"
-msgstr "Orario"
-
-msgid "Seats"
-msgstr "Posti"
-
-msgid "free"
-msgstr "liberi"
-
-msgid "Play area"
-msgstr "Area di gioco"
 
 msgid "Only players, the organizer and the managers can comment on this page."
 msgstr ""
@@ -7673,9 +7688,6 @@ msgstr ""
 
 msgid "max"
 msgstr "max"
-
-msgid "available seats"
-msgstr "posti disponibili"
 
 msgid "Games are better with friends: invite them to the table!"
 msgstr "Si gioca meglio in compagnia: invita i tuoi amici al tavolo!"
@@ -7721,6 +7733,19 @@ msgstr "Conflitto"
 
 msgid "Tables and events"
 msgstr "Tavoli ed eventi"
+
+msgid "On site"
+msgstr "In sede"
+
+#, python-format
+msgid "Hosted for %(name)s"
+msgstr "Organizza %(name)s"
+
+msgid "Off site"
+msgstr "Fuori sede"
+
+msgid "Sponsored event"
+msgstr "Evento sostenuto dalla sede"
 
 msgid "person expected"
 msgid_plural "people expected"
@@ -9141,6 +9166,21 @@ msgstr ""
 msgid "Connect account"
 msgstr "Collega account"
 
+#~ msgid "Time"
+#~ msgstr "Orario"
+
+#~ msgid "Seats"
+#~ msgstr "Posti"
+
+#~ msgid "free"
+#~ msgstr "liberi"
+
+#~ msgid "Play area"
+#~ msgstr "Area di gioco"
+
+#~ msgid "available seats"
+#~ msgstr "posti disponibili"
+
 #, python-format
 #~ msgid "%(title)s – %(date)s"
 #~ msgstr "%(title)s – %(date)s"
@@ -9407,9 +9447,6 @@ msgstr "Collega account"
 
 #~ msgid "Add your games to the library"
 #~ msgstr "Aggiungi i tuoi giochi alla ludoteca"
-
-#~ msgid "On site"
-#~ msgstr "In associazione"
 
 #~ msgctxt "activities"
 #~ msgid "See all"

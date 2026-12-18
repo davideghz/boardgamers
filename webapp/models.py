@@ -886,12 +886,16 @@ class Table(DateTimeModel, ModelMeta, SlugModel):
 
     @cached_property
     def cover_url(self):
+        return self.own_cover_url or settings.DOMAIN_URL + settings.STATIC_URL + settings.DEFAULT_GAME_COVER_URL
+
+    @cached_property
+    def own_cover_url(self):
+        """The table's own cover, else its game's; None without either (no default)."""
         if self.custom_cover and hasattr(self.custom_cover, 'url'):
             return self.custom_cover.url
         if self.game and self.game.image and hasattr(self.game.image, 'url'):
             return self.game.image.url
-        else:
-            return settings.DOMAIN_URL + settings.STATIC_URL + settings.DEFAULT_GAME_COVER_URL
+        return None
 
     @property
     def status_badge_class(self):
@@ -1137,6 +1141,10 @@ class Table(DateTimeModel, ModelMeta, SlugModel):
         if self.location and self.location.address:
             params['location'] = self.location.address
         return 'https://www.google.com/calendar/render?' + urllib.parse.urlencode(params)
+
+    @property
+    def title_is_game(self):
+        return bool(self.game_id and self.display_title.strip().casefold() == str(self.game).strip().casefold())
 
     @property
     def display_title(self):
@@ -2248,6 +2256,17 @@ class EventQuerySet(models.QuerySet):
 
 class ScheduleMixin:
     """The days of an event or a festival, read from its `dates` (prefetch them for lists)."""
+
+    @property
+    def own_cover_url(self):
+        """Activity artwork only. The social preview may still use cover_url."""
+        return self.cover.url if self.cover else None
+
+    def display_day(self, today=None):
+        """Next scheduled day, or the last day for an archived activity."""
+        today = today or timezone.localdate()
+        dates = self.sorted_dates
+        return next((d for d in dates if d.date >= today), dates[-1] if dates else None)
 
     @cached_property
     def sorted_dates(self):

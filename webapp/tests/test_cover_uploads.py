@@ -308,14 +308,14 @@ class FestivalCoverTest(TestCase):
         return [reverse('home'), reverse('festival-list'), reverse('appointment-search'),
                 festival.get_absolute_url()]
 
-    def test_the_default_image_then_its_own_cover(self):
+    def test_the_default_is_only_used_outside_activity_views(self):
         festival = self.data.festival
         default = settings.STATIC_URL + settings.DEFAULT_FESTIVAL_COVER_URL
         self.assertTrue((Path(settings.BASE_DIR) / 'boardGames' / 'static' / settings.DEFAULT_FESTIVAL_COVER_URL).exists())
         self.assertEqual(festival.cover_url, default)
         for url in self.pages():
             with self.subTest(url=url):
-                self.assertContains(self.client.get(url), f'src="{default}"')
+                self.assertNotContains(self.client.get(url), f'src="{default}"')
         self.client.force_login(self.data.player.user)
         # My activities has compact rows, without covers
         self.assertNotContains(self.client.get(reverse('account-activities')), f'src="{default}"')

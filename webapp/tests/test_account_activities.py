@@ -21,6 +21,17 @@ class AccountActivitiesTest(TestCase):
                                           venue_location=self.venue, status=Event.PUBLISHED)
         self.url = reverse('account-activities')
 
+    def test_overlaps_include_other_venues_and_exclude_adjacent_slots(self):
+        for hour, location in [(18, self.club), (19, self.venue), (21, self.club)]:
+            table = Table.objects.create(location=location, date=self.today + timedelta(days=1),
+                                         time=time(hour), duration=120)
+            Player.objects.create(table=table, user_profile=self.profile)
+        self.client.force_login(self.profile.user)
+        response = self.client.get(self.url)
+        self.assertContains(response, italian('Overlaps'), count=2)
+        filtered = self.client.get(self.url, {'location': self.club.slug})
+        self.assertContains(filtered, italian('Overlaps'), count=1)
+
     def test_organized_events_without_days_are_upcoming(self):
         # My events lived apart and listed them: My activities keeps them, after the dated ones,
         # with «Organized by me» and without it, registered or not

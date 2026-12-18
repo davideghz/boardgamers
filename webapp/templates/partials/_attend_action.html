@@ -8,7 +8,7 @@ day attends at once. Once in, «Stai partecipando» and, on phones where the sid
 {% if attend.state == 'members' %}
   {# The way to become a member is in the side column #}
   <span class="inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-bold cursor-default
- {% if hero_image %}border border-divider text-content lg:border-white/30 lg:bg-slate-900/70 lg:text-white lg:backdrop-blur-sm{% else %}border border-white/30 bg-slate-900/70 text-white backdrop-blur-sm{% endif %}">
+ border border-divider text-content">
     {% include "components/icon.html" with name="lock" class="w-4 h-4" only %}
     {% blocktrans with name=attend.location.name %}Reserved for members of {{ name }}{% endblocktrans %}
   </span>
@@ -35,14 +35,11 @@ day attends at once. Once in, «Stai partecipando» and, on phones where the sid
     </form>
   {% endif %}
 {% elif attend.state == 'joined' %}
-  {# Without hero_image the banner is dark blue; with it, phones show its details on a light card #}
-  {% with on_dark=hero_image|yesno:",1" %}
   {% if attend.choose %}
-    {% participation_status "event" change_dialog=attend.dialog_id actions_class="lg:hidden" full=True on_dark=on_dark %}
+    {% participation_status "event" change_dialog=attend.dialog_id actions_class="lg:hidden" full=True %}
   {% elif attend.held_only %}
     {% participation_status "event" full=True %}{# in through a table or an initiative: nothing to cancel here #}
   {% else %}
-    {% participation_status "event" leave_dialog=attend.leave_dialog_id actions_class="lg:hidden" full=True on_dark=on_dark %}
+    {% participation_status "event" leave_dialog=attend.leave_dialog_id actions_class="lg:hidden" full=True %}
   {% endif %}
-  {% endwith %}
 {% endif %}

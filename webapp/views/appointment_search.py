@@ -9,7 +9,7 @@ from meta.views import Meta
 
 from webapp.forms import LocationPickerWidget
 from webapp.models import Event, EventDate, Location, Festival, FestivalDate, Table
-from webapp.services.appointments import paginate_appointments, with_matching_day
+from webapp.services.appointments import events_at, paginate_appointments, with_matching_day
 
 
 SEARCH_TYPES = (
@@ -33,7 +33,7 @@ class AppointmentSearchForm(forms.Form):
         widget=LocationPickerWidget(button_label=_('Find an organizing location'), value_key='slug',
                                     scope='organizer', chip_label=_('Organizing location')),
     )
-    at = forms.SlugField(max_length=144, required=False)  # venue or organizer: the location page's links
+    at = forms.SlugField(max_length=144, required=False)  # venue, organizer or sponsor: the location page's links
 
 
 def _search_tables(query, venue, organizer, at, date_filters):
@@ -71,7 +71,8 @@ def _search_events(query, venue, organizer, at, date_filters, newest_first):
     if organizer:
         events = events.filter(organizer_location__slug=organizer)
     if at:
-        events = events.filter(Q(venue_location__slug=at) | Q(organizer_location__slug=at))
+        linked = events_at(Location.objects.filter(slug=at).values('pk'))
+        events = events.filter(pk__in=linked.values('pk'))
     return with_matching_day(
         events.select_related('organizer_location', 'venue_location', 'festival'),
         EventDate.objects.filter(event_id=OuterRef('pk'), **date_filters),
@@ -129,7 +130,7 @@ def _drafts(user, search_type):
         drafts = Event.objects.managed_by(user.user_profile).filter(status=Event.DRAFT)
         return [('event', event) for event in drafts.select_related('organizer_location', 'venue_location')]
     if search_type == 'festivals':
-        drafts = Festival.objects.exclude(status=Event.PUBLISHED).select_related('venue_location')
+        drafts = Festival.objects.exclude(status=Event.PUBLISHED).select_related('venue_location').prefetch_related('dates')
         if not Festival.can_approve(user):
             drafts = drafts.filter(managers__user=user).distinct()
         return [('festival', festival) for festival in drafts]
@@ -171,7 +172,7 @@ class AppointmentSearchView(View):
             title = pgettext_lazy('navigation', 'Activities')
             description = _('Find events, game tables and festivals on Board Gamers.')
         context = {
-            'search_form': form,
+            'search_form': form, 'by_date': params.get('layout') == 'day',
             # The filters are chips that apply at once and show their own state; "Clear all"
             # keeps the type and the period
             'has_filters': bool(request.GET.get('q', '').strip() or any(places.values())),
@@ -195,11 +196,17 @@ class AppointmentSearchView(View):
             date_filters = {'date__lt' if past else 'date__gte': timezone.localdate()}
             newest_first = past
             sources = {}
+            location_preview = places['at'] and search_type == 'all' and not query
             if search_type in ('all', 'tables'):
                 sources['table'] = _search_tables(query, *places.values(), date_filters)
+                if location_preview:
+                    # Mirror the location preview. The Tables tab also includes program tables.
+                    sources['table'] = sources['table'].filter(event__isnull=True)
             if search_type in ('all', 'events'):
                 sources['event'] = _search_events(query, *places.values(), date_filters, newest_first)
-            if search_type in ('all', 'festivals'):
+                if location_preview and past:
+                    sources['event'] = sources['event'].exclude(dates__date__gte=timezone.localdate())
+            if search_type in ('all', 'festivals') and not location_preview:
                 sources['festival'] = _search_festivals(query, *places.values(), date_filters, newest_first)
             page, items = paginate_appointments(sources, request.GET.get('page'), newest_first=newest_first)
             context.update(items=items, page_obj=page, paginator=page.paginator, is_paginated=page.has_other_pages())

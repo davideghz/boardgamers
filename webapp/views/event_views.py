@@ -321,18 +321,11 @@ class EventPublicAccessMixin:
 
 
 def _event_hero(event):
-    """The event page's head. On top its organizer (a link), or its city. An event of a public
-    festival belongs to it: the festival's band and bar on top (`festival`, `festival_nav`,
-    festivals/_festival_band.html), then the event's head in the page (events/_initiative_head.html)
-    with its own cover only: the festival's is in the band, its organizer's would be one image too
-    many. Otherwise the hero (partials/_hero.html) with its own cover, or its organizer's."""
+    """Only show the event's artwork, including inside a public festival."""
     festival = event.festival if event.festival_id and event.festival.is_published else None
+    hero = {'festival': festival, 'hero_image': event.own_cover_url}
     if festival:
-        hero = {'festival': festival, 'festival_nav': festival_nav(festival),
-                'hero_image': event.cover.url if event.cover else None}
-    else:
-        hero = {'festival': None, 'hero_image': event.cover_url if event.cover or (
-            event.organizer_location_id and event.organizer_location.cover) else None}
+        hero['festival_nav'] = festival_nav(festival)
     if event.organizer_location_id:
         hero.update(hero_kicker=event.organizer_location.name, hero_kicker_url=reverse(
             'location-detail', args=[event.organizer_location.slug]))
@@ -483,6 +476,12 @@ class EventDetailView(EventPublicAccessMixin, CommentPostMixin, DetailView):
             context['can_create_event_table'] = bool(self.request.user.is_authenticated and (
                 self.request.user.is_superuser or event.can_create_table(user_profile)))
             context['program_label'] = _('Program as a grid, by area')
+        # Follow the same validated selection as the program, including on non-consecutive days.
+        selected_day = context.get('tables_day')
+        hero_day = next((d for d in event_dates if d.date == selected_day), None) or event.display_day(today)
+        context['hero_day'] = hero_day
+        if hero_day and event.show_participants and event.is_published and event.organizer_location_id:
+            context['hero_expected'] = len(days.get(hero_day.date, ()))
         context['meta'] = event.as_meta(self.request)
         event_data = event.structured_data(self.request)
         context['event_jsonld'] = (
