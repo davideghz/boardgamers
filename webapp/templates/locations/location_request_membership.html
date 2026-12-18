@@ -52,8 +52,9 @@
     </div>
   {% endif %}
 
-  <form method="post" action="{% url 'location-request-membership' location.slug %}" class="space-y-5">
+  <form method="post" action="{% url 'location-request-membership' location.slug %}{% if next %}?next={{ next|urlencode:'' }}{% endif %}" class="space-y-5">
     {% csrf_token %}
+    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
     {% error_summary form %}
 
     {% if form.show_summary %}
@@ -86,6 +87,21 @@
         {% field_errors field %}
       </div>
     {% endwith %}
+
+    {% if not is_following %}
+      <label class="flex items-start gap-2.5 rounded-xl border border-divider bg-surface p-3.5 text-sm text-content cursor-pointer select-none"
+             for="{{ form.follow_location.id_for_label }}">
+        <input type="checkbox"
+               id="{{ form.follow_location.id_for_label }}"
+               name="follow_location"
+               {% if form.follow_location.value %}checked{% endif %}
+               class="mt-0.5 h-4 w-4 rounded border-divider text-link focus:ring-focus cursor-pointer">
+        <span>
+          <span class="font-semibold">{% blocktrans with name=location.name %}Follow {{ name }}{% endblocktrans %}</span>
+          <span class="block text-xs text-content-muted mt-0.5">{% trans "Receive updates when new tables and events are published." %}</span>
+        </span>
+      </label>
+    {% endif %}
 
     {% if signs_online %}{% trans "Continue and sign" as button_label %}{% button button_label icon="pencil" full=True %}
     {% else %}{% trans "Send Request" as button_label %}{% button button_label icon="send" full=True %}{% endif %}

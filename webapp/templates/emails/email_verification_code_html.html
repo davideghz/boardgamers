@@ -7,12 +7,20 @@
 {% endblock title %}
 
 {% block main_content %}
-    {% trans "Hey" %} {{ nickname }},<br>
-    {% trans "Please click the button below to confirm your email address and finish setting up your account." %}
+    {% trans "Hey" %} {{ nickname }},<br><br>
+    {% if code %}
+      {% trans "Enter this 6-digit code to confirm your email address (valid for 15 minutes):" %}<br><br>
+      <div style="text-align:center;margin:12px 0 20px 0;">
+        <span style="display:inline-block;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:28px;font-weight:800;letter-spacing:8px;padding:12px 24px;border-radius:12px;background:#f1f5f9;color:#0f172a;border:1px solid #cbd5e1;">{{ code }}</span>
+      </div>
+      {% trans "Or click the button below to confirm directly:" %}
+    {% else %}
+      {% trans "Please click the button below to confirm your email address and finish setting up your account." %}
+    {% endif %}
 {% endblock main_content %}
 
 {% block cta_label %}
-  Confirm
+  {% trans "Confirm email" %}
 {% endblock cta_label %}
 
 {% block cta_href %}

@@ -58,11 +58,11 @@ def create_user_profile(backend, user, response, *args, **kwargs):
         UserProfile.objects.create(
             user=user,
             nickname=nickname,
-            address='Change Me :)',
+            address='',
             city='',
-            latitude='45.47506920000001',
-            longitude='9.2483908',
-            point=Point(45.47506920000001, 9.2483908, srid=4326),
+            latitude=None,
+            longitude=None,
+            point=Point(0.0, 0.0, srid=4326),
             is_email_verified=True,
         )
 

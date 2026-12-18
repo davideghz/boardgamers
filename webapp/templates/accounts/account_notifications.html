@@ -22,12 +22,13 @@
     <div class="space-y-2">
       {% for notification in notifications %}
 
-        {# Wrapper: link se c'è un tavolo, div altrimenti #}
+        {# Wrapper: link se c'è un tavolo o un link_path, div altrimenti #}
+        {% with href=notification.link_path %}
         {% if notification.table %}
           <a href="{% url 'table-detail' slug=notification.table.slug %}"
              class="flex items-start gap-3 p-4 rounded-xl border border-divider bg-surface hover:shadow-md hover:border-divider transition-all text-decoration-none">
-        {% elif notification.event or notification.festival %}
-          <a href="{{ notification.link_path }}"
+        {% elif href %}
+          <a href="{{ href }}"
              class="flex items-start gap-3 p-4 rounded-xl border border-divider bg-surface hover:shadow-md hover:border-divider transition-all text-decoration-none">
         {% else %}
           <div class="flex items-start gap-3 p-4 rounded-xl border border-divider bg-surface">
@@ -57,6 +58,18 @@
           {% elif notification.notification_type == 'festival_link' %}
             <div class="flex-shrink-0 w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center text-link mt-0.5">
               {% include "components/icon.html" with name="building" class="w-4 h-4" only %}
+            </div>
+          {% elif notification.notification_type == 'membership_request' %}
+            <div class="flex-shrink-0 w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center text-link mt-0.5">
+              {% include "components/icon.html" with name="user-plus" class="w-4 h-4" only %}
+            </div>
+          {% elif notification.notification_type == 'membership_approved' %}
+            <div class="flex-shrink-0 w-9 h-9 rounded-lg bg-success-soft flex items-center justify-center text-success mt-0.5">
+              {% include "components/icon.html" with name="check-badge" class="w-4 h-4" only %}
+            </div>
+          {% elif notification.notification_type == 'membership_rejected' %}
+            <div class="flex-shrink-0 w-9 h-9 rounded-lg bg-danger-soft flex items-center justify-center text-danger mt-0.5">
+              {% include "components/icon.html" with name="x-circle" class="w-4 h-4" only %}
             </div>
           {% elif notification.notification_type == 'new_comment' %}
             <div class="flex-shrink-0 w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center text-link mt-0.5">
@@ -96,7 +109,8 @@
             {% endif %}
           </div>
 
-        {% if notification.table or notification.event or notification.festival %}</a>{% else %}</div>{% endif %}
+        {% if notification.table or href %}</a>{% else %}</div>{% endif %}
+        {% endwith %}
 
       {% endfor %}
     </div>

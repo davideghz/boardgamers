@@ -8,21 +8,32 @@ from webapp import messages
 from webapp.models import UserProfile
 
 
-def send_user_email_verification_code(user_profile, next_url=''):
+def send_user_email_verification_code(user_profile, next_url='', code=None):
     """
-    Sends an email to the user with a verification code for account activation.
+    Sends an email to the user with both a 6-digit OTP code and a one-click
+    verification link for account activation.
 
     :param user_profile: The UserProfile instance of the user receiving the email.
     :param next_url: The page the link leads back to, if any (already checked to be ours).
+    :param code: Optional pre-issued 6-digit OTP code (generated automatically if omitted).
     """
+    if not user_profile.user.email:
+        return
+    if code is None:
+        from webapp.services.email_verification import issue_verification_code
+        code, _ = issue_verification_code(user_profile, force=True)
+    lang = user_profile.preferred_language or settings.LANGUAGE_CODE
     context = {
         'nickname': user_profile.nickname,
+        'code': code,
         'button_href': UserProfile.get_activation_link(user_profile.user, next_url),
     }
-    text_content = render_to_string('emails/email_verification_code.html', context=context)
-    html_content = render_to_string('emails/email_verification_code_html.html', context=context)
+    with translation.override(lang):
+        text_content = render_to_string('emails/email_verification_code.html', context=context)
+        html_content = render_to_string('emails/email_verification_code_html.html', context=context)
+        subject = str(messages.EMAIL_SUBJECT_VERIFICATION_CODE)
     send_mail(
-        messages.EMAIL_SUBJECT_VERIFICATION_CODE,
+        subject,
         text_content,
         settings.DEFAULT_FROM_EMAIL,
         [user_profile.user.email],
@@ -316,6 +327,64 @@ def send_notification_festival_link(user_profile, link_request, *, accepted=Fals
         subject = f"{subjects[kind]}: {festival.name}"
         text_content = render_to_string('emails/email_notification_festival_link.html', context=context)
         html_content = render_to_string('emails/email_notification_festival_link_html.html', context=context)
+    send_mail(
+        subject,
+        text_content,
+        settings.DEFAULT_FROM_EMAIL,
+        [user_profile.user.email],
+        html_message=html_content,
+    )
+
+
+def send_notification_membership_request(manager_profile, membership):
+    """Tells a manager of the location that a user requested membership."""
+    if not manager_profile.user.email:
+        return
+    member = membership.member
+    location = member.location
+    lang = manager_profile.preferred_language or settings.LANGUAGE_CODE
+    context = {
+        'manager_name': manager_profile.nickname,
+        'member_name': member.full_name,
+        'location_name': location.name,
+        'notes': membership.notes,
+        'button_href': settings.DOMAIN_URL + reverse(
+            'location-member-detail', kwargs={'slug': location.slug, 'member_uuid': member.uuid}),
+    }
+    with translation.override(lang):
+        subject = f"{messages.EMAIL_SUBJECT_MEMBERSHIP_REQUEST}: {location.name}"
+        text_content = render_to_string('emails/email_notification_membership_request.html', context=context)
+        html_content = render_to_string('emails/email_notification_membership_request_html.html', context=context)
+    send_mail(
+        subject,
+        text_content,
+        settings.DEFAULT_FROM_EMAIL,
+        [manager_profile.user.email],
+        html_message=html_content,
+    )
+
+
+def send_notification_membership_decision(user_profile, membership, *, approved):
+    """Tells the user that their membership request was approved or not accepted."""
+    if not user_profile.user.email:
+        return
+    location = membership.member.location
+    lang = user_profile.preferred_language or settings.LANGUAGE_CODE
+    href = reverse('location-detail', kwargs={'slug': location.slug}) if approved else reverse('account-memberships')
+    context = {
+        'nickname': user_profile.nickname,
+        'location_name': location.name,
+        'approved': approved,
+        'start_date': membership.start_date,
+        'end_date': membership.end_date,
+        'button_href': settings.DOMAIN_URL + href,
+    }
+    with translation.override(lang):
+        subject_prefix = (messages.EMAIL_SUBJECT_MEMBERSHIP_APPROVED if approved
+                          else messages.EMAIL_SUBJECT_MEMBERSHIP_REJECTED)
+        subject = f"{subject_prefix}: {location.name}"
+        text_content = render_to_string('emails/email_notification_membership_decision.html', context=context)
+        html_content = render_to_string('emails/email_notification_membership_decision_html.html', context=context)
     send_mail(
         subject,
         text_content,

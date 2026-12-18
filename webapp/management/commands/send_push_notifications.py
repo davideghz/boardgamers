@@ -22,6 +22,9 @@ SUPPORTED_TYPES = {
     NotificationType.NEW_EVENT,
     NotificationType.EVENT_CANCELLED,
     NotificationType.FESTIVAL_CANCELLED,
+    NotificationType.MEMBERSHIP_REQUEST,
+    NotificationType.MEMBERSHIP_APPROVED,
+    NotificationType.MEMBERSHIP_REJECTED,
 }
 
 # The UserProfile flag that turns a type's push off; the cancellations have none: they always go
@@ -49,7 +52,7 @@ def _build_payload(notification):
 
     if table:
         url = settings.SITE_PROTOCOL + '://' + settings.SITE_DOMAIN + reverse('table-detail', kwargs={'slug': table.slug})
-    elif item:
+    elif notification.link_path:
         url = settings.SITE_PROTOCOL + '://' + settings.SITE_DOMAIN + notification.link_path
     else:
         url = settings.SITE_PROTOCOL + '://' + settings.SITE_DOMAIN + '/'
@@ -70,6 +73,16 @@ def _build_payload(notification):
             'You were added to %(count)d session of "%(title)s"',
             'You were added to %(count)d sessions of "%(title)s"', count,
         ) % {'count': count, 'title': table.title_with_game}
+
+    elif ntype == NotificationType.MEMBERSHIP_REQUEST:
+        title = str(notification.title)
+        location_name = notification.location.name if notification.location else ''
+        member_name = notification.member.full_name if notification.member else (notification.message or '')
+        body = f'{member_name} — {location_name}' if location_name else member_name
+
+    elif ntype in (NotificationType.MEMBERSHIP_APPROVED, NotificationType.MEMBERSHIP_REJECTED):
+        title = str(notification.title)
+        body = notification.location.name if notification.location else ''
 
     elif item:
         title = str(notification.title)
@@ -129,7 +142,7 @@ class Command(BaseCommand):
             is_read=False,
             notification_type__in=SUPPORTED_TYPES,
             created_at__gte=timezone.now() - timedelta(hours=24),
-        ).select_related('recipient', 'table', 'table__game', 'table__location', 'event', 'festival')
+        ).select_related('recipient', 'table', 'table__game', 'table__location', 'location', 'member', 'event', 'festival')
 
         if not notifications.exists():
             self.stdout.write('Nessuna notifica push da inviare.')

@@ -1,21 +1,31 @@
 {% load i18n %}
 
-{% if user.is_authenticated and not user.user_profile.is_email_verified %}
+{% if user.is_authenticated and not user.user_profile.is_email_verified and request.resolver_match.url_name != 'email-verify-code' %}
   <div id="v2-alert-email"
-       class="flex items-center justify-between gap-3 px-4 py-2.5 bg-danger-soft border-b border-danger/30 text-sm text-danger">
-    <span>
-      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4 mr-1 inline-block flex-shrink-0"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z" /></svg>
-      <strong>{% trans "Your email is not verified." %}</strong>
-      {% trans "Verify your email to take part in the activities of the locations." %}
-      <a href="{% url 'send_email_verification_code' %}?next={{ request.get_full_path|urlencode:'' }}"
-         class="underline font-semibold ml-1">
-        {% trans "CLICK HERE" %}
-      </a>
-      {% trans "to receive a new verification email." %}
-    </span>
-    <button onclick="document.getElementById('v2-alert-email').remove()"
-            class="flex-shrink-0 text-danger/70 hover:text-danger transition-colors">
-      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
-    </button>
+       class="border-b border-warning/30 bg-warning-soft text-sm text-content">
+    <div class="max-w-5xl mx-auto flex items-center justify-between gap-3 px-5 py-2.5">
+      <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 min-w-0">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4 text-warning flex-shrink-0" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75" /></svg>
+        <span class="text-xs sm:text-sm">
+          {% trans "Verify your email to join activities and request memberships." %}
+        </span>
+        <a href="{% url 'email-verify-code' %}?next={{ request.get_full_path|urlencode:'' }}"
+           class="text-xs sm:text-sm font-semibold text-link hover:underline whitespace-nowrap">
+          {% trans "Enter code" %}
+        </a>
+        <form method="post" action="{% url 'send_email_verification_code' %}" class="inline">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.get_full_path }}">
+          <button type="submit" class="text-xs font-semibold text-content-soft hover:text-content underline whitespace-nowrap">
+            {% trans "Resend email" %}
+          </button>
+        </form>
+      </div>
+      <button type="button" onclick="document.getElementById('v2-alert-email').remove()"
+              aria-label="{% trans 'Close' %}"
+              class="flex-shrink-0 text-content-muted hover:text-content transition-colors">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
+      </button>
+    </div>
   </div>
 {% endif %}

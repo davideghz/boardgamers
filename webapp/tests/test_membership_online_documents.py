@@ -227,7 +227,7 @@ class MemberSignsOnlineTest(OnlineDocumentTestCase):
         with self.captureOnCommitCallbacks(execute=True):
             response = self.client.post(self.sign_url, self._sign_data(birth_place='Milano'),
                                         HTTP_X_FORWARDED_FOR='10.0.0.1, 93.184.216.34')
-        self.assertRedirects(response, reverse('account-memberships'))
+        self.assertRedirects(response, reverse('location-detail', args=[self.location.slug]))
 
         signed = SignedMembershipDocument.objects.get()
         self.assertEqual(signed.member, member)
@@ -294,7 +294,7 @@ class MemberSignsOnlineTest(OnlineDocumentTestCase):
         self.client.force_login(self.user.user)
         self.client.post(self.sign_url, self._sign_data())
         response = self.client.post(self.sign_url, self._sign_data())
-        self.assertRedirects(response, reverse('account-memberships'))
+        self.assertRedirects(response, reverse('location-detail', args=[self.location.slug]))
         self.assertEqual(SignedMembershipDocument.objects.count(), 1)
 
     def test_member_downloads_only_their_own_copy(self):

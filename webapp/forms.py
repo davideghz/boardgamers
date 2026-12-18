@@ -1,5 +1,6 @@
 import datetime
 
+from django.contrib.auth import password_validation
 from django.contrib.auth.forms import UserCreationForm, AuthenticationForm, PasswordResetForm, SetPasswordForm
 from django.contrib.auth.models import User
 from django.core.exceptions import NON_FIELD_ERRORS, ValidationError
@@ -744,12 +745,21 @@ class CustomSetPasswordForm(SetPasswordForm):
         self.fields['new_password2'].widget = CustomPasswordInputWidget()
 
 
-class UserRegistrationForm(UserCreationForm, TailwindForm):
-    nickname = CharField(max_length=255)
-    address = CharField(max_length=255)
+class UserRegistrationForm(ModelForm, TailwindForm):
+    password = CharField(
+        label=_("Password"),
+        strip=False,
+        widget=PasswordInput(attrs={'autocomplete': 'new-password'}),
+    )
+    nickname = CharField(max_length=255, label=_("Nickname"))
+    address = CharField(max_length=255, required=False, label=_("City"))
     city = CharField(widget=HiddenInput(), required=False)
     latitude = CharField(widget=HiddenInput(), required=False)
     longitude = CharField(widget=HiddenInput(), required=False)
+    # Hidden honeypot field: bots filling every input get rejected.
+    website = CharField(required=False, widget=TextInput(attrs={
+        'tabindex': '-1', 'autocomplete': 'off', 'aria-hidden': 'true',
+    }))
 
     captcha = ReCaptchaField(widget=ReCaptchaV2Checkbox)
 
@@ -768,30 +778,51 @@ class UserRegistrationForm(UserCreationForm, TailwindForm):
 
     class Meta:
         model = User
-        fields = ['email', 'password1', 'password2', 'nickname', 'address', 'city', 'latitude', 'longitude', 'captcha']
+        fields = ['email', 'password', 'nickname', 'address', 'city', 'latitude', 'longitude', 'website', 'captcha']
 
     def clean_email(self):
-        email = self.cleaned_data.get('email')
+        email = (self.cleaned_data.get('email') or '').strip()
         if email and User.objects.filter(email__iexact=email).exists():
             raise ValidationError(_("Email already registered."))
         return email
 
+    def clean_password(self):
+        password = self.cleaned_data.get('password')
+        if password:
+            email = self.cleaned_data.get('email') or ''
+            candidate = User(username=email, email=email)
+            password_validation.validate_password(password, candidate)
+        return password
+
     def clean_nickname(self):
-        nickname = self.cleaned_data['nickname']
-        if nickname is None:
-            raise ValidationError(_(f"Insert nickname"))
-        if nickname and UserProfile.objects.filter(nickname=nickname).exists():
+        nickname = (self.cleaned_data.get('nickname') or '').strip()
+        if not nickname:
+            raise ValidationError(_("Insert nickname"))
+        if UserProfile.objects.filter(nickname=nickname).exists():
             raise ValidationError(_("Profile with this Nickname already exists."))
         if len(nickname) > 25:
-            raise ValidationError(_(f"Nickname can have at most 25 characters (it has {len(nickname)})."))
+            raise ValidationError(
+                _("Nickname can have at most 25 characters (it has %(count)d).") % {'count': len(nickname)}
+            )
         return nickname
+
+    def clean_website(self):
+        if self.cleaned_data.get('website'):
+            raise ValidationError(_("Unable to create the account. Please try again."))
+        return ''
 
     def save(self, commit=True, next_url=''):
         if not commit:
             raise NotImplementedError("Can't create User and UserProfile without database save")
 
-        user = super(UserRegistrationForm, self).save(commit=False)
+        user = super().save(commit=False)
         user.username = self.cleaned_data['email']
+        user.set_password(self.cleaned_data['password'])
+
+        address = (self.cleaned_data.get('address') or '').strip()
+        city = (self.cleaned_data.get('city') or '').strip()
+        latitude = (self.cleaned_data.get('latitude') or '').strip() or None
+        longitude = (self.cleaned_data.get('longitude') or '').strip() or None
 
         with transaction.atomic():
             user.save()
@@ -799,10 +830,10 @@ class UserRegistrationForm(UserCreationForm, TailwindForm):
             user_profile = UserProfile(
                 user=user,
                 nickname=self.cleaned_data['nickname'],
-                address=self.cleaned_data['address'],
-                city=self.cleaned_data['city'],
-                latitude=self.cleaned_data['latitude'],
-                longitude=self.cleaned_data['longitude'],
+                address=address,
+                city=city,
+                latitude=latitude,
+                longitude=longitude,
             )
             # For the verification email, sent by the post_save signal
             user_profile.signup_next_url = next_url
@@ -1786,11 +1817,16 @@ class MembershipRequestForm(MemberPersonalDataForm):
     location's online `documents` use is asked here, once: the signing page then
     has nothing left to ask.
     """
-    apart_fields = ('notes',)
+    apart_fields = ('notes', 'follow_location')
     notes = CharField(
         required=False,
         label=_('Notes'),
         widget=CustomTextareaWidget(placeholder=_('Optional message to the manager...')),
+    )
+    follow_location = BooleanField(
+        required=False,
+        initial=True,
+        label=_('Follow this location to get notified of new tables and events'),
     )
 
     def __init__(self, *args, documents=(), **kwargs):
