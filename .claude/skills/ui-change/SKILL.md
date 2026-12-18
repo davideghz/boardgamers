@@ -247,8 +247,14 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
   and has no location: neither runs one nor is a member of one (`viewer.has_no_location`);
   visitors have the hero's «Porta qui la tua associazione» instead.
 - **A table's form and page** put the game first (`tables/table_add_or_edit.html`): picking a game cascades into players, suggested playtime/duration (on create, until edited by hand) and the title default (`Table.display_title`: title, else the game's name, else «Gioco da decidere»). `_bgg_game_modal.html` lists the location's or event's library first whenever the user may view it (`location_picker_games`, `event_picker_games`). On create, «Titolo personalizzato» starts folded behind progressive disclosure (and opens on edit/duplicate, typed value or error). Table notes (`Table.description`, «Note del tavolo») stay separate from the game's description («Sul gioco» on `table_detail.html`, through `partials/_about.html`). When the title matches the game (or is empty), the table page names the game once in `<h1>` with a «Scheda del gioco» link carrying `?from_table=` so `game_detail.html` leads back to the table.
-- **A location's event** is created where most are: one evening at the location itself. The form
-  asks for name, description, cover and the first day; the event takes place at the
+- **A location's event** is created where most are: one evening at the location itself. `EventCreateView`
+  skips the chooser when the user has only one location and otherwise lists them with `location_row`
+  (`page_header`, `empty_state`). The form (`location_event_form.html`, and `festivals/create_initiative.html`)
+  opens with the organizing location (`location_row`), puts the event type first as visible radio pills
+  (`events/_type_field.html`) before the optional name (which defaults to the chosen type and updates its
+  placeholder on switch), then the date and hours, optional description, and the optional cover folded
+  inside a native `<details>` on create (`events/_cover_section.html`). Both `form` and `date_form` feed
+  `error_summary`. The event takes place at the
   organizing location, with its tables (`layout_mode` venue) and its game library
   (`catalog_mode` location), as a box in the form says. Another venue, the event's own spaces or
   a selection of games are chosen afterwards from «Dati e pubblicazione»; moving to another

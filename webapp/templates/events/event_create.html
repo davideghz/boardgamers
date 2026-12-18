@@ -1,29 +1,35 @@
 {% extends "base_webapp.html" %}
 {% load i18n custom_tags %}
 
-{% block content %}
-  <div class="mb-6">
-    {% back_link 'event-index' label=_("Events") %}
-    <h1 class="text-2xl font-extrabold text-content">{% translate "Create event" %}</h1>
-  </div>
+{% comment %}
+"Create event": where the event is organized. EventCreateView skips this page when the user can
+create events at only one location.
+{% endcomment %}
 
+{% block content %}
   <div class="max-w-xl">
+    {% url 'event-index' as events_url %}
+    {% trans "Events" as back_label %}
+    {% trans "Create event" as page_title %}
     {% if locations %}
-      <h2 class="mb-3 text-sm font-semibold text-content-muted">{% translate "Choose an organizing location" %}</h2>
+      {% trans "Choose an organizing location." as page_subtitle %}
+    {% endif %}
+    {% page_header page_title subtitle=page_subtitle back_url=events_url back_label=back_label %}
+
+    {% if locations %}
       <ul class="space-y-2">
         {% for location in locations %}
           <li>
-            <a href="{% url 'location-event-create' location.slug %}"
-               class="block rounded-xl border border-divider bg-surface p-4 text-content hover:bg-surface-alt">
-              <span class="font-semibold">{{ location.name }}</span>
-              {% if location.city %}<span class="block text-sm text-content-muted">{{ location.city }}</span>{% endif %}
-            </a>
+            {% url 'location-event-create' location.slug as create_url %}
+            {% include "components/location_row.html" with location=location url=create_url only %}
           </li>
         {% endfor %}
       </ul>
     {% else %}
-      <p class="mb-3 text-content-muted">{% translate "You have no locations where you can create an event." %}</p>
-      <a href="{% url 'location-create' %}" class="font-semibold text-link hover:underline">{% translate "Add location" %}</a>
+      {% trans "You have no locations where you can create an event." as empty_message %}
+      {% url 'location-create' as add_location_url %}
+      {% trans "Add location" as add_location_label %}
+      {% empty_state empty_message action_label=add_location_label action_url=add_location_url icon="map-pin" %}
     {% endif %}
   </div>
 {% endblock %}

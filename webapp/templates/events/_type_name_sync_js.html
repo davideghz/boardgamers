@@ -1,0 +1,20 @@
+{% load i18n %}
+{% comment %}
+Syncs the optional event name placeholder with the chosen type radio when the user switches type,
+keeping the server-rendered placeholder intact on initial load (and when JS is unavailable).
+{% endcomment %}
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    const nameInput = document.getElementById('{{ name_id|escapejs }}');
+    const radios = document.querySelectorAll('input[type="radio"][name="{{ type_name|default:"type"|escapejs }}"]');
+    if (!nameInput || !radios.length) return;
+    const template = '{% filter escapejs %}{% trans "{type} (default)" %}{% endfilter %}';
+    radios.forEach(function (radio) {
+      radio.addEventListener('change', function () {
+        if (!radio.checked) return;
+        const label = radio.dataset.typeLabel;
+        if (label) nameInput.placeholder = template.replace('{type}', function () { return label; });
+      });
+    });
+  });
+</script>

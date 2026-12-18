@@ -70,18 +70,22 @@ class AppointmentTypesTest(TestCase):
         self.assertEqual([value for value, _label in form.fields['type'].choices],
                          ['festival', 'fair', 'convention'])
 
-    def test_the_management_pages_show_the_select(self):
+    def test_the_management_pages_show_the_type_controls(self):
         self.client.force_login(self.data.manager.user)
         create_page = self.client.get(reverse('location-event-create', args=[self.data.associazione.slug])).content.decode()
-        self.assertEqual(create_page.count('name="type"'), 1)
+        for value in Event.Type.values:
+            self.assertIn(f'value="{value}"', create_page)
+        self.assertIn('id="id_type"', create_page)
         night = Event.objects.get(name='Serata Demo')
         page = self.client.get(reverse('event-manage-data', args=[night.slug])).content.decode()
-        self.assertEqual(page.count('name="type"'), 1)
-        self.assertIn('<option value="game_night" selected>Serata giochi</option>', page)
+        self.assertIn('id="id_type"', page)
+        self.assertRegex(page, r'value="game_night"[^>]*checked')
         initiative_page = self.client.get(
             reverse('festival-create-initiative', args=[self.data.festival.slug]),
         ).content.decode()
-        self.assertEqual(initiative_page.count('name="type"'), 1)
+        self.assertIn('id="id_type"', initiative_page)
+        for value in Event.Type.values:
+            self.assertIn(f'value="{value}"', initiative_page)
         self.client.force_login(self.data.organizer.user)
         page = self.client.get(reverse('festival-manage-data', args=[self.data.festival.slug])).content.decode()
         self.assertEqual(page.count('name="type"'), 1)

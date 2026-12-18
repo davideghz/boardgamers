@@ -31,7 +31,7 @@ class EventPublishingTest(TestCase):
     def test_new_event_is_a_draft_and_notifies_nobody(self):
         location = LocationFactory(creator=self.owner)
         create_url = reverse('location-event-create', args=[location.slug])
-        self.assertContains(self.client.get(reverse('event-create')), create_url)
+        self.assertRedirects(self.client.get(reverse('event-create')), create_url, fetch_redirect_response=False)
         response = self.client.post(create_url, {
             'name': 'Big Con', 'venue_location': location.pk, 'date': timezone.localdate().isoformat(),
         })

@@ -89,7 +89,7 @@ class OrganizedEventFlowTest(TestCase):
         self.assertFalse(Event.objects.exists())
         self.club.event_creation_permission = Location.PERM_MEMBERS_ONLY
         self.club.save(update_fields=['event_creation_permission'])
-        self.assertContains(self.client.get(entry), self.create_url)
+        self.assertRedirects(self.client.get(entry), self.create_url, fetch_redirect_response=False)
         self.client.post(self.create_url, self.data)
         event = Event.objects.get(creator=profile)
         self.assertEqual(event.status, Event.DRAFT)
@@ -215,7 +215,7 @@ class OrganizedEventFlowTest(TestCase):
         self.club.event_creation_permission = Location.PERM_MEMBERS_ONLY
         self.club.save(update_fields=['event_creation_permission'])
         self.client.force_login(self.manager.user)
-        self.assertContains(self.client.get(reverse('event-create')), self.create_url)
+        self.assertRedirects(self.client.get(reverse('event-create')), self.create_url, fetch_redirect_response=False)
         self.assertEqual(self.client.get(self.create_url).status_code, 200)
 
     def test_manual_venue_can_publish_and_remains_complete_on_edit(self):

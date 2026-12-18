@@ -1,0 +1,28 @@
+{% load i18n custom_tags %}
+{% comment %}
+Event.type as visible radio pills (2-5 exclusive options): the chosen type also supplies the
+event's default name when left empty (EventForm.clean).
+{% endcomment %}
+<fieldset id="{{ field.auto_id }}" class="min-w-0 border-0 p-0 m-0"{% if field.errors %} aria-describedby="{{ field.auto_id }}_error"{% endif %}>
+  <legend class="mb-2 text-xs font-semibold uppercase tracking-wide text-content-muted">{{ field.label }}</legend>
+  <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+    {% for value, label in field.field.choices %}
+      <label for="{{ field.auto_id }}_{{ forloop.counter0 }}"
+             class="group flex min-h-[44px] cursor-pointer select-none items-center justify-center gap-1.5 rounded-xl border border-divider bg-surface px-3 py-2 text-center text-sm font-semibold text-content-soft transition-colors hover:bg-surface-alt hover:text-content has-[:checked]:border-primary has-[:checked]:bg-primary/10 has-[:checked]:text-link has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-focus">
+        <input type="radio"
+               id="{{ field.auto_id }}_{{ forloop.counter0 }}"
+               name="{{ field.html_name }}"
+               value="{{ value }}"
+               data-type-label="{{ label }}"
+               class="sr-only"
+               {% if field.value == value %}checked{% endif %}
+               {% if field.errors %}aria-invalid="true"{% endif %}>
+        <span class="hidden group-has-[:checked]:inline-flex" aria-hidden="true">
+          {% include "components/icon.html" with name="check" class="h-3.5 w-3.5" only %}
+        </span>
+        <span>{{ label }}</span>
+      </label>
+    {% endfor %}
+  </div>
+  {% field_errors field %}
+</fieldset>

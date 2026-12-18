@@ -53,7 +53,7 @@ are the views' and the models'.
     <h2 id="dates-add-title" class="mb-3 text-sm font-bold text-content">{% trans "Add date" %}</h2>
     <form method="post" action="{{ add_url }}" class="space-y-3">
       {% csrf_token %}
-      {% include "events/_location_event_schedule_fields.html" with schedule=form only %}
+      {% include "events/_location_event_schedule_fields.html" with schedule=form inline_non_field_errors=True only %}
       <button type="submit" class="inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm font-bold text-white hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
         {% include "components/icon.html" with name="plus" class="w-4 h-4" only %}{% trans "Add date" %}
       </button>
