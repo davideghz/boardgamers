@@ -257,11 +257,24 @@ msgstr "Max %(size)s"
 msgid "This field is required."
 msgstr "Questo campo è obbligatorio."
 
+msgid "Enter at least 1 player."
+msgstr "Inserisci almeno 1 giocatore."
+
 msgid "Maximum players cannot be less than minimum players."
 msgstr "Il numero massimo di giocatori non può essere inferiore al minimo."
 
 msgid "The selected station does not belong to the selected area."
 msgstr "La postazione selezionata non appartiene all’area selezionata."
+
+msgid "Optional: without one, the game's name is used"
+msgstr "Opzionale: senza titolo si usa il nome del gioco"
+
+msgid "Table notes"
+msgstr "Note del tavolo"
+
+msgid ""
+"e.g. Rules explained from scratch, expansion included, beginner-friendly…"
+msgstr "es. Spiego le regole da zero, con espansione, adatto a principianti…"
 
 msgid "e.g. Rulebook, Score sheet…"
 msgstr "es. Regolamento, Foglio punteggi…"
@@ -1071,14 +1084,6 @@ msgstr "La postazione selezionata è cambiata. Scegli di nuovo la postazione."
 
 msgid "Game TBD"
 msgstr "Gioco da decidere"
-
-#, python-format
-msgid "%(game)s – %(date)s"
-msgstr "%(game)s – %(date)s"
-
-#, python-format
-msgid "%(title)s – %(date)s"
-msgstr "%(title)s – %(date)s"
 
 #, python-format
 msgid ""
@@ -7524,14 +7529,14 @@ msgstr "gamers anonimi"
 msgid "Open seat"
 msgstr "Posto disponibile"
 
-msgid "Duplicate table"
-msgstr "Duplica tavolo"
-
 msgid "Edit table"
 msgstr "Modifica tavolo"
 
 msgid "Create a new table"
 msgstr "Crea un nuovo tavolo"
+
+msgid "Duplicate table"
+msgstr "Duplica tavolo"
 
 msgid "Copy the participants too"
 msgstr "Copia anche i partecipanti"
@@ -7561,6 +7566,28 @@ msgstr "Gioco non ancora deciso"
 msgid "Table details"
 msgstr "Dettagli del tavolo"
 
+msgid ""
+"The table takes the game's name and cover. If you haven't decided yet, leave "
+"it empty."
+msgstr ""
+"Il tavolo prende nome e copertina del gioco. Se non hai ancora deciso, "
+"lascia vuoto."
+
+msgid "Custom title"
+msgstr "Titolo personalizzato"
+
+msgid "Without a title, the table uses the game's name (or «Game TBD»)."
+msgstr ""
+"Senza titolo il tavolo usa il nome del gioco (oppure «Gioco da decidere»)."
+
+msgid "No seat limit — anyone can join and no empty seats are shown."
+msgstr ""
+"Nessun limite di posti — chiunque può iscriversi e non vengono mostrati "
+"posti liberi."
+
+msgid "Join this table as a player"
+msgstr "Unisciti a questo tavolo dopo la creazione"
+
 msgid "Station assigned by the staff"
 msgstr "Postazione assegnata dallo staff"
 
@@ -7571,25 +7598,8 @@ msgstr ""
 "Area e postazione di questa partita possono essere modificate solo dai "
 "gestori dell'associazione."
 
-msgid "Select a game (optional)"
-msgstr "Seleziona un gioco (opzionale)"
-
-msgid ""
-"If you can't find the game, you can leave this field empty. We'll fill it "
-"for you!"
-msgstr ""
-"Se non trovi il gioco, puoi lasciare questo campo vuoto. Lo aggiungeremo noi!"
-
 msgid "Upload an image to show instead of the game cover."
 msgstr "Carica un'immagine da mostrare al posto della copertina del gioco."
-
-msgid "No seat limit — anyone can join and no empty seats are shown."
-msgstr ""
-"Nessun limite di posti — chiunque può iscriversi e non vengono mostrati "
-"posti liberi."
-
-msgid "Join this table as a player"
-msgstr "Unisciti a questo tavolo dopo la creazione"
 
 msgid "Extra links"
 msgstr "Link extra"
@@ -7610,6 +7620,10 @@ msgstr "Elimina tavolo"
 msgid "This table is closed and cannot be deleted."
 msgstr "Questo tavolo è chiuso e non può essere eliminato."
 
+#, python-brace-format
+msgid "{game} (default) — e.g. Introductory game"
+msgstr "{game} (predefinito) — es. Partita introduttiva"
+
 msgid "players"
 msgstr "giocatori"
 
@@ -7621,11 +7635,21 @@ msgid "{game} is designed for {players} — you can still change these numbers."
 msgstr ""
 "{game} è pensato per {players} — puoi comunque modificare questi numeri."
 
+#, python-brace-format
+msgid "{game} takes about {playtime} — you can still change the duration."
+msgstr "{game} dura circa {playtime} — puoi comunque modificare la durata."
+
 msgid "Publishing..."
 msgstr "Pubblicazione in corso..."
 
 msgid "Are you sure you want to delete"
 msgstr "Sei sicuro di voler eliminare"
+
+msgid "Game page"
+msgstr "Scheda del gioco"
+
+msgid "About the game"
+msgstr "Sul gioco"
 
 msgid "Useful links"
 msgstr "Link utili"
@@ -9117,6 +9141,24 @@ msgstr ""
 msgid "Connect account"
 msgstr "Collega account"
 
+#, python-format
+#~ msgid "%(title)s – %(date)s"
+#~ msgstr "%(title)s – %(date)s"
+
+#, python-format
+#~ msgid "%(game)s – %(date)s"
+#~ msgstr "%(game)s – %(date)s"
+
+#~ msgid "Select a game (optional)"
+#~ msgstr "Seleziona un gioco (opzionale)"
+
+#~ msgid ""
+#~ "If you can't find the game, you can leave this field empty. We'll fill it "
+#~ "for you!"
+#~ msgstr ""
+#~ "Se non trovi il gioco, puoi lasciare questo campo vuoto. Lo aggiungeremo "
+#~ "noi!"
+
 #~ msgid ""
 #~ "The table staff and the members create tables while the event is "
 #~ "published with its tables open to the public. The managers always do."
@@ -10162,9 +10204,6 @@ msgstr "Collega account"
 
 #~ msgid "Game archive"
 #~ msgstr "Archivio"
-
-#~ msgid "Archive game"
-#~ msgstr "Archivia gioco"
 
 #~ msgid "New event to approve"
 #~ msgstr "Nuovo evento da approvare"

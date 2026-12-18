@@ -6,7 +6,13 @@
 
   {# ── BACK LINK ────────────────────────────────────────────────────── #}
   <div class="mb-4">
-    {% if back_location %}
+    {% if back_table %}
+      {% if back_table.event_id %}
+        {% back_link 'event_table_detail' back_table.event.slug back_table.slug label=back_table.display_title %}
+      {% else %}
+        {% back_link 'table-detail' back_table.slug label=back_table.display_title %}
+      {% endif %}
+    {% elif back_location %}
       {% blocktranslate asvar back_library_label with name=back_location.name %}Library – {{ name }}{% endblocktranslate %}
       {% back_link 'location-games' back_location.slug label=back_library_label query=back_library_query %}
     {% elif back_event %}

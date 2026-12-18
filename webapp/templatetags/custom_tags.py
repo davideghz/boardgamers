@@ -698,23 +698,25 @@ def field_errors(field):
 
 
 @register.inclusion_tag("components/error_summary.html")
-def error_summary(*forms):
-    """Every error of `forms` (forms or formsets), each with the id of its field when it has
-    one: (message, anchor). Non-field errors come first, without a link."""
+def error_summary(*forms, preview=False):
+    """Every error of `forms` (forms or formsets), each as (label, message, anchor) with the id of
+    its field when it has one. Non-field errors come first, without a label or link. `preview=True`
+    (for /dev/ui/) omits the live alert id and auto-focus hook."""
     errors = []
     for form in forms:
         if form is None or form == '':
             continue
         if hasattr(form, 'non_form_errors'):  # a formset
-            errors += [(str(message), None) for message in form.non_form_errors()]
+            errors += [(None, str(message), None) for message in form.non_form_errors()]
             members = [member for member in form.forms if member.has_changed() or member.errors]
         else:
             members = [form]
         for member in members:
-            errors += [(str(message), None) for message in member.non_field_errors()]
+            errors += [(None, str(message), None) for message in member.non_field_errors()]
             for field in member:
                 if field.is_hidden and not field.errors:
                     continue
+                label = str(field.label) if field.label else None
                 for message in field.errors:
-                    errors.append((f'{field.label}: {message}' if field.label else str(message), field.auto_id))
-    return {'errors': errors}
+                    errors.append((label, str(message), field.auto_id))
+    return {'errors': errors, 'preview': preview}

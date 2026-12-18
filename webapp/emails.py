@@ -124,7 +124,7 @@ def send_notification_new_table(user_profile, new_table):
 
     context = {
         'user_profile': user_profile,
-        'title': new_table.title,
+        'title': new_table.display_title,
         'game': new_table.game,
         'date': new_table.date,
         'time': new_table.time,
@@ -161,7 +161,7 @@ def send_email_notification_deleted_table(user_profile, deleted_table):
 
     context = {
         'user_profile': user_profile,
-        'title': deleted_table.title,
+        'title': deleted_table.display_title,
         'game': deleted_table.game,
         'date': deleted_table.date,
         'location_name': location_name,
@@ -194,7 +194,7 @@ def send_email_notification_new_player(user_profile, table, new_player):
 
     context = {
         'user_profile': user_profile,
-        'title': table.title,
+        'title': table.display_title,
         'game': table.game,
         'new_player_nickname': new_player.nickname,
         'button_href': table_url,

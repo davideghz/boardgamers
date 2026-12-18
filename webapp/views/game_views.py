@@ -57,6 +57,7 @@ class GameDetailView(DetailView):
         context['meta'] = game.as_meta(self.request)
         params = self.request.GET
         profile = getattr(self.request.user, 'user_profile', None)
+        from_table = params.get('from_table')
         from_location = params.get('from_location')
         from_event = params.get('from_event')
         # Coming from a library, community stats and the venues where the game is played elsewhere
@@ -69,6 +70,15 @@ class GameDetailView(DetailView):
                 .annotate(game_table_count=Count('tables', distinct=True))
                 .order_by('-game_table_count')
             )
+        if from_table:
+            table = (
+                Table.objects.visible_to(self.request.user)
+                .select_related('event')
+                .filter(slug=from_table, game=game)
+                .first()
+            )
+            if table:
+                context['back_table'] = table
         if from_location:
             location = Location.objects.filter(
                 slug=from_location, location_games__game=game, location_games__is_archived=False,

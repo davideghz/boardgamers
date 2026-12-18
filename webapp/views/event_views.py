@@ -27,7 +27,7 @@ from webapp.forms import (
     AddEventManagerForm, AddSponsorLocationForm, AddTableCreatorForm, EventTableCreationForm, RequestFestivalLinkForm, TableLinkFormSet,
     EventDuplicateForm, EventGameForm, EventGameTagForm, EventLibrarySettingsForm,
 )
-from webapp.views.table_views import _links_formset_open, duplicate_dates_context
+from webapp.views.table_views import _links_formset_open, duplicate_dates_context, table_form_context
 from meta.views import Meta
 from phonenumber_field.phonenumber import to_python
 
@@ -1038,6 +1038,7 @@ def event_table_create_view(request, event_slug):
         'meta': Meta(title=_('New table')),
         'link_formset': link_formset,
         'links_formset_open': _links_formset_open(link_formset),
+        **table_form_context(form, is_create=True, event=event, user=request.user),
     })
 
 
@@ -1075,6 +1076,7 @@ def event_table_update_view(request, event_slug, table_slug):
         'meta': Meta(title=_('Edit table')),
         'link_formset': link_formset,
         'links_formset_open': _links_formset_open(link_formset),
+        **table_form_context(form, is_create=False, event=event, user=request.user),
     })
 
 

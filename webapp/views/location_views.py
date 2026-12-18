@@ -2180,7 +2180,7 @@ class LocationManageStationAssignmentView(LoginRequiredMixin, View):
         table.save(update_fields=['physical_table', 'play_area', 'updated_at'])
 
         if not warn_station_conflict(request, table):
-            messages.success(request, _("Station of «%(title)s» updated.") % {'title': table.title})
+            messages.success(request, _("Station of «%(title)s» updated.") % {'title': table.display_title})
         url = reverse('location-manage-station-assignment', kwargs={'slug': location.slug})
         if request.POST.get('unassigned') == '1':
             url += '?unassigned=1'

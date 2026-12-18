@@ -48,10 +48,10 @@
               <li id="table-{{ table.pk }}" class="flex flex-col sm:flex-row sm:items-center gap-3 px-4 py-3">
                 <div class="flex-1 min-w-0">
                   <a href="{% url 'table-detail' table.slug %}" class="text-sm font-semibold text-content hover:underline truncate block">
-                    <span class="text-content-muted font-normal">{{ table.time|time:"H:i" }}</span> {{ table.title }}
+                    <span class="text-content-muted font-normal">{{ table.time|time:"H:i" }}</span> {{ table.display_title }}
                   </a>
                   <p class="text-xs text-content-muted mt-0.5 truncate">
-                    {% if table.game %}{{ table.game.name }} · {% endif %}{% if table.author %}{{ table.author.nickname }}{% favorite_star table.author_id %}{% endif %}
+                    {% if table.game and table.game.name != table.display_title %}{{ table.game.name }}{% if table.author %} · {% endif %}{% endif %}{% if table.author %}{{ table.author.nickname }}{% favorite_star table.author_id %}{% endif %}
                   </p>
                   {% if table.id in conflict_ids %}
                     <p class="text-xs font-semibold text-danger mt-1">{% trans "Station booked by another game at an overlapping time" %}</p>

@@ -9,6 +9,7 @@ class GameSerializer(serializers.ModelSerializer):
 
 
 class TableSerializer(serializers.ModelSerializer):
+    title = serializers.CharField(source='display_title', read_only=True)
     location_name = serializers.CharField(source='location.name', read_only=True)
     game = GameSerializer(read_only=True)
     current_players = serializers.SerializerMethodField()
