@@ -1571,7 +1571,31 @@ MEMBER_PERSONAL_DATA_FIELDS = [
 ]
 
 
-class MemberPersonalDataFieldsMixin:
+class UniqueMemberMixin:
+    """Form errors for what is unique among the members of a location: its constraints
+    include `location`, which these forms leave out, so Django does not check them."""
+
+    duplicate_fiscal_code_message = _('Another member of this location already has this fiscal code.')
+
+    def __init__(self, *args, location=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        if location is not None:
+            self.instance.location = location
+
+    def clean(self):
+        cleaned_data = super().clean()
+        others = Member.objects.filter(location_id=self.instance.location_id).exclude(pk=self.instance.pk)
+        # Compared as Member.save() stores it
+        fiscal_code = (self.cleaned_data.get('fiscal_code') or '').strip().upper()
+        if fiscal_code and others.filter(fiscal_code=fiscal_code).exists():
+            self.add_error('fiscal_code', self.duplicate_fiscal_code_message)
+        user_profile = self.cleaned_data.get('user_profile')
+        if user_profile and others.filter(user_profile=user_profile).exists():
+            self.add_error('user_profile', _('This user is already linked to another member of this location.'))
+        return cleaned_data
+
+
+class MemberPersonalDataFieldsMixin(UniqueMemberMixin):
     """Splits a member form in two, so templates can collapse the personal data."""
 
     @property
@@ -1625,6 +1649,9 @@ class MemberPersonalDataForm(MemberPersonalDataFieldsMixin, ModelForm, TailwindF
     needs on the membership form. Used both when requesting a membership and
     when the member later corrects their own data.
     """
+
+    duplicate_fiscal_code_message = _(
+        'This fiscal code is already registered at this location. If it is yours, contact its managers.')
 
     #: So that a phone's browser can offer what it knows about its owner.
     AUTOCOMPLETE = {
@@ -1706,12 +1733,14 @@ class OnlineMembershipDocumentForm(ModelForm, TailwindForm):
         return super().save(commit)
 
 
-class SignMembershipDocumentForm(ModelForm, TailwindForm):
+class SignMembershipDocumentForm(UniqueMemberMixin, ModelForm, TailwindForm):
     """
     The member's data an online document asks for, the drawn signature and the
     acceptance of the text. Saving it updates the member record, like the
     membership request form does.
     """
+    duplicate_fiscal_code_message = MemberPersonalDataForm.duplicate_fiscal_code_message
+
     signature = CharField(widget=HiddenInput(), required=False)
     accept = BooleanField(label=_('I have read the document and I accept it'))
 

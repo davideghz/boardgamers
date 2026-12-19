@@ -40,6 +40,10 @@ def _merge_members(apps, keeper, duplicate):
 def deduplicate_members(apps, schema_editor):
     Member = apps.get_model('webapp', 'Member')
 
+    # Check the foreign keys at once: PostgreSQL refuses to create the unique indexes
+    # below while the merged rows still have deferred checks pending.
+    schema_editor.execute('SET CONSTRAINTS ALL IMMEDIATE')
+
     # Normalize fiscal_code whitespace/case before checking uniqueness
     for member in Member.objects.exclude(fiscal_code=''):
         normalized = member.fiscal_code.strip().upper()

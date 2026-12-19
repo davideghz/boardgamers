@@ -893,10 +893,9 @@ class AddMemberView(LoginRequiredMixin, View):
         location = get_object_or_404(Location, slug=slug)
         self._check_permission(request, location)
         FormClass = MemberForm
-        form = FormClass(request.POST)
+        form = FormClass(request.POST, location=location)
         if form.is_valid():
             member = form.save(commit=False)
-            member.location = location
             member.save()
             messages.success(request, _("Member %(name)s added successfully.") % {'name': member.full_name})
             return redirect('location-manage-members', slug=location.slug)
@@ -1176,7 +1175,8 @@ class RequestMembershipView(LoginRequiredMixin, View):
                                                or not member.address and field in Member.ADDRESS_FIELDS
                                                and known.get('address'))}
         documents = location.membership_documents.filter(is_active=True)
-        return MembershipRequestForm(data, instance=member, initial=known, documents=documents), member
+        return MembershipRequestForm(
+            data, instance=member, initial=known, documents=documents, location=location), member
 
     def _render(self, request, location, form):
         documents = list(location.membership_documents.filter(is_active=True))
@@ -1223,7 +1223,6 @@ class RequestMembershipView(LoginRequiredMixin, View):
             # record on the first request, update/link it on a later or unlinked one.
             was_unlinked = member is not None and member.user_profile_id is None
             member = form.save(commit=False)
-            member.location = location
             member.user_profile = user_profile
             member.save()
 

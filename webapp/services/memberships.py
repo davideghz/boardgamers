@@ -24,8 +24,9 @@ def _verified_email(user_profile):
 def find_unlinked_member_by_email(location, user_profile):
     """
     Find the single unlinked Member of `location` matching `user_profile`'s
-    verified email (case-insensitive). Returns None when unverified, blank, or
-    ambiguous (2+ unlinked members share the same email, e.g. a family address).
+    verified email (case-insensitive). Returns None when unverified, blank,
+    ambiguous (2+ unlinked members share the same email, e.g. a family address),
+    or when the user already said that member is not them.
     """
     email = _verified_email(user_profile)
     if not email:
@@ -33,12 +34,16 @@ def find_unlinked_member_by_email(location, user_profile):
     matches = list(
         Member.objects.filter(location=location, user_profile__isnull=True, email__iexact=email)[:2]
     )
-    return matches[0] if len(matches) == 1 else None
+    if len(matches) != 1 or MemberClaimDismissal.objects.filter(
+            user_profile=user_profile, member=matches[0]).exists():
+        return None
+    return matches[0]
 
 
 def claimable_members(user_profile, location=None):
     """
     Unlinked Member rows that `user_profile` can claim with one click:
+    - the location has memberships turned on (`enable_membership`)
     - user_profile has a verified email
     - user_profile does not already have a Member at that location
     - the email matches exactly one unlinked Member at that location
@@ -49,6 +54,8 @@ def claimable_members(user_profile, location=None):
         return []
 
     if location is not None:
+        if not location.enable_membership:
+            return []
         dismissed = Exists(MemberClaimDismissal.objects.filter(
             user_profile=user_profile, member_id=OuterRef('pk'),
         ))
@@ -64,7 +71,9 @@ def claimable_members(user_profile, location=None):
             return matches
         return []
 
-    qs = Member.objects.filter(user_profile__isnull=True, email__iexact=email).select_related('location')
+    qs = Member.objects.filter(
+        user_profile__isnull=True, email__iexact=email, location__enable_membership=True,
+    ).select_related('location')
 
     # Exclude locations where the user already has a linked Member record
     already_member_locations = set(
@@ -97,7 +106,7 @@ def claim_member(user_profile, member):
         return False
 
     locked = Member.objects.select_for_update().select_related('location').filter(pk=member.pk).first()
-    if locked is None or locked.user_profile_id is not None:
+    if locked is None or locked.user_profile_id is not None or not locked.location.enable_membership:
         return False
     if locked.email.strip().lower() != email.lower():
         return False
