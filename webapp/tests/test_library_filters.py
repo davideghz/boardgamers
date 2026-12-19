@@ -1,7 +1,12 @@
+from decimal import Decimal
+
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import translation
+from django.utils.translation import pgettext
 
 from webapp.models import Event, Game, LocationGame
+from webapp.services.game_filters import complexity_level
 from webapp.services.ui_personas import seed_ui_personas
 from webapp.tests.test_location_table_access import italian
 
@@ -102,3 +107,20 @@ class LibraryFiltersTest(TestCase):
         self.assertEqual(names(response), {'Dixit'})
         festival = self.client.get(reverse('festival-games', args=[self.data.festival.slug]), {'duration': '30'})
         self.assertEqual(names(festival), {'Dixit'})
+
+    def test_a_table_and_a_game_name_the_complexity_as_the_filter(self):
+        """A table's «Sul gioco» and a game's page say its complexity with the library filter's levels."""
+        self.assertEqual([complexity_level(Decimal(weight)).value for weight in ('1.20', '2.49', '2.50', '3.49', '3.50')],
+                         ['light', 'light', 'medium', 'medium', 'heavy'])
+        table = self.data.tables['upcoming']
+        table.game = Game.objects.get(name='Brass')  # 3.87
+        table.game.description = 'Industria nel Lancashire.'
+        table.game.save()
+        table.save()
+        self.client.logout()
+        response = self.client.get(reverse('table-detail', args=[table.slug]))
+        self.assertContains(response, italian('High complexity'))
+        self.assertNotContains(response, '3.87')
+        game_page = self.client.get(reverse('game-detail', args=[table.game.slug]))
+        with translation.override('it'):
+            self.assertContains(game_page, f'text-danger">{pgettext("complexity", "High")}</p>', html=False)

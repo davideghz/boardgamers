@@ -2154,11 +2154,23 @@ msgstr "Complessità"
 msgid "Low complexity"
 msgstr "Complessità bassa"
 
+msgctxt "complexity"
+msgid "Low"
+msgstr "Bassa"
+
 msgid "Medium complexity"
 msgstr "Complessità media"
 
+msgctxt "complexity"
+msgid "Medium"
+msgstr "Media"
+
 msgid "High complexity"
 msgstr "Complessità alta"
+
+msgctxt "complexity"
+msgid "High"
+msgstr "Alta"
 
 #, python-format
 msgid "The CSV could not be read. Check the format near line %(line)s."
@@ -4834,15 +4846,6 @@ msgstr "Ludoteca – %(name)s"
 
 msgid "Game info"
 msgstr "Info sul gioco"
-
-msgid "Light"
-msgstr "Bassa"
-
-msgid "Medium"
-msgstr "Media"
-
-msgid "Heavy"
-msgstr "Alta"
 
 msgid "Played tables"
 msgstr "Tavoli giocati"
@@ -9388,6 +9391,12 @@ msgstr ""
 
 msgid "Connect account"
 msgstr "Collega account"
+
+#~ msgid "Light"
+#~ msgstr "Bassa"
+
+#~ msgid "Heavy"
+#~ msgstr "Alta"
 
 #, python-format
 #~ msgid "%(title)s – %(date)s"
