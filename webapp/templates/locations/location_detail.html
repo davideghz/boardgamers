@@ -29,9 +29,9 @@
         </p>
       {% endif %}
       {# On mobile the sidebar comes last: its manage and membership actions move here #}
-      {% if not is_manager and not membership and location.enable_membership and not table_creation.needs_membership %}
+      {% if not is_manager and not membership and location.enable_membership and not needs_membership_to_participate %}
         <div class="mt-3 flex flex-wrap gap-2 lg:hidden">
-          {% include "locations/_location_actions.html" with location=location is_manager=is_manager is_active_member=is_active_member has_pending_membership=has_pending_membership compact=True hide_membership=table_creation.needs_membership only %}
+          {% include "locations/_location_actions.html" with location=location is_manager=is_manager is_active_member=is_active_member has_pending_membership=has_pending_membership compact=True hide_membership=needs_membership_to_participate only %}
         </div>
       {% endif %}
     </div>
@@ -63,6 +63,12 @@
       {% else %}
         {% include "locations/_visitor_intro.html" %}
       {% endif %}
+
+      {% if claimable_member %}
+        {% include "partials/_member_claim_banner.html" with member=claimable_member next_url=request.get_full_path csrf_token=csrf_token only %}
+      {% endif %}
+
+      {% include "partials/_push_prompt.html" %}
 
       {# ── Follow box (top — only when not following; managers too: following brings the new-table notifications) ── #}
       {% if not is_following %}
@@ -396,13 +402,15 @@
   </div>{# /grid #}
 
   {# ── Mobile sticky CTA ────────────────────────────────────────────── #}
-  {% if table_creation.allowed or event_creation.allowed or table_creation.needs_membership and location.enable_membership %}
+  {% if table_creation.allowed or event_creation.allowed or needs_membership_to_participate and location.enable_membership %}
   <div class="lg:hidden h-24" aria-hidden="true"></div>
   <div class="lg:hidden fixed bottom-0 left-0 md:left-[var(--sidebar-width)] right-0 z-30 bg-surface border-t border-divider px-4 py-3">
     {% if table_creation.allowed or event_creation.allowed %}
       {% include "locations/_create_here.html" with menu_id="location-create-bar" %}
-    {% elif table_creation.needs_membership %}
-      <p class="w-full text-center text-xs text-content-muted mb-2">{% trans "Only members can create tables here." %}</p>
+    {% elif needs_membership_to_participate %}
+      <p class="w-full text-center text-xs text-content-muted mb-2">
+        {% if table_creation.needs_membership %}{% trans "Only members can create tables here." %}{% else %}{% trans "Only members can join activities here." %}{% endif %}
+      </p>
       {% if location.enable_membership %}
         {% if has_pending_membership %}
           <a href="{% url 'account-memberships' %}"

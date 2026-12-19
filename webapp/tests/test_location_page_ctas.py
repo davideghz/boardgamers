@@ -60,9 +60,17 @@ class LocationPageCtasTest(TestCase):
         self.assertNotContains(self.get(self.data.circolo, 'member'), manage)
 
     def test_mobile_bar_only_when_it_has_an_action(self):
-        # Managers-only tables: nothing to offer a visitor.
-        self.assertNotContains(self.get(self.data.associazione, 'newcomer'), MOBILE_BAR)
+        # Managers-only tables AND members-only events: the bar invites visitors to become members.
+        response = self.get(self.data.associazione, 'newcomer')
+        self.assertContains(response, MOBILE_BAR)
+        self.assertContains(response, reverse('location-request-membership', args=[self.data.associazione.slug]))
         self.assertContains(self.get(self.data.associazione, 'manager'), MOBILE_BAR)
+        # Managers-only tables without membership gating: nothing to offer a visitor.
+        closed = LocationFactory(
+            creator=self.data.manager, enable_membership=False,
+            table_creation_permission=Location.PERM_MANAGERS_ONLY,
+        )
+        self.assertNotContains(self.get(closed, 'newcomer'), MOBILE_BAR)
         # Members-only tables: the bar invites to join.
         response = self.get(self.data.circolo, 'newcomer')
         self.assertContains(response, MOBILE_BAR)

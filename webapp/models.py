@@ -617,7 +617,7 @@ class UserProfile(DateTimeModel, ModelMeta, SlugModel):
     is_email_verified = models.BooleanField(default=False, db_index=True)
     uuid = models.UUIDField(unique=True, default=uuid.uuid4, editable=False)
     user = models.OneToOneField(User, related_name='user_profile', on_delete=models.CASCADE, db_index=True)
-    address = models.CharField(max_length=350)
+    address = models.CharField(max_length=350, blank=True, default='')
     city = models.CharField(max_length=144, null=True, blank=True)
     latitude = models.CharField(max_length=25, null=True, blank=True, db_index=True)
     longitude = models.CharField(max_length=25, null=True, blank=True, db_index=True)
@@ -698,6 +698,25 @@ class UserProfile(DateTimeModel, ModelMeta, SlugModel):
 
     def __str__(self):
         return self.nickname
+
+
+class EmailVerificationCode(DateTimeModel):
+    """A 6-digit OTP sent to verify a user's email address (stored hashed in PostgreSQL)."""
+    user_profile = models.OneToOneField(
+        UserProfile, on_delete=models.CASCADE, related_name='email_verification_code',
+    )
+    email = models.EmailField()
+    code_hash = models.CharField(max_length=64)
+    expires_at = models.DateTimeField()
+    sent_at = models.DateTimeField()
+    attempts = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        verbose_name = _('Email Verification Code')
+        verbose_name_plural = _('Email Verification Codes')
+
+    def __str__(self):
+        return f"OTP for {self.user_profile.nickname} ({self.email})"
 
 
 class GuestProfile(DateTimeModel):
@@ -1456,6 +1475,9 @@ class NotificationType(models.TextChoices):
     FESTIVAL_CANCELLED = 'festival_cancelled', _('Festival cancelled')
     NEW_EVENT = 'new_event', _('New event')
     FESTIVAL_LINK = 'festival_link', _('Festivals and initiatives')
+    MEMBERSHIP_REQUEST = 'membership_request', _('New membership request')
+    MEMBERSHIP_APPROVED = 'membership_approved', _('Membership approved')
+    MEMBERSHIP_REJECTED = 'membership_rejected', _('Membership request not accepted')
 
 
 class Notification(DateTimeModel):
@@ -1464,6 +1486,7 @@ class Notification(DateTimeModel):
     location = models.ForeignKey(Location, null=True, blank=True, on_delete=models.CASCADE)
     event = models.ForeignKey('Event', null=True, blank=True, on_delete=models.CASCADE, related_name='+')
     festival = models.ForeignKey('Festival', null=True, blank=True, on_delete=models.CASCADE, related_name='+')
+    member = models.ForeignKey('Member', null=True, blank=True, on_delete=models.CASCADE, related_name='+')
 
     subject = models.CharField(max_length=255, blank=True, null=True)
     message = models.TextField(blank=True, null=True)
@@ -1513,11 +1536,18 @@ class Notification(DateTimeModel):
 
     @property
     def link_path(self):
-        """Where a notification about an event or a festival leads, the same in the list, its email and
-        its push: a cancelled festival's page (also for its initiatives' managers), a cancelled
-        initiative's festival's initiatives for that festival's managers, else the event or festival."""
+        """Where a notification leads, the same in the list, its email and its push."""
         if self.notification_type == NotificationType.FESTIVAL_LINK:
             return self.festival_link_url
+        if self.notification_type == NotificationType.MEMBERSHIP_REQUEST and self.location_id:
+            if self.member_id:
+                return reverse('location-member-detail', kwargs={
+                    'slug': self.location.slug, 'member_uuid': self.member.uuid})
+            return reverse('location-manage-members', kwargs={'slug': self.location.slug})
+        if self.notification_type == NotificationType.MEMBERSHIP_APPROVED and self.location_id:
+            return reverse('location-detail', kwargs={'slug': self.location.slug})
+        if self.notification_type == NotificationType.MEMBERSHIP_REJECTED:
+            return reverse('account-memberships')
         if self.is_initiative_cancelled:
             return reverse('festival-manage-events', kwargs={'slug': self.festival.slug})
         if self.notification_type == NotificationType.FESTIVAL_CANCELLED:
@@ -1598,6 +1628,18 @@ class Member(DateTimeModel):
         verbose_name = _('Member')
         verbose_name_plural = _('Members')
         ordering = ['last_name', 'first_name']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['location', 'user_profile'],
+                condition=models.Q(user_profile__isnull=False),
+                name='unique_member_user_per_location',
+            ),
+            models.UniqueConstraint(
+                fields=['location', 'fiscal_code'],
+                condition=~models.Q(fiscal_code=''),
+                name='unique_member_fiscal_code_per_location',
+            ),
+        ]
 
     def __str__(self):
         return f"{self.first_name} {self.last_name}"
@@ -1663,6 +1705,24 @@ class Member(DateTimeModel):
             status=Membership.ACTIVE,
             end_date__gte=datetime.date.today()
         ).first()
+
+
+class MemberClaimDismissal(DateTimeModel):
+    """Remembers when a user answered 'No' to a member claim prompt for an unlinked Member."""
+    user_profile = models.ForeignKey(
+        UserProfile, on_delete=models.CASCADE, related_name='dismissed_member_claims',
+    )
+    member = models.ForeignKey(
+        Member, on_delete=models.CASCADE, related_name='claim_dismissals',
+    )
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['user_profile', 'member'], name='unique_member_claim_dismissal'),
+        ]
+
+    def __str__(self):
+        return f"{self.user_profile.nickname} dismissed claim for {self.member}"
 
 
 class Membership(DateTimeModel):

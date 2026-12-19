@@ -1,4 +1,5 @@
 import json
+import uuid
 from datetime import time as datetime_time, timedelta
 from types import SimpleNamespace
 
@@ -175,8 +176,9 @@ def _home_modules(viewer):
 
     profile = viewer.profile
     steps = [
-        ('city', bool(profile.city or profile.address), reverse('user-profile-edit')),
-        ('follow', bool(viewer.own_location_ids), reverse('locations-index')),
+        ('city', bool(profile.city or (profile.address and profile.latitude and profile.longitude)),
+         reverse('user-profile-edit')),
+        ('follow', bool(viewer.followed_location_ids), reverse('locations-index')),
         ('join', viewer.has_activity, reverse('appointment-search')),
     ]
     # Who runs a location or a festival has their own work: no first steps for them
@@ -706,8 +708,14 @@ def ui_gallery(request):
         raise Http404
     sample_location = SimpleNamespace(slug='demo', enable_membership=True, name='Circolo Demo', city='Milano',
                                       cover_url=settings.STATIC_URL + settings.DEFAULT_LOCATION_COVER_URL)
+    sample_claim_member = SimpleNamespace(
+        uuid=uuid.UUID('00000000-0000-0000-0000-000000000001'),
+        full_name='Mario Rossi',
+        location=sample_location,
+    )
     return render(request, 'dev/ui_gallery.html', {
         'sample_location': sample_location,
+        'sample_claim_member': sample_claim_member,
         'access_samples': [
             ('allowed', LocationAccess()),
             ('members only', LocationAccess(LocationAccess.MEMBERS_ONLY)),
@@ -738,7 +746,7 @@ def ui_gallery(request):
             'count_label': ngettext('person expected', 'people expected', 12), 'note_label': _("You're attending"), 'note_tone': 'success',
             'image_url': settings.STATIC_URL + settings.DEFAULT_LOCATION_COVER_URL},
         'icon_names': ['chevron-right', 'chevron-down', 'plus', 'check', 'x-mark', 'bolt', 'clock', 'exclamation',
-                       'map-pin', 'calendar', 'lock', 'user-plus', 'users', 'cog', 'building', 'envelope',
+                       'map-pin', 'calendar', 'lock', 'user-plus', 'users', 'cog', 'building', 'envelope', 'bell',
                        'puzzle', 'magnifying-glass', 'bars'],
         # A yes/no setting (components/switch_field.html), one per theme so their ids differ
         'switch_sample': _SwitchSample(),

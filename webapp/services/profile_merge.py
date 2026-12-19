@@ -6,9 +6,10 @@ from django.utils.translation import gettext_lazy as _
 from social_django.models import UserSocialAuth
 
 from webapp.models import (
-    Comment, Event, EventParticipant, EventParticipantDate, FavoriteUser, GuestProfile,
-    Location, LocationFollower, LocationGameLoan, Festival, FestivalDateParticipant, FestivalLinkRequest,
-    Member, Membership, Notification, Player, PushSubscription, Table, UserProfile,
+    Comment, EmailVerificationCode, Event, EventParticipant, EventParticipantDate, FavoriteUser, GuestProfile,
+    Location, LocationFollower, LocationGame, LocationGameLoan, Festival, FestivalDateParticipant,
+    FestivalLinkRequest, Member, MemberClaimDismissal, Membership, Notification, Player, PushSubscription,
+    SignedMembershipDocument, Table, UserProfile,
 )
 
 
@@ -87,13 +88,40 @@ def _merge_event_participations(keeper, duplicate):
     incoming.update(user_profile=keeper)
 
 
+def _merge_members(keeper, duplicate):
+    kept = {
+        member.location_id: member
+        for member in Member.objects.select_for_update().filter(user_profile=keeper)
+    }
+    incoming = Member.objects.filter(user_profile=duplicate)
+    for member in incoming.select_for_update().filter(location_id__in=kept).order_by('pk'):
+        target = kept[member.location_id]
+        changed = []
+        for field in Member.PERSONAL_DATA_FIELDS:
+            if not getattr(target, field) and getattr(member, field):
+                setattr(target, field, getattr(member, field))
+                changed.append(field)
+        Membership.objects.filter(member=member).update(member=target)
+        SignedMembershipDocument.objects.filter(member=member).update(member=target)
+        LocationGame.objects.filter(owner_member=member).update(owner_member=target)
+        LocationGameLoan.objects.filter(member=member).update(member=target)
+        Notification.objects.filter(member=member).update(member=target)
+        MemberClaimDismissal.objects.filter(member=member).delete()
+        member.delete()
+        if changed:
+            target.save(update_fields=changed)
+    incoming.update(user_profile=keeper)
+
+
 def _merge_profile_data(keeper, duplicate):
     _merge_players(keeper, duplicate)
     _merge_event_participations(keeper, duplicate)
+    _merge_members(keeper, duplicate)
+    EmailVerificationCode.objects.filter(user_profile=duplicate).delete()
 
     for model, field in (
         (Location, 'creator'), (Event, 'creator'), (Festival, 'creator'), (Table, 'author'), (Comment, 'author'),
-        (GuestProfile, 'owner'), (Notification, 'recipient'), (Member, 'user_profile'),
+        (GuestProfile, 'owner'), (Notification, 'recipient'),
         (Membership, 'approved_by'), (FestivalLinkRequest, 'created_by'),
         (LocationGameLoan, 'loaned_by'), (LocationGameLoan, 'returned_by'),
     ):
@@ -102,6 +130,7 @@ def _merge_profile_data(keeper, duplicate):
     for model, field, key in (
         (LocationFollower, 'user_profile', 'location_id'),
         (PushSubscription, 'user_profile', 'endpoint'),
+        (MemberClaimDismissal, 'user_profile', 'member_id'),
         (Location.managers.through, 'userprofile', 'location_id'),
         (Event.managers.through, 'userprofile', 'event_id'),
         (Festival.managers.through, 'userprofile', 'festival_id'),

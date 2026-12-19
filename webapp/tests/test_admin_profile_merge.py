@@ -8,7 +8,9 @@ from django.utils.translation import override
 from social_django.models import UserSocialAuth
 
 from webapp.factories import LocationFactory, SuperUserFactory, UserFactory, UserProfileFactory
-from webapp.models import FavoriteUser, LocationFollower, Player, UserProfile
+from webapp.models import (
+    EmailVerificationCode, FavoriteUser, LocationFollower, Member, Membership, Player, UserProfile,
+)
 from webapp.tests.test_telegram_miniapp_bootstrap import make_table
 
 
@@ -218,6 +220,32 @@ class AdminProfileMergeTests(TestCase):
             if field == 'email':
                 third.email, third.username = '', email
                 third.save(update_fields=['email', 'username'])
+
+    def test_merge_combines_overlapping_members_and_drops_duplicate_otp(self):
+        from django.utils import timezone
+        from datetime import timedelta
+
+        kept_member = Member.objects.create(
+            location=self.location, user_profile=self.keeper, first_name='Mario', last_name='Rossi',
+        )
+        dup_member = Member.objects.create(
+            location=self.location, user_profile=self.duplicate, first_name='Mario', last_name='Rossi',
+            fiscal_code='RSSMRA85M01H501Z',
+        )
+        membership = Membership.objects.create(member=dup_member, status=Membership.ACTIVE)
+        EmailVerificationCode.objects.create(
+            user_profile=self.duplicate, email=self.duplicate.user.email, code_hash='x' * 64,
+            expires_at=timezone.now() + timedelta(minutes=15), sent_at=timezone.now(),
+        )
+
+        response = self.client.post(self.url, {**self.ids, 'keep': self.keeper.pk})
+        self.assertRedirects(response, reverse('admin:webapp_userprofile_change', args=[self.keeper.pk]))
+        self.assertEqual(Member.objects.filter(location=self.location, user_profile=self.keeper).count(), 1)
+        kept_member.refresh_from_db()
+        self.assertEqual(kept_member.fiscal_code, 'RSSMRA85M01H501Z')
+        membership.refresh_from_db()
+        self.assertEqual(membership.member_id, kept_member.pk)
+        self.assertFalse(EmailVerificationCode.objects.exists())
 
     def test_admin_log_entry_blocks_deletion_of_former_staff_account(self):
         entry = LogEntry.objects.create(user_id=self.duplicate.user_id, action_flag=CHANGE)

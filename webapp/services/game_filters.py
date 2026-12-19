@@ -2,6 +2,8 @@
 takes, how one plays it and how complex it is. Shared by the library pages, an event's, a
 festival's and a location's (views.event_views.library_context)."""
 
+from typing import NamedTuple
+
 from django.db.models import Count, Q, Value
 from django.db.models.functions import Coalesce, NullIf
 from django.utils.translation import gettext as _, ngettext, pgettext
@@ -10,7 +12,7 @@ from webapp.models import ResultMode
 
 #: From 1 to this many players, the last one meaning "or more".
 MAX_PLAYER_OPTION = 8
-#: The thresholds of the game page's complexity (games/game_detail.html).
+#: The weights where the complexity's levels start (complexity_level).
 LIGHT_WEIGHT, HEAVY_WEIGHT = 2.5, 3.5
 #: The filters' GET parameters, in the order of the chips.
 FILTER_PARAMS = ('players', 'duration', 'mode', 'complexity')
@@ -51,13 +53,36 @@ def _filter_specs():
         },
         {
             'param': 'complexity', 'label': _('Complexity'), 'icon': 'scale', 'all_label': _('All'),
-            'options': [
-                ('light', _('Low complexity'), Q(weight__lt=LIGHT_WEIGHT)),
-                ('medium', _('Medium complexity'), Q(weight__gte=LIGHT_WEIGHT, weight__lt=HEAVY_WEIGHT)),
-                ('heavy', _('High complexity'), Q(weight__gte=HEAVY_WEIGHT)),
-            ],
+            'options': [(level.value, level.label, condition) for level, condition in _complexity_levels()],
         },
     ]
+
+
+class ComplexityLevel(NamedTuple):
+    """A level of the games' complexity: the filter's value, its label («Complessità media») and
+    the word under a «Complessità» title («Media»). Rendered, its label."""
+    value: str
+    label: str
+    short_label: str
+
+    def __str__(self):
+        return self.label
+
+
+def _complexity_levels():
+    """The complexity's levels from BoardGameGeek's weight (1 to 5), each with its games' condition."""
+    return [
+        (ComplexityLevel('light', _('Low complexity'), pgettext('complexity', 'Low')), Q(weight__lt=LIGHT_WEIGHT)),
+        (ComplexityLevel('medium', _('Medium complexity'), pgettext('complexity', 'Medium')),
+         Q(weight__gte=LIGHT_WEIGHT, weight__lt=HEAVY_WEIGHT)),
+        (ComplexityLevel('heavy', _('High complexity'), pgettext('complexity', 'High')), Q(weight__gte=HEAVY_WEIGHT)),
+    ]
+
+
+def complexity_level(weight):
+    """The level of a game's `weight`, as the library's filter has it."""
+    index = 0 if weight < LIGHT_WEIGHT else 1 if weight < HEAVY_WEIGHT else 2
+    return _complexity_levels()[index][0]
 
 
 def _annotated(games):

@@ -75,7 +75,7 @@
               {% if table.game.weight %}
                 <span class="inline-flex items-center gap-1">
                   {% include "components/icon.html" with name="scale" class="w-3.5 h-3.5" only %}
-                  {{ table.game.weight }}/5
+                  {{ table.game.weight|complexity }}
                 </span>
               {% endif %}
             </div>

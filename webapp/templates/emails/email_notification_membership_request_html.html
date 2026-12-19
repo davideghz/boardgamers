@@ -1,0 +1,23 @@
+{% extends "emails/base/base_email_html.html" %}
+
+{% load i18n %}
+
+{% block title %}
+  {% trans "New membership request" %}
+{% endblock title %}
+
+{% block main_content %}
+  {% blocktrans with name=member_name location=location_name %}<strong>{{ name }}</strong> requested a membership for <strong>{{ location }}</strong>.{% endblocktrans %}<br><br>
+  {% if notes %}
+    <em>"{{ notes }}"</em><br><br>
+  {% endif %}
+  {% trans "Open the member page to review and approve the request." %}
+{% endblock main_content %}
+
+{% block cta_label %}
+  {% trans "Review request" %}
+{% endblock cta_label %}
+
+{% block cta_href %}
+  {{ button_href }}
+{% endblock cta_href %}

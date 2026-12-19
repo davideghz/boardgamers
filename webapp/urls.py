@@ -138,6 +138,10 @@ urlpatterns = [
          location_views.EditMembershipView.as_view(), name="location-edit-membership"),
     path("locations/<slug:slug>/request-membership/", location_views.RequestMembershipView.as_view(),
          name="location-request-membership"),
+    path("locations/<slug:slug>/claim-membership/<uuid:member_uuid>/",
+         location_views.ClaimMemberView.as_view(), name="location-claim-membership"),
+    path("locations/<slug:slug>/claim-membership/<uuid:member_uuid>/dismiss/",
+         location_views.DismissMemberClaimView.as_view(), name="location-dismiss-member-claim"),
 
     path("locations/<slug:slug>/manage/table-summary/", location_views.LocationManageTableSummaryView.as_view(),
          name="location-manage-table-summary"),
@@ -364,7 +368,8 @@ urlpatterns = [
          name='password_reset_confirm'),
     path('accounts/reset/done/', auth_views.CustomPasswordResetCompleteView.as_view(), name='password_reset_complete'),
     path('accounts/email/verify/<uidb64>/<token>/', auth_views.VerifyEmailView.as_view(), name='email_verify'),
-    path('accounts/email/verify/', auth_views.send_email_verification_code, name='send_email_verification_code'),
+    path('accounts/email/verify/resend/', auth_views.send_email_verification_code, name='send_email_verification_code'),
+    path('accounts/email/verify/', auth_views.VerifyEmailCodeView.as_view(), name='email-verify-code'),
 
     # PWA
     path('manifest.json', pwa_views.manifest_json, name='pwa-manifest'),
