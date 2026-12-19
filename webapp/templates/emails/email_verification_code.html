@@ -1,6 +1,10 @@
-{% load i18n %}
+{% load i18n %}{% autoescape off %}
 
 {% trans "Hey" %} {{ nickname }},
-{% trans "Please click the link to confirm your email address and finish setting up your account" %}: {{ button_href }}
+{% if code %}
+{% trans "Your 6-digit verification code (valid for 15 minutes)" %}: {{ code }}
+{% endif %}
+{% trans "Or click the link below to confirm your email address" %}: {{ button_href }}
 
 Board-Gamers.com
+{% endautoescape %}

@@ -259,6 +259,6 @@
 {% endblock content %}
 
 {% block extrabodyjs %}
-  {% include "partials/google-maps-form.html" %}
+  {% include "partials/google-maps-form.html" with autocomplete_types="geocode" %}
   {% include "partials/intl_tel_input.html" %}
 {% endblock %}

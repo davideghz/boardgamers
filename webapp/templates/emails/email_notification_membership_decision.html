@@ -1,0 +1,14 @@
+{% load i18n %}{% autoescape off %}
+
+{% trans "Hey" %} {{ nickname }},
+{% if approved %}
+{% blocktrans with location=location_name %}Your membership for {{ location }} has been approved!{% endblocktrans %}
+{% if end_date %}{% blocktrans with date=end_date|date:"d/m/Y" %}Active until {{ date }}.{% endblocktrans %}{% endif %}
+{% trans "Visit the location page to see its activities" %}: {{ button_href }}
+{% else %}
+{% blocktrans with location=location_name %}Your membership request for {{ location }} was not accepted.{% endblocktrans %}
+{% trans "See your memberships" %}: {{ button_href }}
+{% endif %}
+
+Board-Gamers.com
+{% endautoescape %}

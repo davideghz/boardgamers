@@ -9,7 +9,7 @@
 {% block content %}
 
   <div class="py-12">
-    <div class="max-w-xl mx-auto">
+    <div class="max-w-md mx-auto">
 
       <div class="text-center mb-8">
         <h1 class="text-2xl font-extrabold text-content">{% trans "Create your account" %}</h1>
@@ -18,22 +18,21 @@
 
       {# Google Sign-up (social-auth only starts a login from a POST) #}
       <form method="post" action="{% social_auth_url 'google-oauth2' %}" class="mb-3">
-      {% csrf_token %}
-      {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
-      <button type="submit"
-         class="flex items-center justify-center gap-3 w-full border border-divider rounded-full px-4 py-3 text-sm font-semibold text-content hover:bg-surface-alt transition-colors">
-        <svg width="18" height="18" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18">
-          <g fill="none" fill-rule="evenodd">
-            <path d="M17.6 9.2l-.1-1.8H9v3.4h4.8c-.2 1-.8 1.8-1.8 2.8v2.2h3a8.8 8.8 0 0 0 2.6-6.6z" fill="#4285F4" fill-rule="nonzero"/>
-            <path d="M9 18c2.4 0 4.5-.8 6-2.2l-3-2.2a5.4 5.4 0 0 1-8-2.9H1V13a9 9 0 0 0 8 5z" fill="#34A853" fill-rule="nonzero"/>
-            <path d="M4 10.7a5.4 5.4 0 0 1 0-3.4V5H1a9 9 0 0 0 0 8l3-2.3z" fill="#FBBC05" fill-rule="nonzero"/>
-            <path d="M9 3.6c1.3 0 2.5.4 3.4 1.3L15 2.3A9 9 0 0 0 1 5l3 2.4a5.4 5.4 0 0 1 5-3.7z" fill="#EA4335" fill-rule="nonzero"/>
-          </g>
-        </svg>
-        {% trans "Signup with Google" %}
-      </button>
+        {% csrf_token %}
+        {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+        <button type="submit"
+                class="flex items-center justify-center gap-3 w-full border border-divider rounded-full px-4 py-3 text-sm font-semibold text-content hover:bg-surface-alt transition-colors">
+          <svg width="18" height="18" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" aria-hidden="true">
+            <g fill="none" fill-rule="evenodd">
+              <path d="M17.6 9.2l-.1-1.8H9v3.4h4.8c-.2 1-.8 1.8-1.8 2.8v2.2h3a8.8 8.8 0 0 0 2.6-6.6z" fill="#4285F4" fill-rule="nonzero"/>
+              <path d="M9 18c2.4 0 4.5-.8 6-2.2l-3-2.2a5.4 5.4 0 0 1-8-2.9H1V13a9 9 0 0 0 8 5z" fill="#34A853" fill-rule="nonzero"/>
+              <path d="M4 10.7a5.4 5.4 0 0 1 0-3.4V5H1a9 9 0 0 0 0 8l3-2.3z" fill="#FBBC05" fill-rule="nonzero"/>
+              <path d="M9 3.6c1.3 0 2.5.4 3.4 1.3L15 2.3A9 9 0 0 0 1 5l3 2.4a5.4 5.4 0 0 1 5-3.7z" fill="#EA4335" fill-rule="nonzero"/>
+            </g>
+          </svg>
+          {% trans "Signup with Google" %}
+        </button>
       </form>
-
 
       <div class="flex items-center gap-3 mb-6">
         <div class="flex-1 h-px bg-surface-input"></div>
@@ -41,102 +40,112 @@
         <div class="flex-1 h-px bg-surface-input"></div>
       </div>
 
-      <form method="post" class="space-y-5">
+      <form method="post" class="space-y-4">
         {% csrf_token %}
+        {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
         {{ form.city }}
         {{ form.latitude }}
         {{ form.longitude }}
 
-        {# ── Credentials section ─────────────────────────────────────────── #}
-        <div class="rounded-xl border border-divider bg-surface p-5 space-y-4">
-          <p class="text-xs font-bold uppercase tracking-widest text-content-muted">{% trans "Access credentials" %}</p>
-
-          {# Email #}
-          <div>
-            <label class="block text-xs font-semibold text-content-soft mb-1" for="{{ form.email.id_for_label }}">{{ form.email.label }}</label>
-            <input type="email"
-                   id="{{ form.email.id_for_label }}"
-                   name="email"
-                   value="{{ form.email.value|default:'' }}"
-                   placeholder="nome@email.com"
-                   autocomplete="email"
-                   required
-                   class="w-full rounded-xl border {% if form.email.errors %}border-danger focus:ring-danger/20 focus:border-danger{% else %}border-divider focus:ring-focus/20 focus:border-focus{% endif %} px-4 py-3 text-sm text-content placeholder:text-content-muted focus:outline-none focus:ring-2 bg-surface transition-colors">
-            {% field_errors form.email %}
-          </div>
-
-          {# Password #}
-          <div>
-            <label class="block text-xs font-semibold text-content-soft mb-1" for="{{ form.password1.id_for_label }}">{{ form.password1.label }}</label>
-            <input type="password"
-                   id="{{ form.password1.id_for_label }}"
-                   name="password1"
-                   autocomplete="new-password"
-                   required
-                   class="w-full rounded-xl border {% if form.password1.errors %}border-danger focus:ring-danger/20 focus:border-danger{% else %}border-divider focus:ring-focus/20 focus:border-focus{% endif %} px-4 py-3 text-sm text-content placeholder:text-content-muted focus:outline-none focus:ring-2 bg-surface transition-colors">
-            {% field_errors form.password1 %}
-          </div>
-
-          {# Confirm password #}
-          <div>
-            <label class="block text-xs font-semibold text-content-soft mb-1" for="{{ form.password2.id_for_label }}">{{ form.password2.label }}</label>
-            <input type="password"
-                   id="{{ form.password2.id_for_label }}"
-                   name="password2"
-                   autocomplete="new-password"
-                   required
-                   class="w-full rounded-xl border {% if form.password2.errors %}border-danger focus:ring-danger/20 focus:border-danger{% else %}border-divider focus:ring-focus/20 focus:border-focus{% endif %} px-4 py-3 text-sm text-content placeholder:text-content-muted focus:outline-none focus:ring-2 bg-surface transition-colors">
-            {% field_errors form.password2 %}
-          </div>
+        {# Honeypot: hidden off-screen from humans and assistive tech #}
+        <div class="sr-only" aria-hidden="true">
+          <label for="{{ form.website.id_for_label }}">Website</label>
+          {{ form.website }}
         </div>
 
-        {# ── Profile section ─────────────────────────────────────────────── #}
-        <div class="rounded-xl border border-divider bg-surface p-5 space-y-4">
-          <p class="text-xs font-bold uppercase tracking-widest text-content-muted">{% trans "Your profile" %}</p>
-
-          {# Nickname #}
-          <div>
-            <label class="block text-xs font-semibold text-content-soft mb-1" for="{{ form.nickname.id_for_label }}">{{ form.nickname.label }}</label>
-            <input type="text"
-                   id="{{ form.nickname.id_for_label }}"
-                   name="nickname"
-                   value="{{ form.nickname.value|default:'' }}"
-                   autocomplete="nickname"
-                   required
-                   class="w-full rounded-xl border {% if form.nickname.errors %}border-danger focus:ring-danger/20 focus:border-danger{% else %}border-divider focus:ring-focus/20 focus:border-focus{% endif %} px-4 py-3 text-sm text-content placeholder:text-content-muted focus:outline-none focus:ring-2 bg-surface transition-colors">
-            <p class="mt-1 text-[11px] text-content-muted">{% trans "Other gamers will call you this way." %}</p>
-            {% field_errors form.nickname %}
+        {% if form.non_field_errors or form.website.errors %}
+          <div class="rounded-xl bg-danger-soft border border-danger/30 px-4 py-3 text-sm text-danger">
+            {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+            {% for error in form.website.errors %}<p>{{ error }}</p>{% endfor %}
           </div>
+        {% endif %}
 
-          {# Address #}
-          <div>
-            <label class="block text-xs font-semibold text-content-soft mb-1" for="{{ form.address.id_for_label }}">{{ form.address.label }}</label>
-            <input type="text"
-                   id="{{ form.address.id_for_label }}"
-                   name="address"
-                   value="{{ form.address.value|default:'' }}"
-                   autocomplete="street-address"
-                   required
-                   class="w-full rounded-xl border {% if form.address.errors %}border-danger focus:ring-danger/20 focus:border-danger{% else %}border-divider focus:ring-focus/20 focus:border-focus{% endif %} px-4 py-3 text-sm text-content placeholder:text-content-muted focus:outline-none focus:ring-2 bg-surface transition-colors">
-            <p class="mt-1 text-[11px] text-content-muted">{% trans "We'll use this to show you the activities near you." %}</p>
-            {% field_errors form.address %}
-          </div>
-
-          {# Map #}
-          <div id="gmp-map" class="w-full h-48 rounded-xl overflow-hidden border border-divider"></div>
+        {# Email #}
+        <div>
+          <label class="block text-xs font-semibold text-content-soft mb-1" for="{{ form.email.id_for_label }}">{{ form.email.label }}</label>
+          <input type="email"
+                 id="{{ form.email.id_for_label }}"
+                 name="email"
+                 value="{{ form.email.value|default:'' }}"
+                 placeholder="nome@email.com"
+                 autocomplete="email"
+                 required
+                 class="w-full rounded-xl border {% if form.email.errors %}border-danger focus:ring-danger/20 focus:border-danger{% else %}border-divider focus:ring-focus/20 focus:border-focus{% endif %} px-4 py-3 text-sm text-content placeholder:text-content-muted focus:outline-none focus:ring-2 bg-surface transition-colors">
+          {% field_errors form.email %}
         </div>
 
-        {# ── Captcha ─────────────────────────────────────────────────────── #}
-        <div class="flex justify-center">
-          {{ form.captcha.errors }}
+        {# Password (single field with visibility toggle) #}
+        <div>
+          <label class="block text-xs font-semibold text-content-soft mb-1" for="{{ form.password.id_for_label }}">{{ form.password.label }}</label>
+          <div class="relative">
+            <input type="password"
+                   id="{{ form.password.id_for_label }}"
+                   name="password"
+                   autocomplete="new-password"
+                   minlength="8"
+                   required
+                   class="w-full rounded-xl border {% if form.password.errors %}border-danger focus:ring-danger/20 focus:border-danger{% else %}border-divider focus:ring-focus/20 focus:border-focus{% endif %} pl-4 pr-12 py-3 text-sm text-content placeholder:text-content-muted focus:outline-none focus:ring-2 bg-surface transition-colors">
+            <button type="button"
+                    id="toggle-password"
+                    aria-label="{% trans 'Show password' %}"
+                    aria-pressed="false"
+                    data-show-label="{% trans 'Show password' %}"
+                    data-hide-label="{% trans 'Hide password' %}"
+                    class="absolute inset-y-0 right-0 flex items-center px-3.5 text-xs font-semibold text-content-muted hover:text-content focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus rounded-r-xl">
+              <span data-label-text>{% trans "Show" %}</span>
+            </button>
+          </div>
+          <p class="mt-1 text-[11px] text-content-muted">{% trans "At least 8 characters." %}</p>
+          {% field_errors form.password %}
+        </div>
+
+        {# Nickname #}
+        <div>
+          <label class="block text-xs font-semibold text-content-soft mb-1" for="{{ form.nickname.id_for_label }}">{{ form.nickname.label }}</label>
+          <input type="text"
+                 id="{{ form.nickname.id_for_label }}"
+                 name="nickname"
+                 value="{{ form.nickname.value|default:'' }}"
+                 autocomplete="nickname"
+                 maxlength="25"
+                 required
+                 class="w-full rounded-xl border {% if form.nickname.errors %}border-danger focus:ring-danger/20 focus:border-danger{% else %}border-divider focus:ring-focus/20 focus:border-focus{% endif %} px-4 py-3 text-sm text-content placeholder:text-content-muted focus:outline-none focus:ring-2 bg-surface transition-colors">
+          <p class="mt-1 text-[11px] text-content-muted">{% trans "Other gamers will call you this way." %}</p>
+          {% field_errors form.nickname %}
+        </div>
+
+        {# City (optional, Google Places cities) #}
+        <div>
+          <label class="block text-xs font-semibold text-content-soft mb-1" for="{{ form.address.id_for_label }}">
+            {{ form.address.label }} <span class="font-normal text-content-muted">({% trans "optional" %})</span>
+          </label>
+          <input type="text"
+                 id="{{ form.address.id_for_label }}"
+                 name="address"
+                 value="{{ form.address.value|default:'' }}"
+                 placeholder="{% trans 'e.g. Milano, Roma…' %}"
+                 autocomplete="address-level2"
+                 class="w-full rounded-xl border {% if form.address.errors %}border-danger focus:ring-danger/20 focus:border-danger{% else %}border-divider focus:ring-focus/20 focus:border-focus{% endif %} px-4 py-3 text-sm text-content placeholder:text-content-muted focus:outline-none focus:ring-2 bg-surface transition-colors">
+          <p class="mt-1 text-[11px] text-content-muted">{% trans "We'll use this to show you the activities near you." %}</p>
+          <p data-address-hint class="hidden mt-1 text-[11px] text-warning"></p>
+          {% field_errors form.address %}
+        </div>
+
+        {# Captcha #}
+        <div class="flex justify-center pt-1">
           {{ form.captcha }}
         </div>
-        {% if form.captcha.errors %}<p class="text-center text-xs text-danger -mt-3">{{ form.captcha.errors|join:", " }}</p>{% endif %}
+        {% if form.captcha.errors %}<p class="text-center text-xs text-danger -mt-2">{{ form.captcha.errors|join:", " }}</p>{% endif %}
 
-        {# ── Submit ──────────────────────────────────────────────────────── #}
+        {# Submit #}
         {% trans "Create account" as button_label %}{% button button_label icon="check" full=True %}
 
-        <p class="text-center text-xs text-content-muted">
+        <p class="text-center text-[11px] text-content-muted">
+          {% url 'terms' as terms_url %}{% url 'privacy' as privacy_url %}
+          {% blocktrans %}By creating an account you agree to our <a href="{{ terms_url }}" class="text-link hover:underline">Terms</a> and <a href="{{ privacy_url }}" class="text-link hover:underline">Privacy Policy</a>.{% endblocktrans %}
+        </p>
+
+        <p class="text-center text-xs text-content-muted pt-1">
           {% trans "Already have an account?" %}
           <a href="{% url 'login' %}{% if next %}?next={{ next|urlencode:'' }}{% endif %}" class="text-link font-semibold hover:underline">Login</a>
         </p>
@@ -149,5 +158,21 @@
 
 {% block extrabodyjs %}
   {{ form.media.js }}
-  {% include "partials/google-maps-form.html" %}
+  <script>
+    (function () {
+      const btn = document.getElementById('toggle-password');
+      const input = document.getElementById('{{ form.password.id_for_label }}');
+      if (!btn || !input) return;
+      const showText = '{% trans "Show"|escapejs %}';
+      const hideText = '{% trans "Hide"|escapejs %}';
+      btn.addEventListener('click', function () {
+        const show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+        btn.setAttribute('aria-label', show ? btn.dataset.hideLabel : btn.dataset.showLabel);
+        btn.querySelector('[data-label-text]').textContent = show ? hideText : showText;
+      });
+    })();
+  </script>
+  {% include "partials/google-maps-form.html" with autocomplete_types="(cities)" %}
 {% endblock %}

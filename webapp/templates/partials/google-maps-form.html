@@ -11,6 +11,7 @@
     }
 
     function renderAddress(place, map, marker) {
+        if (!map || !marker) return;
         if (place.geometry && place.geometry.location) {
             map.setCenter(place.geometry.location);
             marker.position = place.geometry.location;
@@ -42,9 +43,10 @@
     }
 
     async function initMap() {
+        const input = getFormInputElement('location');
+        if (!input) return;
         const container = document.getElementById('gmp-map');
-        if (!container) return;
-        const manualVenue = container.closest('[data-venue-fields="manual"]');
+        const manualVenue = container ? container.closest('[data-venue-fields="manual"]') : null;
         if (manualVenue?.hidden) {
             const observer = new MutationObserver(() => {
                 if (manualVenue.hidden) return;
@@ -54,48 +56,54 @@
             observer.observe(manualVenue, {attributes: true, attributeFilter: ['hidden']});
             return;
         }
-        const {Map} = google.maps;
-        const {AdvancedMarkerElement} = google.maps.marker;
         const {Autocomplete} = google.maps.places;
 
-        const mapOptions = CONFIGURATION.mapOptions;
-        mapOptions.mapId = mapOptions.mapId || 'DEMO_MAP_ID';
-        mapOptions.center = mapOptions.center || {lat: 37.4221, lng: -122.0841};
+        let map = null;
+        let marker = null;
+        if (container) {
+            const {Map} = google.maps;
+            const {AdvancedMarkerElement} = google.maps.marker;
+            const mapOptions = CONFIGURATION.mapOptions;
+            mapOptions.mapId = mapOptions.mapId || 'DEMO_MAP_ID';
+            mapOptions.center = mapOptions.center || {lat: 37.4221, lng: -122.0841};
 
-        const map = new Map(container, mapOptions);
-        const marker = new AdvancedMarkerElement({ map });
+            map = new Map(container, mapOptions);
+            marker = new AdvancedMarkerElement({ map });
 
-        // Controlla se i campi latitude e longitude hanno valori
-        const latitudeInput = document.getElementById('id_latitude').value;
-        const longitudeInput = document.getElementById('id_longitude').value;
+            // Controlla se i campi latitude e longitude hanno valori
+            const latitudeInput = document.getElementById('id_latitude').value;
+            const longitudeInput = document.getElementById('id_longitude').value;
 
-        if (latitudeInput && longitudeInput) {
-            const latLng = new google.maps.LatLng(parseFloat(latitudeInput), parseFloat(longitudeInput));
-            map.setCenter(latLng);
-            marker.position = latLng;
+            if (latitudeInput && longitudeInput) {
+                const latLng = new google.maps.LatLng(parseFloat(latitudeInput), parseFloat(longitudeInput));
+                map.setCenter(latLng);
+                marker.position = latLng;
+            }
         }
 
-        const autocomplete = new Autocomplete(getFormInputElement('location'), {
+        const autocomplete = new Autocomplete(input, {
             fields: ['address_components', 'geometry', 'name'],
-            types: ['address'],
+            types: ['{{ autocomplete_types|default:"address"|escapejs }}'],
         });
 
         // Enter picks a suggestion: it must not submit the surrounding form too.
-        getFormInputElement('location').addEventListener('keydown', (event) => {
+        input.addEventListener('keydown', (event) => {
             if (event.key === 'Enter') {
                 event.preventDefault();
             }
         });
 
+        const hint = document.querySelector('[data-address-hint]');
         autocomplete.addListener('place_changed', () => {
             const place = autocomplete.getPlace();
-            console.log(place);
             if (!place.geometry) {
-                // User entered the name of a Place that was not suggested and
-                // pressed the Enter key, or the Place Details request failed.
-                window.alert('{% trans "Please select an address from the autocomplete."|escapejs %}');
+                if (hint) {
+                    hint.textContent = '{% trans "Pick a suggestion from the list so we can find places near you."|escapejs %}';
+                    hint.classList.remove('hidden');
+                }
                 return;
             }
+            if (hint) hint.classList.add('hidden');
             renderAddress(place, map, marker);
             updateHiddenInputs(place);
         });

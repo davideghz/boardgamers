@@ -1,0 +1,10 @@
+{% load i18n %}{% autoescape off %}
+
+{% blocktrans with name=member_name location=location_name %}{{ name }} requested a membership for {{ location }}.{% endblocktrans %}
+{% if notes %}
+{% trans "Notes" %}: {{ notes }}
+{% endif %}
+{% trans "Open the member page to review and approve the request" %}: {{ button_href }}
+
+Board-Gamers.com
+{% endautoescape %}
