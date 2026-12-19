@@ -82,7 +82,8 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
 | Buttons | `button` (primary, secondary, danger, on_dark for a banner; two sizes; `tone` danger or link for a secondary one; `target` for a new tab, `dialog` to open one): never a button's classes by hand. Its label follows «Button labels» in `docs/ui-glossary.md`: a verb and its object, or the page it leads to, about three words, not repeating the page. In a row of buttons the most used comes first, on the left, and the rarest last: in a library's row «Impostazioni» first, its public page last |
 | States, types, roles | One way each, words of the glossary. The viewer's own tie in a list (Titolare, Gestore, Socio, Adesione in attesa, Seguita, Organizzatore, Sei iscritto, Stai partecipando): a note by the title, `note` / `location_tie` (`components/note.html`), as in `appointment_body`. The state of a thing (Bozza, Attiva, In attesa, Scaduta, Rifiutata): `status_badge`. Another person's role (the team, a comment's author): `role_badge`. The type: `type_badge` (outlined). Other labels: `badge`. Never a pill written by hand |
 | A row in any list of tables, events, festivals | `appointment_row` |
-| A card with a cover (home, location page) | `table_card`, `event_card` (`tags/activity_card.html`); `festival_card` (`tags/festival_feature_card.html`, its page's band) |
+| A card with a picture (home, location page) | `table_card`, `event_card`, `festival_card`: one card, `tags/activity_card.html` (a festival's with its violet left edge) |
+| An activity's picture (card, row, banner) | `components/_artwork.html` and `partials/_hero.html`, by the tier `appointment_summary` gives (see «Pictures» below) |
 | "Your locations" (home, locations index) | `viewer.my_locations` rendered by `components/my_locations.html`: one list, one meaning, with the role |
 | A location as a row (the viewer's locations, Account › Associazioni che gestisci, a table's page, choosing where to create a table, a form's context, an event's «Organizzato da» and sponsors, a festival's «Sponsor» and «In collaborazione con», a game's «Dove si gioca») | `components/location_row.html`: cover, name, the city as the second line, always; with `role` the tie as a note and the gear for who manages; `url` for another destination, `plain` when it is no link; on the right `aside` (a count) or `remove_url` (a × for the page's `.js-remove` script). A festival's sponsor is one too: `logo` a wider image that fits its logo, `sponsored` its website in a new tab (`Sponsor.link`, `Sponsor.city`). The cards of the locations list stay `location_card` |
 | Nothing to show | `empty_state`, with `access` when the reason is a permission |
@@ -154,13 +155,15 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
   links carry `?next=` back to the current page (except on home and auth pages).
 - **The event page** says who and where as the cards do. Its hero (`partials/_hero.html`, the
   festival page's too, with `events/_hero_meta.html` and `events/_hero_action.html`; `_event_hero`
-  in the view) has on top the organizing location (a link; the city for an event without one),
-  then the name, the dates and, with a pin, the venue when it is another one and its address with
-  the city (`venue_address_line`). An event of a public festival belongs to it: on top the
+  in the view) reads the event card's words from `appointment_summary(…, banner=True)`: the kicker
+  (the type and its detail), the name, then the date block of the day shown and beside it, with a
+  pin, the organizing location (a link; the city for an event without one) and the venue when it
+  is another one, its address under them (`venue_address_line`), the people expected; on phones
+  the other days under it. An event of a public festival belongs to it: on top the
   festival's band and bar («Iniziative» current, `festivals/_festival_band.html`), as on the
   festival's other pages, and the event's own head first in the main column
-  (`events/_initiative_head.html`): its own cover when it has one (never the festival's, which is in
-  the band, nor its organizer's), the organizer, the name, the same lines, «Partecipa» on phones. The side column has, after the dates, «Dove» («Nella
+  (`events/_initiative_head.html`): the same banner as an event's, by its picture's tier (never
+  the festival's cover, which is in the band), «Partecipa» on phones. The side column has, after the dates, «Dove» («Nella
   sede dell'associazione», or the venue with its link, its address to the maps and the map,
   `partials/_side_where.html`), «Contatti» (the event's phone and email) and «Organizzato da», a
   small card of the location. Cards
@@ -251,7 +254,7 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
   location (the dashed card closing «Associazioni» and the banner under it) only who is signed in
   and has no location: neither runs one nor is a member of one (`viewer.has_no_location`);
   visitors have the hero's «Porta qui la tua associazione» instead.
-- **A table's form and page** put the game first (`tables/table_add_or_edit.html`): picking a game cascades into players, suggested playtime/duration (on create, until edited by hand) and the title default (`Table.display_title`: title, else the game's name, else «Gioco da decidere»). `_bgg_game_modal.html` lists the location's or event's library first whenever the user may view it (`location_picker_games`, `event_picker_games`). On create, «Titolo personalizzato» starts folded behind progressive disclosure (and opens on edit/duplicate, typed value or error). Table notes (`Table.description`, «Note del tavolo») stay separate from the game's description («Sul gioco» on `table_detail.html`, through `partials/_about.html`). When the title matches the game (or is empty), the table page names the game once in `<h1>` with a «Scheda del gioco» link carrying `?from_table=` so `game_detail.html` leads back to the table.
+- **A table's form and page** put the game first (`tables/table_add_or_edit.html`): picking a game cascades into players, suggested playtime/duration (on create, until edited by hand) and the title default (`Table.display_title`: title, else the game's name, else «Gioco da decidere»). `_bgg_game_modal.html` lists the location's or event's library first whenever the user may view it (`location_picker_games`, `event_picker_games`). On create, «Titolo personalizzato» starts folded behind progressive disclosure (and opens on edit/duplicate, typed value or error). Table notes (`Table.description`, «Note del tavolo») stay separate from the game's description («Sul gioco» on `table_detail.html`, through `partials/_about.html`). When the title matches the game (or is empty), the table page names the game once, in `<h1>`. «Sul gioco» shows for any table with a game and ends with the «Scheda del gioco» link, carrying `?from_table=` so `game_detail.html` leads back to the table.
 - **A location's event** is created where most are: one evening at the location itself. `EventCreateView`
   skips the chooser when the user has only one location and otherwise lists them with `location_row`
   (`page_header`, `empty_state`). The form (`location_event_form.html`, and `festivals/create_initiative.html`)
@@ -296,11 +299,12 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
   same things.** Lists to scan (Search, Manifestazioni, My activities, management lists) use
   `appointment_row`, one shape for tables, events and festivals: that is where they mix. Showcases
   with covers (the home's festivals and «Attività», a location's «Attività») use cards, and there
-  each kind has its own section, so the cards can rank them: tables and events are activity cards
-  (`table_card`, `event_card`, `tags/activity_card.html`), festivals the band their pages open with
-  (`festival_card`, `tags/festival_feature_card.html` on `partials/_hero_band.html`), twice as wide. A festival is known by one sign everywhere, its violet (the `festival` token, never the blue of
+  each kind has its own section, so the cards can rank them: all are the activity card
+  (`table_card`, `event_card`, `festival_card`, `tags/activity_card.html`), the festivals' twice as
+  wide. A festival is known by one sign everywhere, its violet (the `festival` token, never the blue of
   links and calls to action): the kicker of its band (on its pages and its events') and of its
-  overview's banner, its type and the left edge of its row. Cards and rows take their contents from
+  overview's banner, its type, the left edge of its card and of its row (not of its banner), and
+  its gradient where it has no cover (`bg-festival-gradient`). Cards and rows take their contents from
   `appointment_summary` (custom_tags.py), so they can't drift apart: a card puts the same words in
   its own places (`caption`, `card_detail`, `venue` and `spot`, a festival's `range` and `event_count`), never words of
   its own. The type word is the item's own (`Event.type`, `Festival.type`: «Torneo», «Fiera»,
@@ -312,16 +316,20 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
   - the date block (`components/date_block.html`: day of the week, day, month, the year when it is
     not this one, the time under a thin line; an event or festival by its next day, else the last,
     in a list the day it matched);
-  - next to it always three lines, each truncated to one: the title (a table without one: its game,
-    else «Gioco da decidere») with, on its right, a note worth knowing, a dot and a word: the
-    viewer's participation («Sei iscritto», «Stai partecipando») where the list is not theirs; else
-    the state unless it is the usual one (`QUIET_STATES`: open, published, upcoming), «Passato»
-    once over; else «Organizzi tu» in the viewer's own lists when they neither play nor attend;
-    level with the top of the date block. Then the type and one detail (a table's game, unless it
-    is its title, and its event; an event's festival once published; a festival's city). Then the
-    place line (`components/place_line.html`: pin, place with play area and station, and on its
-    right a table's players or the people expected that day), level with the bottom of the date
-    block. No count for a festival or an event not published yet.
+  - next to it always the same lines: the title (a table without one: its game, else «Gioco da
+    decidere») with, on its right, a note worth knowing, a dot and a word: the viewer's
+    participation («Sei iscritto», «Stai partecipando») where the list is not theirs; else the
+    state unless it is the usual one (`QUIET_STATES`: open, published, upcoming; never «Aperto»);
+    else «Organizzi tu» in the viewer's own lists when they neither play nor attend. «Passato» is
+    said only on a banner (`banner=True`), where the page may be reached from anywhere: a list of
+    the past says it in its tab. A table of a day gone by is past, closed or not. Then the type and
+    one detail (a table's game, unless it is its title, and its event; an event's festival once
+    published; a festival's city). Then the place line (`components/place_line.html`: the place
+    after the pin, the play area and station after the squares). Then the seats in one phrase
+    (`components/_availability.html`: «3 posti liberi su 5», «Completo», «Posti illimitati» while
+    a table can be joined, else its players or the people expected that day), after the people
+    icon. Icons are grey and small (12 px in cards and rows, 14 px on banners). No count for a
+    festival or an event not published yet.
   All of it comes from `appointment_summary`: never a rule in one template only.
   People expected are counted as the event page does (`day_attendance`): pages of cards pass
   `day_attendance` for all of them, lists count with `with_row_counts` (`paginate_appointments`
@@ -330,21 +338,18 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
   row's slots on more lines when it has the room (the place as `venue` and, on its own line,
   `spot`), with the row's same words and nothing more: a missing part leaves no line, and the strip
   keeps the cards as tall as each other, the time and the count at the bottom.
-  An activity card has on its cover (130 px) the note in the top-right corner and the type with the
-  `caption` (a table's game, unless it is its title; an event's festival once published), no gear
-  (management is on the event's page); under it the date block without the time, the title on up to two lines, the rest of the
-  detail (`card_detail`), the place (`venue`) and, on a line of its own, the play area and the
-  station (`spot`);
-  at the bottom the time and the count. On phones, where the strip makes every card as tall as the
-  tallest, a lower cover and the title on one line keep them short and alike. A festival's card has its kicker, title, span of days, where,
-  its public initiatives (`initiative_count`, `services.appointments.festival_cards`) and, for who
-  attends (`attended_festival_ids`), «Stai partecipando». Between rows what differs is only the
-  frame. A row (`appointment_row`) has the cover on its left edge, as tall as the
-  row: the public lists (Search, management). A compact row (`appointment_row … compact=True`)
-  has no cover and the date block as its left edge: the user's own lists («Le tue prossime
-  attività» on the home, My activities, both `mine=True`), with «Modifica» and «Duplica» under
-  it in My activities (`edit=False` on the home), and an event's tables (its «Tavoli», its
-  program's agenda, a festival's program). There `within_event` leaves out the venue, and the
+  An activity card has on top its picture in a 16:9 frame (`components/_artwork.html`) with the
+  note in its corner, no gear (management is on the item's page); under it the type with its
+  detail, the title on up to two lines, then the date block and beside it the place (`venue`), on
+  a line of its own the play area and the station (`spot`), and the seats. A festival's card has
+  its span of days instead of the spot, where, its public initiatives (`initiative_count`,
+  `services.appointments.festival_cards`) and, for who attends (`attended_festival_ids`), «Stai
+  partecipando». Between rows what differs is only the frame. A row (`appointment_row`) has the
+  picture in a box on its right edge, as tall as the row: the public lists (Search, management)
+  and the user's own («Le tue prossime attività» on the home, My activities, both `mine=True
+  edit=False`: editing and duplicating are on the item's page). A compact row (`appointment_row …
+  compact=True`) has no picture and the date block as its left edge: an event's tables (its
+  «Tavoli», its program's agenda, a festival's program). There `within_event` leaves out the venue, and the
   event unless `show_event` (a festival's, whose table); `joined`, `overlaps` and `conflict` set the
   note («Sei iscritto», «Si sovrappone», «Conflitto»), `back` the way back from the table; the
   program has day headers and no time-slot headers (the time is in the date block). A location
@@ -356,6 +361,20 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
   2 beside a location page's side column), never columns chosen by the screen's width, which
   squeeze the cards in a narrower column (`wide`, the festivals: 2), never a carousel hiding cards
   on a desktop. At most `ACTIVITY_CARDS` (6) or `FESTIVAL_CARDS` (4), then «Vedi tutte».
+- **Pictures: three tiers, the same everywhere.** `appointment_summary` gives each activity a
+  `tier` and an `image_url`, and the card, the row and the banner show it by the same rule
+  (`components/_artwork.html`, `partials/_hero.html`, `partials/_hero_band.html`; a festival's
+  pages through `festival_art` and `festival_summary`):
+  1. **A banner of its own** (an event's or a festival's `cover`, a table's `custom_cover`): the
+     protagonist, always whole (`object-contain`) on its blurred copy under a neutral veil; on a
+     page's banner on top of it in a wide frame, a tap opening it full size (`hero-art`), the
+     kicker and the title on light under it; in a row a landscape image fills the box.
+  2. **An identity image** (a table's game box, tilted; an event's organizer's image, upright):
+     small and whole on its blurred copy; on a banner a dark band with the title in white and the
+     picture on the right.
+  3. **Nothing**: the brand's gradient (a festival's violet) with the type's icon.
+  Never text over an uploaded image, never an image cropped to fit, never the static default
+  illustration on an activity. The note is a pill on the picture's corner.
 - **Covers.** Everything listed with an image (locations, tables, events, festivals) has a
   `cover_url` that never comes back empty: its own image, else a fallback (an event uses its
   organizer location's cover, a table its game's), else the static default named in
@@ -369,9 +388,8 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
     `preview_ratio` of the place where it is shown: 16:9 / `video` for events and festivals,
     square for locations) and a help text saying which image is used without one.
   - The cover reaches the page through the shared row and card components; a new kind of item
-    gets a branch in them (as festivals did in `appointment_row`) or a card made from an existing
-    piece (as `festival_card` from the festival pages' band), not markup
-    of its own. Events and festivals share their days through `ScheduleMixin`.
+    gets a branch in them (as festivals did in `appointment_row` and `activity_card.html`), not
+    markup of its own. Events and festivals share their days through `ScheduleMixin`.
 
 ## 4. Style, words and accessibility
 

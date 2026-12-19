@@ -1,5 +1,5 @@
 {% load i18n %}
-{# PROPOSAL: the date as the card's date block, beside the place, the room and station, and the seats, in the card's words #}
+{# The date as the card's date block, beside the place, the room and station, and the seats, in the card's words #}
 <div class="flex items-center gap-3">
   {% include "components/date_block.html" with day=summary.day time=summary.time other_year=summary.other_year only %}
   <div class="min-w-0 space-y-1.5">

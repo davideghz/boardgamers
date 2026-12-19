@@ -84,7 +84,7 @@ def appointment_summary(kind, item, *, day=None, time=None, concluded=False, sta
                         participation=None, organizer=False, alert=None, within_event=False, show_event=True, location=None, viewer=None,
                         banner=False):
     """Shared presentation for activity cards and list rows. Use the matched day in search.
-    PROPOSAL: lists keep «Past» quiet, as their «Past» tab already says it; `banner` (a page's, reached
+    Lists keep «Past» quiet, as their «Past» tab already says it; `banner` (a page's, reached
     from anywhere) says it."""
     availability, full = None, False
     count_label = None
@@ -123,7 +123,7 @@ def appointment_summary(kind, item, *, day=None, time=None, concluded=False, sta
             else:
                 availability = ngettext('%(counter)s seat free of %(max)s', '%(counter)s seats free of %(max)s',
                                         free) % {'counter': free, 'max': item.max_players}
-        elif day and day < today:  # PROPOSAL: closed or not, a table of a day gone by is past
+        elif day and day < today:  # closed or not, a table of a day gone by is past
             status = 'past'
         count_label = _('players')
     else:
@@ -180,7 +180,7 @@ def appointment_summary(kind, item, *, day=None, time=None, concluded=False, sta
                     members_only = viewer.event_join_access(event.organizer_location).needs_membership
     if alert:
         note = alert
-    elif participation:
+    elif participation and not banner:  # a banner's action says it already
         note = (_("You're attending") if participation == 'event' else _("You're in"), 'success')
     elif status_label and status not in QUIET_STATES and (banner or status != 'past'):
         note = (status_label, status_tone)
@@ -188,7 +188,7 @@ def appointment_summary(kind, item, *, day=None, time=None, concluded=False, sta
         note = (_('Members only'), 'neutral')
     else:
         note = (_('You organize'), 'neutral') if organizer else (None, None)
-    # PROPOSAL: three tiers of artwork, by the image there is. 1, a banner of its own (an event's or a
+    # Three tiers of artwork, by the image there is. 1, a banner of its own (an event's or a
     # festival's cover, a table's custom cover): the protagonist, shown whole. 2, an image to recognize
     # it by (a table's game box, the organizer's logo an event falls back to): small, whole, on its
     # blurred copy. 3, none: the brand colour and the type's icon, never a stand-in picture.
@@ -233,7 +233,7 @@ def _card(summary):
 
 @register.simple_tag
 def festival_summary(festival):
-    """PROPOSAL: a festival's summary for its overview's banner (kicker, note), as its card has it, with
+    """A festival's summary for its overview's banner (kicker, note), as its card has it, with
     «Past» said as banners say it."""
     day = festival.display_day()
     return appointment_summary('festival', festival, day=day.date if day else None,
@@ -242,7 +242,7 @@ def festival_summary(festival):
 
 @register.simple_tag
 def festival_art(festival):
-    """PROPOSAL: a festival's artwork tier where there is no summary (its pages' banner and band): 1 with
+    """A festival's artwork tier where there is no summary (its pages' banner and band): 1 with
     a cover of its own, else 3, as appointment_summary has it."""
     url = festival.cover.url if festival.cover else None
     return {'kind': 'festival', 'tier': 1 if url else 3, 'image_url': url, 'box': False, 'box_tilt': False}
@@ -271,7 +271,7 @@ def event_card(context, event, today=None):
 
 @register.inclusion_tag("tags/activity_card.html", takes_context=True)
 def festival_card(context, festival, today=None):
-    """A festival's card, the activity card (PROPOSAL) with the festival's violet: its span of days, where, its public initiatives (annotate
+    """A festival's card, the activity card with the festival's violet: its span of days, where, its public initiatives (annotate
     `initiative_count`) and, for who attends (`attended_festival_ids` from the page), «You're
     attending». No count of people: it gathers several events. Prefetch its `dates`."""
     day = festival.display_day(today)

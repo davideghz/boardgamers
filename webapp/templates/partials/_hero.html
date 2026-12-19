@@ -1,6 +1,6 @@
 {% load i18n custom_tags %}
 {% comment %}
-PROPOSAL: one banner for a table's, an event's and a festival's page, by the tier of its artwork
+One banner for a table's, an event's and a festival's page, by the tier of its artwork
 (`hero_tier`, as appointment_summary has it; `hero_image` its picture).
 1, a banner of its own: the protagonist, on top, whole in a wide frame (its blurred copy filling the
    sides), the note on its corner; a tap opens it full size (`hero-art`), for a poster's own text. Under
@@ -45,7 +45,7 @@ the same call. `hero_muted` greys the picture of what is over.
         <div class="pointer-events-none absolute inset-0 {% if hero_festival %}bg-festival-gradient{% else %}bg-brand-gradient{% endif %}"></div>
       {% endif %}
       <div class="relative flex min-h-[9rem] items-center gap-4 p-5 md:min-h-[13rem] md:gap-8 md:px-8 md:py-8">
-        {# PROPOSAL: as on the card, the note on top and the kicker with the title at the band's foot #}
+        {# As on the card, the note on top and the kicker with the title at the band's foot #}
         <div class="flex min-w-0 flex-1 flex-col self-stretch break-words">
           {% if hero_badges %}<div class="mb-2 flex flex-wrap items-center gap-1.5">{% include hero_badges %}</div>{% endif %}
           <div class="mt-auto">
@@ -81,7 +81,7 @@ the same call. `hero_muted` greys the picture of what is over.
   </div>
   {% endif %}
   {% if hero_tier == 1 and not hero_compact %}
-    {# PROPOSAL: the poster at full size; Escape, the ×, or a click outside it closes it #}
+    {# The poster at full size; Escape, the ×, or a click outside it closes it #}
     <dialog id="hero-art" aria-label="{{ hero_title }}" onclick="if (event.target === this) this.close()"
             class="m-auto max-h-[92vh] max-w-[92vw] overflow-visible bg-transparent p-0 backdrop:bg-black/80">
       <img src="{{ hero_image }}" alt="{{ hero_title }}" class="block max-h-[88vh] max-w-[92vw] rounded-lg object-contain shadow-2xl">

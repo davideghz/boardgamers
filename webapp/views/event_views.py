@@ -323,7 +323,7 @@ class EventPublicAccessMixin:
 
 
 def _event_hero(event):
-    """The event's artwork, including inside a public festival. PROPOSAL: its cover_url, as its card:
+    """The event's artwork, including inside a public festival. its cover_url, as its card:
     its own image, else its organizer's cover, else the default."""
     festival = event.festival if event.festival_id and event.festival.is_published else None
     hero = {'festival': festival, 'hero_image': event.cover_url}
@@ -485,7 +485,7 @@ class EventDetailView(EventPublicAccessMixin, CommentPostMixin, DetailView):
         context['hero_day'] = hero_day
         if hero_day and event.show_participants and event.is_published and event.organizer_location_id:
             context['hero_expected'] = len(days.get(hero_day.date, ()))
-        # PROPOSAL: the banner's kicker, note, date, place and people in the words of the event's card
+        # The banner's kicker, note, date, place and people in the words of the event's card
         context['summary'] = appointment_summary(
             'event', event, day=hero_day.date if hero_day else None,
             time=hero_day.opening_time if hero_day else None, concluded=is_concluded,

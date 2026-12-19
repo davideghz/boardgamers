@@ -34,11 +34,11 @@ class TablePageTest(TestCase):
             with self.subTest(key):
                 html = self.page(self.data.tables[key]).content.decode()
                 html = html[html.index('<main'):]  # the page, not base.html's styles
-                self.assertIn(open_badge, html)  # status_badge, not a pill written by hand
+                self.assertNotIn(open_badge, self.banner(html))  # the usual state goes unsaid
                 for raw in ('bg-green-500', 'bg-orange-500', 'from-indigo-500'):
                     self.assertNotIn(raw, html)
                 # No cover of its own nor a game with one: the banner's brand gradient, no facts tiles
-                self.assertIn('bg-brand-gradient p-5', html)
+                self.assertIn('bg-brand-gradient"', self.banner(html))
                 self.assertNotIn('rounded-xl bg-brand-gradient', html)
                 self.assertIn('id="table-hero-action" class="hidden md:flex', html)  # from md up
                 self.assertIn('id="table-cta-bar"', html)  # the phones' call, from the first screen
@@ -69,30 +69,36 @@ class TablePageTest(TestCase):
     def hero(self, table, persona='manager'):
         return self.banner(self.page(table, persona).content.decode())
 
-    def test_the_box_is_shown_whole_once(self):
+    def test_its_own_cover_is_the_banner_whole_on_top(self):
+        """A cover of its own is a banner: whole in a wide frame over its blurred copy, a tap opens it
+        full size, and the title goes under it, never over the image."""
         table = self.data.tables['upcoming']
         Table.objects.filter(pk=table.pk).update(custom_cover='table-covers/box.jpg')
         table.refresh_from_db()
         hero = self.hero(table)
-        self.assertEqual(hero.count(f'src="{table.own_cover_url}"'), 1)
+        self.assertEqual(hero.count(f'src="{table.own_cover_url}"'), 3)  # blurred, whole, full size
         self.assertIn('object-contain', hero)
-        self.assertNotIn('blur-', hero)
+        self.assertIn('blur-2xl', hero)
+        self.assertIn('<dialog id="hero-art"', hero)
         self.assertNotIn('grayscale', hero)
-        self.assertIn('text-content-soft', hero)
+        self.assertIn('leading-tight text-content md:text-4xl', hero)  # the title on light, under it
 
     def test_named_after_game_keeps_a_link_without_repeating_the_title(self):
         table = Table.objects.get(title='Tavolo in fiera')
         for title in ('', str(table.game), str(table.game).upper()):
             Table.objects.filter(pk=table.pk).update(title=title)
-            hero = self.hero(table)
-            self.assertIn(italian('Game page'), hero)
-            self.assertIn(reverse('game-detail', args=[table.game.slug]), hero)
+            html = self.page(table).content.decode()
+            hero = self.banner(html)
+            # The game's page at the end of «Sul gioco», under the banner
+            about = html[html.index(italian('About the game')):]
+            self.assertIn(italian('Game page'), about)
+            self.assertIn(f'{reverse("game-detail", args=[table.game.slug])}?from_table={table.slug}', about)
             self.assertEqual(hero.lower().count(f'>{str(table.game).lower()}<'), 1)
 
     def test_the_free_seats_stand_out(self):
         table = self.data.tables['upcoming']
         hero = self.hero(table, persona=None)
-        self.assertIn('font-bold bg-success-soft text-success', hero)  # a pill, read on the dark blue too
+        self.assertIn('gap-1.5 text-sm font-bold text-success', hero)  # the seats, under the band
         html = self.page(table, persona=None).content.decode()
         card = html[html.index('id="table-cta-card"'):]
         self.assertIn('text-sm font-bold text-success', card)
@@ -103,7 +109,7 @@ class TablePageTest(TestCase):
         taken = players.count() + table.external_players
         Table.objects.filter(pk=table.pk).update(max_players=taken + 1)
         html = self.page(table, persona=None).content.decode()
-        self.assertIn('1 posto disponibile', html)
+        self.assertIn(f'1 posto libero su {taken + 1}', html)
         self.assertNotIn('1 posti', html)
         Table.objects.filter(pk=table.pk).update(unlimited_seats=True)
         players.exclude(pk=players.first().pk).delete()
@@ -119,7 +125,10 @@ class TablePageTest(TestCase):
         self.assertIn('grayscale', hero)
         self.assertNotIn(italian('Login to join table'), hero)
         with translation.override('it'):
-            self.assertIn(f'>{pgettext("status", "Closed")}</span>', hero)
+            self.assertIn(pgettext('status', 'Past'), hero)  # its day is over, closed or not
+            upcoming = self.data.tables['upcoming']
+            Table.objects.filter(pk=upcoming.pk).update(status=Table.CLOSED)
+            self.assertIn(pgettext('status', 'Closed'), self.hero(upcoming, persona=None))
 
     def test_the_banner_calls_to_join_as_the_side_column(self):
         table = self.data.tables['upcoming']

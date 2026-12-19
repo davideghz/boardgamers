@@ -18,7 +18,7 @@ everything else (the grid, the areas, the filters): «See the whole program» af
         {% trans "Create table" %}
       </a>
     {% endif %}
-    {# PROPOSAL: where seats are chosen, the reminder that attending the event does not book one #}
+    {# Where seats are chosen, the reminder that attending the event does not book one #}
     {% if attend.state == 'join' or attend.state == 'login' or attend.state == 'joined' %}
       <p class="w-full text-xs text-content-muted">{% trans "Attending the event does not reserve a seat at a table." %}</p>
     {% endif %}

@@ -11,7 +11,7 @@
     <div class="min-w-0 flex-1 px-3 py-1.5">{% include "components/appointment_body.html" with date_outside=True %}</div>
   {% else %}
     <div class="min-w-0 flex-1 {% if by_date %}px-3 py-2{% else %}p-3{% endif %}">{% include "components/appointment_body.html" %}</div>
-    {% comment %}PROPOSAL: the artwork on the right, as tall as the row, framed as on the cards.{% endcomment %}
+    {% comment %}The artwork on the right, as tall as the row, framed as on the cards.{% endcomment %}
     <div class="relative w-20 shrink-0 self-stretch overflow-hidden bg-slate-900 sm:w-32" aria-hidden="true">
       {% include "components/_artwork.html" with fill_landscape=True icon_class="h-6 w-6" box_class="left-1/2 top-1/2 h-auto w-auto max-h-[78%] max-w-[80%] -translate-x-1/2 -translate-y-1/2" %}
     </div>

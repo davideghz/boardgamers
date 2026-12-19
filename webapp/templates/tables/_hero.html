@@ -1,4 +1,4 @@
-{# PROPOSAL: the table's banner is the shared one (partials/_hero.html), by its artwork's tier (a custom cover on top, else the game's box, else the brand's colour), grey once closed or past; its call hides from lg up, where the side card has it #}
+{# The table's banner is the shared one (partials/_hero.html), by its artwork's tier (a custom cover on top, else the game's box, else the brand's colour), grey once closed or past; its call hides from lg up, where the side card has it #}
 {% if not table.is_session_active or table_past %}
   {% include "partials/_hero.html" with hero_title=table.display_title hero_tier=summary.tier hero_image=summary.image_url hero_tilt=summary.box_tilt hero_summary=summary hero_muted=True hero_badges="tables/_hero_badges.html" hero_meta="tables/_hero_meta.html" hero_action="tables/_hero_action.html" hero_action_class="lg:hidden" %}
 {% else %}

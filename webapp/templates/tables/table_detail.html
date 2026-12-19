@@ -51,7 +51,7 @@
         </section>
       {% endif %}
 
-      {% comment %}About the game (kept separate from the table's own notes). PROPOSAL: the link to the game's page
+      {% comment %}About the game (kept separate from the table's own notes). the link to the game's page
       lives here, not in the banner; shown for any game, its description optional. A whole-width row at its foot, under
       the description, as «See all» under a section.{% endcomment %}
       {% if table.game %}
@@ -146,7 +146,7 @@
               </div>
               {% if table.is_session_active and not table_past %}
               <p class="mt-1.5 text-sm font-bold {% if available_seats > 0 %}text-success{% else %}text-warning{% endif %}">
-                {{ summary.availability }}{# PROPOSAL: the card's and the banner's words #}
+                {{ summary.availability }}{# The card's and the banner's words #}
               </p>
               {% endif %}
             {% endif %}

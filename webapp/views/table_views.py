@@ -256,7 +256,7 @@ class BaseTableDetailView(CommentPostMixin, generic.DetailView):
             'user_can_edit_leaderboard': user_can_edit_leaderboard,
             'user_available_guests': user_available_guests,
             'user_has_guests': user_has_guests,
-            # PROPOSAL: the banner's kicker, place, room and seats in the words of the table's rows and cards
+            # The banner's kicker, place, room and seats in the words of the table's rows and cards
             'summary': summary,
             'meta': table.as_meta(self.request),
             'table_jsonld': (

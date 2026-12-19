@@ -281,10 +281,10 @@ class DuplicateEventPersonasTest(TestCase):
         event = self.data.event
         duplicate = reverse('event-duplicate', args=[event.slug])
         self.assertContains(self.get('manager', reverse('event_detail', args=[event.slug])), f'href="{duplicate}"')
-        # My activities lists the afternoon (the event itself is there through its tables)
+        # My activities lists the afternoon as the search does: duplicating is on its page
         activities = self.get('manager', reverse('account-activities'))
-        self.assertContains(activities, f'href="{reverse("event-duplicate", args=[self.data.open_day.slug])}"')
-        self.assertContains(activities, italian('Duplicate event'))
+        self.assertContains(activities, self.data.open_day.name)
+        self.assertNotContains(activities, reverse('event-duplicate', args=[self.data.open_day.slug]))
         page = self.get('manager', duplicate)
         self.assertContains(page, italian('Duplicate event'))
         self.assertContains(page, italian('The copies keep the event\'s hours.'))

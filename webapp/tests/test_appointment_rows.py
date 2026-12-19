@@ -44,7 +44,8 @@ class AppointmentRowsTest(TestCase):
         self.assertIn('text-lg font-extrabold leading-none text-content">{}</span>'.format(table.date.day), row)
         self.assertIn(f'font-bold leading-tight text-content">{table.time:%H:%M}</span>', row)  # in the date block
         self.assertNotIn('<img', row)
-        self.assertIn(f'{table.total_players}/{table.max_players}<span>{italian("players")}<', row)
+        free = table.max_players - table.total_players
+        self.assertIn(f'{free} posti liberi su {table.max_players}', row)  # one phrase for the seats
         # The type alone over the title: the date is in the badge
         self.assertNotIn(f'{table.time:%H:%M}</p>', row)
 
@@ -57,7 +58,7 @@ class AppointmentRowsTest(TestCase):
         row = self.row(html, event.name)
         self.assertIn(f'leading-tight text-content">{day.opening_time:%H:%M}</span>', row)
         expected = day_attendance([event])[event.pk, day.date]
-        self.assertIn(f'</svg>\n{expected}<span>persone attese<', row)
+        self.assertIn(f'{expected} persone attese', row)
 
     def test_a_festival_row_has_no_count(self):
         html = self.get(reverse('appointment-search') + '?type=festivals').content.decode()
@@ -67,7 +68,7 @@ class AppointmentRowsTest(TestCase):
 
     def test_my_activities_and_the_managed_events(self):
         mine = self.get(reverse('account-activities'), 'player').content.decode()
-        self.assertIn(italian('players'), mine)
+        self.assertIn('text-lg font-extrabold', mine)  # the search's rows, dated
         managed = self.get(reverse('location-manage-events', args=[self.data.negozio.slug]), 'manager')
         self.assertContains(managed, 'text-lg font-extrabold')
         drafts = self.get(reverse('location-manage-events', args=[self.data.associazione.slug]) + '?show=drafts',
@@ -98,7 +99,7 @@ class AppointmentRowsTest(TestCase):
 
 class CardsAndRowsTest(TestCase):
     """A row and a compact row have the same body (components/appointment_body.html): the date block
-    and always three lines: the title with a note worth knowing (the viewer's participation, a state
+    and always the same lines: the title with a note worth knowing (the viewer's participation, a state
     that is not the usual one, «You organize»), the type and the detail, the place with the count.
     The cards say the same words, from the same appointment_summary, in their own places."""
 
@@ -116,7 +117,7 @@ class CardsAndRowsTest(TestCase):
             Context({'request': request, 'user': request.user, **context}))
 
     def body(self, html):
-        """A row's body: the date block and its three lines."""
+        """A row's body: the date block and its lines."""
         start = html.index('class="flex h-full items-stretch gap-3"')
         return html[start:html.index('</a>', start)]
 
@@ -125,18 +126,18 @@ class CardsAndRowsTest(TestCase):
             self.assertIn(word, card)
             self.assertIn(word, self.body(row))
 
-    def test_table_artwork_shares_the_heading_and_keeps_its_proportions(self):
-        for custom in ('', 'table-covers/portrait.jpg'):
+    def test_table_artwork_is_whole_on_its_blurred_copy(self):
+        """A table's own cover is a banner, whole in the frame; a game's box is its identity, small
+        and tilted. Both over their blurred copy, never cut by text."""
+        for custom, whole in (('', 'rotate-2'), ('table-covers/portrait.jpg', 'object-contain')):
             with self.subTest(custom=custom):
                 table = Table.objects.select_related('game').get(title='Primi passi con Azul')
                 table.game.image = 'games/box.jpg'
                 table.custom_cover = custom
                 card = self.render('{% table_card table %}', table=table)
-                self.assertEqual(card.count('<img'), 1)
-                self.assertIn(f'src="{(table.custom_cover or table.game.image).url}"', card)
-                self.assertIn('max-w-[min(50%,12rem,calc(100%_-_7rem))]', card)
-                self.assertIn('object-contain', card)
-                self.assertNotIn('object-cover', card)
+                self.assertEqual(card.count(f'src="{(table.custom_cover or table.game.image).url}"'), 2)
+                self.assertIn('blur-xl', card)
+                self.assertIn(whole, card)
                 self.assertIn(table.title, card)
                 self.assertIn(table.physical_table.name, card)
 
@@ -145,12 +146,13 @@ class CardsAndRowsTest(TestCase):
         card = self.render('{% table_card table %}', table=table)
         row = self.render('{% appointment_row "table" table %}', table=table)
         self.assert_both_say(card, row, table.title, 'tracking-wide">Tavolo</span>', table.category.name,
-                             table.physical_table.name, f'{table.total_players}/{table.max_players}')
+                             table.physical_table.name,
+                             f'{table.max_players - table.total_players} posti liberi su {table.max_players}')
         self.assert_both_say(card, row, f'</span> · {table.game} · {table.category.name} · {table.event.name}')
         # The card: the place, then the play area and the station on a line of their own
         spot = ' · '.join(a.name for a in (table.play_area, table.physical_table) if a)
-        self.assertIn(f'<span class="min-w-0 break-words">{spot}</span>', card)
-        self.assertEqual(card.count('<span class="min-w-0 break-words">'), 2)
+        self.assertIn(f'<span class="truncate">{spot}</span>', card)
+        self.assertEqual(card.count('<span class="truncate">'), 3)  # the place, the spot, the seats
         self.assertEqual(card.count(table.physical_table.name), 1)
 
     def test_both_layouts_respect_hidden_attendance_and_dedicated_artwork(self):
@@ -183,7 +185,7 @@ class CardsAndRowsTest(TestCase):
         event.matching_date = event.dates.get().date
         card = self.render('{% event_card event %}', event=event)
         self.assertIn('tracking-wide">Evento</span></p>', card)
-        self.assertEqual(card.count('<span class="min-w-0 break-words">'), 1)  # the place only
+        self.assertEqual(card.count('<span class="truncate">'), 2)  # the place and the people, no spot
 
     def test_an_event(self):
         event = self.data.event
@@ -213,7 +215,7 @@ class CardsAndRowsTest(TestCase):
         self.assertIn('tracking-wide">Evento</span></p>', body)
         table = Table.objects.get(title='Tavolo aperto')
         body = self.body(self.render('{% appointment_row "table" table %}', table=table))
-        self.assertEqual(body.count('<p class'), 2)  # title and detail, then the place line
+        self.assertEqual(body.count('<p class'), 3)  # title, detail and seats, around the place line
 
     def test_the_usual_state_goes_unsaid(self):
         table = Table.objects.get(title='Tavolo aperto')

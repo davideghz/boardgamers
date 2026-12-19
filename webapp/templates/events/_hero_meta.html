@@ -1,5 +1,5 @@
 {% load i18n %}
-{# PROPOSAL: as the card under its band: the date block of the day shown, beside the place (a link to the organizer), the address when elsewhere and the people expected; on phones the other days under it #}
+{# As the card under its band: the date block of the day shown, beside the place (a link to the organizer), the address when elsewhere and the people expected; on phones the other days under it #}
 <div class="flex items-center gap-3">
   {% if summary.day %}{% include "components/date_block.html" with day=summary.day time=summary.time other_year=summary.other_year only %}{% endif %}
   <div class="min-w-0 space-y-1.5">
@@ -9,11 +9,11 @@
         {% if event.organizer_location_id %}<a href="{% url 'location-detail' event.organizer_location.slug %}" class="hover:underline">{{ summary.venue }}</a>{% else %}<span>{{ summary.venue }}</span>{% endif %}
       </p>
     {% endif %}
-    {% if event.venue_address_line and not event.is_at_organizer_location %}
+    {% if event.venue_address_line %}
       <p class="pl-5 text-xs text-content-muted">{{ event.venue_address_line }}</p>
     {% endif %}
     {% include "components/_availability.html" with s=summary large=True only %}
   </div>
 </div>
-{# PROPOSAL: from lg up the side column lists the days #}
-<div class="lg:hidden">{% include "partials/_schedule_details.html" with schedule=event_dates only %}</div>
+{# From lg up the side column lists the days #}
+{% if event_dates|length > 1 %}<div class="lg:hidden">{% include "partials/_schedule_details.html" with schedule=event_dates only %}</div>{% endif %}
