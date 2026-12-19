@@ -8,6 +8,7 @@ from django.urls import reverse
 from webapp.factories import LocationFactory, UserProfileFactory
 from webapp.management.commands.send_push_notifications import SUPPORTED_TYPES, _build_payload
 from webapp.models import Member, Membership, Notification, NotificationType
+from webapp.services.memberships import notify_membership_decision, notify_membership_request
 
 
 class MembershipNotificationsTest(TestCase):
@@ -50,6 +51,24 @@ class MembershipNotificationsTest(TestCase):
         # Notification appears clickable in manager's notifications list
         self.client.force_login(self.owner.user)
         self.assertContains(self.client.get(reverse('account-notifications')), f'href="{expected_path}"')
+
+    def test_text_emails_are_not_html_escaped(self):
+        self.location.name = "L'Arca"
+        self.location.save()
+        member = Member.objects.create(
+            location=self.location, user_profile=self.applicant, first_name="Dell'Orto", last_name='Rossi')
+        membership = Membership.objects.create(member=member, status=Membership.PENDING, notes="Un'amica")
+        mail.outbox.clear()
+        notify_membership_request(membership)
+        notify_membership_decision(membership, approved=True)
+        notify_membership_decision(membership, approved=False)
+        self.assertEqual(len(mail.outbox), 4)
+        for message in mail.outbox:
+            self.assertIn("L'Arca", message.body)
+            self.assertNotIn('&#x27;', message.body)
+        self.assertIn("Dell'Orto", mail.outbox[0].body)
+        # The HTML version still escapes what users write
+        self.assertIn('Dell&#x27;Orto', mail.outbox[0].alternatives[0][0])
 
     def test_approving_membership_notifies_member(self):
         member = Member.objects.create(

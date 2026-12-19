@@ -5,11 +5,12 @@ from unittest.mock import Mock, patch
 from django.contrib.auth.models import User
 from django.core import mail
 from django.core.cache import cache
-from django.test import TestCase, override_settings
+from django.test import RequestFactory, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 from django_recaptcha.fields import ReCaptchaField
 
+from webapp.emails import send_user_email_verification_code
 from webapp.factories import LocationFactory, UserProfileFactory
 from webapp.models import EmailVerificationCode, LocationFollower, UserProfile
 from webapp.pipeline import create_user_profile
@@ -39,16 +40,39 @@ class EmailVerificationOTPTest(TestCase):
         self.assertFalse(EmailVerificationCode.objects.filter(user_profile=self.profile).exists())
 
     def test_invalid_code_locks_out_after_5_attempts(self):
-        email_verification.issue_verification_code(self.profile, force=True)
+        code, _ = email_verification.issue_verification_code(self.profile, force=True)
+        wrong = '000000' if code != '000000' else '111111'
         for _ in range(4):
-            self.client.post(self.verify_url, {'code': '000000'})
+            self.client.post(self.verify_url, {'code': wrong})
             self.assertTrue(EmailVerificationCode.objects.filter(user_profile=self.profile).exists())
 
-        # 5th wrong attempt invalidates the code
-        self.client.post(self.verify_url, {'code': '000000'})
-        self.assertFalse(EmailVerificationCode.objects.filter(user_profile=self.profile).exists())
+        # 5th wrong attempt locks the code: the right one no longer works
+        self.client.post(self.verify_url, {'code': wrong})
+        self.assertEqual(email_verification.verify_code(self.profile, code), 'too_many_attempts')
         self.profile.refresh_from_db()
         self.assertFalse(self.profile.is_email_verified)
+
+    def test_lockout_keeps_the_resend_cooldown(self):
+        email_verification.issue_verification_code(self.profile, force=True)
+        for _ in range(5):
+            self.client.post(self.verify_url, {'code': 'wrong'})
+        mail.outbox.clear()
+        self.client.post(self.resend_url)
+        self.assertEqual(mail.outbox, [])
+
+        # After the cooldown a new code unlocks the verification
+        EmailVerificationCode.objects.filter(user_profile=self.profile).update(
+            sent_at=timezone.now() - timedelta(seconds=61),
+        )
+        self.client.post(self.resend_url)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(email_verification.verify_code(self.profile, 'wrong'), 'invalid')
+
+    def test_text_email_is_not_html_escaped(self):
+        self.profile.nickname = "D'Artagnan"
+        send_user_email_verification_code(self.profile, next_url='/search/?a=1&b=2')
+        self.assertIn("D'Artagnan", mail.outbox[-1].body)
+        self.assertNotIn('&amp;', mail.outbox[-1].body)
 
     def test_expired_code_and_email_change_reject_verification(self):
         code, _ = email_verification.issue_verification_code(self.profile, force=True)
@@ -125,6 +149,17 @@ class AntiSpamCapabilityGatingTest(TestCase):
             })
             self.assertRedirects(response, reverse('signup'))
             self.assertFalse(User.objects.filter(email='second@example.com').exists())
+
+
+    def test_signup_rate_limit_ignores_forged_addresses(self):
+        cache.clear()
+        with patch.object(email_verification, 'SIGNUP_RATE_LIMIT', 2):
+            allowed = [
+                email_verification.check_signup_rate_limit(
+                    RequestFactory().post('/', HTTP_X_FORWARDED_FOR=f'10.0.0.{n}, 93.184.216.34'))
+                for n in range(3)
+            ]
+        self.assertEqual(allowed, [True, True, False])
 
 
 class OAuthProfileAndNavigationUXTest(TestCase):

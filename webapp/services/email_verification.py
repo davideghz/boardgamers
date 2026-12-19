@@ -13,12 +13,14 @@ from django.db import transaction
 from django.utils import timezone
 
 from webapp.models import EmailVerificationCode
+from webapp.services.member_documents import client_ip
 
 OTP_TTL = timedelta(minutes=15)
 RESEND_COOLDOWN = timedelta(seconds=60)
 MAX_OTP_ATTEMPTS = 5
 
-SIGNUP_RATE_LIMIT = 10
+# High enough for an evening where everyone signs up from the same Wi-Fi
+SIGNUP_RATE_LIMIT = 50
 SIGNUP_RATE_WINDOW = 3600  # 1 hour
 
 OTP_HMAC_SALT = 'webapp.email_verification.otp'
@@ -93,8 +95,9 @@ def verify_code(user_profile, raw_code, *, now=None):
         record.delete()
         return 'expired'
 
+    # A locked code stays, unusable: deleting it would also forget when it was sent,
+    # and with it the resend cooldown.
     if record.attempts >= MAX_OTP_ATTEMPTS:
-        record.delete()
         return 'too_many_attempts'
 
     expected = _hash_code(user_profile.pk, current_email, cleaned)
@@ -105,11 +108,8 @@ def verify_code(user_profile, raw_code, *, now=None):
         return 'ok'
 
     record.attempts += 1
-    if record.attempts >= MAX_OTP_ATTEMPTS:
-        record.delete()
-        return 'too_many_attempts'
     record.save(update_fields=['attempts'])
-    return 'invalid'
+    return 'too_many_attempts' if record.attempts >= MAX_OTP_ATTEMPTS else 'invalid'
 
 
 def clear_verification_code(user_profile):
@@ -117,19 +117,12 @@ def clear_verification_code(user_profile):
     EmailVerificationCode.objects.filter(user_profile=user_profile).delete()
 
 
-def _client_ip(request):
-    forwarded = request.META.get('HTTP_X_FORWARDED_FOR', '')
-    if forwarded:
-        return forwarded.split(',')[0].strip()
-    return request.META.get('REMOTE_ADDR', '') or 'unknown'
-
-
 def check_signup_rate_limit(request):
     """
     Lightweight per-IP signup throttle backed by Django's cache.
     Returns True if allowed, False if the IP exceeded SIGNUP_RATE_LIMIT attempts in the last hour.
     """
-    key = f'bg:signup-rate:{_client_ip(request)}'
+    key = f'bg:signup-rate:{client_ip(request) or "unknown"}'
     try:
         count = cache.get(key, 0)
         if count >= SIGNUP_RATE_LIMIT:

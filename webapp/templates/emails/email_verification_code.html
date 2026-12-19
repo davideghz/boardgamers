@@ -1,4 +1,4 @@
-{% load i18n %}
+{% load i18n %}{% autoescape off %}
 
 {% trans "Hey" %} {{ nickname }},
 {% if code %}
@@ -7,3 +7,4 @@
 {% trans "Or click the link below to confirm your email address" %}: {{ button_href }}
 
 Board-Gamers.com
+{% endautoescape %}

@@ -1,4 +1,4 @@
-{% load i18n %}
+{% load i18n %}{% autoescape off %}
 
 {% trans "Hey" %} {{ nickname }},
 {% if approved %}
@@ -11,3 +11,4 @@
 {% endif %}
 
 Board-Gamers.com
+{% endautoescape %}
