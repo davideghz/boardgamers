@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-19 17:52+0100\n"
+"POT-Creation-Date: 2026-12-19 18:08+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3445,8 +3445,11 @@ msgstr "Hai"
 msgid "new unread messages in the following tables:"
 msgstr "nuovi messaggi non letti nei seguenti tavoli:"
 
-msgid "new messages"
-msgstr "nuovi messaggi"
+#, python-format
+msgid "%(counter)s new message"
+msgid_plural "%(counter)s new messages"
+msgstr[0] "%(counter)s nuovo messaggio"
+msgstr[1] "%(counter)s nuovi messaggi"
 
 msgid "Link to table"
 msgstr "Link al tavolo"
@@ -7007,11 +7010,11 @@ msgstr[1] "%(counter)s attività"
 msgid "Add to favorites"
 msgstr "Aggiungi ai preferiti"
 
-msgid "tables"
-msgstr "tavoli"
-
-msgid "victories"
-msgstr "vittorie"
+#, python-format
+msgid "%(counter)s victory"
+msgid_plural "%(counter)s victories"
+msgstr[0] "%(counter)s vittoria"
+msgstr[1] "%(counter)s vittorie"
 
 msgid "No tables played yet."
 msgstr "Ancora nessun tavolo giocato."
@@ -9410,6 +9413,15 @@ msgstr ""
 
 msgid "Connect account"
 msgstr "Collega account"
+
+#~ msgid "new messages"
+#~ msgstr "nuovi messaggi"
+
+#~ msgid "tables"
+#~ msgstr "tavoli"
+
+#~ msgid "victories"
+#~ msgstr "vittorie"
 
 #~ msgid "Light"
 #~ msgstr "Bassa"
