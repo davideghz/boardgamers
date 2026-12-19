@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 16:46+0100\n"
+"POT-Creation-Date: 2026-12-19 16:14+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -301,6 +301,15 @@ msgstr "Nessuna categoria"
 msgid "Your comment..."
 msgstr "Il tuo commento..."
 
+msgid "Password"
+msgstr "Password"
+
+msgid "Nickname"
+msgstr "Nickname"
+
+msgid "City"
+msgstr "Città"
+
 msgid "Email already registered."
 msgstr "Email già registrata."
 
@@ -309,6 +318,13 @@ msgstr "Inserisci un nickname"
 
 msgid "Profile with this Nickname already exists."
 msgstr "Esiste già un profilo con questo nickname."
+
+#, python-format
+msgid "Nickname can have at most 25 characters (it has %(count)d)."
+msgstr "Il nickname può avere al massimo 25 caratteri (ne ha %(count)d)."
+
+msgid "Unable to create the account. Please try again."
+msgstr "Impossibile creare l’account. Riprova."
 
 msgid "First name"
 msgstr "Nome"
@@ -563,8 +579,21 @@ msgstr "Seleziona un gamer"
 msgid "Search only among the members of the association"
 msgstr "Cerca solo tra i soci dell'associazione"
 
+msgid "Another member of this location already has this fiscal code."
+msgstr "Un altro socio di questa associazione ha già questo codice fiscale."
+
+msgid "This user is already linked to another member of this location."
+msgstr "Questo utente è già collegato a un altro socio di questa associazione."
+
 msgid "Linked User Profile"
 msgstr "Profilo utente collegato"
+
+msgid ""
+"This fiscal code is already registered at this location. If it is yours, "
+"contact its managers."
+msgstr ""
+"Questo codice fiscale è già registrato in questa associazione. Se è il tuo, "
+"contatta i gestori."
 
 msgid "Unsupported file type. Upload a PDF, DOC, DOCX or ODT file."
 msgstr "Tipo di file non supportato. Carica un file PDF, DOC, DOCX o ODT."
@@ -601,6 +630,11 @@ msgstr "Note"
 
 msgid "Optional message to the manager..."
 msgstr "Messaggio facoltativo per il gestore..."
+
+msgid "Follow this location to get notified of new tables and events"
+msgstr ""
+"Segui questa associazione per ricevere aggiornamenti su nuovi tavoli ed "
+"eventi"
 
 msgid "Start Date"
 msgstr "Data di inizio"
@@ -831,6 +865,15 @@ msgstr "Invito accettato"
 msgid "Request accepted"
 msgstr "Richiesta accettata"
 
+msgid "New membership request"
+msgstr "Nuova richiesta di adesione"
+
+msgid "Membership approved"
+msgstr "Adesione approvata"
+
+msgid "Membership request not accepted"
+msgstr "Richiesta di adesione non accolta"
+
 msgid "Check your email and follow the link to verify your account."
 msgstr "Controlla la tua email e segui il link per verificare il tuo account."
 
@@ -990,6 +1033,12 @@ msgstr "Mostra nome e cognome"
 #, python-format
 msgid "Profile of %(nickname)s on Board-Gamers.com"
 msgstr "Profilo di %(nickname)s su Board-Gamers.com"
+
+msgid "Email Verification Code"
+msgstr "Codice di verifica email"
+
+msgid "Email Verification Codes"
+msgstr "Codici di verifica email"
 
 msgid "Owner"
 msgstr "Titolare"
@@ -1218,9 +1267,6 @@ msgstr "Nazionalità"
 
 msgid "ZIP Code"
 msgstr "CAP"
-
-msgid "City"
-msgstr "Città"
 
 msgid "Province"
 msgstr "Provincia"
@@ -2777,8 +2823,8 @@ msgid "No active memberships"
 msgstr "Nessuna adesione attiva"
 
 msgid ""
-"Some locations manage memberships on board-gamers. In questo momento non hai "
-"membership attive."
+"Some locations manage memberships on Board Gamers. You have no active "
+"memberships right now."
 msgstr ""
 "Alcune associazioni gestiscono le adesioni su Board Gamers. In questo "
 "momento non hai adesioni attive."
@@ -3108,14 +3154,23 @@ msgstr "Registrati con Google"
 msgid "or sign up with email"
 msgstr "oppure inserisci email e password"
 
-msgid "Access credentials"
-msgstr "Credenziali di accesso"
+msgid "Show password"
+msgstr "Mostra password"
 
-msgid "Your profile"
-msgstr "Il tuo profilo"
+msgid "Hide password"
+msgstr "Nascondi password"
+
+msgid "Show"
+msgstr "Mostra"
+
+msgid "At least 8 characters."
+msgstr "Almeno 8 caratteri."
 
 msgid "Other gamers will call you this way."
 msgstr "Gli altri gamers ti chiameranno così."
+
+msgid "e.g. Milano, Roma…"
+msgstr "es. Milano, Roma…"
 
 msgid "We'll use this to show you the activities near you."
 msgstr "Lo useremo per mostrarti le attività vicino a te."
@@ -3123,8 +3178,52 @@ msgstr "Lo useremo per mostrarti le attività vicino a te."
 msgid "Create account"
 msgstr "Crea account"
 
+#, python-format
+msgid ""
+"By creating an account you agree to our <a href=\"%(terms_url)s\" "
+"class=\"text-link hover:underline\">Terms</a> and <a "
+"href=\"%(privacy_url)s\" class=\"text-link hover:underline\">Privacy Policy</"
+"a>."
+msgstr ""
+"Creando un account accetti i <a href=\"%(terms_url)s\" class=\"text-link "
+"hover:underline\">Termini</a> e l’<a href=\"%(privacy_url)s\" class=\"text-"
+"link hover:underline\">Informativa sulla privacy</a>."
+
 msgid "Already have an account?"
 msgstr "Hai già un account?"
+
+msgid "Hide"
+msgstr "Nascondi"
+
+msgid "Verify your email"
+msgstr "Verifica la tua email"
+
+#, python-format
+msgid ""
+"Enter the 6-digit code we sent to <strong>%(email)s</strong>. Check your "
+"spam folder too."
+msgstr ""
+"Inserisci il codice a 6 cifre inviato a <strong>%(email)s</strong>. "
+"Controlla anche nello spam."
+
+msgid "Verification code"
+msgstr "Codice di verifica"
+
+msgid "Verify email"
+msgstr "Verifica email"
+
+#, python-format
+msgid "Send a new code (%(seconds)ss)"
+msgstr "Invia un nuovo codice (%(seconds)ss)"
+
+msgid "Didn't get the email? Send a new code"
+msgstr "Non hai ricevuto l’email? Invia un nuovo codice"
+
+msgid "Continue without verifying for now"
+msgstr "Continua senza verificare per ora"
+
+msgid "Send a new code"
+msgstr "Invia un nuovo codice"
 
 msgid "Toggle sidebar"
 msgstr "Apri o chiudi la barra laterale"
@@ -3149,6 +3248,9 @@ msgstr "Lingua"
 
 msgid "Open the menu"
 msgstr "Apri il menu"
+
+msgid "Log in"
+msgstr "Accedi"
 
 msgid "Menu"
 msgstr "Menu"
@@ -3530,6 +3632,68 @@ msgstr ""
 msgid "Open the linked events"
 msgstr "Apri gli eventi collegati"
 
+#, python-format
+msgid "Your membership for %(location)s has been approved!"
+msgstr "La tua adesione a %(location)s è stata approvata!"
+
+#, python-format
+msgid "Active until %(date)s."
+msgstr "Attiva fino al %(date)s."
+
+msgid "Visit the location page to see its activities"
+msgstr "Visita la pagina dell’associazione per vedere le attività"
+
+#, python-format
+msgid "Your membership request for %(location)s was not accepted."
+msgstr "La tua richiesta di adesione a %(location)s non è stata accolta."
+
+msgid "See your memberships"
+msgstr "Vedi le tue adesioni"
+
+#, python-format
+msgid "Your membership for <strong>%(location)s</strong> has been approved!"
+msgstr "La tua adesione a <strong>%(location)s</strong> è stata approvata!"
+
+msgid ""
+"You can now join members-only activities and use the club's member perks."
+msgstr ""
+"Ora puoi partecipare alle attività riservate ai soci e usufruire dei "
+"vantaggi dell’associazione."
+
+#, python-format
+msgid ""
+"Your membership request for <strong>%(location)s</strong> was not accepted."
+msgstr ""
+"La tua richiesta di adesione a <strong>%(location)s</strong> non è stata "
+"accolta."
+
+msgid "If you think this is a mistake, contact the association managers."
+msgstr "Se pensi si tratti di un errore, contatta i gestori dell’associazione."
+
+msgid "Open location"
+msgstr "Apri associazione"
+
+#, python-format
+msgid "%(name)s requested a membership for %(location)s."
+msgstr "%(name)s ha richiesto l’adesione a %(location)s."
+
+msgid "Open the member page to review and approve the request"
+msgstr "Apri la scheda del socio per esaminare e approvare la richiesta"
+
+#, python-format
+msgid ""
+"<strong>%(name)s</strong> requested a membership for <strong>%(location)s</"
+"strong>."
+msgstr ""
+"<strong>%(name)s</strong> ha richiesto l’adesione a <strong>%(location)s</"
+"strong>."
+
+msgid "Open the member page to review and approve the request."
+msgstr "Apri la scheda del socio per esaminare e approvare la richiesta."
+
+msgid "Review request"
+msgstr "Esamina richiesta"
+
 msgid "See table"
 msgstr "Vai al tavolo"
 
@@ -3595,12 +3759,20 @@ msgstr ""
 msgid "See the first session"
 msgstr "Vedi la prima sessione"
 
+msgid "Your 6-digit verification code (valid for 15 minutes)"
+msgstr "Il tuo codice di verifica a 6 cifre (valido 15 minuti)"
+
+msgid "Or click the link below to confirm your email address"
+msgstr "Oppure clicca il link qui sotto per confermare il tuo indirizzo email"
+
 msgid ""
-"Please click the link to confirm your email address and finish setting up "
-"your account"
+"Enter this 6-digit code to confirm your email address (valid for 15 minutes):"
 msgstr ""
-"Clicca sul link per confermare il tuo indirizzo email e completare la "
-"configurazione del tuo account"
+"Inserisci questo codice a 6 cifre per confermare il tuo indirizzo email "
+"(valido 15 minuti):"
+
+msgid "Or click the button below to confirm directly:"
+msgstr "Oppure clicca il pulsante qui sotto per confermare direttamente:"
 
 msgid ""
 "Please click the button below to confirm your email address and finish "
@@ -3608,6 +3780,9 @@ msgid ""
 msgstr ""
 "Clicca sul pulsante qui sotto per confermare il tuo indirizzo email e "
 "completare la configurazione del tuo account."
+
+msgid "Confirm email"
+msgstr "Conferma email"
 
 msgid "Preview"
 msgstr "Anteprima"
@@ -4274,9 +4449,6 @@ msgstr ""
 msgid "Back to the event"
 msgstr "Torna all'evento"
 
-msgid "Log in"
-msgstr "Accedi"
-
 msgid "Bookable tables"
 msgstr "Tavoli prenotabili"
 
@@ -4829,9 +5001,6 @@ msgstr[1] "eventi senza tavoli"
 msgid "Membership request pending"
 msgstr "Richiesta di adesione in attesa"
 
-msgid "Membership request not accepted"
-msgstr "Richiesta di adesione non accolta"
-
 msgctxt "location role"
 msgid "Member"
 msgstr "Socio"
@@ -5038,6 +5207,9 @@ msgstr "Come arrivare"
 
 msgid "Map not available"
 msgstr "Mappa non disponibile"
+
+msgid "Only members can join activities here."
+msgstr "Solo i soci possono partecipare alle attività qui."
 
 msgid "Festival invitations"
 msgstr "Inviti a manifestazioni"
@@ -5914,12 +6086,6 @@ msgstr "Caricato il"
 msgid "Rename"
 msgstr "Rinomina"
 
-msgid "Hide"
-msgstr "Nascondi"
-
-msgid "Show"
-msgstr "Mostra"
-
 msgid "No documents yet"
 msgstr "Ancora nessun documento"
 
@@ -6263,6 +6429,13 @@ msgstr "lo firmi online subito dopo la richiesta"
 
 msgid "Your details"
 msgstr "I tuoi dati"
+
+#, python-format
+msgid "Follow %(name)s"
+msgstr "Segui %(name)s"
+
+msgid "Receive updates when new tables and events are published."
+msgstr "Ricevi aggiornamenti quando vengono pubblicati nuovi tavoli ed eventi."
 
 msgid "Continue and sign"
 msgstr "Continua e firma"
@@ -6653,6 +6826,22 @@ msgstr "Strumenti della ludoteca"
 msgid "View page"
 msgstr "Vedi pagina"
 
+#, python-format
+msgid "Are you already a member of %(location)s?"
+msgstr "Sei già socio di %(location)s?"
+
+#, python-format
+msgid ""
+"The association registered <strong>%(name)s</strong> with your email. Link "
+"your account to access member perks and follow its activities."
+msgstr ""
+"L’associazione ha registrato <strong>%(name)s</strong> con la tua email. "
+"Collega il tuo account per accedere ai vantaggi soci e seguire le sue "
+"attività."
+
+msgid "Yes, it's me"
+msgstr "Sì, sono io"
+
 msgid "Personal data"
 msgstr "Dati anagrafici"
 
@@ -6696,6 +6885,22 @@ msgstr "Prima di pubblicare:"
 
 msgid "Unpublish"
 msgstr "Ritira la pubblicazione"
+
+msgid "Get notified on this device"
+msgstr "Ricevi notifiche su questo dispositivo"
+
+msgid ""
+"Turn on push notifications to hear right away about new tables, events and "
+"membership updates."
+msgstr ""
+"Attiva le notifiche push per ricevere subito avvisi su nuovi tavoli, eventi "
+"e adesioni."
+
+msgid "Enable notifications"
+msgstr "Attiva notifiche"
+
+msgid "Not now"
+msgstr "Non ora"
 
 #, python-format
 msgid "Type at least %(count)s character"
@@ -6766,21 +6971,20 @@ msgstr "Questa azione non può essere annullata."
 msgid "Transfer"
 msgstr "Trasferisci"
 
-msgid "Your email is not verified."
-msgstr "La tua email non è verificata."
-
-msgid "Verify your email to take part in the activities of the locations."
+msgid "Verify your email to join activities and request memberships."
 msgstr ""
-"Verifica la tua email per partecipare alle attività delle associazioni."
+"Verifica la tua email per partecipare alle attività e richiedere adesioni."
 
-msgid "CLICK HERE"
-msgstr "CLICCA QUI"
+msgid "Enter code"
+msgstr "Inserisci codice"
 
-msgid "to receive a new verification email."
-msgstr "per ricevere una nuova email di verifica."
+msgid "Resend email"
+msgstr "Invia di nuovo"
 
-msgid "Please select an address from the autocomplete."
-msgstr "Seleziona un indirizzo tra i suggerimenti."
+msgid "Pick a suggestion from the list so we can find places near you."
+msgstr ""
+"Seleziona un suggerimento dalla lista per trovare le associazioni vicine a "
+"te."
 
 #, python-format
 msgid "%(counter)s activity"
@@ -8005,6 +8209,9 @@ msgstr "Trova eventi, tavoli di gioco e manifestazioni su Board Gamers."
 msgid "Check the search filters and try again."
 msgstr "Controlla i filtri e riprova."
 
+msgid "Too many registration attempts. Please try again later."
+msgstr "Troppi tentativi di registrazione. Riprova più tardi."
+
 msgid "Register"
 msgstr "Registrati"
 
@@ -8013,11 +8220,37 @@ msgstr ""
 "Unisciti alla community per trovare dove giocare e incontrare altri "
 "giocatori."
 
-msgid "Account created. You can now log in with your email and password."
-msgstr "Account creato. Ora puoi accedere con la tua email e la tua password."
+msgid ""
+"Account created! Enter the 6-digit code sent to your email to verify it."
+msgstr ""
+"Account creato! Inserisci il codice a 6 cifre inviato alla tua email per "
+"verificarla."
 
 msgid "Access your account to manage your activities and profile."
 msgstr "Accedi al tuo account per gestire le tue attività e il tuo profilo."
+
+msgid "Email verified."
+msgstr "Email verificata."
+
+msgid "Email verified. You can now log in."
+msgstr "Email verificata. Ora puoi accedere."
+
+msgid "Invalid or expired verification link."
+msgstr "Link di verifica non valido o scaduto."
+
+msgid "Too many invalid attempts. Request a new code."
+msgstr "Troppi tentativi non validi. Richiedi un nuovo codice."
+
+msgid "The verification code has expired. Request a new code."
+msgstr "Il codice di verifica è scaduto. Richiedi un nuovo codice."
+
+msgid "Invalid verification code. Please check and try again."
+msgstr "Codice di verifica non valido. Controlla e riprova."
+
+#, python-format
+msgid "Please wait %(seconds)d seconds before requesting a new code."
+msgstr ""
+"Attendi ancora %(seconds)d secondi prima di richiedere un nuovo codice."
 
 msgid "The event was cancelled."
 msgstr "L’evento è stato annullato."
@@ -8469,6 +8702,10 @@ msgstr "Questa associazione non accetta richieste di adesione."
 msgid "You already have a pending or active membership for this location."
 msgstr "Hai già un’adesione in attesa o attiva per questa associazione."
 
+#, python-format
+msgid "Your existing membership for %(name)s is now linked to your account."
+msgstr "La tua adesione esistente a %(name)s è ora collegata al tuo account."
+
 msgid "Membership request sent. Now read and sign the documents."
 msgstr "Richiesta di adesione inviata. Ora leggi e firma i documenti."
 
@@ -8481,6 +8718,17 @@ msgid ""
 msgstr ""
 "Ricordati di stampare e firmare i documenti di adesione: li trovi in «Le mie "
 "adesioni»."
+
+#, python-format
+msgid ""
+"Account linked as a member of %(name)s. You are now following this location "
+"too."
+msgstr ""
+"Account collegato come socio di %(name)s. Da ora segui anche questa "
+"associazione."
+
+msgid "This membership record could not be linked to your account."
+msgstr "Non è stato possibile collegare questa scheda socio al tuo account."
 
 #, python-format
 msgid "National affiliations – %(name)s"
@@ -9168,6 +9416,39 @@ msgstr "Collega account"
 #~ "Se non trovi il gioco, puoi lasciare questo campo vuoto. Lo aggiungeremo "
 #~ "noi!"
 
+#~ msgid "Access credentials"
+#~ msgstr "Credenziali di accesso"
+
+#~ msgid "Your profile"
+#~ msgstr "Il tuo profilo"
+
+#~ msgid ""
+#~ "Please click the link to confirm your email address and finish setting up "
+#~ "your account"
+#~ msgstr ""
+#~ "Clicca sul link per confermare il tuo indirizzo email e completare la "
+#~ "configurazione del tuo account"
+
+#~ msgid "Your email is not verified."
+#~ msgstr "La tua email non è verificata."
+
+#~ msgid "Verify your email to take part in the activities of the locations."
+#~ msgstr ""
+#~ "Verifica la tua email per partecipare alle attività delle associazioni."
+
+#~ msgid "CLICK HERE"
+#~ msgstr "CLICCA QUI"
+
+#~ msgid "to receive a new verification email."
+#~ msgstr "per ricevere una nuova email di verifica."
+
+#~ msgid "Please select an address from the autocomplete."
+#~ msgstr "Seleziona un indirizzo tra i suggerimenti."
+
+#~ msgid "Account created. You can now log in with your email and password."
+#~ msgstr ""
+#~ "Account creato. Ora puoi accedere con la tua email e la tua password."
+
 #~ msgid ""
 #~ "The table staff and the members create tables while the event is "
 #~ "published with its tables open to the public. The managers always do."
@@ -9459,9 +9740,6 @@ msgstr "Collega account"
 
 #~ msgid "A new table is created in a location you follow"
 #~ msgstr "Viene creato un tavolo in un'associazione che segui"
-
-#~ msgid "Email notifications"
-#~ msgstr "Notifiche email"
 
 #~ msgid ""
 #~ "To enable email notifications you must first add a valid email to your "
@@ -10510,11 +10788,6 @@ msgstr "Collega account"
 #~| msgid "Title"
 #~ msgid "title"
 #~ msgstr "Titolo"
-
-#, fuzzy
-#~| msgid "Set password"
-#~ msgid "password"
-#~ msgstr "Imposta password"
 
 #, fuzzy
 #~| msgid "Title"

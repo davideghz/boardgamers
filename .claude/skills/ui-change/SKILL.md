@@ -104,6 +104,9 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
 | A game in any list of games | `components/game_card.html` (the cover tile; a library passes its `entry`) |
 | A library's management, a location's and an event's | The list (`location_manage_games.html`, `event_manage_games.html`), where it all starts (one tile of the panel, «Gestisci» on the public library page): «Aggiungi gioco», «Pubblica» or «Privata» by the title (`page_header`'s `status`; an event's, hidden by its location's library, says why in the subtitle), `partials/_library_tools.html` (by how often they are used: «Impostazioni» (titled «Impostazioni della ludoteca»), where it is made public, «Tag», a location's «Importa ed esporta», then its public page or the preview), «Tutti · In prestito · Usciti» (who has it, until when, the overdue first, «Registra restituzione» as the row's `aside`), `_library_manage_row.html` (a game's row, with the page's `details`), searched on the server and paged (`LIBRARY_MANAGE_PAGE`). The settings (`partials/_library_settings_form.html`: visibility and loans, an event's visibility and catalog), the tags (`partials/_game_tags_panel.html`) and the imports and exports (`location_manage_games_transfer.html`: BGG, CSV, the games' and the loans' CSV) on pages of their own, back to the list. A game's page with its loan and the last returns (the whole history in the loans' CSV), `_library_game_picker.html`, `_library_choice_chips.html`, `_library_form_actions.html`, its removal in `_danger_zone.html` (`dialog`) with `confirm_dialog` |
 | An event's or a festival's dates in its panel | `components/dates_manager.html` (hours changed in place, × with a confirmation, «Aggiungi data» with the errors by the field) |
+| Claiming an unlinked member record by verified email | `partials/_member_claim_banner.html` (`services/memberships.py`: `claimable_members`, `claim_member` with auto-follow, `dismiss_member_claim`); shown on the location page and in Account › Le mie adesioni only for verified users |
+| Asking to enable push notifications | `partials/_push_prompt.html`: contextual double opt-in shown only after a high-intent action (follow, membership request or claim) and triggered strictly on click; never call `Notification.requestPermission()` on page load |
+| Unverified email notice | `partials/alerts.html` inside the main content column (never outside the sidebar flex column), linking to `auth/verify_email_code.html` (`email-verify-code`, 6-digit OTP) and resending via POST |
 
 **Who may do what** comes from code, not from template conditions:
 
@@ -146,7 +149,9 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
 - **Navigation** (`partials/_navigation.html`, the same in the sidebar and the drawer): the main
   button is «Trova dove giocare» (the search, every type) for visitors and for who has no tie to a
   location, with "+ Crea" under it only when signed in; "+ Crea" itself for the others. Then Home,
-  Le mie attività; Esplora: Attività, Manifestazioni, Associazioni, Giochi; Informazioni.
+  Le mie attività; Esplora: Attività, Manifestazioni, Associazioni, Giochi; Informazioni. On phones,
+  visitors also get a compact «Accedi» button in the topbar (`base_webapp.html`); login and signup
+  links carry `?next=` back to the current page (except on home and auth pages).
 - **The event page** says who and where as the cards do. Its hero (`partials/_hero.html`, the
   festival page's too, with `events/_hero_meta.html` and `events/_hero_action.html`; `_event_hero`
   in the view) has on top the organizing location (a link; the city for an event without one),
@@ -281,7 +286,8 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
 - **Creating on a location's page** happens in one place, its main action
   (`locations/_create_here.html`, side column on desktop, fixed bar on phones): «+ Crea qui»
   (Tavolo, Evento) for who may create both, else «Crea un tavolo qui» or «Proponi un evento»;
-  who may create nothing gets the reason or the membership action instead. The managers' box
+  who may create nothing gets the reason or the membership action instead (the fixed bar on phones
+  also shows the membership action whenever joining a table or event requires membership). The managers' box
   holds only what waits for them and «Vedi come un visitatore»; «Attività» creates nothing
   except its empty state's «Crea il primo tavolo» and «Proponi un evento», each for who may. The site's «+ Crea» also creates here
   (table and, if allowed, event at this location), and `create_menu(location=…)` lists only the

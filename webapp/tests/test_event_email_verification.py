@@ -98,7 +98,7 @@ class EventEmailVerificationTest(TestCase):
     def test_the_alert_names_all_activities(self):
         self.as_unverified('newcomer')
         response = self.client.get(reverse('home'))
-        self.assertContains(response, italian('Verify your email to take part in the activities of the locations.'))
+        self.assertContains(response, italian('Verify your email to join activities and request memberships.'))
 
     def test_the_table_refusal_is_translated(self):
         newcomer = self.as_unverified('newcomer')

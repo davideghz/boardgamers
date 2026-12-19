@@ -10,6 +10,7 @@ from django.db import transaction
 from django.http import FileResponse, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext as _
 from django.views import View
 from meta.views import Meta
@@ -196,12 +197,17 @@ class SignMembershipDocumentView(BaseSignView):
         return redirect('location-detail', slug=location.slug)
 
     def done_url(self, location, member, membership):
-        # One document after the other, then back to the memberships page.
+        # One document after the other, then back to the origin page or the location page.
         following = member_documents.pending_online_documents(membership).first()
         if following is not None:
             return reverse('location-sign-document', kwargs={
                 'slug': location.slug, 'document_uuid': following.uuid})
-        return reverse('account-memberships')
+        return_url = self.request.session.pop('membership_return_url', '')
+        if return_url and url_has_allowed_host_and_scheme(
+            return_url, allowed_hosts={self.request.get_host()}, require_https=self.request.is_secure()
+        ):
+            return return_url
+        return reverse('location-detail', kwargs={'slug': location.slug})
 
     def cancel_url(self, location, member):
         return reverse('account-memberships')

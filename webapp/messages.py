@@ -12,6 +12,9 @@ EMAIL_SUBJECT_FESTIVAL_INVITATION = _('Festival invitation')
 EMAIL_SUBJECT_INITIATIVE_REQUEST = _('Initiative request')
 EMAIL_SUBJECT_FESTIVAL_INVITATION_ACCEPTED = _('Invitation accepted')
 EMAIL_SUBJECT_INITIATIVE_REQUEST_ACCEPTED = _('Request accepted')
+EMAIL_SUBJECT_MEMBERSHIP_REQUEST = _('New membership request')
+EMAIL_SUBJECT_MEMBERSHIP_APPROVED = _('Membership approved')
+EMAIL_SUBJECT_MEMBERSHIP_REJECTED = _('Membership request not accepted')
 
 MSG_EMAIL_VERIFICATION_CODE_SENT = _("Check your email and follow the link to verify your account.")
 

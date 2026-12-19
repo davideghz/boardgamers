@@ -21,7 +21,7 @@ LocationAccess), login_url and user; `bar` draws the compact mobile version.
           {% trans "Membership pending" %}
         </span>
       {% else %}
-        <a href="{% url 'location-request-membership' location.slug %}"
+        <a href="{% url 'location-request-membership' location.slug %}?next={{ request.get_full_path|urlencode:'' }}"
            class="inline-flex items-center justify-center gap-1.5 border border-divider text-content-soft font-semibold rounded-full hover:bg-surface-alt transition-colors text-decoration-none {% if bar %}px-3 py-2 text-xs{% else %}w-full py-2.5 text-sm{% endif %}">
           {% trans "Become a member" %}
         </a>

@@ -1,5 +1,6 @@
 import datetime
 
+from django.contrib.auth import password_validation
 from django.contrib.auth.forms import UserCreationForm, AuthenticationForm, PasswordResetForm, SetPasswordForm
 from django.contrib.auth.models import User
 from django.core.exceptions import NON_FIELD_ERRORS, ValidationError
@@ -744,12 +745,21 @@ class CustomSetPasswordForm(SetPasswordForm):
         self.fields['new_password2'].widget = CustomPasswordInputWidget()
 
 
-class UserRegistrationForm(UserCreationForm, TailwindForm):
-    nickname = CharField(max_length=255)
-    address = CharField(max_length=255)
+class UserRegistrationForm(ModelForm, TailwindForm):
+    password = CharField(
+        label=_("Password"),
+        strip=False,
+        widget=PasswordInput(attrs={'autocomplete': 'new-password'}),
+    )
+    nickname = CharField(max_length=255, label=_("Nickname"))
+    address = CharField(max_length=255, required=False, label=_("City"))
     city = CharField(widget=HiddenInput(), required=False)
     latitude = CharField(widget=HiddenInput(), required=False)
     longitude = CharField(widget=HiddenInput(), required=False)
+    # Hidden honeypot field: bots filling every input get rejected.
+    website = CharField(required=False, widget=TextInput(attrs={
+        'tabindex': '-1', 'autocomplete': 'off', 'aria-hidden': 'true',
+    }))
 
     captcha = ReCaptchaField(widget=ReCaptchaV2Checkbox)
 
@@ -768,30 +778,51 @@ class UserRegistrationForm(UserCreationForm, TailwindForm):
 
     class Meta:
         model = User
-        fields = ['email', 'password1', 'password2', 'nickname', 'address', 'city', 'latitude', 'longitude', 'captcha']
+        fields = ['email', 'password', 'nickname', 'address', 'city', 'latitude', 'longitude', 'website', 'captcha']
 
     def clean_email(self):
-        email = self.cleaned_data.get('email')
+        email = (self.cleaned_data.get('email') or '').strip()
         if email and User.objects.filter(email__iexact=email).exists():
             raise ValidationError(_("Email already registered."))
         return email
 
+    def clean_password(self):
+        password = self.cleaned_data.get('password')
+        if password:
+            email = self.cleaned_data.get('email') or ''
+            candidate = User(username=email, email=email)
+            password_validation.validate_password(password, candidate)
+        return password
+
     def clean_nickname(self):
-        nickname = self.cleaned_data['nickname']
-        if nickname is None:
-            raise ValidationError(_(f"Insert nickname"))
-        if nickname and UserProfile.objects.filter(nickname=nickname).exists():
+        nickname = (self.cleaned_data.get('nickname') or '').strip()
+        if not nickname:
+            raise ValidationError(_("Insert nickname"))
+        if UserProfile.objects.filter(nickname=nickname).exists():
             raise ValidationError(_("Profile with this Nickname already exists."))
         if len(nickname) > 25:
-            raise ValidationError(_(f"Nickname can have at most 25 characters (it has {len(nickname)})."))
+            raise ValidationError(
+                _("Nickname can have at most 25 characters (it has %(count)d).") % {'count': len(nickname)}
+            )
         return nickname
+
+    def clean_website(self):
+        if self.cleaned_data.get('website'):
+            raise ValidationError(_("Unable to create the account. Please try again."))
+        return ''
 
     def save(self, commit=True, next_url=''):
         if not commit:
             raise NotImplementedError("Can't create User and UserProfile without database save")
 
-        user = super(UserRegistrationForm, self).save(commit=False)
+        user = super().save(commit=False)
         user.username = self.cleaned_data['email']
+        user.set_password(self.cleaned_data['password'])
+
+        address = (self.cleaned_data.get('address') or '').strip()
+        city = (self.cleaned_data.get('city') or '').strip()
+        latitude = (self.cleaned_data.get('latitude') or '').strip() or None
+        longitude = (self.cleaned_data.get('longitude') or '').strip() or None
 
         with transaction.atomic():
             user.save()
@@ -799,10 +830,10 @@ class UserRegistrationForm(UserCreationForm, TailwindForm):
             user_profile = UserProfile(
                 user=user,
                 nickname=self.cleaned_data['nickname'],
-                address=self.cleaned_data['address'],
-                city=self.cleaned_data['city'],
-                latitude=self.cleaned_data['latitude'],
-                longitude=self.cleaned_data['longitude'],
+                address=address,
+                city=city,
+                latitude=latitude,
+                longitude=longitude,
             )
             # For the verification email, sent by the post_save signal
             user_profile.signup_next_url = next_url
@@ -1540,7 +1571,31 @@ MEMBER_PERSONAL_DATA_FIELDS = [
 ]
 
 
-class MemberPersonalDataFieldsMixin:
+class UniqueMemberMixin:
+    """Form errors for what is unique among the members of a location: its constraints
+    include `location`, which these forms leave out, so Django does not check them."""
+
+    duplicate_fiscal_code_message = _('Another member of this location already has this fiscal code.')
+
+    def __init__(self, *args, location=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        if location is not None:
+            self.instance.location = location
+
+    def clean(self):
+        cleaned_data = super().clean()
+        others = Member.objects.filter(location_id=self.instance.location_id).exclude(pk=self.instance.pk)
+        # Compared as Member.save() stores it
+        fiscal_code = (self.cleaned_data.get('fiscal_code') or '').strip().upper()
+        if fiscal_code and others.filter(fiscal_code=fiscal_code).exists():
+            self.add_error('fiscal_code', self.duplicate_fiscal_code_message)
+        user_profile = self.cleaned_data.get('user_profile')
+        if user_profile and others.filter(user_profile=user_profile).exists():
+            self.add_error('user_profile', _('This user is already linked to another member of this location.'))
+        return cleaned_data
+
+
+class MemberPersonalDataFieldsMixin(UniqueMemberMixin):
     """Splits a member form in two, so templates can collapse the personal data."""
 
     @property
@@ -1594,6 +1649,9 @@ class MemberPersonalDataForm(MemberPersonalDataFieldsMixin, ModelForm, TailwindF
     needs on the membership form. Used both when requesting a membership and
     when the member later corrects their own data.
     """
+
+    duplicate_fiscal_code_message = _(
+        'This fiscal code is already registered at this location. If it is yours, contact its managers.')
 
     #: So that a phone's browser can offer what it knows about its owner.
     AUTOCOMPLETE = {
@@ -1675,12 +1733,14 @@ class OnlineMembershipDocumentForm(ModelForm, TailwindForm):
         return super().save(commit)
 
 
-class SignMembershipDocumentForm(ModelForm, TailwindForm):
+class SignMembershipDocumentForm(UniqueMemberMixin, ModelForm, TailwindForm):
     """
     The member's data an online document asks for, the drawn signature and the
     acceptance of the text. Saving it updates the member record, like the
     membership request form does.
     """
+    duplicate_fiscal_code_message = MemberPersonalDataForm.duplicate_fiscal_code_message
+
     signature = CharField(widget=HiddenInput(), required=False)
     accept = BooleanField(label=_('I have read the document and I accept it'))
 
@@ -1786,11 +1846,16 @@ class MembershipRequestForm(MemberPersonalDataForm):
     location's online `documents` use is asked here, once: the signing page then
     has nothing left to ask.
     """
-    apart_fields = ('notes',)
+    apart_fields = ('notes', 'follow_location')
     notes = CharField(
         required=False,
         label=_('Notes'),
         widget=CustomTextareaWidget(placeholder=_('Optional message to the manager...')),
+    )
+    follow_location = BooleanField(
+        required=False,
+        initial=True,
+        label=_('Follow this location to get notified of new tables and events'),
     )
 
     def __init__(self, *args, documents=(), **kwargs):
