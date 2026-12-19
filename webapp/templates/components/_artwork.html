@@ -1,0 +1,20 @@
+{% comment %}
+PROPOSAL: the artwork of an activity in its frame (a card's picture on top, a row's box on the right; the
+page's banner follows the same tiers), from `s.tier` (appointment_summary). 1, a banner of its own: whole
+in the frame, the frame's empty sides filled by its blurred copy; `fill_landscape` (a row's narrow box)
+lets a landscape one fill the box instead, cut at its sides. 2, a game's box (tilted) or an organizer's
+logo (upright): small and whole on its blurred copy, `box_class` sizing it. 3, nothing: the brand's
+colour (a festival's violet) and the type's icon, `icon_class` sizing it. No text is ever written on it.
+{% endcomment %}
+{% if s.tier == 1 %}
+  <img loading="lazy" decoding="async" src="{{ s.image_url }}" alt="" class="pointer-events-none absolute inset-0 h-full w-full scale-125 object-cover blur-xl saturate-150">
+  <div class="pointer-events-none absolute inset-0 bg-black/15"></div>
+  <img loading="lazy" decoding="async" src="{{ s.image_url }}" alt=""{% if fill_landscape %} onload="if (this.naturalWidth > this.naturalHeight) this.className = 'pointer-events-none absolute inset-0 h-full w-full object-cover'"{% endif %} class="pointer-events-none absolute inset-0 h-full w-full object-contain">
+{% elif s.tier == 2 %}
+  <img loading="lazy" decoding="async" src="{{ s.image_url }}" alt="" class="pointer-events-none absolute inset-0 h-full w-full scale-125 object-cover blur-xl saturate-150">
+  <div class="pointer-events-none absolute inset-0 bg-black/10"></div>
+  <img loading="lazy" decoding="async" src="{{ s.image_url }}" alt=""{% if fill_landscape %} onload="if (this.naturalWidth > this.naturalHeight) this.className = 'pointer-events-none absolute inset-0 h-full w-full object-cover'"{% endif %} class="pointer-events-none absolute {{ box_class }} rounded-md object-cover shadow-lg ring-1 ring-white/15{% if s.box_tilt %} rotate-2 transition-transform duration-300 group-hover:rotate-0{% endif %}">
+{% else %}
+  <div class="pointer-events-none absolute inset-0 {% if s.kind == 'festival' %}bg-festival-gradient{% else %}bg-brand-gradient{% endif %}"></div>
+  <div class="pointer-events-none absolute inset-0 flex items-center justify-center text-white/30">{% if s.kind == 'table' %}{% include "components/icon.html" with name="puzzle" class=icon_class|default:"h-10 w-10" only %}{% else %}{% include "components/icon.html" with name="calendar" class=icon_class|default:"h-10 w-10" only %}{% endif %}</div>
+{% endif %}

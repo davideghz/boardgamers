@@ -34,6 +34,8 @@ from phonenumber_field.phonenumber import to_python
 from webapp.messages import MSG_VERIFY_EMAIL_BEFORE_PROCEEDING
 from webapp.models import Event, Table, Player, Game, PlayArea, EventDate, Location, EventParticipantDate, EventGame, EventGameTag, LocationAccess, Festival, FestivalLinkRequest, UserProfile, GuestProfile
 from webapp.services.appointments import with_matching_day, with_row_counts
+from webapp.templatetags.custom_tags import appointment_summary
+from webapp.services.viewer import get_viewer
 from webapp.services import event_attendance
 from webapp.services.attend import choosable_days, event_attend, is_held_only, with_gaps
 from webapp.services.duplication import can_duplicate_event, duplicate_event, duplicate_event_draft, loses_venue_layout
@@ -321,9 +323,10 @@ class EventPublicAccessMixin:
 
 
 def _event_hero(event):
-    """Only show the event's artwork, including inside a public festival."""
+    """The event's artwork, including inside a public festival. PROPOSAL: its cover_url, as its card:
+    its own image, else its organizer's cover, else the default."""
     festival = event.festival if event.festival_id and event.festival.is_published else None
-    hero = {'festival': festival, 'hero_image': event.own_cover_url}
+    hero = {'festival': festival, 'hero_image': event.cover_url}
     if festival:
         hero['festival_nav'] = festival_nav(festival)
     if event.organizer_location_id:
@@ -482,6 +485,11 @@ class EventDetailView(EventPublicAccessMixin, CommentPostMixin, DetailView):
         context['hero_day'] = hero_day
         if hero_day and event.show_participants and event.is_published and event.organizer_location_id:
             context['hero_expected'] = len(days.get(hero_day.date, ()))
+        # PROPOSAL: the banner's kicker, note, date, place and people in the words of the event's card
+        context['summary'] = appointment_summary(
+            'event', event, day=hero_day.date if hero_day else None,
+            time=hero_day.opening_time if hero_day else None, concluded=is_concluded,
+            count=context.get('hero_expected'), viewer=get_viewer(self.request), banner=True)
         context['meta'] = event.as_meta(self.request)
         event_data = event.structured_data(self.request)
         context['event_jsonld'] = (

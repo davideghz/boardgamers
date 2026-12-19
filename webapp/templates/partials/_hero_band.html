@@ -1,11 +1,21 @@
-<div class="flex items-center gap-4 rounded-xl border border-divider border-l-4 border-l-festival bg-surface px-5 py-4 {{ band_class }}">
-  <div class="min-w-0 flex-1 break-words">
-    <p class="mb-1 text-xs font-bold uppercase tracking-wider text-festival">{{ hero_kicker }}</p>
-    <p class="mb-2 text-xl font-extrabold leading-tight text-content">
-      {% if hero_compact %}<a href="{% url 'festival-detail' festival.slug %}" class="hover:underline">{{ hero_title }}</a>{% else %}{{ hero_title }}{% endif %}
-    </p>
-    <div class="space-y-1 text-xs text-content-soft">{% include hero_meta %}</div>
-    {% if band_footer %}{% include band_footer %}{% endif %}
+{% load custom_tags %}
+{% comment %}
+PROPOSAL: the festival's band on its other pages and on its events' (partials/_hero.html, hero_compact):
+a short dark band with the violet kicker, the title (a link to the overview) and, small, the
+lines of `hero_meta` (its days and where). Its artwork by tier (festival_art): its banner on its blurred
+copy, whole on the right from md up (on phones the blurred copy alone, so the lines keep the whole
+width); without one, its violet. Needs `festival`.
+{% endcomment %}
+{% festival_art festival as art %}
+<div class="relative overflow-hidden rounded-2xl {% if art.tier == 1 %}bg-slate-900{% else %}bg-festival-gradient{% endif %} {{ band_class }}">
+  {% if art.tier == 1 %}
+    <img src="{{ art.image_url }}" alt="" class="pointer-events-none absolute inset-0 h-full w-full scale-125 object-cover blur-2xl saturate-150">
+    <div class="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/75 via-black/55 to-black/30"></div>
+    <img src="{{ art.image_url }}" alt="" class="pointer-events-none absolute right-4 top-1/2 hidden h-20 w-auto max-w-[38%] -translate-y-1/2 rounded-md object-contain md:block">
+  {% endif %}
+  <div class="relative px-5 py-4 lg:px-8 lg:py-5{% if art.tier == 1 %} md:pr-[42%]{% endif %}">
+    <p class="mb-1 text-[11px] font-bold uppercase tracking-widest text-violet-300">{{ hero_kicker }}</p>
+    <p class="mb-1.5 text-xl font-extrabold leading-tight text-white lg:text-2xl"><a href="{% url 'festival-detail' festival.slug %}" class="hover:underline">{{ hero_title }}</a></p>
+    <div class="flex flex-wrap gap-x-4 gap-y-1 [&_p]:text-xs [&_p]:font-semibold [&_p]:text-slate-200 [&_svg]:text-slate-300">{% include hero_meta %}</div>
   </div>
-  {% if hero_image %}<img loading="lazy" src="{{ hero_image }}" alt="" class="max-h-28 w-1/4 object-contain">{% endif %}
 </div>

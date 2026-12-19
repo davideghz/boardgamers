@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 13:05+0100\n"
+"POT-Creation-Date: 2026-12-19 08:52+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3710,6 +3710,9 @@ msgstr[1] "e altri %(n)s"
 msgid "Create table"
 msgstr "Crea un tavolo qui"
 
+msgid "Attending the event does not reserve a seat at a table."
+msgstr "La partecipazione all’evento non prenota un posto al tavolo."
+
 msgid "Day"
 msgstr "Giorno"
 
@@ -3730,12 +3733,6 @@ msgstr "Ancora nessun tavolo per questo giorno."
 
 msgid "Saving…"
 msgstr "Salvataggio in corso…"
-
-#, python-format
-msgid "%(counter)s person expected"
-msgid_plural "%(counter)s people expected"
-msgstr[0] "%(counter)s persona attesa"
-msgstr[1] "%(counter)s persone attese"
 
 msgid "Search by game name…"
 msgstr "Cerca per nome…"
@@ -6640,9 +6637,6 @@ msgstr "Ingrandisci immagine"
 msgid "View tables"
 msgstr "Vedi i tavoli"
 
-msgid "Attending the event does not reserve a seat at a table."
-msgstr "La partecipazione all’evento non prenota un posto al tavolo."
-
 msgid "Save and add another"
 msgstr "Salva e aggiungi un altro"
 
@@ -7341,26 +7335,14 @@ msgstr "Modulo di contatto"
 msgid "Select language"
 msgstr "Seleziona lingua"
 
-msgid "Game page"
-msgstr "Scheda del gioco"
-
-msgid "players"
-msgstr "giocatori"
-
-#, python-format
-msgid "%(counter)s available seat"
-msgid_plural "%(counter)s available seats"
-msgstr[0] "%(counter)s posto disponibile"
-msgstr[1] "%(counter)s posti disponibili"
-
-msgid "Table is full"
-msgstr "Tavolo completo"
-
 msgid "This table is closed"
 msgstr "Questo tavolo è chiuso"
 
 msgid "Add to Calendar"
 msgstr "Aggiungi al Calendario"
+
+msgid "Table is full"
+msgstr "Tavolo completo"
 
 msgid "Login to join table"
 msgstr "Accedi per unirti al tavolo"
@@ -7657,6 +7639,9 @@ msgstr "Questo tavolo è chiuso e non può essere eliminato."
 msgid "{game} (default) — e.g. Introductory game"
 msgstr "{game} (predefinito) — es. Partita introduttiva"
 
+msgid "players"
+msgstr "giocatori"
+
 msgid "up to"
 msgstr "fino a"
 
@@ -7677,6 +7662,9 @@ msgstr "Sei sicuro di voler eliminare"
 
 msgid "About the game"
 msgstr "Sul gioco"
+
+msgid "Game page"
+msgstr "Scheda del gioco"
 
 msgid "Useful links"
 msgstr "Link utili"
@@ -7736,6 +7724,12 @@ msgstr "Tavoli ed eventi"
 
 msgid "On site"
 msgstr "In sede"
+
+#, python-format
+msgid "%(counter)s seat free of %(max)s"
+msgid_plural "%(counter)s seats free of %(max)s"
+msgstr[0] "%(counter)s posto libero su %(max)s"
+msgstr[1] "%(counter)s posti liberi su %(max)s"
 
 #, python-format
 msgid "Hosted for %(name)s"
@@ -9165,6 +9159,18 @@ msgstr ""
 
 msgid "Connect account"
 msgstr "Collega account"
+
+#, python-format
+#~ msgid "%(counter)s person expected"
+#~ msgid_plural "%(counter)s people expected"
+#~ msgstr[0] "%(counter)s persona attesa"
+#~ msgstr[1] "%(counter)s persone attese"
+
+#, python-format
+#~ msgid "%(counter)s available seat"
+#~ msgid_plural "%(counter)s available seats"
+#~ msgstr[0] "%(counter)s posto disponibile"
+#~ msgstr[1] "%(counter)s posti disponibili"
 
 #~ msgid "Time"
 #~ msgstr "Orario"

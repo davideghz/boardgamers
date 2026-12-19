@@ -233,6 +233,7 @@ class BaseTableDetailView(CommentPostMixin, generic.DetailView):
 
         table_data = table.structured_data(self.request)
         context = super().get_context_data(**kwargs)
+        summary = appointment_summary('table', table, viewer=get_viewer(self.request), banner=True)
         context.update({
             'comment_form': CommentForm(),
             'can_comment': can_comment(profile, table, is_host=self.is_table_host),
@@ -255,8 +256,8 @@ class BaseTableDetailView(CommentPostMixin, generic.DetailView):
             'user_can_edit_leaderboard': user_can_edit_leaderboard,
             'user_available_guests': user_available_guests,
             'user_has_guests': user_has_guests,
-            # The banner's place line, in the words of the table's rows and cards
-            'place_label': appointment_summary('table', table)['place'],
+            # PROPOSAL: the banner's kicker, place, room and seats in the words of the table's rows and cards
+            'summary': summary,
             'meta': table.as_meta(self.request),
             'table_jsonld': (
                 json.dumps(table_data, ensure_ascii=False) if table_data else None),

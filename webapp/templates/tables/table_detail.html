@@ -51,8 +51,11 @@
         </section>
       {% endif %}
 
-      {# About the game (kept separate from the table's own notes; the link to the game page lives in the header) #}
-      {% if table.game and table.game.description %}
+      {% comment %}About the game (kept separate from the table's own notes). PROPOSAL: the link to the game's page
+      lives here, not in the banner; shown for any game, its description optional. A whole-width row at its foot, under
+      the description, as «See all» under a section.{% endcomment %}
+      {% if table.game %}
+        {% url 'game-detail' table.game.slug as game_url %}
         <section class="rounded-xl border border-divider bg-surface p-4">
           <h2 class="text-sm font-bold text-content mb-2">{% trans "About the game" %}</h2>
           {% if table.game.min_players or table.game.max_players or table.game.min_playtime or table.game.max_playtime or table.game.weight %}
@@ -77,7 +80,10 @@
               {% endif %}
             </div>
           {% endif %}
-          {% include "partials/_about.html" with text=table.game.description dom_id="table-game-description" only %}
+          {% if table.game.description %}{% include "partials/_about.html" with text=table.game.description dom_id="table-game-description" only %}{% endif %}
+          <a href="{{ game_url }}?from_table={{ table.slug }}" class="mt-3 flex items-center justify-between gap-2 rounded-lg border-t border-divider-soft pt-3 text-sm font-semibold text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
+            <span>{% trans "Game page" %}</span>{% include "components/icon.html" with name="chevron-right" class="h-4 w-4 shrink-0" only %}
+          </a>
         </section>
       {% endif %}
 
@@ -140,11 +146,7 @@
               </div>
               {% if table.is_session_active and not table_past %}
               <p class="mt-1.5 text-sm font-bold {% if available_seats > 0 %}text-success{% else %}text-warning{% endif %}">
-                {% if available_seats > 0 %}
-                  {% blocktrans count counter=available_seats %}{{ counter }} available seat{% plural %}{{ counter }} available seats{% endblocktrans %}
-                {% else %}
-                  {% trans "Table is full" %}
-                {% endif %}
+                {{ summary.availability }}{# PROPOSAL: the card's and the banner's words #}
               </p>
               {% endif %}
             {% endif %}

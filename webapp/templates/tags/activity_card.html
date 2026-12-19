@@ -1,32 +1,36 @@
-<a href="{{ s.url }}" class="group flex h-full min-w-0 flex-col gap-2 rounded-xl border border-divider bg-surface p-4 transition-shadow hover:shadow-md focus-visible:ring-2 focus-visible:ring-focus">
-  <div class="flex items-start gap-3">
-    <div class="min-w-0 flex-1 space-y-2 break-words">
-      <div class="flex flex-wrap items-center justify-between gap-1">
-        {% if s.day %}
-          <p class="flex flex-wrap gap-x-2 text-sm font-bold text-link"><span>{{ s.day|date:"D j M" }}{% if s.other_year %} {{ s.day|date:"Y" }}{% endif %}</span>{% if s.time %} <span>{{ s.time|time:"H:i" }}</span>{% endif %}</p>
-        {% endif %}
-        {% if s.note_label %}{% include "components/note.html" with label=s.note_label tone=s.note_tone only %}{% endif %}
-      </div>
-      <div class="flex items-start gap-3">
-        <div class="min-w-0 flex-1 space-y-1">
-          <p class="line-clamp-2 text-base font-bold leading-tight text-content group-hover:underline">{{ s.title }}</p>
-          {% include "components/_activity_type.html" %}
-        </div>
-        {% if s.kind == 'event' and s.image_url %}
-          <img loading="lazy" decoding="async" src="{{ s.image_url }}" alt="" class="h-14 w-14 shrink-0 object-contain sm:h-16 sm:w-16">
-        {% endif %}
-      </div>
+{% load i18n %}
+{% comment %}
+PROPOSAL: the card of a table, an event or a festival, every one the same height: on top its picture in
+a 16:9 frame (components/_artwork.html: its banner whole, else its game's box or its organizer's logo
+small on their blurred copy, else the brand's colour and the type's icon), the note on its top-left
+corner and nothing else written on it; under it, on light, the type with the detail and the title on
+up to two lines, then the date block beside the place, the play area and the seats in one phrase (or
+the people expected), as the rows and the page's banner have them. A festival has its violet (the left
+edge, the type) and, beside the date block, its span of days, where and its public initiatives; a wide
+strip gives it twice the width (partials/_card_strip.html, `wide`).
+{% endcomment %}
+<a href="{{ s.url }}" class="group flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-divider{% if s.kind == 'festival' %} border-l-4 border-l-festival{% endif %} bg-surface transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
+  <div class="relative aspect-video w-full shrink-0 overflow-hidden bg-slate-900">
+    {% include "components/_artwork.html" with box_class="left-1/2 top-1/2 h-[72%] w-auto max-w-[80%] -translate-x-1/2 -translate-y-1/2" %}
+    {% if s.note_label %}<div class="absolute left-2.5 top-2.5 flex">{% include "components/_note_pill.html" %}</div>{% endif %}
+  </div>
+  <div class="flex flex-1 flex-col gap-2.5 p-3">
+    <div class="min-w-0">
+      {% include "components/_activity_type.html" with card=True %}
+      <p class="mt-0.5 line-clamp-2 text-sm font-bold leading-snug text-content">{{ s.title }}</p>
     </div>
-    {% if s.kind == 'table' and s.image_url %}
-      {# Use the full height alongside date and title. Portrait covers yield width back to the text. #}
-      <img loading="lazy" decoding="async" src="{{ s.image_url }}" alt="" class="max-h-36 max-w-[min(50%,12rem,calc(100%_-_7rem))] shrink-0 object-contain">
-    {% endif %}
+    <div class="flex items-start gap-2.5">
+      {% if s.day %}{% include "components/date_block.html" with day=s.day time=s.time other_year=s.other_year only %}{% endif %}
+    <div class="flex min-w-0 flex-1 flex-col justify-center gap-1 self-stretch">
+      {% if s.kind == 'festival' %}
+        {% if s.range %}<p class="flex min-w-0 items-center gap-1 text-xs font-semibold text-content-soft">{% include "components/icon.html" with name="calendar" class="h-3 w-3 shrink-0 text-content-muted" only %}<span class="truncate">{{ s.range }}</span></p>{% endif %}
+        {% if s.place %}<p class="flex min-w-0 items-center gap-1 text-xs font-semibold text-content-soft">{% include "components/icon.html" with name="map-pin" class="h-3 w-3 shrink-0 text-content-muted" only %}<span class="truncate">{{ s.place }}</span></p>{% endif %}
+        {% if s.event_count %}<p class="flex min-w-0 items-center gap-1 text-xs text-content-muted">{% include "components/icon.html" with name="bars" class="h-3 w-3 shrink-0" only %}<span class="truncate">{% blocktrans count counter=s.event_count %}{{ counter }} initiative{% plural %}{{ counter }} initiatives{% endblocktrans %}</span></p>{% endif %}
+      {% endif %}
+      {% if s.venue and s.kind != 'festival' %}<p class="flex min-w-0 items-center gap-1 text-xs font-semibold text-content-soft">{% include "components/icon.html" with name="map-pin" class="h-3 w-3 shrink-0 text-content-muted" only %}<span class="truncate">{{ s.venue }}</span></p>{% endif %}
+      {% if s.spot %}<p class="flex min-w-0 items-center gap-1 text-xs font-semibold text-content-soft">{% include "components/icon.html" with name="squares" class="h-3 w-3 shrink-0 text-content-muted" only %}<span class="truncate">{{ s.spot }}</span></p>{% endif %}
+      {% include "components/_availability.html" %}
+    </div>
+    </div>
   </div>
-  <div class="mt-auto space-y-1">
-    {% if s.venue %}<p class="flex items-start gap-1 text-xs text-content-soft">{% include "components/icon.html" with name="map-pin" class="mt-0.5 h-3 w-3 shrink-0" only %}<span class="min-w-0 break-words">{{ s.venue }}</span></p>{% endif %}
-    {% if s.spot %}<p class="flex items-start gap-1 text-xs text-content-soft">{% include "components/icon.html" with name="squares" class="mt-0.5 h-3 w-3 shrink-0" only %}<span class="min-w-0 break-words">{{ s.spot }}</span></p>{% endif %}
-  </div>
-  {% if s.count is not None %}
-    <div class="border-t border-divider-soft pt-2">{% include "components/_availability.html" %}</div>
-  {% endif %}
 </a>

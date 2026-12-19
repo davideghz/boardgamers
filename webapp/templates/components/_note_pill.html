@@ -1,0 +1,2 @@
+{# PROPOSAL: an activity's note (appointment_summary) as a pill on its dark band, on a card and on its page's banner #}
+{% if s.note_label %}<span class="inline-flex items-center rounded-full bg-surface px-2 py-0.5 shadow-sm">{% include "components/note.html" with label=s.note_label tone=s.note_tone only %}</span>{% endif %}

@@ -1,18 +1,19 @@
 {% load i18n %}
-{% if hero_day %}
-  <p class="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-content-soft">
-    {% include "components/icon.html" with name="calendar" class="w-4 h-4 text-link" only %}
-    {{ hero_day.date|date:"D j M Y" }}
-    {% include "festivals/_date_hours.html" with day=hero_day only %}
-  </p>
-  {% if hero_expected is not None %}
-    <p class="text-sm text-content-soft">{% blocktrans count counter=hero_expected %}{{ counter }} person expected{% plural %}{{ counter }} people expected{% endblocktrans %}</p>
-  {% endif %}
-  {% include "partials/_schedule_details.html" with schedule=event_dates only %}
-{% endif %}
-{% if event.venue_address_line or event.venue_label and not event.is_at_organizer_location %}
-  <p class="flex items-start gap-1.5 text-sm font-semibold text-content-soft">
-    {% include "components/icon.html" with name="map-pin" class="mt-0.5 w-4 h-4 shrink-0 text-link" only %}
-    <span>{% if event.venue_label and not event.is_at_organizer_location %}{{ event.venue_label }}{% if event.venue_address_line %} · {% endif %}{% endif %}{{ event.venue_address_line }}</span>
-  </p>
-{% endif %}
+{# PROPOSAL: as the card under its band: the date block of the day shown, beside the place (a link to the organizer), the address when elsewhere and the people expected; on phones the other days under it #}
+<div class="flex items-center gap-3">
+  {% if summary.day %}{% include "components/date_block.html" with day=summary.day time=summary.time other_year=summary.other_year only %}{% endif %}
+  <div class="min-w-0 space-y-1.5">
+    {% if summary.venue %}
+      <p class="flex items-start gap-1.5 text-sm font-semibold text-content-soft">
+        {% include "components/icon.html" with name="map-pin" class="mt-[3px] h-3.5 w-3.5 shrink-0 text-content-muted" only %}
+        {% if event.organizer_location_id %}<a href="{% url 'location-detail' event.organizer_location.slug %}" class="hover:underline">{{ summary.venue }}</a>{% else %}<span>{{ summary.venue }}</span>{% endif %}
+      </p>
+    {% endif %}
+    {% if event.venue_address_line and not event.is_at_organizer_location %}
+      <p class="pl-5 text-xs text-content-muted">{{ event.venue_address_line }}</p>
+    {% endif %}
+    {% include "components/_availability.html" with s=summary large=True only %}
+  </div>
+</div>
+{# PROPOSAL: from lg up the side column lists the days #}
+<div class="lg:hidden">{% include "partials/_schedule_details.html" with schedule=event_dates only %}</div>

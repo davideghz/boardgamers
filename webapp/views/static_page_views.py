@@ -715,7 +715,7 @@ def ui_gallery(request):
             ('managers only', LocationAccess(LocationAccess.MANAGERS_ONLY)),
         ],
         'statuses': list(STATUS_BADGES),
-        # Rows and compact rows (appointment_row) and the cards (activity_card, festival_feature_card),
+        # Rows and compact rows (appointment_row) and the cards (activity_card, festival_card too),
         # from what appointment_summary gives
         'row_samples': [
             {'kind': 'table', 'url': '#', 'title': 'Serata Terraforming', 'type_label': TYPE_BADGES['table'],

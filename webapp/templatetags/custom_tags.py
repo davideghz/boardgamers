@@ -73,8 +73,11 @@ def location_card(context, location):
 # ── Cards and rows of tables, events and festivals: the same contents, two layouts ──
 
 def appointment_summary(kind, item, *, day=None, time=None, concluded=False, status=None, count=None,
-                        participation=None, organizer=False, alert=None, within_event=False, show_event=True, location=None, viewer=None):
-    """Shared presentation for activity cards and list rows. Use the matched day in search."""
+                        participation=None, organizer=False, alert=None, within_event=False, show_event=True, location=None, viewer=None,
+                        banner=False):
+    """Shared presentation for activity cards and list rows. Use the matched day in search.
+    PROPOSAL: lists keep «Past» quiet, as their «Past» tab already says it; `banner` (a page's, reached
+    from anywhere) says it."""
     availability, full = None, False
     count_label = None
     today = timezone.localdate()
@@ -110,9 +113,9 @@ def appointment_summary(kind, item, *, day=None, time=None, concluded=False, sta
             elif full:
                 availability = _('Table is full')
             else:
-                availability = ngettext('%(counter)s available seat', '%(counter)s available seats', free) % {
-                    'counter': free}
-        elif item.is_session_active and day and day < today:
+                availability = ngettext('%(counter)s seat free of %(max)s', '%(counter)s seats free of %(max)s',
+                                        free) % {'counter': free, 'max': item.max_players}
+        elif day and day < today:  # PROPOSAL: closed or not, a table of a day gone by is past
             status = 'past'
         count_label = _('players')
     else:
@@ -171,12 +174,24 @@ def appointment_summary(kind, item, *, day=None, time=None, concluded=False, sta
         note = alert
     elif participation:
         note = (_("You're attending") if participation == 'event' else _("You're in"), 'success')
-    elif status_label and status not in QUIET_STATES:
+    elif status_label and status not in QUIET_STATES and (banner or status != 'past'):
         note = (status_label, status_tone)
     elif members_only:
-        note = (_('Members only'), 'warning')
+        note = (_('Members only'), 'neutral')
     else:
         note = (_('You organize'), 'neutral') if organizer else (None, None)
+    # PROPOSAL: three tiers of artwork, by the image there is. 1, a banner of its own (an event's or a
+    # festival's cover, a table's custom cover): the protagonist, shown whole. 2, an image to recognize
+    # it by (a table's game box, the organizer's logo an event falls back to): small, whole, on its
+    # blurred copy. 3, none: the brand colour and the type's icon, never a stand-in picture.
+    cover = getattr(item, 'custom_cover' if kind == 'table' else 'cover')
+    own = cover.url if cover else None
+    identity = None
+    if not own and kind == 'table' and item.game_id and item.game.image:
+        identity = item.game.image.url
+    elif not own and kind == 'event' and item.organizer_location_id and item.organizer_location.cover:
+        identity = item.organizer_location.cover.url
+    tier = 1 if own else 2 if identity else 3
     return {
         'kind': kind, 'type_label': TYPE_BADGES[kind] if kind == 'table' else item.get_type_display(), 'title': title, 'url': item.get_absolute_url(),
         'day': day, 'time': time, 'other_year': bool(day) and day.year != today.year,
@@ -184,7 +199,8 @@ def appointment_summary(kind, item, *, day=None, time=None, concluded=False, sta
         'note_label': note[0], 'note_tone': note[1],
         'detail': ' · '.join(part for part in detail if part), 'place': ' · '.join(part for part in place + spot if part),
         'venue': ' · '.join(part for part in place if part), 'spot': ' · '.join(part for part in spot if part),
-        'count': count, 'count_label': count_label, 'participation': participation, 'image_url': item.own_cover_url,
+        'count': count, 'count_label': count_label, 'participation': participation,
+        'tier': tier, 'image_url': own or identity, 'box': tier == 2, 'box_tilt': kind == 'table',
         'availability': availability, 'full': full,
         'range': range_label, 'event_count': event_count,
     }
@@ -205,6 +221,23 @@ def _card_attendance(context, event, day):
 
 def _card(summary):
     return {'s': summary}
+
+
+@register.simple_tag
+def festival_summary(festival):
+    """PROPOSAL: a festival's summary for its overview's banner (kicker, note), as its card has it, with
+    «Past» said as banners say it."""
+    day = festival.display_day()
+    return appointment_summary('festival', festival, day=day.date if day else None,
+                               time=day.opening_time if day else None, concluded=festival.is_concluded(), banner=True)
+
+
+@register.simple_tag
+def festival_art(festival):
+    """PROPOSAL: a festival's artwork tier where there is no summary (its pages' banner and band): 1 with
+    a cover of its own, else 3, as appointment_summary has it."""
+    url = festival.cover.url if festival.cover else None
+    return {'kind': 'festival', 'tier': 1 if url else 3, 'image_url': url, 'box': False, 'box_tilt': False}
 
 
 @register.inclusion_tag("tags/activity_card.html", takes_context=True)
@@ -228,9 +261,9 @@ def event_card(context, event, today=None):
     return _card(summary)
 
 
-@register.inclusion_tag("tags/festival_feature_card.html", takes_context=True)
+@register.inclusion_tag("tags/activity_card.html", takes_context=True)
 def festival_card(context, festival, today=None):
-    """A festival's card, its page's band: its span of days, where, its public initiatives (annotate
+    """A festival's card, the activity card (PROPOSAL) with the festival's violet: its span of days, where, its public initiatives (annotate
     `initiative_count`) and, for who attends (`attended_festival_ids` from the page), «You're
     attending». No count of people: it gathers several events. Prefetch its `dates`."""
     day = festival.display_day(today)

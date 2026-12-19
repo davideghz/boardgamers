@@ -12,7 +12,7 @@
       {% if s.note_label %}{% include "components/note.html" with label=s.note_label tone=s.note_tone only %}{% endif %}
     </div>
     {% include "components/_activity_type.html" %}
-    {% if s.place %}{% include "components/place_line.html" with place=s.place only %}{% endif %}
+    {% if s.venue or s.spot %}{% include "components/place_line.html" with venue=s.venue spot=s.spot only %}{% endif %}
     {% include "components/_availability.html" with row=True %}
   </div>
 </div>

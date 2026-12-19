@@ -163,6 +163,13 @@
     /* Brand gradient (navy→blue) behind the hero and the "add your location" banner;
        white text on it stays above 4.5:1 in both themes */
     .bg-brand-gradient { background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 60%, #1e40af 100%); }
+    /* PROPOSAL: a festival without a cover of its own, in its violet */
+    .bg-festival-gradient { background: linear-gradient(135deg, #1e1033 0%, #3b1a6b 60%, #6d28d9 100%); }
+    /* PROPOSAL: the navy fading into a banner's artwork (partials/_hero.html), and an event's photo fading in from the left */
+    .bg-brand-fade { background: linear-gradient(135deg, #0f172a 0%, #0f172a 25%, rgba(15,23,42,.92) 30%, rgba(30,58,95,.8) 50%, rgba(30,64,175,0) 85%); }
+    @media (min-width: 768px) {
+      .hero-cover { -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 35%); mask-image: linear-gradient(to right, transparent 0%, #000 35%); }
+    }
     /* Keep a poster alongside the heading. A landscape banner gets its own line on phones. */
     @media (max-width: 767px) {
       .activity-art.landscape { order: -1; width: 100%; }

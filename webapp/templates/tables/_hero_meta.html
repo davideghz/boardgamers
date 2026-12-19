@@ -1,22 +1,20 @@
 {% load i18n %}
-  <p class="flex items-center gap-1.5 text-sm font-semibold text-content-soft">
-    {% include "components/icon.html" with name="calendar" class="w-4 h-4 shrink-0 text-link" only %}
-    <span>{{ table.date|date:"l j F Y" }}{% if table.time %} · {{ table.time|time:"H:i" }}{% endif %}</span>
-  </p>
-  {% if place_label %}
+{# PROPOSAL: the date as the card's date block, beside the place, the room and station, and the seats, in the card's words #}
+<div class="flex items-center gap-3">
+  {% include "components/date_block.html" with day=summary.day time=summary.time other_year=summary.other_year only %}
+  <div class="min-w-0 space-y-1.5">
+  {% if summary.venue %}
     <p class="flex items-start gap-1.5 text-sm font-semibold text-content-soft">
-      {% include "components/icon.html" with name="map-pin" class="mt-0.5 w-4 h-4 text-link" only %}
-      <span>{{ place_label }}</span>
+      {% include "components/icon.html" with name="map-pin" class="mt-[3px] h-3.5 w-3.5 shrink-0 text-content-muted" only %}
+      <span>{{ summary.venue }}</span>
     </p>
   {% endif %}
-  <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold text-content-soft">
-    <span class="flex items-center gap-1.5">
-      {% include "components/icon.html" with name="users" class="w-4 h-4 shrink-0 text-link" only %}
-      {% if table.unlimited_seats %}{% blocktrans count counter=current_players %}{{ counter }} player{% plural %}{{ counter }} players{% endblocktrans %}{% else %}{{ current_players }}/{{ table.max_players }} {% trans "players" %}{% endif %}
-    </span>
-    {% if table.is_session_active and not table_past %}
-      <span class="rounded-full px-2 py-0.5 font-bold {% if table.unlimited_seats or available_seats > 0 %}bg-success-soft text-success{% else %}bg-warning-soft text-warning{% endif %}">
-        {% if table.unlimited_seats %}{% trans "Unlimited seats" %}{% elif available_seats > 0 %}{% blocktrans count counter=available_seats %}{{ counter }} available seat{% plural %}{{ counter }} available seats{% endblocktrans %}{% else %}{% trans "Table is full" %}{% endif %}
-      </span>
-    {% endif %}
-  </p>
+  {% if summary.spot %}
+    <p class="flex items-start gap-1.5 text-sm font-semibold text-content-soft">
+      {% include "components/icon.html" with name="squares" class="mt-[3px] h-3.5 w-3.5 shrink-0 text-content-muted" only %}
+      <span>{{ summary.spot }}</span>
+    </p>
+  {% endif %}
+  {% include "components/_availability.html" with s=summary large=True only %}
+  </div>
+</div>
