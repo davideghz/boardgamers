@@ -1,18 +1,20 @@
 from modeltranslation.translator import translator, TranslationOptions
 
-from webapp.models import Banner, FAQCategory, FAQ, Guide
-
-
-class FAQCategoryTranslationOptions(TranslationOptions):
-    fields = ('name',)
+from webapp.models import Banner, FAQ, Guide, HelpTopic
 
 
 class FAQTranslationOptions(TranslationOptions):
     fields = ('question', 'answer')
 
 
-translator.register(FAQCategory, FAQCategoryTranslationOptions)
 translator.register(FAQ, FAQTranslationOptions)
+
+
+class HelpTopicTranslationOptions(TranslationOptions):
+    fields = ('name',)
+
+
+translator.register(HelpTopic, HelpTopicTranslationOptions)
 
 
 class GuideTranslationOptions(TranslationOptions):

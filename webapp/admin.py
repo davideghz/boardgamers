@@ -17,7 +17,7 @@ from modeltranslation.admin import TabbedTranslationAdmin
 from webapp.fields import NetworkLogoImageField
 from webapp.forms import BannerChangeListForm, BannerForm, LocationPermissionsForm, NetworkForm, NetworkLogoField, SponsorForm
 from webapp.models import UserProfile, Table, TableLink, Comment, Player, Location, Game, LocationFollower, FavoriteUser, Notification, Member, \
-    Membership, MembershipDocument, SignedMembershipDocument, GuestProfile, LocationGame, FAQCategory, FAQ, Guide, TelegramGroupConfig, \
+    Membership, MembershipDocument, SignedMembershipDocument, GuestProfile, LocationGame, HelpTopic, FAQ, Guide, TelegramGroupConfig, \
     TelegramSetupToken, Event, Festival, Sponsor, PlayArea, EventDate, PushSubscription, \
     PhysicalTable, EventParticipant, EventGame, EventGameTag, LocationGameTag, LocationNetwork, Network, Banner
 from webapp.services import games as game_services
@@ -484,29 +484,28 @@ class BannerAdmin(TabbedTranslationAdmin):
         return '—'
 
 
-@admin.register(FAQCategory)
-class FAQCategoryAdmin(TabbedTranslationAdmin):
-    list_display = ('name', 'order')
+@admin.register(HelpTopic)
+class HelpTopicAdmin(TabbedTranslationAdmin):
+    list_display = ('name', 'slug', 'order')
     list_editable = ('order',)
     inlines = [FAQInline]
 
 
 @admin.register(FAQ)
 class FAQAdmin(TabbedTranslationAdmin):
-    list_display = ('question', 'category', 'order', 'is_active')
+    list_display = ('question', 'topic', 'order', 'is_active')
     list_editable = ('order', 'is_active')
-    list_filter = ('category', 'is_active')
+    list_filter = ('topic', 'is_active')
     search_fields = ('question', 'answer')
-    raw_id_fields = ('category',)
 
 
 @admin.register(Guide)
 class GuideAdmin(TabbedTranslationAdmin):
-    list_display = ('title', 'slug', 'order', 'is_published')
+    list_display = ('title', 'topic', 'slug', 'order', 'is_published')
     list_editable = ('order', 'is_published')
-    list_filter = ('is_published',)
+    list_filter = ('topic', 'is_published')
     search_fields = ('title', 'summary', 'body')
-    fields = ('slug', 'title', 'summary', 'body', 'order', 'is_published')
+    fields = ('slug', 'topic', 'title', 'summary', 'body', 'order', 'is_published')
 
 
 @admin.register(TelegramGroupConfig)

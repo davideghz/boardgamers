@@ -2,23 +2,45 @@
 {% load i18n custom_tags %}
 
 {% comment %}
-The published guides (Guide, written in the admin), one tile each.
+«Aiuto»: a section per help topic (guide_index in static_page_views.py), its anchor the topic's slug:
+the page that explains it, its guides, one tile each, and its FAQ; at the end, who to write to.
 {% endcomment %}
 
 {% block content %}
   <div class="max-w-2xl">
-    {% trans "Guides" as page_title %}{% trans "Step by step, how to run your location on Board-Gamers.com." as subtitle %}
+    {% trans "Help" as page_title %}{% trans "Guides and answers on how Board-Gamers.com works, by topic." as subtitle %}
     {% page_header page_title subtitle=subtitle %}
 
-    {% if guides %}
-      <ul class="space-y-2">
-        {% for guide in guides %}
-          <li>{% manage_tile guide.get_absolute_url guide.title guide.summary icon="book" %}</li>
-        {% endfor %}
-      </ul>
-    {% else %}
+    {% for section in sections %}
+      <section id="{{ section.slug }}" class="mb-10 scroll-mt-20" aria-labelledby="topic-{{ section.slug }}">
+        <h2 id="topic-{{ section.slug }}" class="mb-3 text-lg font-bold text-content">{{ section.name }}</h2>
+        {% if section.overview or section.guides %}
+          <ul class="space-y-2{% if section.faqs %} mb-5{% endif %}">
+            {% if section.overview %}
+              <li>{% manage_tile section.overview.url section.overview.title section.overview.summary icon=section.overview.icon %}</li>
+            {% endif %}
+            {% for guide in section.guides %}
+              <li>{% manage_tile guide.get_absolute_url guide.title guide.summary icon="book" %}</li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+        {% if section.faqs %}
+          {% if section.overview or section.guides %}<h3 class="mb-3 text-xs font-bold uppercase tracking-wide text-content-muted">{% trans "Frequently asked questions" %}</h3>{% endif %}
+          {% include "partials/_faq_list.html" with faqs=section.faqs %}
+        {% endif %}
+      </section>
+    {% empty %}
       {% trans "No guides yet." as empty_message %}
       {% empty_state empty_message icon="book" %}
-    {% endif %}
+    {% endfor %}
+
+    <p class="text-sm text-content-muted">
+      {% trans "Didn't find the answer?" %}
+      <a href="{% url 'contacts' %}" class="rounded font-semibold text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">{% trans "Write to us" %}</a>
+    </p>
   </div>
 {% endblock %}
+
+{% block jsonld %}
+{% if faq_jsonld %}<script type="application/ld+json">{{ faq_jsonld|jsonld }}</script>{% endif %}
+{% endblock jsonld %}

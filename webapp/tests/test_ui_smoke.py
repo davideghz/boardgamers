@@ -43,6 +43,7 @@ class UiSmokeTest(TestCase):
             'festivals': reverse('festival-list'),
             'circolo_library': reverse('location-games', kwargs={'slug': data.circolo.slug}),
             'organize_events': reverse('organize-events'),
+            'organize_tables': reverse('organize-tables'),
             'guides': reverse('guide-index'),
             'guide': reverse('guide-detail', kwargs={'slug': 'first-event'}),
         }

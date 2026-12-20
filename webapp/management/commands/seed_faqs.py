@@ -2,10 +2,12 @@ from importlib import import_module
 
 from django.core.management.base import BaseCommand
 
-from webapp.models import FAQCategory, FAQ
+from webapp.models import HelpTopic, FAQ
 
-# The «Eventi» questions came with the events launch, in a migration: the same text from there.
+# The «Eventi» questions came with the events launch, in a migration, and the topics with the Help
+# page, with four more questions on tables: the same text and the same slugs from there.
 _events = import_module('webapp.migrations.0137_seed_events_guides_faq')
+_topics = import_module('webapp.migrations.0145_faq_categories_to_topics')
 
 
 CATEGORIES = [
@@ -153,6 +155,7 @@ CATEGORIES = [
                     'into any website to show upcoming and past game sessions in real time.'
                 ),
             },
+            *({'order': order, **faq} for order, faq in enumerate(_topics.TABLE_FAQS, start=4)),
         ],
     },
     {
@@ -269,7 +272,7 @@ CATEGORIES = [
 
 
 class Command(BaseCommand):
-    help = 'Populate FAQ categories and questions in Italian and English'
+    help = 'Populate the Help topics and their questions in Italian and English'
 
     def add_arguments(self, parser):
         parser.add_argument(
@@ -281,29 +284,26 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         if options['clear']:
             FAQ.objects.all().delete()
-            FAQCategory.objects.all().delete()
-            self.stdout.write(self.style.WARNING('Existing FAQs and categories deleted.'))
+            HelpTopic.objects.filter(guides__isnull=True).delete()
+            self.stdout.write(self.style.WARNING('Existing FAQs and the topics without guides deleted.'))
 
-        created_categories = 0
+        created_topics = 0
         created_faqs = 0
 
         for cat_data in CATEGORIES:
-            cat_data = dict(cat_data)  # leave CATEGORIES whole for the next run in the same process
-            faqs = cat_data.pop('faqs')
-            category, created = FAQCategory.objects.get_or_create(
-                name_it=cat_data['name_it'],
-                defaults=cat_data,
-            )
-            if not created:
-                for field, value in cat_data.items():
-                    setattr(category, field, value)
-                category.save()
+            # The topic's slug, order and names from 0145: name_it here is the old category's
+            values = _topics.TOPICS[cat_data['name_it']]
+            names = {'name': values['name_it'], 'name_it': values['name_it'], 'name_en': values['name_en'],
+                     'order': values['order']}
+            topic, created = HelpTopic.objects.get_or_create(slug=values['slug'], defaults=names)
+            if created:
+                created_topics += 1
             else:
-                created_categories += 1
+                HelpTopic.objects.filter(pk=topic.pk).update(**names)
 
-            for faq_data in faqs:
+            for faq_data in cat_data['faqs']:
                 faq, created = FAQ.objects.get_or_create(
-                    category=category,
+                    topic=topic,
                     question_it=faq_data['question_it'],
                     defaults={**faq_data, 'is_active': True},
                 )
@@ -315,5 +315,5 @@ class Command(BaseCommand):
                     created_faqs += 1
 
         self.stdout.write(self.style.SUCCESS(
-            f'Done. {created_categories} categories and {created_faqs} FAQs created.'
+            f'Done. {created_topics} topics and {created_faqs} FAQs created.'
         ))

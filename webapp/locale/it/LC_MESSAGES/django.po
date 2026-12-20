@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-19 16:14+0100\n"
+"POT-Creation-Date: 2026-12-20 18:48+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1565,11 +1565,14 @@ msgstr "Inserisci il testo del link."
 msgid "Enter the link URL."
 msgstr "Inserisci l'indirizzo del link."
 
-msgid "FAQ Category"
-msgstr "FAQ Category"
+msgid "Help topic"
+msgstr "Argomento dell'aiuto"
 
-msgid "FAQ Categories"
-msgstr "FAQ Categories"
+msgid "Help topics"
+msgstr "Argomenti dell'aiuto"
+
+msgid "Topic"
+msgstr "Argomento"
 
 msgid "Question"
 msgstr "Domanda"
@@ -3270,17 +3273,20 @@ msgstr ""
 msgid "About"
 msgstr "Informazioni"
 
-msgid "Privacy"
-msgstr "Privacy"
-
-msgid "Terms"
-msgstr "Termini"
+msgid "Help"
+msgstr "Aiuto"
 
 msgid "Contacts"
 msgstr "Contatti"
 
 msgid "Press"
 msgstr "Press"
+
+msgid "Privacy"
+msgstr "Privacy"
+
+msgid "Terms"
+msgstr "Termini"
 
 msgid "Page actions"
 msgstr "Azioni della pagina"
@@ -4878,11 +4884,20 @@ msgstr "Nessun gioco corrisponde alla ricerca."
 msgid "No games available yet."
 msgstr "Nessun gioco disponibile al momento."
 
-msgid "Step by step, how to run your location on Board-Gamers.com."
-msgstr "Passo per passo, come gestire la tua associazione su Board-Gamers.com."
+msgid "Guides and answers on how Board-Gamers.com works, by topic."
+msgstr "Guide e risposte su come funziona Board-Gamers.com, per argomento."
+
+msgid "Frequently asked questions"
+msgstr "Domande frequenti"
 
 msgid "No guides yet."
 msgstr "Ancora nessuna guida."
+
+msgid "Didn't find the answer?"
+msgstr "Non hai trovato la risposta?"
+
+msgid "Write to us"
+msgstr "Scrivici"
 
 msgid "No upcoming activities right now."
 msgstr "Al momento non ci sono attività in programma."
@@ -6183,9 +6198,6 @@ msgstr "Non ci sono ancora reti nazionali disponibili."
 msgid "Can't find your national network?"
 msgstr "Non trovi la tua rete nazionale?"
 
-msgid "Write to us"
-msgstr "Scrivici"
-
 msgid "Control who can create and join tables and events at this location."
 msgstr "Decidi chi può creare tavoli ed eventi e chi può partecipare."
 
@@ -7020,13 +7032,6 @@ msgstr "Crea un account gratuito"
 msgid "Read the guide"
 msgstr "Leggi la guida"
 
-msgid ""
-"Events are created by who runs a location, and by its members when the "
-"managers allow it."
-msgstr ""
-"Gli eventi li crea chi gestisce un'associazione, e i suoi soci quando i "
-"gestori lo permettono."
-
 msgid "For clubs & associations"
 msgstr "Per club e associazioni"
 
@@ -7104,8 +7109,8 @@ msgstr ""
 "Apri un tavolo con un gioco, un orario e i posti: i giocatori si iscrivono "
 "con un tocco."
 
-msgid "See example"
-msgstr "Vedi esempio"
+msgid "See how it works"
+msgstr "Scopri come funziona"
 
 msgid ""
 "From a game night with its participants to events over several days, with "
@@ -7113,9 +7118,6 @@ msgid ""
 msgstr ""
 "Da una serata di gioco con i suoi partecipanti a eventi di più giornate, con "
 "il loro programma, i tavoli e i giochi."
-
-msgid "See how it works"
-msgstr "Scopri come funziona"
 
 msgid "Member management"
 msgstr "Gestione soci"
@@ -7137,6 +7139,9 @@ msgstr ""
 "Mantieni la community coinvolta con classifiche dei giocatori basate "
 "sull'attività. Un po' di sana competizione rende le serate di gioco ancora "
 "più divertenti."
+
+msgid "See example"
+msgstr "Vedi esempio"
 
 msgid ""
 "Catalog every game your club owns — or that members bring along. Track who "
@@ -7198,23 +7203,16 @@ msgstr ""
 "La gestione completa dei tornei è in programma — tabelloni, classifiche, "
 "turni. Restate sintonizzati!"
 
-msgid "Open source"
-msgstr "Open source"
-
-msgid "Built in the open, improved together"
-msgstr "Sviluppato in pubblico, migliorato insieme"
+msgid "Have questions?"
+msgstr "Hai domande?"
 
 msgid ""
-"You can see every line of code, propose improvements, or even contribute "
-"directly. If your club needs a specific feature, send us a message - we "
-"build what the community asks for."
+"The Help explains how tables, events and the rest work, and how to reach us."
 msgstr ""
-"Puoi vedere ogni riga di codice, proporre miglioramenti o persino "
-"contribuire direttamente. Se il tuo club ha bisogno di una funzionalità "
-"specifica, mandaci un messaggio — costruiamo ciò che la community chiede."
+"L'Aiuto spiega come funzionano tavoli, eventi e il resto, e come contattarci."
 
-msgid "Frequently asked questions"
-msgstr "Domande frequenti"
+msgid "Go to Help"
+msgstr "Vai all'Aiuto"
 
 msgid "Ready to get started?"
 msgstr "Pronto a iniziare?"
@@ -7223,9 +7221,6 @@ msgid "Create your free account in 2 minutes. No credit card, no commitments."
 msgstr ""
 "Crea il tuo account gratuito in 2 minuti. Nessuna carta di credito, nessun "
 "impegno."
-
-msgid "Have questions? Talk to us"
-msgstr "Hai domande? Scrivici"
 
 msgid "Preview coming soon"
 msgstr "Anteprima in arrivo"
@@ -7399,44 +7394,11 @@ msgid_plural "Events without tables"
 msgstr[0] "Evento senza tavoli"
 msgstr[1] "Eventi senza tavoli"
 
-msgid "Organize events for your community"
-msgstr "Organizza eventi per la tua comunità"
-
-msgid ""
-"From a game night at your location to events over several days: create it in "
-"a minute, gather its participants, let everyone know."
-msgstr ""
-"Da una serata di gioco nella tua associazione a eventi di più giornate: lo "
-"crei in un minuto, raccogli i partecipanti, lo fai sapere a tutti."
-
 msgid "What you get"
 msgstr "Cosa ottieni"
 
-msgid "Everything a game night needs"
-msgstr "Tutto quello che serve a una serata di gioco"
-
-msgid "Your first event in three steps"
-msgstr "Il primo evento in tre passi"
-
 msgid "Read the whole guide"
 msgstr "Leggi tutta la guida"
-
-msgid "Beyond the game night"
-msgstr "Oltre la serata"
-
-msgid "The event grows with you"
-msgstr "L'evento cresce con te"
-
-msgid ""
-"The same event, from its management, when you need more than an evening."
-msgstr ""
-"Lo stesso evento, dalla sua gestione, quando ti serve più di una serata."
-
-msgid "Tournaments: brackets, standings, rounds."
-msgstr "Tornei: tabelloni, classifiche, turni."
-
-msgid "Ready for your first event?"
-msgstr "Pronti per il primo evento?"
 
 msgid "Press kit"
 msgstr "Kit per la stampa"
@@ -9155,6 +9117,22 @@ msgstr "Sfondo del tema scuro"
 msgid "Logos, colors and information for writing about Board-Gamers.com."
 msgstr "Loghi, colori e informazioni per scrivere di Board-Gamers.com."
 
+msgid "Organize events"
+msgstr "Organizza eventi"
+
+msgid "What an event gives your location, from a game night to a weekend."
+msgstr ""
+"Cosa dà un evento alla tua associazione, dalla serata di gioco al weekend."
+
+msgid "Open a table"
+msgstr "Apri un tavolo"
+
+msgid ""
+"How tables work: creating one, finding the players, recording the results."
+msgstr ""
+"Come funzionano i tavoli: crearne uno, trovare i giocatori, segnare i "
+"risultati."
+
 msgid "Who is coming"
 msgstr "Chi viene"
 
@@ -9261,8 +9239,45 @@ msgstr "Eventi proposti dai soci, pubblicati dai gestori"
 msgid "Linking the event to a festival you take part in"
 msgstr "Collegare l'evento a una manifestazione a cui partecipi"
 
-msgid "Organize events"
-msgstr "Organizza eventi"
+msgid "Organize events for your community"
+msgstr "Organizza eventi per la tua comunità"
+
+msgid ""
+"From a game night at your location to events over several days: create it in "
+"a minute, gather its participants, let everyone know."
+msgstr ""
+"Da una serata di gioco nella tua associazione a eventi di più giornate: lo "
+"crei in un minuto, raccogli i partecipanti, lo fai sapere a tutti."
+
+msgid "Everything a game night needs"
+msgstr "Tutto quello che serve a una serata di gioco"
+
+msgid "Your first event in three steps"
+msgstr "Il primo evento in tre passi"
+
+msgid "Beyond the game night"
+msgstr "Oltre la serata"
+
+msgid "The event grows with you"
+msgstr "L'evento cresce con te"
+
+msgid ""
+"The same event, from its management, when you need more than an evening."
+msgstr ""
+"Lo stesso evento, dalla sua gestione, quando ti serve più di una serata."
+
+msgid "Tournaments: brackets, standings, rounds."
+msgstr "Tornei: tabelloni, classifiche, turni."
+
+msgid "Ready for your first event?"
+msgstr "Pronti per il primo evento?"
+
+msgid ""
+"Events are created by who runs a location, and by its members when the "
+"managers allow it."
+msgstr ""
+"Gli eventi li crea chi gestisce un'associazione, e i suoi soci quando i "
+"gestori lo permettono."
 
 msgid ""
 "Game nights at your location with their participants, up to events over "
@@ -9271,8 +9286,142 @@ msgstr ""
 "Serate di gioco nella tua associazione con i loro partecipanti, fino a "
 "eventi di più giornate: come funzionano gli eventi su Board-Gamers.com."
 
-msgid "How to run your location on Board-Gamers.com, step by step."
-msgstr "Come gestire la tua associazione su Board-Gamers.com, passo per passo."
+msgid "Who is playing"
+msgstr "Chi gioca"
+
+msgid "Players join with one tap: you see the free seats and who is coming."
+msgstr ""
+"I giocatori si iscrivono con un tocco: vedi i posti liberi e chi viene."
+
+msgid "The location's followers hear about it"
+msgstr "Chi segue l'associazione lo viene a sapere"
+
+msgid "Whoever follows the location gets a notification of every new table."
+msgstr "Chi segue l'associazione riceve una notifica per ogni nuovo tavolo."
+
+msgid "The game first"
+msgstr "Prima il gioco"
+
+msgid ""
+"Pick it from the location's library or from BoardGameGeek: the players and "
+"the duration fill in by themselves."
+msgstr ""
+"Sceglilo dalla ludoteca dell'associazione o da BoardGameGeek: giocatori e "
+"durata si compilano da soli."
+
+msgid "Agree on the details"
+msgstr "Mettetevi d'accordo"
+
+msgid ""
+"The comments on the table's page, to settle the rules or who brings the game."
+msgstr ""
+"I commenti sulla pagina del tavolo, per decidere le regole o chi porta il "
+"gioco."
+
+msgid "Results and leaderboards"
+msgstr "Risultati e classifiche"
+
+msgid ""
+"After the game the players enter the positions, and the location keeps the "
+"leaderboards of its games."
+msgstr ""
+"Dopo la partita i giocatori segnano le posizioni, e l'associazione tiene le "
+"classifiche dei suoi giochi."
+
+msgid "Recurring games"
+msgstr "Partite ricorrenti"
+
+msgid ""
+"Duplicate a table on new dates: every week or every month, with the same "
+"players too."
+msgstr ""
+"Duplica un tavolo su nuove date: ogni settimana o ogni mese, anche con gli "
+"stessi giocatori."
+
+msgid ""
+"From the location's page, Create a table here: the game, the day and the "
+"seats are enough."
+msgstr ""
+"Dalla pagina dell'associazione, Crea un tavolo qui: bastano il gioco, il "
+"giorno e i posti."
+
+msgid ""
+"Send its link to your group: the location's followers have already been "
+"notified."
+msgstr ""
+"Manda il link nel tuo gruppo: chi segue l'associazione ha già ricevuto la "
+"notifica."
+
+msgid "Play and record the results"
+msgstr "Gioca e segna i risultati"
+
+msgid ""
+"After the game, enter the positions on the table's page: the leaderboard "
+"updates."
+msgstr ""
+"Dopo la partita, segna le posizioni sulla pagina del tavolo: la classifica "
+"si aggiorna."
+
+msgid "Players without an account, added by hand"
+msgstr "Giocatori senza account, aggiunti a mano"
+
+msgid "Stations at the location, assigned by the managers"
+msgstr "Postazioni nella sede, assegnate dai gestori"
+
+msgid "Tables inside an event, by play area and station"
+msgstr "Tavoli dentro un evento, per area di gioco e postazione"
+
+msgid "Seasons for the leaderboards"
+msgstr "Stagioni per le classifiche"
+
+msgid "The upcoming tables on your website, with the widget"
+msgstr "I prossimi tavoli sul tuo sito, con il widget"
+
+msgid "For players and associations"
+msgstr "Per giocatori e associazioni"
+
+msgid "Open a table, find who plays with you"
+msgstr "Apri un tavolo, trova con chi giocare"
+
+msgid ""
+"Choose a game, a day and the seats: the location's players see it and join "
+"with one tap."
+msgstr ""
+"Scegli un gioco, un giorno e i posti: i giocatori dell'associazione lo "
+"vedono e si iscrivono con un tocco."
+
+msgid "Everything a game needs"
+msgstr "Tutto quello che serve a una partita"
+
+msgid "Your first table in three steps"
+msgstr "Il tuo primo tavolo in tre passi"
+
+msgid "Beyond the single game"
+msgstr "Oltre la singola partita"
+
+msgid "Tables for every group"
+msgstr "Tavoli per ogni gruppo"
+
+msgid "What a location and its tables can do, when you need more."
+msgstr ""
+"Quello che un'associazione e i suoi tavoli possono fare, quando serve di più."
+
+msgid "Ready for your first table?"
+msgstr "Pronti per il primo tavolo?"
+
+msgid ""
+"Tables are created at a location: by anyone with an account, or by its "
+"members or managers, as each location chooses."
+msgstr ""
+"I tavoli si creano in un'associazione: da chiunque abbia un account, o dai "
+"suoi soci o gestori, come sceglie ogni associazione."
+
+msgid ""
+"Tables at your location: the game, the day and the seats, players who join "
+"with one tap, results and leaderboards."
+msgstr ""
+"I tavoli nella tua associazione: il gioco, il giorno e i posti, i giocatori "
+"che si iscrivono con un tocco, risultati e classifiche."
 
 msgid "You do not have permission to add players to this table."
 msgstr "Non hai il permesso di aggiungere giocatori a questo tavolo."
@@ -9391,6 +9540,38 @@ msgstr ""
 
 msgid "Connect account"
 msgstr "Collega account"
+
+#~ msgid "Open source"
+#~ msgstr "Open source"
+
+#~ msgid "Built in the open, improved together"
+#~ msgstr "Sviluppato in pubblico, migliorato insieme"
+
+#~ msgid ""
+#~ "You can see every line of code, propose improvements, or even contribute "
+#~ "directly. If your club needs a specific feature, send us a message - we "
+#~ "build what the community asks for."
+#~ msgstr ""
+#~ "Puoi vedere ogni riga di codice, proporre miglioramenti o persino "
+#~ "contribuire direttamente. Se il tuo club ha bisogno di una funzionalità "
+#~ "specifica, mandaci un messaggio — costruiamo ciò che la community chiede."
+
+#~ msgid "All the frequently asked questions"
+#~ msgstr "Tutte le domande frequenti"
+
+#~ msgid "FAQ Category"
+#~ msgstr "FAQ Category"
+
+#~ msgid "FAQ Categories"
+#~ msgstr "FAQ Categories"
+
+#~ msgid "Step by step, how to run your location on Board-Gamers.com."
+#~ msgstr ""
+#~ "Passo per passo, come gestire la tua associazione su Board-Gamers.com."
+
+#~ msgid "How to run your location on Board-Gamers.com, step by step."
+#~ msgstr ""
+#~ "Come gestire la tua associazione su Board-Gamers.com, passo per passo."
 
 #~ msgid "Light"
 #~ msgstr "Bassa"
@@ -10124,9 +10305,6 @@ msgstr "Collega account"
 #~ msgstr ""
 #~ "Se disattivata, il programma è visibile solo ai gestori dell'evento e la "
 #~ "pagina dell'evento non mostra la sezione con i tuoi tavoli."
-
-#~ msgid "Find a table"
-#~ msgstr "Trova un tavolo"
 
 #~ msgid "See all tables and events"
 #~ msgstr "Vedi tutti i tavoli e gli eventi"

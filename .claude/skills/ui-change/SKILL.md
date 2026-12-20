@@ -149,9 +149,17 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
 - **Navigation** (`partials/_navigation.html`, the same in the sidebar and the drawer): the main
   button is «Trova dove giocare» (the search, every type) for visitors and for who has no tie to a
   location, with "+ Crea" under it only when signed in; "+ Crea" itself for the others. Then Home,
-  Le mie attività; Esplora: Attività, Manifestazioni, Associazioni, Giochi; Informazioni. On phones,
+  Le mie attività; Esplora: Attività, Manifestazioni, Associazioni, Giochi; Aiuto, Informazioni. On phones,
   visitors also get a compact «Accedi» button in the topbar (`base_webapp.html`); login and signup
   links carry `?next=` back to the current page (except on home and auth pages).
+- **Help** («Aiuto», `/guides/`, `guides/guide_index.html`) has a section per `HelpTopic`, in its
+  order, anchored by its slug: the page that explains the topic (`TOPIC_OVERVIEWS`), its guides as
+  `manage_tile`, its FAQ (`partials/_faq_list.html`). The FAQ live there, the only page with their
+  JSON-LD; a page that explains a topic shows that topic's own FAQ (`/organize-events` «events»,
+  `/organize-tables` «tables», About «getting-started», with «Vedi tutte» to Help). A topic's
+  overview page is `staticpages/organize.html` with its texts in the view (`_topic_overview`): a new
+  one adds its view and its entry in `TOPIC_OVERVIEWS`, never a template of its own. A guide leads
+  back to its topic's section.
 - **The event page** says who and where as the cards do. Its hero (`partials/_hero.html`, the
   festival page's too, with `events/_hero_meta.html` and `events/_hero_action.html`; `_event_hero`
   in the view) has on top the organizing location (a link; the city for an event without one),

@@ -27,6 +27,7 @@ urlpatterns = [
     path("about", static_page_views.about, name="about"),
     path("press", static_page_views.press, name="press"),
     path("organize-events", static_page_views.organize_events, name="organize-events"),
+    path("organize-tables", static_page_views.organize_tables, name="organize-tables"),
     path("guides/", static_page_views.guide_index, name="guide-index"),
     path("guides/<slug:slug>/", static_page_views.guide_detail, name="guide-detail"),
     path("select-language", static_page_views.select_language, name="select-language"),
