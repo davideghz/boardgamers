@@ -1,0 +1,35 @@
+{% extends "base_webapp.html" %}
+{% load custom_tags i18n %}
+
+{% comment %}
+A page of the location's member registry (LocationMembersSettingsView): whether visitors can
+request membership from the location page, matching the library's settings page.
+{% endcomment %}
+
+{% block content %}
+  {% url 'location-manage-members' location.slug as members_url %}
+  <div class="max-w-xl">
+    {% trans "Control whether visitors can request a membership from your location page." as subtitle %}
+    {% page_header _("Members settings") subtitle=subtitle back_url=members_url back_label=_("Members") %}
+
+    <form method="post" class="space-y-6">
+      {% csrf_token %}
+      {% error_summary form %}
+
+      <section aria-labelledby="members-settings-requests" class="space-y-3">
+        <h2 id="members-settings-requests" class="text-base font-bold text-content">{% trans "Public requests" %}</h2>
+        {% include "components/switch_field.html" with field=form.enable_membership only %}
+        {% if location.enable_membership %}
+          <p class="text-xs text-content-muted">
+            {% trans "Turning this off keeps your existing members here, resets members-only table permissions to Anyone, and turns off game loans." %}
+          </p>
+        {% endif %}
+      </section>
+
+      <div class="flex flex-wrap items-center justify-end gap-2">
+        {% trans "Cancel" as cancel_label %}{% button cancel_label url=members_url variant="secondary" %}
+        {% trans "Save" as save_label %}{% button save_label %}
+      </div>
+    </form>
+  </div>
+{% endblock content %}

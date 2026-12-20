@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 09:53+0100\n"
+"POT-Creation-Date: 2026-12-20 10:09+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -733,6 +733,18 @@ msgstr "Il file CSV deve essere al massimo di 5 MB."
 
 msgid "Save the CSV file with UTF-8 encoding and try again."
 msgstr "Salva il file CSV con codifica UTF-8 e riprova."
+
+msgid "Membership requests"
+msgstr "Richieste di adesione"
+
+msgid ""
+"On: visitors can request a membership from the location page, and members-"
+"only permissions and game loans are available. Off: only managers can add "
+"members here."
+msgstr ""
+"Attivo: i visitatori possono richiedere l’adesione dalla pagina "
+"dell’associazione e sono disponibili permessi e prestiti riservati ai soci. "
+"Disattivo: solo i gestori possono aggiungere soci qui."
 
 msgid "Add active membership to rows without a period"
 msgstr "Aggiungi adesione attiva alle righe senza periodo"
@@ -5896,42 +5908,20 @@ msgstr "Firma \"%(name)s\""
 msgid "Delete membership"
 msgstr "Elimina adesione"
 
-msgid "Membership requests"
-msgstr "Richieste di adesione"
+msgid "Member tools"
+msgstr "Strumenti soci"
 
-msgid "Not active"
-msgstr "Non attive"
-
-msgid ""
-"Visitors can request a membership from the location page, and members-only "
-"permissions and loans are available."
-msgstr ""
-"I visitatori possono richiedere l'adesione dalla pagina dell'associazione e "
-"i permessi e i prestiti riservati ai soci sono disponibili."
-
-msgid ""
-"You can already manage members here. Turn this on to let visitors request a "
-"membership from the location page and to enable members-only permissions and "
-"loans."
-msgstr ""
-"Puoi già gestire i soci da qui. Attiva questa opzione per permettere ai "
-"visitatori di richiedere l'adesione dalla pagina dell'associazione e per "
-"abilitare i permessi e i prestiti riservati ai soci."
-
-msgid "Documents"
-msgstr "Documenti"
-
-msgid "Import / Export"
-msgstr "Importa / Esporta"
+msgid "Membership status"
+msgstr "Stato dell’adesione"
 
 msgid "Search by name, email, code…"
 msgstr "Cerca per nome, email, codice…"
 
-msgid "Search"
-msgstr "Cerca"
-
 msgid "Only members without a signed form"
 msgstr "Solo soci senza modulo firmato"
+
+msgid "Clear filters"
+msgstr "Rimuovi filtri"
 
 #, python-format
 msgid "%(counter)s member found"
@@ -5939,11 +5929,25 @@ msgid_plural "%(counter)s members found"
 msgstr[0] "%(counter)s socio trovato"
 msgstr[1] "%(counter)s soci trovati"
 
-msgid "Clear filters"
-msgstr "Rimuovi filtri"
-
 msgid "No membership"
 msgstr "Nessuna adesione"
+
+#, python-format
+msgid "Approve membership for %(name)s"
+msgstr "Approva adesione di %(name)s"
+
+#, python-format
+msgid "Reject membership for %(name)s"
+msgstr "Rifiuta adesione di %(name)s"
+
+msgid "No pending membership requests."
+msgstr "Nessuna richiesta di adesione in attesa."
+
+msgid "No active members yet."
+msgstr "Nessun socio attivo al momento."
+
+msgid "No expired memberships."
+msgstr "Nessuna adesione scaduta."
 
 msgid "No members yet"
 msgstr "Ancora nessun socio."
@@ -5965,6 +5969,9 @@ msgstr "Puoi approvare anche senza: lo spunterai più avanti."
 
 msgid "Approve"
 msgstr "Approva"
+
+msgid "Approving…"
+msgstr "Approvazione in corso…"
 
 msgid ""
 "Upload a members export or a UTF-8 CSV with First Name and Last Name "
@@ -6129,6 +6136,25 @@ msgid ""
 msgstr ""
 "Le righe con errori o duplicati vengono saltate. Durante l’importazione non "
 "vengono inviate email né notifiche."
+
+msgid ""
+"Control whether visitors can request a membership from your location page."
+msgstr ""
+"Scegli se i visitatori possono richiedere l’adesione dalla pagina della tua "
+"associazione."
+
+msgid "Members settings"
+msgstr "Impostazioni dei soci"
+
+msgid "Public requests"
+msgstr "Richieste pubbliche"
+
+msgid ""
+"Turning this off keeps your existing members here, resets members-only table "
+"permissions to Anyone, and turns off game loans."
+msgstr ""
+"Disattivandole mantieni i soci già presenti qui, reimposti su «Chiunque» i "
+"permessi dei tavoli riservati ai soci e disattivi i prestiti dei giochi."
 
 msgid ""
 "Bring existing members into the registry at once, or export the list as CSV."
@@ -6691,6 +6717,9 @@ msgstr "Attributi supportati: data-location, data-lang (default: it)."
 msgid "You can place the snippet anywhere inside the body of your page."
 msgstr ""
 "Puoi inserire lo snippet ovunque all'interno del tag body della tua pagina."
+
+msgid "Search"
+msgstr "Cerca"
 
 msgid "Request Membership"
 msgstr "Richiedi l’adesione"
@@ -8277,6 +8306,14 @@ msgctxt "status"
 msgid "Overdue"
 msgstr "In ritardo"
 
+msgctxt "members"
+msgid "Requests open"
+msgstr "Richieste aperte"
+
+msgctxt "members"
+msgid "Requests closed"
+msgstr "Richieste chiuse"
+
 msgctxt "feminine status"
 msgid "Published"
 msgstr "Pubblicata"
@@ -8896,6 +8933,25 @@ msgstr "Hai smesso di seguire %(name)s."
 msgid "You don't have permission to manage this location."
 msgstr "Non hai il permesso di gestire questa associazione."
 
+msgctxt "members"
+msgid "All"
+msgstr "Tutti"
+
+msgctxt "members"
+msgid "Active"
+msgstr "Attivi"
+
+msgctxt "members"
+msgid "Pending"
+msgstr "In attesa"
+
+msgctxt "members"
+msgid "Expired"
+msgstr "Scaduti"
+
+msgid "Documents"
+msgstr "Documenti"
+
 #, python-format
 msgid "Members – %(name)s"
 msgstr "Soci – %(name)s"
@@ -8917,6 +8973,10 @@ msgstr ""
 
 msgid "Game loans have been turned off."
 msgstr "I prestiti sono stati disattivati."
+
+#, python-format
+msgid "Members settings – %(name)s"
+msgstr "Impostazioni dei soci – %(name)s"
 
 #, python-format
 msgid "Member – %(name)s"
@@ -9713,6 +9773,21 @@ msgstr ""
 
 msgid "Connect account"
 msgstr "Collega account"
+
+#~ msgid "Not active"
+#~ msgstr "Non attive"
+
+#~ msgid ""
+#~ "You can already manage members here. Turn this on to let visitors request "
+#~ "a membership from the location page and to enable members-only "
+#~ "permissions and loans."
+#~ msgstr ""
+#~ "Puoi già gestire i soci da qui. Attiva questa opzione per permettere ai "
+#~ "visitatori di richiedere l'adesione dalla pagina dell'associazione e per "
+#~ "abilitare i permessi e i prestiti riservati ai soci."
+
+#~ msgid "Import / Export"
+#~ msgstr "Importa / Esporta"
 
 #~ msgid "Duplicate in file"
 #~ msgstr "Duplicato nel file"

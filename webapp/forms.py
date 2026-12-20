@@ -2130,6 +2130,18 @@ class LocationGamesCSVImportForm(TailwindForm):
         return read_game_library_csv(text)
 
 
+class LocationMembersSettingsForm(TailwindForm):
+    """Settings of a location's member registry (LocationMembersSettingsView)."""
+    enable_membership = BooleanField(
+        required=False,
+        label=_('Membership requests'),
+        help_text=_(
+            'On: visitors can request a membership from the location page, and members-only '
+            'permissions and game loans are available. Off: only managers can add members here.'
+        ),
+    )
+
+
 class LocationMembersCSVUploadForm(TailwindForm):
     csv_file = FileField(label=_('CSV file'), widget=FileInput(attrs={
         'accept': '.csv,text/csv',

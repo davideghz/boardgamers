@@ -96,6 +96,9 @@ urlpatterns = [
     # LOCATION MEMBERS
     path("locations/<slug:slug>/manage/members/", location_views.LocationManageMembersView.as_view(),
          name="location-manage-members"),
+    path("locations/<slug:slug>/manage/members/settings/",
+         location_views.LocationMembersSettingsView.as_view(),
+         name="location-manage-members-settings"),
     path("locations/<slug:slug>/manage/members/toggle/", location_views.ToggleMembershipView.as_view(),
          name="location-toggle-membership"),
     path("locations/<slug:slug>/manage/members/csv/", location_views.DownloadMembersCSVView.as_view(),
