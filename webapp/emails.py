@@ -392,3 +392,32 @@ def send_notification_membership_decision(user_profile, membership, *, approved)
         [user_profile.user.email],
         html_message=html_content,
     )
+
+
+def send_member_invite(member, invite_url, *, language=None):
+    """
+    Send a signed link inviting an unlinked Member to connect their Board-Gamers account
+    (Phase 3c of docs/members-import-plan.md). Contains no sensitive personal data beyond
+    the member's first name and the association name.
+    """
+    recipient = (member.email or '').strip()
+    if not recipient:
+        return
+    location = member.location
+    lang = language or settings.LANGUAGE_CODE
+    context = {
+        'first_name': member.first_name,
+        'location_name': location.name,
+        'button_href': invite_url,
+    }
+    with translation.override(lang):
+        subject = f"{messages.EMAIL_SUBJECT_MEMBER_INVITE}: {location.name}"
+        text_content = render_to_string('emails/email_member_invite.html', context=context)
+        html_content = render_to_string('emails/email_member_invite_html.html', context=context)
+    send_mail(
+        subject,
+        text_content,
+        settings.DEFAULT_FROM_EMAIL,
+        [recipient],
+        html_message=html_content,
+    )

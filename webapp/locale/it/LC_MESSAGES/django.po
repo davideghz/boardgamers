@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 10:09+0100\n"
+"POT-Creation-Date: 2026-12-20 10:22+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -892,6 +892,9 @@ msgstr "Adesione approvata"
 msgid "Membership request not accepted"
 msgstr "Richiesta di adesione non accolta"
 
+msgid "Connect your member profile"
+msgstr "Collega il tuo profilo socio"
+
 msgid "Check your email and follow the link to verify your account."
 msgstr "Controlla la tua email e segui il link per verificare il tuo account."
 
@@ -1288,6 +1291,9 @@ msgstr "CAP"
 
 msgid "Province"
 msgstr "Provincia"
+
+msgid "Invite sent at"
+msgstr "Invito inviato il"
 
 msgid "Members"
 msgstr "Soci"
@@ -3591,6 +3597,58 @@ msgstr "email"
 msgid "message"
 msgstr "Messaggio"
 
+#, python-format
+msgid ""
+"%(location)s has registered you in its member registry on Board-Gamers.com."
+msgstr ""
+"%(location)s ti ha registrato nel proprio libro soci su Board-Gamers.com."
+
+msgid ""
+"Open the link below to connect your account (or create one), access members-"
+"only activities and follow the association's tables and events"
+msgstr ""
+"Apri il link qui sotto per collegare il tuo account (o crearne uno), "
+"partecipare alle attività riservate ai soci e seguire i tavoli e gli eventi "
+"dell’associazione"
+
+msgid ""
+"This personal link is valid for 30 days. If you didn't expect this email, "
+"you can safely ignore it."
+msgstr ""
+"Questo link personale è valido per 30 giorni. Se non ti aspettavi questa "
+"email, puoi ignorarla."
+
+#, python-format
+msgid "Join %(location)s on Board-Gamers"
+msgstr "Unisciti a %(location)s su Board-Gamers"
+
+#, python-format
+msgid ""
+"<strong>%(location)s</strong> has registered you in its member registry on "
+"Board-Gamers.com."
+msgstr ""
+"<strong>%(location)s</strong> ti ha registrato nel proprio libro soci su "
+"Board-Gamers.com."
+
+msgid ""
+"Connect your account (or create one in a few seconds) to access members-only "
+"activities and get updates on new tables and events."
+msgstr ""
+"Collega il tuo account (o creane uno in pochi secondi) per partecipare alle "
+"attività riservate ai soci e ricevere avvisi sui nuovi tavoli ed eventi."
+
+msgid ""
+"This personal link is valid for 30 days. You can also use a different email "
+"address on your Board-Gamers account. If you didn't expect this email, you "
+"can safely ignore it."
+msgstr ""
+"Questo link personale è valido per 30 giorni. Puoi usare anche un indirizzo "
+"email diverso sul tuo account Board-Gamers. Se non ti aspettavi questa "
+"email, puoi ignorarla."
+
+msgid "Connect my account"
+msgstr "Collega il mio account"
+
 msgid ""
 "We are sorry to inform you that a table you were participating in has been "
 "deleted."
@@ -5181,6 +5239,90 @@ msgid_plural "%(n)s followers"
 msgstr[0] "%(n)s persona la segue"
 msgstr[1] "%(n)s persone la seguono"
 
+#, python-format
+msgid "Hi %(name)s, connect your member profile"
+msgstr "Ciao %(name)s, collega il tuo profilo socio"
+
+#, python-format
+msgid ""
+"<strong>%(location)s</strong> has registered you as a member. Log in or "
+"create an account to link your profile, access members-only activities and "
+"follow its tables and events."
+msgstr ""
+"<strong>%(location)s</strong> ti ha registrato come socio. Accedi o crea un "
+"account per collegare il tuo profilo, partecipare alle attività riservate ai "
+"soci e seguire i suoi tavoli ed eventi."
+
+msgid "You can use any email address or Google account on Board-Gamers."
+msgstr "Puoi usare qualsiasi indirizzo email o account Google su Board-Gamers."
+
+#, python-format
+msgid "Hi %(name)s, link your account"
+msgstr "Ciao %(name)s, collega il tuo account"
+
+#, python-format
+msgid ""
+"Confirm to link your account <strong>%(nick)s</strong> to your member "
+"profile at <strong>%(location)s</strong>. You will also follow the "
+"association to hear about new tables and events."
+msgstr ""
+"Conferma per collegare il tuo account <strong>%(nick)s</strong> al tuo "
+"profilo socio presso <strong>%(location)s</strong>. Seguirai anche "
+"l’associazione per ricevere avvisi su nuovi tavoli ed eventi."
+
+msgid "Connecting…"
+msgstr "Collegamento in corso…"
+
+#, python-format
+msgid "Not %(nick)s? Log out and switch account"
+msgstr "Non sei %(nick)s? Esci e cambia account"
+
+msgid "Already connected"
+msgstr "Già collegato"
+
+#, python-format
+msgid ""
+"Your account is already linked to your member profile at "
+"<strong>%(location)s</strong>."
+msgstr ""
+"Il tuo account è già collegato al tuo profilo socio presso "
+"<strong>%(location)s</strong>."
+
+msgid "Invitation already used"
+msgstr "Invito già utilizzato"
+
+#, python-format
+msgid ""
+"This member profile at <strong>%(location)s</strong> is already linked to an "
+"account. If you think this is a mistake, contact the association managers."
+msgstr ""
+"Questo profilo socio presso <strong>%(location)s</strong> è già collegato a "
+"un account. Se pensi si tratti di un errore, contatta i gestori "
+"dell’associazione."
+
+msgid "Already a member"
+msgstr "Sei già socio"
+
+#, python-format
+msgid ""
+"Your account is already linked to a member record at <strong>%(location)s</"
+"strong>. Contact the association managers if you have a duplicate record."
+msgstr ""
+"Il tuo account è già collegato a una scheda socio presso <strong>"
+"%(location)s</strong>. Contatta i gestori dell’associazione se hai una "
+"scheda duplicata."
+
+msgid "Invalid or expired invitation"
+msgstr "Invito non valido o scaduto"
+
+#, python-format
+msgid ""
+"This invitation link is no longer valid or has expired. Ask the managers of "
+"<strong>%(location)s</strong> to send you a new link."
+msgstr ""
+"Questo link di invito non è più valido o è scaduto. Chiedi ai gestori di "
+"<strong>%(location)s</strong> di inviarti un nuovo link."
+
 msgid "Edit location"
 msgstr "Modifica associazione"
 
@@ -5846,6 +5988,43 @@ msgstr "Non sarai più il titolare di questa associazione."
 msgid "Add member"
 msgstr "Aggiungi socio"
 
+msgid "Invite to connect account"
+msgstr "Invita a collegare l’account"
+
+#, python-format
+msgid "Invitation sent on %(date)s."
+msgstr "Invito inviato il %(date)s."
+
+msgid ""
+"Not linked to a Board-Gamers account yet. Send a personal link valid for 30 "
+"days."
+msgstr ""
+"Non ancora collegato a un account Board-Gamers. Invia un link personale "
+"valido per 30 giorni."
+
+msgid "Send new invite"
+msgstr "Invia nuovo invito"
+
+msgid "Send invite"
+msgstr "Invia invito"
+
+msgid "Sending…"
+msgstr "Invio in corso…"
+
+msgid "Add an email address above and save to send an invitation."
+msgstr "Aggiungi un indirizzo email qui sopra e salva per poter inviare un invito."
+
+#, python-format
+msgid ""
+"You can send a new invitation %(days)s days after the previous one (or "
+"immediately if you update the email address)."
+msgstr ""
+"Puoi inviare un nuovo invito %(days)s giorni dopo il precedente (oppure "
+"subito se aggiorni l’indirizzo email)."
+
+msgid "Daily invitation limit reached for this location. Try again tomorrow."
+msgstr "Limite giornaliero di inviti raggiunto per questa associazione. Riprova domani."
+
 msgid "Membership history"
 msgstr "Storico delle adesioni"
 
@@ -5907,6 +6086,58 @@ msgstr "Firma \"%(name)s\""
 
 msgid "Delete membership"
 msgstr "Elimina adesione"
+
+msgid ""
+"Send a personal 30-day link to unlinked members so they can connect their "
+"account and follow your location."
+msgstr ""
+"Invia un link personale valido 30 giorni ai soci non collegati così possono "
+"collegare il loro account e seguire la tua associazione."
+
+msgid "Member invites"
+msgstr "Inviti ai soci"
+
+#, python-format
+msgid ""
+"Daily quota remaining: <strong>%(remaining)s of %(limit)s</strong> "
+"invitations (rolling 24 hours)."
+msgstr ""
+"Quota giornaliera residua: <strong>%(remaining)s su %(limit)s</strong> "
+"inviti (ultime 24 ore)."
+
+#, python-format
+msgid ""
+"You can send up to %(batch)s invitations at a time. Each member can be "
+"invited again after %(days)s days."
+msgstr ""
+"Puoi inviare fino a %(batch)s inviti per volta. Ogni socio può essere "
+"invitato di nuovo dopo %(days)s giorni."
+
+msgid "No unlinked members with an email address."
+msgstr "Nessun socio non collegato con indirizzo email."
+
+msgid ""
+"Members who already have a linked account or have no email address do not "
+"appear here."
+msgstr ""
+"I soci già collegati a un account o privi di indirizzo email non compaiono "
+"qui."
+
+msgid "Select eligible"
+msgstr "Seleziona invitabili"
+
+msgid "Send invitations"
+msgstr "Invia inviti"
+
+msgid "Recently invited"
+msgstr "Invitato di recente"
+
+msgid "Invited before"
+msgstr "Già invitato"
+
+#, python-format
+msgid "Last sent %(date)s"
+msgstr "Ultimo invio %(date)s"
 
 msgid "Member tools"
 msgstr "Strumenti soci"
@@ -8952,6 +9183,9 @@ msgstr "Scaduti"
 msgid "Documents"
 msgstr "Documenti"
 
+msgid "Invites"
+msgstr "Inviti"
+
 #, python-format
 msgid "Members – %(name)s"
 msgstr "Soci – %(name)s"
@@ -8984,6 +9218,93 @@ msgstr "Socio – %(name)s"
 
 msgid "Member updated successfully."
 msgstr "Socio aggiornato con successo."
+
+#, python-format
+msgid "Invitation sent to %(email)s."
+msgstr "Invito inviato a %(email)s."
+
+msgid "This member is already linked to an account."
+msgstr "Questo socio è già collegato a un account."
+
+msgid "Add an email address before sending an invitation."
+msgstr "Aggiungi un indirizzo email prima di inviare un invito."
+
+#, python-format
+msgid ""
+"An invitation was already sent to this member within the last %(days)d days."
+msgstr ""
+"Un invito è già stato inviato a questo socio negli ultimi %(days)d giorni."
+
+#, python-format
+msgid ""
+"Daily invitation limit (%(max)d) reached for this location. Try again "
+"tomorrow."
+msgstr ""
+"Limite giornaliero di inviti (%(max)d) raggiunto per questa associazione. "
+"Riprova domani."
+
+msgid "Could not send the invitation email. Please try again later."
+msgstr "Impossibile inviare l’email di invito. Riprova più tardi."
+
+#, python-format
+msgid "Member invites – %(name)s"
+msgstr "Inviti ai soci – %(name)s"
+
+msgid "Select at least one member to invite."
+msgstr "Seleziona almeno un socio da invitare."
+
+#, python-format
+msgid "%(n)d invitation email sent."
+msgid_plural "%(n)d invitation emails sent."
+msgstr[0] "%(n)d email di invito inviata."
+msgstr[1] "%(n)d email di invito inviate."
+
+#, python-format
+msgid "%(n)d over daily limit"
+msgid_plural "%(n)d over daily limit"
+msgstr[0] "%(n)d oltre il limite giornaliero"
+msgstr[1] "%(n)d oltre il limite giornaliero"
+
+#, python-format
+msgid "%(n)d over per-send limit"
+msgid_plural "%(n)d over per-send limit"
+msgstr[0] "%(n)d oltre il limite per invio"
+msgstr[1] "%(n)d oltre il limite per invio"
+
+#, python-format
+msgid "%(n)d recently invited"
+msgid_plural "%(n)d recently invited"
+msgstr[0] "%(n)d invitato di recente"
+msgstr[1] "%(n)d invitati di recente"
+
+#, python-format
+msgid "%(n)d failed to send"
+msgid_plural "%(n)d failed to send"
+msgstr[0] "%(n)d invio non riuscito"
+msgstr[1] "%(n)d invii non riusciti"
+
+#, python-format
+msgid "Some invitations were not sent: %(details)s."
+msgstr "Alcuni inviti non sono stati inviati: %(details)s."
+
+msgid "No invitations were sent."
+msgstr "Nessun invito inviato."
+
+#, python-format
+msgid "Member invitation – %(name)s"
+msgstr "Invito socio – %(name)s"
+
+#, python-format
+msgid ""
+"Your account is now linked to %(location)s. You are now following this "
+"location."
+msgstr ""
+"Il tuo account è ora collegato a %(location)s. Da ora segui anche questa "
+"associazione."
+
+#, python-format
+msgid "Your account is already linked to %(location)s."
+msgstr "Il tuo account è già collegato a %(location)s."
 
 #, python-format
 msgid "Add Member – %(name)s"
@@ -10278,9 +10599,6 @@ msgstr "Collega account"
 #~ msgid "Link the events that take place during the festival."
 #~ msgstr "Collega gli eventi che si svolgono durante la manifestazione."
 
-#~ msgid "Accept invitation"
-#~ msgstr "Accetta invito"
-
 #~ msgid "Pending festival request"
 #~ msgstr "Richiesta alla manifestazione in attesa"
 
@@ -10293,9 +10611,6 @@ msgstr "Collega account"
 #~ msgstr ""
 #~ "Chiedi di includere questo evento in una manifestazione. Le sue giornate "
 #~ "devono rientrare nel calendario della manifestazione."
-
-#~ msgid "Invited event"
-#~ msgstr "Evento invitato"
 
 #~ msgid "Withdraw invitation"
 #~ msgstr "Ritira invito"
@@ -10759,9 +11074,6 @@ msgstr "Collega account"
 
 #~ msgid "My Tables - Board-Gamers.com"
 #~ msgstr "I Miei Tavoli - Board-Gamers.com"
-
-#~ msgid "Notifications - Board-Gamers.com"
-#~ msgstr "Notifiche - Board-Gamers.com"
 
 #~ msgid "My Memberships - Board-Gamers.com"
 #~ msgstr "Le Mie Iscrizioni - Board-Gamers.com"

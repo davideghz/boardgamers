@@ -48,7 +48,7 @@ from webapp.services.manager_todo import manager_todo
 from webapp.services.viewer import MANAGER, get_viewer
 from webapp.services.station_conflicts import station_conflict_ids
 from webapp.services.tables import reopen_location_leaderboards
-from webapp.views.auth_views import get_next_url, get_verify_code_url
+from webapp.views.auth_views import get_login_url, get_next_url, get_verify_code_url
 from webapp.views.event_views import (
     LIBRARY_MANAGE_PAGE, answer_link_request, library_context, library_list_query, upcoming_events_queryset,
 )
@@ -786,6 +786,8 @@ class LocationManageMembersView(LoginRequiredMixin, generic.DetailView):
                  'url': reverse('location-manage-members-settings', args=[slug])},
                 {'label': _("Documents"), 'icon': 'document',
                  'url': reverse('location-membership-documents', args=[slug])},
+                {'label': _("Invites"), 'icon': 'send',
+                 'url': reverse('location-manage-members-invites', args=[slug])},
                 {'label': _("Import and export"), 'icon': 'arrows',
                  'url': reverse('location-manage-members-transfer', args=[slug])},
             ],
@@ -884,6 +886,16 @@ def _member_documents_context(member):
     }
 
 
+def _member_invite_context(location, member):
+    can_invite, invite_block_reason = memberships_service.can_send_invite(member)
+    return {
+        'can_invite': can_invite,
+        'invite_block_reason': invite_block_reason,
+        'remaining_invite_quota': memberships_service.remaining_daily_invite_quota(location),
+        'invite_cooldown_days': memberships_service.MEMBER_INVITE_COOLDOWN_DAYS,
+    }
+
+
 class MemberDetailEditView(LoginRequiredMixin, View):
     """View to see and edit a member's details (GET+POST). Accessible to owners and managers."""
 
@@ -914,6 +926,7 @@ class MemberDetailEditView(LoginRequiredMixin, View):
             'memberships': memberships,
             'membership_forms': membership_forms,
             **_member_documents_context(member),
+            **_member_invite_context(location, member),
             'meta': Meta(
                 title=_("Member – %(name)s") % {'name': member.full_name},
             ),
@@ -923,10 +936,15 @@ class MemberDetailEditView(LoginRequiredMixin, View):
         location = get_object_or_404(Location, slug=slug)
         self._check_permission(request, location)
         member = get_object_or_404(Member, uuid=member_uuid, location=location)
+        previous_email = (member.email or '').strip().lower()
         memberships = member.memberships.select_related('approved_by').all()
         form = MemberForm(request.POST, instance=member)
         if form.is_valid():
-            form.save()
+            updated = form.save(commit=False)
+            # Fixing a typo in email resets invite cooldown so managers can resend right away.
+            if (updated.email or '').strip().lower() != previous_email:
+                updated.invite_sent_at = None
+            updated.save()
             messages.success(request, _("Member updated successfully."))
             return redirect('location-manage-members', slug=location.slug)
         membership_forms = {
@@ -945,10 +963,203 @@ class MemberDetailEditView(LoginRequiredMixin, View):
             'memberships': memberships,
             'membership_forms': membership_forms,
             **_member_documents_context(member),
+            **_member_invite_context(location, member),
             'meta': Meta(
                 title=_("Member – %(name)s") % {'name': member.full_name},
             ),
         })
+
+
+class SendMemberInviteView(LoginRequiredMixin, View):
+    """Send a signed email invitation to a single unlinked member (POST only)."""
+
+    def post(self, request, slug, member_uuid):
+        location = get_object_or_404(Location, slug=slug)
+        _check_location_manager(request, location)
+        member = get_object_or_404(Member, uuid=member_uuid, location=location)
+        sender_lang = request.user.user_profile.preferred_language
+        summary = memberships_service.send_member_invites(location, [member], sender_language=sender_lang)
+        if summary['sent']:
+            messages.success(request, _("Invitation sent to %(email)s.") % {'email': member.email})
+        elif summary['skipped_linked']:
+            messages.info(request, _("This member is already linked to an account."))
+        elif summary['skipped_no_email']:
+            messages.warning(request, _("Add an email address before sending an invitation."))
+        elif summary['skipped_cooldown']:
+            messages.warning(
+                request,
+                _("An invitation was already sent to this member within the last %(days)d days.")
+                % {'days': memberships_service.MEMBER_INVITE_COOLDOWN_DAYS},
+            )
+        elif summary['skipped_quota']:
+            messages.warning(
+                request,
+                _("Daily invitation limit (%(max)d) reached for this location. Try again tomorrow.")
+                % {'max': memberships_service.MAX_INVITES_PER_LOCATION_PER_DAY},
+            )
+        else:
+            messages.error(
+                request,
+                _("Could not send the invitation email. Please try again later."),
+                extra_tags='danger',
+            )
+        return redirect('location-member-detail', slug=location.slug, member_uuid=member.uuid)
+
+
+class LocationManageMemberInvitesView(LoginRequiredMixin, View):
+    """Bulk email invitations for unlinked members with an email address (Phase 3c)."""
+
+    template_name = 'locations/location_manage_member_invites.html'
+
+    def get(self, request, slug):
+        location = get_object_or_404(Location, slug=slug)
+        _check_location_manager(request, location)
+        now = timezone.now()
+        remaining_quota = memberships_service.remaining_daily_invite_quota(location, now=now)
+        max_selectable = min(remaining_quota, memberships_service.MAX_INVITES_PER_BATCH)
+
+        rows = []
+        eligible_count = 0
+        prechecked = 0
+        for member in memberships_service.unlinked_members_with_email(location):
+            allowed, reason = memberships_service.can_send_invite(member, now=now)
+            checked = False
+            if allowed:
+                eligible_count += 1
+                if prechecked < max_selectable:
+                    checked = True
+                    prechecked += 1
+            rows.append({
+                'member': member,
+                'can_invite': allowed,
+                'reason': reason,
+                'checked': checked,
+            })
+
+        return render(request, self.template_name, {
+            'location': location,
+            'rows': rows,
+            'eligible_count': eligible_count,
+            'remaining_quota': remaining_quota,
+            'daily_limit': memberships_service.MAX_INVITES_PER_LOCATION_PER_DAY,
+            'batch_limit': memberships_service.MAX_INVITES_PER_BATCH,
+            'cooldown_days': memberships_service.MEMBER_INVITE_COOLDOWN_DAYS,
+            'meta': Meta(title=_("Member invites – %(name)s") % {'name': location.name}),
+        })
+
+    def post(self, request, slug):
+        location = get_object_or_404(Location, slug=slug)
+        _check_location_manager(request, location)
+        raw_uuids = request.POST.getlist('members')
+        valid_uuids = []
+        for raw in raw_uuids:
+            try:
+                valid_uuids.append(uuid.UUID(raw))
+            except ValueError:
+                continue
+        if not valid_uuids:
+            messages.warning(request, _("Select at least one member to invite."))
+            return redirect('location-manage-members-invites', slug=location.slug)
+
+        selected = list(
+            Member.objects.filter(location=location, uuid__in=valid_uuids)
+            .order_by('invite_sent_at', 'last_name', 'first_name', 'pk')
+        )
+        sender_lang = request.user.user_profile.preferred_language
+        summary = memberships_service.send_member_invites(location, selected, sender_language=sender_lang)
+        if summary['sent']:
+            messages.success(
+                request,
+                ngettext(
+                    '%(n)d invitation email sent.',
+                    '%(n)d invitation emails sent.',
+                    summary['sent'],
+                ) % {'n': summary['sent']},
+            )
+        skipped_parts = []
+        if summary['skipped_quota']:
+            skipped_parts.append(
+                ngettext('%(n)d over daily limit', '%(n)d over daily limit', summary['skipped_quota'])
+                % {'n': summary['skipped_quota']}
+            )
+        if summary['skipped_batch']:
+            skipped_parts.append(
+                ngettext('%(n)d over per-send limit', '%(n)d over per-send limit', summary['skipped_batch'])
+                % {'n': summary['skipped_batch']}
+            )
+        if summary['skipped_cooldown']:
+            skipped_parts.append(
+                ngettext('%(n)d recently invited', '%(n)d recently invited', summary['skipped_cooldown'])
+                % {'n': summary['skipped_cooldown']}
+            )
+        if summary['failed']:
+            skipped_parts.append(
+                ngettext('%(n)d failed to send', '%(n)d failed to send', summary['failed'])
+                % {'n': summary['failed']}
+            )
+        if skipped_parts:
+            messages.warning(
+                request,
+                _("Some invitations were not sent: %(details)s.") % {'details': ', '.join(skipped_parts)},
+            )
+        elif not summary['sent']:
+            messages.info(request, _("No invitations were sent."))
+        return redirect('location-manage-members-invites', slug=location.slug)
+
+
+class AcceptMemberInviteView(View):
+    """Landing and confirmation page for a signed member invitation link (Phase 3c)."""
+
+    template_name = 'locations/location_accept_member_invite.html'
+
+    def _state(self, request, location, member):
+        if member is None:
+            return 'invalid'
+        if not request.user.is_authenticated:
+            return 'already_linked_other' if member.user_profile_id is not None else 'anonymous'
+        profile = request.user.user_profile
+        if member.user_profile_id == profile.pk:
+            return 'already_linked_to_me'
+        if member.user_profile_id is not None:
+            return 'already_linked_other'
+        if Member.objects.filter(location=location, user_profile=profile).exists():
+            return 'user_already_member'
+        return 'ready'
+
+    def _render(self, request, location, member, state):
+        return render(request, self.template_name, {
+            'location': location,
+            'member_first_name': member.first_name if member is not None else '',
+            'state': state,
+            'meta': Meta(title=_("Member invitation – %(name)s") % {'name': location.name}),
+        })
+
+    def get(self, request, slug, token):
+        location = get_object_or_404(Location, slug=slug)
+        member = memberships_service.resolve_member_invite(location, token)
+        state = self._state(request, location, member)
+        return self._render(request, location, member, state)
+
+    def post(self, request, slug, token):
+        location = get_object_or_404(Location, slug=slug)
+        if not request.user.is_authenticated:
+            return redirect(get_login_url(request.get_full_path()))
+
+        outcome, member = memberships_service.accept_member_invite(
+            request.user.user_profile, location, token,
+        )
+        if outcome == 'linked':
+            request.session['prompt_push'] = True
+            messages.success(
+                request,
+                _("Your account is now linked to %(location)s. You are now following this location.")
+                % {'location': location.name},
+            )
+            return redirect('location-detail', slug=location.slug)
+        if outcome == 'already_linked_to_me':
+            messages.info(request, _("Your account is already linked to %(location)s.") % {'location': location.name})
+            return redirect('location-detail', slug=location.slug)
+        return self._render(request, location, member, outcome)
 
 
 class AddMemberView(LoginRequiredMixin, View):
