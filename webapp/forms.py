@@ -19,6 +19,7 @@ from django_recaptcha.widgets import ReCaptchaV2Checkbox, ReCaptchaV2Invisible
 from webapp.models import Table, TableLink, UserProfile, Comment, Player, Location, GuestProfile, Member, Membership, MembershipDocument, Game, LocationGame, PlayArea, Festival, FestivalDate, Sponsor, Event, EventDate, PhysicalTable, EventTableCategory, EventGame, EventGameTag, LocationGameTag, LocationNetwork, Network, Banner
 from webapp.services.duplication import MAX_DUPLICATES
 from webapp.services.game_library_csv import read_game_library_csv
+from webapp.services.members_csv import MAX_CSV_SIZE_BYTES, read_members_csv
 from webapp.services.game_loans import active_members, default_loan_due_date, member_profiles
 from webapp.services.images import COVER_MAX_SIDE, COVER_UPLOAD_MAX_BYTES, COVER_UPLOAD_MAX_JPEG_PIXELS, COVER_UPLOAD_MAX_PIXELS, \
     validate_network_logo
@@ -2127,6 +2128,70 @@ class LocationGamesCSVImportForm(TailwindForm):
         except UnicodeDecodeError as error:
             raise ValidationError(_("Save the CSV file with UTF-8 encoding and try again.")) from error
         return read_game_library_csv(text)
+
+
+class LocationMembersCSVUploadForm(TailwindForm):
+    csv_file = FileField(label=_('CSV file'), widget=FileInput(attrs={
+        'accept': '.csv,text/csv',
+        'class': 'block w-full text-sm text-content-soft file:mr-3 file:rounded-lg file:border-0 '
+                 'file:bg-surface-input file:px-3 file:py-2 file:font-semibold file:text-content',
+    }))
+
+    def clean_csv_file(self):
+        upload = self.cleaned_data['csv_file']
+        if upload.size > MAX_CSV_SIZE_BYTES:
+            raise ValidationError(_("The CSV file must be 5 MB or smaller."))
+        try:
+            text = upload.read().decode('utf-8-sig')
+        except UnicodeDecodeError as error:
+            raise ValidationError(_("Save the CSV file with UTF-8 encoding and try again.")) from error
+        return read_members_csv(text)
+
+
+class LocationMembersCSVConfirmForm(TailwindForm):
+    """Confirmation step for a members CSV import, with an optional default membership period."""
+    import_token = CharField(widget=HiddenInput())
+    default_membership_enabled = BooleanField(
+        required=False,
+        label=_('Add active membership to rows without a period'),
+    )
+    default_start_date = DateField(
+        required=False,
+        label=_('Start Date'),
+        widget=CustomDateInputWidget(),
+    )
+    default_end_date = DateField(
+        required=False,
+        label=_('End Date'),
+        widget=CustomDateInputWidget(),
+    )
+    default_signed_document = BooleanField(
+        required=False,
+        label=_('Signed document received'),
+    )
+
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get('default_membership_enabled'):
+            start = cleaned.get('default_start_date')
+            end = cleaned.get('default_end_date')
+            if not start:
+                self.add_error('default_start_date', _('Start date is required when status is Active.'))
+            if not end:
+                self.add_error('default_end_date', _('End date is required when status is Active.'))
+            if start and end and end < start:
+                self.add_error('default_end_date', _('End date cannot be earlier than start date.'))
+        return cleaned
+
+    def default_membership(self):
+        if not self.cleaned_data.get('default_membership_enabled'):
+            return None
+        return {
+            'status': Membership.ACTIVE,
+            'start_date': self.cleaned_data['default_start_date'],
+            'end_date': self.cleaned_data['default_end_date'],
+            'signed_document': bool(self.cleaned_data.get('default_signed_document')),
+        }
 
 
 class BGGCollectionImportForm(TailwindForm):

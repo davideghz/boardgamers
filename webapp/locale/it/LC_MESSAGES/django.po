@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-19 16:14+0100\n"
+"POT-Creation-Date: 2026-12-20 09:53+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -733,6 +733,12 @@ msgstr "Il file CSV deve essere al massimo di 5 MB."
 
 msgid "Save the CSV file with UTF-8 encoding and try again."
 msgstr "Salva il file CSV con codifica UTF-8 e riprova."
+
+msgid "Add active membership to rows without a period"
+msgstr "Aggiungi adesione attiva alle righe senza periodo"
+
+msgid "End date cannot be earlier than start date."
+msgstr "La data di fine non può essere precedente alla data di inizio."
 
 msgid "Tag for the imported games"
 msgstr "Tag per i giochi importati"
@@ -2301,6 +2307,97 @@ msgid ""
 msgstr ""
 "Firmato da un esercente la responsabilità genitoriale per conto del minore "
 "%(name)s."
+
+msgid "Username"
+msgstr "Username"
+
+msgid "Membership Status"
+msgstr "Stato dell’adesione"
+
+#, python-format
+msgid "The CSV contains duplicate columns for «%(column)s»."
+msgstr "Il file CSV contiene colonne duplicate per «%(column)s»."
+
+msgid ""
+"The CSV must contain columns for First Name (Nome) and Last Name (Cognome)."
+msgstr ""
+"Il file CSV deve contenere le colonne Nome (First Name) e Cognome (Last "
+"Name)."
+
+msgid "First name is required."
+msgstr "Il nome è obbligatorio."
+
+msgid "First name is too long (max 100 characters)."
+msgstr "Il nome è troppo lungo (massimo 100 caratteri)."
+
+msgid "Last name is required."
+msgstr "Il cognome è obbligatorio."
+
+msgid "Last name is too long (max 100 characters)."
+msgstr "Il cognome è troppo lungo (massimo 100 caratteri)."
+
+#, python-format
+msgid "Invalid fiscal code «%(value)s»."
+msgstr "Codice fiscale non valido: «%(value)s»."
+
+msgid "Email is too long."
+msgstr "L’indirizzo email è troppo lungo."
+
+#, python-format
+msgid "Invalid email «%(value)s»."
+msgstr "Indirizzo email non valido: «%(value)s»."
+
+#, python-format
+msgid "Invalid phone number «%(value)s»."
+msgstr "Numero di telefono non valido: «%(value)s»."
+
+#, python-format
+msgid "Invalid date of birth «%(value)s»."
+msgstr "Data di nascita non valida: «%(value)s»."
+
+#, python-format
+msgid "Province must be at most 2 letters («%(value)s»)."
+msgstr "La provincia deve avere al massimo 2 lettere («%(value)s»)."
+
+#, python-format
+msgid "Value for %(field)s is too long (max %(max)s characters)."
+msgstr "Il valore per %(field)s è troppo lungo (massimo %(max)s caratteri)."
+
+#, python-format
+msgid "Unknown membership status «%(value)s»."
+msgstr "Stato dell’adesione non riconosciuto: «%(value)s»."
+
+#, python-format
+msgid "Invalid start date «%(value)s»."
+msgstr "Data di inizio non valida: «%(value)s»."
+
+#, python-format
+msgid "Invalid end date «%(value)s»."
+msgstr "Data di fine non valida: «%(value)s»."
+
+#, python-format
+msgid "Invalid value for signed document «%(value)s»."
+msgstr "Valore non valido per il modulo firmato: «%(value)s»."
+
+msgid "Provide both start date and end date, or specify a membership status."
+msgstr ""
+"Indica sia la data di inizio che la data di fine, oppure specifica lo stato "
+"dell’adesione."
+
+msgid "Start date and end date are required when membership status is Active."
+msgstr ""
+"Data di inizio e data di fine sono obbligatorie se lo stato dell’adesione è "
+"attivo."
+
+msgid "More than one existing member matches this row; update it manually."
+msgstr "Più soci esistenti corrispondono a questa riga: aggiornala a mano."
+
+#, python-format
+msgid ""
+"Fiscal code «%(code)s» already belongs to another member of this location."
+msgstr ""
+"Il codice fiscale «%(code)s» appartiene già a un altro socio di questa "
+"associazione."
 
 #, python-format
 msgid "New event: %(name)s"
@@ -5824,6 +5921,9 @@ msgstr ""
 msgid "Documents"
 msgstr "Documenti"
 
+msgid "Import / Export"
+msgstr "Importa / Esporta"
+
 msgid "Search by name, email, code…"
 msgstr "Cerca per nome, email, codice…"
 
@@ -5848,11 +5948,11 @@ msgstr "Nessuna adesione"
 msgid "No members yet"
 msgstr "Ancora nessun socio."
 
-msgid "Add the first member manually or wait for membership requests."
-msgstr "Aggiungi il primo socio a mano o attendi le richieste di adesione."
-
-msgid "Download CSV"
-msgstr "Scarica CSV"
+msgid ""
+"Add the first member manually, import a CSV, or wait for membership requests."
+msgstr ""
+"Aggiungi il primo socio a mano, importa un CSV o attendi le richieste di "
+"adesione."
 
 msgid "Approve membership"
 msgstr "Approva adesione"
@@ -5865,6 +5965,190 @@ msgstr "Puoi approvare anche senza: lo spunterai più avanti."
 
 msgid "Approve"
 msgstr "Approva"
+
+msgid ""
+"Upload a members export or a UTF-8 CSV with First Name and Last Name "
+"columns. You will review every row before saving."
+msgstr ""
+"Carica un export dei soci o un CSV UTF-8 con le colonne Nome e Cognome. "
+"Potrai controllare ogni riga prima di salvare."
+
+msgid "Reading CSV…"
+msgstr "Lettura CSV…"
+
+msgid ""
+"Accepts comma (,) or semicolon (;) separators, UTF-8 encoding, up to 1000 "
+"rows."
+msgstr ""
+"Accetta separatore virgola (,) o punto e virgola (;), codifica UTF-8, fino a "
+"1000 righe."
+
+msgid "Download CSV template"
+msgstr "Scarica modello CSV"
+
+#, python-format
+msgid "Imported column (%(counter)s)"
+msgid_plural "Imported columns (%(counter)s)"
+msgstr[0] "Colonna importata (%(counter)s)"
+msgstr[1] "Colonne importate (%(counter)s)"
+
+#, python-format
+msgid "Ignored column (%(counter)s)"
+msgid_plural "Ignored columns (%(counter)s)"
+msgstr[0] "Colonna ignorata (%(counter)s)"
+msgstr[1] "Colonne ignorate (%(counter)s)"
+
+msgid "The CSV contains no member rows."
+msgstr "Il CSV non contiene righe di soci."
+
+msgid "Filter rows"
+msgstr "Filtra righe"
+
+msgid "New"
+msgstr "Nuovo"
+
+msgid "Update"
+msgstr "Aggiorna"
+
+msgid "Skipped duplicates"
+msgstr "Duplicati saltati"
+
+msgid "Errors"
+msgstr "Errori"
+
+msgid "Filter by name, email, fiscal code…"
+msgstr "Filtra per nome, email, codice fiscale…"
+
+msgid "Duplicate (skipped)"
+msgstr "Duplicato (saltato)"
+
+msgid "Error"
+msgstr "Errore"
+
+#, python-format
+msgid ""
+"Updates existing member <strong>%(name)s</strong> (only non-empty fields)."
+msgstr ""
+"Aggiorna il socio esistente <strong>%(name)s</strong> (solo i campi non "
+"vuoti)."
+
+#, python-format
+msgid "Already linked to <strong>%(nick)s</strong>."
+msgstr "Già collegato a <strong>%(nick)s</strong>."
+
+#, python-format
+msgid ""
+"Skipped: same fiscal code as line #%(line)s (%(name)s). Only line #%(line)s "
+"will be imported."
+msgstr ""
+"Saltata: stesso codice fiscale della riga #%(line)s (%(name)s). Verrà "
+"importata solo la riga #%(line)s."
+
+#, python-format
+msgid ""
+"Skipped: same email as line #%(line)s (%(name)s). Only line #%(line)s will "
+"be imported."
+msgstr ""
+"Saltata: stessa email della riga #%(line)s (%(name)s). Verrà importata solo "
+"la riga #%(line)s."
+
+#, python-format
+msgid ""
+"Skipped: same name and date of birth as line #%(line)s (%(name)s). Only line "
+"#%(line)s will be imported."
+msgstr ""
+"Saltata: stesso nome, cognome e data di nascita della riga #%(line)s "
+"(%(name)s). Verrà importata solo la riga #%(line)s."
+
+#, python-format
+msgid ""
+"Skipped: matches the same existing member as line #%(line)s (%(name)s). Only "
+"line #%(line)s will be imported."
+msgstr ""
+"Saltata: corrisponde allo stesso socio esistente della riga #%(line)s "
+"(%(name)s). Verrà importata solo la riga #%(line)s."
+
+#, python-format
+msgid ""
+"This row will be imported; duplicate line #%(lines)s in the file will be "
+"skipped."
+msgid_plural ""
+"This row will be imported; duplicate lines #%(lines)s in the file will be "
+"skipped."
+msgstr[0] ""
+"Questa riga verrà importata; la riga duplicata #%(lines)s nel file verrà "
+"saltata."
+msgstr[1] ""
+"Questa riga verrà importata; le righe duplicate #%(lines)s nel file verranno "
+"saltate."
+
+#, python-format
+msgid "Link to account <strong>%(nick)s</strong> (verified email match)"
+msgstr "Collega all’account <strong>%(nick)s</strong> (email verificata)"
+
+#, python-format
+msgid "Link to account <strong>%(nick)s</strong> (username match)"
+msgstr "Collega all’account <strong>%(nick)s</strong> (username)"
+
+msgid "Import summary"
+msgstr "Riepilogo importazione"
+
+msgid "New members"
+msgstr "Nuovi soci"
+
+msgid "Existing members to update"
+msgstr "Soci esistenti da aggiornare"
+
+msgid "Proposed account links"
+msgstr "Collegamenti account proposti"
+
+msgid "Duplicates (skipped)"
+msgstr "Duplicati (saltati)"
+
+msgid "Errors (skipped)"
+msgstr "Errori (saltati)"
+
+#, python-format
+msgid "Applies to %(counter)s row without dates or status in the file."
+msgid_plural "Applies to %(counter)s rows without dates or status in the file."
+msgstr[0] "Si applica a %(counter)s riga senza date o stato nel file."
+msgstr[1] "Si applica a %(counter)s righe senza date o stato nel file."
+
+#, python-format
+msgid "Confirm import (%(counter)s member)"
+msgid_plural "Confirm import (%(counter)s members)"
+msgstr[0] "Conferma importazione (%(counter)s socio)"
+msgstr[1] "Conferma importazione (%(counter)s soci)"
+
+msgid "Importing…"
+msgstr "Importazione in corso…"
+
+msgid ""
+"Rows with errors or duplicates are skipped. No emails or notifications are "
+"sent during import."
+msgstr ""
+"Le righe con errori o duplicati vengono saltate. Durante l’importazione non "
+"vengono inviate email né notifiche."
+
+msgid ""
+"Bring existing members into the registry at once, or export the list as CSV."
+msgstr ""
+"Carica i soci esistenti nel libro soci in una volta sola, o esporta l’elenco "
+"in CSV."
+
+msgid ""
+"A members export, or any UTF-8 CSV with First Name and Last Name columns"
+msgstr "Un export dei soci, o un CSV UTF-8 con le colonne Nome e Cognome"
+
+msgid "An empty file with the column headers ready for Excel or LibreOffice"
+msgstr "Un file vuoto con le intestazioni pronte per Excel o LibreOffice"
+
+msgid "Members (CSV)"
+msgstr "Soci (CSV)"
+
+msgid ""
+"Every member with personal details, linked account and latest membership"
+msgstr "Ogni socio con anagrafica, account collegato e ultima adesione"
 
 msgid "Membership documents"
 msgstr "Documenti di adesione"
@@ -8666,11 +8950,53 @@ msgstr "Adesione aggiornata."
 msgid "New membership created."
 msgstr "Nuova adesione creata."
 
-msgid "Username"
-msgstr "Username"
+#, python-format
+msgid "Import and export – %(name)s"
+msgstr "Importa ed esporta – %(name)s"
 
-msgid "Membership Status"
-msgstr "Stato dell’adesione"
+#, python-format
+msgid "Import members from CSV – %(name)s"
+msgstr "Importa soci da CSV – %(name)s"
+
+msgid "The import preview has expired. Upload the CSV file again."
+msgstr "L’anteprima di importazione è scaduta. Carica di nuovo il file CSV."
+
+#, python-format
+msgid "%(n)d new member"
+msgid_plural "%(n)d new members"
+msgstr[0] "%(n)d nuovo socio"
+msgstr[1] "%(n)d nuovi soci"
+
+#, python-format
+msgid "%(n)d updated"
+msgid_plural "%(n)d updated"
+msgstr[0] "%(n)d aggiornato"
+msgstr[1] "%(n)d aggiornati"
+
+#, python-format
+msgid "%(n)d account linked"
+msgid_plural "%(n)d accounts linked"
+msgstr[0] "%(n)d account collegato"
+msgstr[1] "%(n)d account collegati"
+
+#, python-format
+msgid "%(n)d membership added"
+msgid_plural "%(n)d memberships added"
+msgstr[0] "%(n)d adesione aggiunta"
+msgstr[1] "%(n)d adesioni aggiunte"
+
+#, python-format
+msgid "Import completed: %(summary)s."
+msgstr "Importazione completata: %(summary)s."
+
+msgid "Import completed: no changes were made."
+msgstr "Importazione completata: nessuna modifica applicata."
+
+#, python-format
+msgid "%(n)d row was skipped because of errors or duplicates."
+msgid_plural "%(n)d rows were skipped because of errors or duplicates."
+msgstr[0] "%(n)d riga saltata per errori o duplicati."
+msgstr[1] "%(n)d righe saltate per errori o duplicati."
 
 msgid "Membership deleted."
 msgstr "Adesione eliminata."
@@ -8756,10 +9082,6 @@ msgstr "In prestito"
 msgctxt "library filter"
 msgid "Withdrawn"
 msgstr "Usciti"
-
-#, python-format
-msgid "Import and export – %(name)s"
-msgstr "Importa ed esporta – %(name)s"
 
 #, python-format
 msgid "Library settings – %(name)s"
@@ -9392,6 +9714,13 @@ msgstr ""
 msgid "Connect account"
 msgstr "Collega account"
 
+#~ msgid "Duplicate in file"
+#~ msgstr "Duplicato nel file"
+
+#, python-format
+#~ msgid "Unrecognized columns were ignored: %(columns)s."
+#~ msgstr "Colonne non riconosciute e ignorate: %(columns)s."
+
 #~ msgid "Light"
 #~ msgstr "Bassa"
 
@@ -9918,10 +10247,6 @@ msgstr "Collega account"
 #~ "Per diventare socio devi stampare questi documenti, firmarli e "
 #~ "consegnarli. Puoi riscaricarli più avanti dalla pagina delle tue adesioni."
 
-#, python-format
-#~ msgid "Import from BGG – %(name)s"
-#~ msgstr "Importa da BGG – %(name)s"
-
 #~ msgid "My tables"
 #~ msgstr "I miei tavoli"
 
@@ -9969,9 +10294,6 @@ msgstr "Collega account"
 
 #~ msgid "Date added."
 #~ msgstr "Data aggiunta."
-
-#~ msgid "Invalid date or times."
-#~ msgstr "Data o orari non validi."
 
 #~ msgctxt "location"
 #~ msgid "Created by you"
