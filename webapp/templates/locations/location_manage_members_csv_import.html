@@ -1,0 +1,352 @@
+{% extends "base_webapp.html" %}
+{% load custom_tags i18n %}
+
+{% block content %}
+  {% url 'location-manage-members-transfer' location.slug as transfer_url %}
+  {% trans "Upload a members export or a UTF-8 CSV with First Name and Last Name columns. You will review every row before saving." as page_subtitle %}
+  {% page_header _("Import from CSV") subtitle=page_subtitle back_url=transfer_url back_label=_("Import and export") %}
+
+  {# ── Upload step ─────────────────────────────────────────────────────── #}
+  <form method="post" action="{% url 'location-members-csv-import' location.slug %}"
+        enctype="multipart/form-data" class="mb-6 max-w-xl space-y-3">
+    {% csrf_token %}
+    {% error_summary upload_form %}
+    <div class="flex flex-wrap items-end gap-2">
+      <div class="min-w-0 flex-1">
+        <label for="{{ upload_form.csv_file.id_for_label }}" class="block text-sm font-semibold text-content-soft mb-1">
+          {{ upload_form.csv_file.label }}
+        </label>
+        {{ upload_form.csv_file }}
+        {% field_errors upload_form.csv_file %}
+      </div>
+      {% trans "Preview import" as preview_label %}
+      {% trans "Reading CSV…" as reading_label %}
+      {% button preview_label busy_label=reading_label %}
+    </div>
+    <p class="text-xs text-content-muted">
+      {% trans "Accepts comma (,) or semicolon (;) separators, UTF-8 encoding, up to 1000 rows." %}
+      <a href="{% url 'location-members-csv-template' location.slug %}" class="font-semibold text-link hover:underline">
+        {% trans "Download CSV template" %}
+      </a>
+    </p>
+  </form>
+
+  {% if preview %}
+    <div class="mb-6 rounded-xl border border-divider bg-surface p-4 space-y-3 text-xs">
+      <div>
+        <p class="font-semibold text-content mb-1.5">
+          {% blocktrans count counter=preview.recognized_columns|length %}Imported column ({{ counter }}){% plural %}Imported columns ({{ counter }}){% endblocktrans %}
+        </p>
+        <div class="flex flex-wrap gap-1.5">
+          {% for col in preview.recognized_columns %}
+            {% if col.same_label %}
+              {% badge col.label "success" %}
+            {% else %}
+              {% with mapped=col.header|add:" → "|add:col.label %}{% badge mapped "success" %}{% endwith %}
+            {% endif %}
+          {% endfor %}
+        </div>
+      </div>
+      {% if preview.ignored_columns %}
+        <div class="border-t border-divider pt-3">
+          <p class="font-semibold text-content mb-1.5">
+            {% blocktrans count counter=preview.ignored_columns|length %}Ignored column ({{ counter }}){% plural %}Ignored columns ({{ counter }}){% endblocktrans %}
+          </p>
+          <div class="flex flex-wrap gap-1.5">
+            {% for col in preview.ignored_columns %}
+              {% badge col "warning" %}
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+    </div>
+
+    {% if preview.total == 0 %}
+      <p class="text-sm text-content-muted rounded-xl border border-divider bg-surface px-4 py-3">
+        {% trans "The CSV contains no member rows." %}
+      </p>
+    {% else %}
+      <form method="post" action="{% url 'location-members-csv-import-confirm' location.slug %}"
+            id="members-csv-confirm-form">
+        {% csrf_token %}
+        {{ confirm_form.import_payload }}
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+
+          {# ── Preview rows ────────────────────────────────────────────── #}
+          <div class="lg:col-span-2 min-w-0 space-y-4">
+
+            {# Filter pills + quick search #}
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="flex flex-wrap gap-1.5" role="group" aria-label="{% trans 'Filter rows' %}">
+                <button type="button" data-filter="all" aria-pressed="true"
+                        class="js-csv-filter rounded-full border border-primary bg-primary/10 px-3 py-1 text-xs font-semibold text-link transition-colors">
+                  {% trans "All" %} ({{ preview.total }})
+                </button>
+                {% if preview.new_count %}
+                  <button type="button" data-filter="new" aria-pressed="false"
+                          class="js-csv-filter rounded-full border border-divider bg-surface px-3 py-1 text-xs font-semibold text-content-soft hover:bg-surface-alt transition-colors">
+                    {% trans "New" %} ({{ preview.new_count }})
+                  </button>
+                {% endif %}
+                {% if preview.update_count %}
+                  <button type="button" data-filter="update" aria-pressed="false"
+                          class="js-csv-filter rounded-full border border-divider bg-surface px-3 py-1 text-xs font-semibold text-content-soft hover:bg-surface-alt transition-colors">
+                    {% trans "Update" %} ({{ preview.update_count }})
+                  </button>
+                {% endif %}
+                {% if preview.duplicate_count %}
+                  <button type="button" data-filter="duplicate" aria-pressed="false"
+                          class="js-csv-filter rounded-full border border-divider bg-surface px-3 py-1 text-xs font-semibold text-content-soft hover:bg-surface-alt transition-colors">
+                    {% trans "Skipped duplicates" %} ({{ preview.duplicate_count }})
+                  </button>
+                {% endif %}
+                {% if preview.error_count %}
+                  <button type="button" data-filter="error" aria-pressed="false"
+                          class="js-csv-filter rounded-full border border-divider bg-surface px-3 py-1 text-xs font-semibold text-content-soft hover:bg-surface-alt transition-colors">
+                    {% trans "Errors" %} ({{ preview.error_count }})
+                  </button>
+                {% endif %}
+              </div>
+              <input type="search" id="csv-preview-search"
+                     placeholder="{% trans 'Filter by name, email, fiscal code…' %}"
+                     aria-label="{% trans 'Filter by name, email, fiscal code…' %}"
+                     class="ml-auto min-w-[12rem] flex-1 sm:flex-initial rounded-xl border border-divider bg-surface px-3 py-1.5 text-xs text-content placeholder:text-content-muted focus:outline-none focus:ring-2 focus:ring-focus/20 focus:border-focus">
+            </div>
+
+            <ul class="space-y-2" id="csv-preview-list">
+              {% for row in preview.rows %}
+                <li data-outcome="{{ row.outcome }}"
+                    data-search="{{ row.display_name|lower }} {{ row.data.email|lower }} {{ row.data.fiscal_code|lower }} {{ row.username|lower }}"
+                    class="rounded-xl border border-divider bg-surface p-3 space-y-1.5">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-xs font-mono text-content-muted">#{{ row.line }}</span>
+                    <span class="text-sm font-bold text-content">{{ row.display_name }}</span>
+                    {% if row.outcome == 'new' %}
+                      {% trans "New" as badge_label %}{% badge badge_label "info" %}
+                    {% elif row.outcome == 'update' %}
+                      {% trans "Update" as badge_label %}{% badge badge_label "success" %}
+                    {% elif row.outcome == 'duplicate' %}
+                      {% trans "Duplicate (skipped)" as badge_label %}{% badge badge_label "warning" %}
+                    {% else %}
+                      {% trans "Error" as badge_label %}{% badge badge_label "danger" %}
+                    {% endif %}
+                  </div>
+
+                  {% if row.data.fiscal_code or row.data.email or row.data.phone_number %}
+                    <p class="text-xs text-content-muted break-words">
+                      {% if row.data.fiscal_code %}<span class="font-mono">{{ row.data.fiscal_code }}</span>{% endif %}
+                      {% if row.data.fiscal_code and row.data.email %} · {% endif %}
+                      {% if row.data.email %}{{ row.data.email }}{% endif %}
+                      {% if row.data.phone_number %}{% if row.data.fiscal_code or row.data.email %} · {% endif %}{{ row.data.phone_number }}{% endif %}
+                    </p>
+                  {% endif %}
+
+                  {% if row.outcome == 'update' %}
+                    <p class="text-xs text-content-soft">
+                      {% blocktrans with name=row.matched_member_name %}Updates existing member <strong>{{ name }}</strong> (only non-empty fields).{% endblocktrans %}
+                      {% if row.matched_member_linked_nickname %}
+                        {% blocktrans with nick=row.matched_member_linked_nickname %}Already linked to <strong>{{ nick }}</strong>.{% endblocktrans %}
+                      {% endif %}
+                    </p>
+                  {% elif row.outcome == 'duplicate' %}
+                    <p class="text-xs text-warning">
+                      {% if row.duplicate_reason == 'fiscal_code' %}
+                        {% blocktrans with line=row.duplicate_of_line name=row.duplicate_of_name %}Skipped: same fiscal code as line #{{ line }} ({{ name }}). Only line #{{ line }} will be imported.{% endblocktrans %}
+                      {% elif row.duplicate_reason == 'email' %}
+                        {% blocktrans with line=row.duplicate_of_line name=row.duplicate_of_name %}Skipped: same email as line #{{ line }} ({{ name }}). Only line #{{ line }} will be imported.{% endblocktrans %}
+                      {% elif row.duplicate_reason == 'identity' %}
+                        {% blocktrans with line=row.duplicate_of_line name=row.duplicate_of_name %}Skipped: same name and date of birth as line #{{ line }} ({{ name }}). Only line #{{ line }} will be imported.{% endblocktrans %}
+                      {% else %}
+                        {% blocktrans with line=row.duplicate_of_line name=row.duplicate_of_name %}Skipped: matches the same existing member as line #{{ line }} ({{ name }}). Only line #{{ line }} will be imported.{% endblocktrans %}
+                      {% endif %}
+                    </p>
+                  {% elif row.outcome == 'error' %}
+                    <ul class="list-disc pl-4 space-y-0.5 text-xs text-danger">
+                      {% for err in row.errors %}<li>{{ err }}</li>{% endfor %}
+                    </ul>
+                  {% endif %}
+
+                  {% if row.duplicate_lines %}
+                    <p class="text-xs text-content-soft">
+                      {% blocktrans count counter=row.duplicate_lines|length with lines=row.duplicate_lines|join:", #" %}This row will be imported; duplicate line #{{ lines }} in the file will be skipped.{% plural %}This row will be imported; duplicate lines #{{ lines }} in the file will be skipped.{% endblocktrans %}
+                    </p>
+                  {% endif %}
+
+                  {% if row.membership.has_row_membership and row.outcome != 'error' and row.outcome != 'duplicate' %}
+                    <div class="flex flex-wrap items-center gap-1.5 text-xs text-content-soft">
+                      {% status_badge row.membership.status %}
+                      {% if row.membership.start_date or row.membership.end_date %}
+                        <span>{{ row.membership.start_date|default:"…" }} – {{ row.membership.end_date|default:"…" }}</span>
+                      {% endif %}
+                      {% if row.membership.signed_document %}
+                        <span>· {% trans "Signed document received" %}</span>
+                      {% endif %}
+                    </div>
+                  {% endif %}
+
+                  {% if row.proposed_link %}
+                    <label class="mt-1 flex items-start gap-2 rounded-lg border border-primary/25 bg-primary/5 px-3 py-2 text-xs text-content cursor-pointer select-none">
+                      <input type="checkbox" name="link_rows" value="{{ row.index }}"
+                             {% if row.index in checked_link_rows %}checked{% endif %}
+                             class="mt-0.5 h-4 w-4 rounded border-divider text-link focus:ring-focus cursor-pointer">
+                      <span>
+                        {% if row.proposed_link.reason == 'verified_email' %}
+                          {% blocktrans with nick=row.proposed_link.nickname %}Link to account <strong>{{ nick }}</strong> (verified email match){% endblocktrans %}
+                        {% else %}
+                          {% blocktrans with nick=row.proposed_link.nickname %}Link to account <strong>{{ nick }}</strong> (username match){% endblocktrans %}
+                        {% endif %}
+                      </span>
+                    </label>
+                  {% endif %}
+                </li>
+              {% endfor %}
+            </ul>
+          </div>
+
+          {# ── Confirmation panel ──────────────────────────────────────── #}
+          <aside class="order-first lg:order-last lg:sticky lg:top-6 rounded-xl border border-divider bg-surface p-4 space-y-4">
+            <h2 class="text-sm font-bold text-content">{% trans "Import summary" %}</h2>
+
+            {% error_summary confirm_form %}
+
+            <dl class="space-y-1.5 text-xs">
+              <div class="flex justify-between">
+                <dt class="text-content-muted">{% trans "New members" %}</dt>
+                <dd class="font-bold text-content">{{ preview.new_count }}</dd>
+              </div>
+              <div class="flex justify-between">
+                <dt class="text-content-muted">{% trans "Existing members to update" %}</dt>
+                <dd class="font-bold text-content">{{ preview.update_count }}</dd>
+              </div>
+              {% if preview.proposed_links_count %}
+                <div class="flex justify-between">
+                  <dt class="text-content-muted">{% trans "Proposed account links" %}</dt>
+                  <dd class="font-bold text-link">{{ preview.proposed_links_count }}</dd>
+                </div>
+              {% endif %}
+              {% if preview.duplicate_count %}
+                <div class="flex justify-between">
+                  <dt class="text-content-muted">{% trans "Duplicates (skipped)" %}</dt>
+                  <dd class="font-bold text-warning">{{ preview.duplicate_count }}</dd>
+                </div>
+              {% endif %}
+              {% if preview.error_count %}
+                <div class="flex justify-between">
+                  <dt class="text-content-muted">{% trans "Errors (skipped)" %}</dt>
+                  <dd class="font-bold text-danger">{{ preview.error_count }}</dd>
+                </div>
+              {% endif %}
+            </dl>
+
+            {% if preview.rows_without_membership_count or confirm_form.errors %}
+              <div class="border-t border-divider pt-3 space-y-3">
+                <label class="flex items-start gap-2 text-xs font-semibold text-content-soft cursor-pointer select-none">
+                  <input type="checkbox" name="{{ confirm_form.default_membership_enabled.html_name }}"
+                         id="{{ confirm_form.default_membership_enabled.id_for_label }}"
+                         {% if confirm_form.default_membership_enabled.value %}checked{% endif %}
+                         class="mt-0.5 h-4 w-4 rounded border-divider text-link focus:ring-focus cursor-pointer">
+                  <span>
+                    {{ confirm_form.default_membership_enabled.label }}
+                    <span class="block font-normal text-content-muted mt-0.5">
+                      {% blocktrans count counter=preview.rows_without_membership_count %}Applies to {{ counter }} row without dates or status in the file.{% plural %}Applies to {{ counter }} rows without dates or status in the file.{% endblocktrans %}
+                    </span>
+                  </span>
+                </label>
+
+                <div id="default-membership-fields" class="space-y-3 {% if not confirm_form.default_membership_enabled.value and not confirm_form.errors %}hidden{% endif %}">
+                  <div>
+                    <label class="block text-xs font-semibold text-content-soft mb-1" for="{{ confirm_form.default_start_date.id_for_label }}">
+                      {{ confirm_form.default_start_date.label }}
+                    </label>
+                    {{ confirm_form.default_start_date }}
+                    {% field_errors confirm_form.default_start_date %}
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-content-soft mb-1" for="{{ confirm_form.default_end_date.id_for_label }}">
+                      {{ confirm_form.default_end_date.label }}
+                    </label>
+                    {{ confirm_form.default_end_date }}
+                    {% field_errors confirm_form.default_end_date %}
+                  </div>
+                  <label class="flex items-center gap-2 text-xs font-semibold text-content-soft cursor-pointer select-none">
+                    <input type="checkbox" name="{{ confirm_form.default_signed_document.html_name }}"
+                           id="{{ confirm_form.default_signed_document.id_for_label }}"
+                           {% if confirm_form.default_signed_document.value %}checked{% endif %}
+                           class="h-4 w-4 rounded border-divider text-link focus:ring-focus cursor-pointer">
+                    <span>{{ confirm_form.default_signed_document.label }}</span>
+                  </label>
+                </div>
+              </div>
+            {% endif %}
+
+            <div class="pt-1 space-y-2">
+              {% blocktrans count counter=preview.importable_count asvar confirm_label %}Confirm import ({{ counter }} member){% plural %}Confirm import ({{ counter }} members){% endblocktrans %}
+              {% trans "Importing…" as busy_label %}
+              {% if preview.importable_count %}
+                {% button confirm_label busy_label=busy_label icon="check" full=True %}
+              {% else %}
+                {% button confirm_label disabled=True icon="check" full=True %}
+              {% endif %}
+              <p class="text-[11px] text-content-muted">
+                {% trans "Rows with errors or duplicates are skipped. No emails or notifications are sent during import." %}
+              </p>
+            </div>
+          </aside>
+
+        </div>
+      </form>
+    {% endif %}
+  {% endif %}
+{% endblock content %}
+
+{% block extrabodyjs %}
+  {% if preview and preview.total %}
+    <script>
+      (function () {
+        const toggle = document.getElementById('{{ confirm_form.default_membership_enabled.id_for_label }}');
+        const fieldsBox = document.getElementById('default-membership-fields');
+        if (toggle && fieldsBox) {
+          toggle.addEventListener('change', function () {
+            fieldsBox.classList.toggle('hidden', !toggle.checked);
+          });
+        }
+
+        const filterButtons = Array.from(document.querySelectorAll('.js-csv-filter'));
+        const searchInput = document.getElementById('csv-preview-search');
+        const rows = Array.from(document.querySelectorAll('#csv-preview-list > li'));
+        let activeOutcome = 'all';
+
+        function applyFilters() {
+          const query = (searchInput ? searchInput.value : '').toLowerCase().trim();
+          rows.forEach(function (row) {
+            const matchesOutcome = activeOutcome === 'all' || row.dataset.outcome === activeOutcome;
+            const matchesQuery = !query || (row.dataset.search || '').includes(query);
+            row.classList.toggle('hidden', !(matchesOutcome && matchesQuery));
+          });
+        }
+
+        filterButtons.forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            activeOutcome = btn.dataset.filter;
+            filterButtons.forEach(function (other) {
+              const active = other === btn;
+              other.setAttribute('aria-pressed', active ? 'true' : 'false');
+              other.classList.toggle('border-primary', active);
+              other.classList.toggle('bg-primary/10', active);
+              other.classList.toggle('text-link', active);
+              other.classList.toggle('border-divider', !active);
+              other.classList.toggle('bg-surface', !active);
+              other.classList.toggle('text-content-soft', !active);
+            });
+            applyFilters();
+          });
+        });
+
+        if (searchInput) {
+          searchInput.addEventListener('input', applyFilters);
+        }
+      })();
+    </script>
+  {% endif %}
+{% endblock %}

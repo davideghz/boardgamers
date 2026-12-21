@@ -1,5 +1,6 @@
 import json
 import logging
+import uuid
 from collections import defaultdict
 from datetime import date, timedelta
 
@@ -32,13 +33,14 @@ from meta.views import Meta
 from webapp.forms import LocationForm, LocationManageDataForm, AddLocationManagerForm, TransferOwnershipForm, MemberForm, ApproveMembershipForm, \
     MembershipRequestForm, MembershipEditForm, MembershipDocumentForm, LocationGameForm, LocationPermissionsForm, \
     PhysicalTableForm, LocationGameTagForm, LocationGameWithdrawalForm, BGGCollectionImportForm, AddLocationNetworkForm, \
-    LocationNetworkForm, LocationGamesCSVImportForm, LocationLibrarySettingsForm
+    LocationNetworkForm, LocationGamesCSVImportForm, LocationLibrarySettingsForm, \
+    LocationMembersCSVUploadForm, LocationMembersCSVConfirmForm
 from webapp.messages import MSG_VERIFY_EMAIL_BEFORE_PROCEEDING
 from webapp.models import Location, Table, UserProfile, Comment, Game, LocationFollower, Member, Membership, \
     MembershipDocument, LocationGame, LocationGameTag, TelegramGroupConfig, Player, Event, \
     PhysicalTable, LocationNetwork, Network, GuestProfile, ResultMode, FestivalLinkRequest
 from webapp.services.bgg import BGGCollectionError, fetch_bgg_collection, import_games_from_bgg, normalize_bgg_id
-from webapp.services import csv_export, game_loans, member_documents, memberships as memberships_service
+from webapp.services import csv_export, game_loans, member_documents, members_csv, memberships as memberships_service
 from webapp.services.appointments import ACTIVITY_CARDS, by_day, events_at, past_events
 from webapp.services.event_attendance import day_attendance
 from webapp.services.event_games import location_entries, location_library, location_library_preview
@@ -1046,6 +1048,171 @@ class DownloadMembersCSVView(LoginRequiredMixin, View):
             ])
 
         return response
+
+
+class LocationManageMembersTransferView(LoginRequiredMixin, View):
+    """Seldom used member registry tools (CSV import, CSV export, empty template)."""
+
+    def get(self, request, slug):
+        location = get_object_or_404(Location, slug=slug)
+        if not location.is_manager(request.user.user_profile):
+            raise PermissionDenied(_("You don't have permission to manage this location."))
+        return render(request, 'locations/location_manage_members_transfer.html', {
+            'location': location,
+            'meta': Meta(title=_("Import and export – %(name)s") % {'name': location.name}),
+        })
+
+
+class DownloadMembersCSVTemplateView(LoginRequiredMixin, View):
+    """Download an empty UTF-8 CSV template matching the expected member columns."""
+
+    def get(self, request, slug):
+        location = get_object_or_404(Location, slug=slug)
+        if not location.is_manager(request.user.user_profile):
+            raise PermissionDenied(_("You don't have permission to manage this location."))
+
+        response = HttpResponse(content_type='text/csv; charset=utf-8')
+        response['Content-Disposition'] = 'attachment; filename="members-template.csv"'
+        response.write('\ufeff')
+        writer = csv_export.writer(response)
+        writer.writerow([str(header) for header in members_csv.CSV_TEMPLATE_HEADERS])
+        return response
+
+
+class LocationMembersCSVImportView(LoginRequiredMixin, View):
+    """Upload a members CSV and preview created/updated members and proposed account links."""
+
+    template_name = 'locations/location_manage_members_csv_import.html'
+
+    @staticmethod
+    def preview_context(request, location, *, upload_form=None, confirm_form=None, preview=None,
+                        checked_link_rows=None):
+        if checked_link_rows is None and preview is not None:
+            # A username match is only a hint: the manager ticks it, a verified email starts ticked
+            checked_link_rows = {
+                row['index'] for row in preview['rows']
+                if row.get('proposed_link') and row['proposed_link']['reason'] == 'verified_email'
+            }
+        return {
+            'location': location,
+            'upload_form': upload_form or LocationMembersCSVUploadForm(),
+            'confirm_form': confirm_form,
+            'preview': preview,
+            'checked_link_rows': checked_link_rows or set(),
+            'meta': Meta(title=_("Import members from CSV – %(name)s") % {'name': location.name}),
+        }
+
+    def _render(self, request, location, **kwargs):
+        return render(request, self.template_name, self.preview_context(request, location, **kwargs))
+
+    def get(self, request, slug):
+        location = get_object_or_404(Location, slug=slug)
+        if not location.is_manager(request.user.user_profile):
+            raise PermissionDenied(_("You don't have permission to manage this location."))
+        return self._render(request, location)
+
+    def post(self, request, slug):
+        location = get_object_or_404(Location, slug=slug)
+        if not location.is_manager(request.user.user_profile):
+            raise PermissionDenied(_("You don't have permission to manage this location."))
+
+        upload_form = LocationMembersCSVUploadForm(request.POST, request.FILES)
+        if not upload_form.is_valid():
+            return self._render(request, location, upload_form=upload_form)
+
+        upload = upload_form.cleaned_data['csv_file']
+        preview = members_csv.build_members_import_preview(location, upload['parsed'])
+        payload = members_csv.sign_import_payload(location, request.user.user_profile, upload['text'], preview)
+        confirm_form = LocationMembersCSVConfirmForm(initial={'import_payload': payload})
+        return self._render(request, location, upload_form=LocationMembersCSVUploadForm(),
+                            confirm_form=confirm_form, preview=preview)
+
+
+class LocationMembersCSVImportConfirmView(LoginRequiredMixin, View):
+    """Apply the previewed members CSV import inside a single atomic transaction."""
+
+    def post(self, request, slug):
+        location = get_object_or_404(Location, slug=slug)
+        if not location.is_manager(request.user.user_profile):
+            raise PermissionDenied(_("You don't have permission to manage this location."))
+
+        profile = request.user.user_profile
+        payload = request.POST.get('import_payload', '')
+        digest = members_csv.payload_digest(payload)
+        applied = request.session.get(members_csv.SESSION_APPLIED_IMPORTS_KEY, [])
+        saved = members_csv.load_import_payload(location, profile, payload)
+        if saved is None or digest in applied:
+            messages.error(
+                request,
+                _("The import preview has expired. Upload the CSV file again."),
+                extra_tags='danger',
+            )
+            return redirect('location-members-csv-import', slug=location.slug)
+
+        # The preview again, on the members as they are now
+        try:
+            preview = members_csv.build_members_import_preview(location, members_csv.read_members_csv(saved['csv']))
+        except ValidationError:
+            messages.error(request, _("The import preview has expired. Upload the CSV file again."),
+                           extra_tags='danger')
+            return redirect('location-members-csv-import', slug=location.slug)
+
+        def render_preview(confirm_form, **kwargs):
+            return render(request, LocationMembersCSVImportView.template_name,
+                          LocationMembersCSVImportView.preview_context(
+                              request, location, confirm_form=confirm_form, preview=preview, **kwargs))
+
+        if members_csv.preview_fingerprint(preview) != saved['fingerprint']:
+            messages.warning(
+                request,
+                _("The members of this location changed since the preview. Check it again before confirming."),
+            )
+            payload = members_csv.sign_import_payload(location, profile, saved['csv'], preview)
+            return render_preview(LocationMembersCSVConfirmForm(initial={'import_payload': payload}))
+
+        confirm_form = LocationMembersCSVConfirmForm(request.POST)
+        approved_link_rows = {int(v) for v in request.POST.getlist('link_rows') if v.isdigit()}
+        if not confirm_form.is_valid():
+            return render_preview(confirm_form, checked_link_rows=approved_link_rows)
+
+        summary = members_csv.apply_members_csv_import(
+            location,
+            preview,
+            manager_profile=profile,
+            approved_link_rows=approved_link_rows,
+            default_membership=confirm_form.default_membership(),
+        )
+        request.session[members_csv.SESSION_APPLIED_IMPORTS_KEY] = \
+            (applied + [digest])[-members_csv.MAX_APPLIED_IMPORTS_KEPT:]
+
+        parts = []
+        if summary['created']:
+            parts.append(ngettext('%(n)d new member', '%(n)d new members', summary['created']) % {'n': summary['created']})
+        if summary['updated']:
+            parts.append(ngettext('%(n)d updated', '%(n)d updated', summary['updated']) % {'n': summary['updated']})
+        if summary['linked']:
+            parts.append(ngettext('%(n)d account linked', '%(n)d accounts linked', summary['linked']) % {'n': summary['linked']})
+        if summary['memberships_created']:
+            parts.append(
+                ngettext('%(n)d membership added', '%(n)d memberships added', summary['memberships_created'])
+                % {'n': summary['memberships_created']}
+            )
+        if parts:
+            messages.success(request, _("Import completed: %(summary)s.") % {'summary': ', '.join(parts)})
+        else:
+            messages.info(request, _("Import completed: no changes were made."))
+
+        skipped = summary['skipped_errors'] + summary['skipped_duplicates'] + summary['skipped_conflicts']
+        if skipped:
+            messages.warning(
+                request,
+                ngettext(
+                    '%(n)d row was skipped because of errors or duplicates.',
+                    '%(n)d rows were skipped because of errors or duplicates.',
+                    skipped,
+                ) % {'n': skipped},
+            )
+        return redirect('location-manage-members', slug=location.slug)
 
 
 class DeleteMembershipView(LoginRequiredMixin, View):
