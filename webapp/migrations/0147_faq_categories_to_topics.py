@@ -4,7 +4,7 @@ from django.utils.text import slugify
 # The Help page (/guides/): its topics replace the FAQ categories and group the guides too. Every
 # category becomes a topic, with the slug the pages look it up by; «Eventi» and «Tavoli», the
 # topics with a page of their own, come first. The FAQ of «Tavoli» get four answers on the
-# workflows people ask about. 0146 then drops the categories.
+# workflows people ask about. 0148 then drops the categories.
 
 # name_it of the category → the topic: slug, order and, where the glossary has another word, names
 TOPICS = {
@@ -115,7 +115,7 @@ def topics_to_categories(apps, schema_editor):
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("webapp", "0144_help_topics"),
+        ("webapp", "0146_help_topics"),
     ]
 
     operations = [migrations.RunPython(categories_to_topics, topics_to_categories)]

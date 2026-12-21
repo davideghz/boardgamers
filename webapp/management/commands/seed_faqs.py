@@ -7,7 +7,7 @@ from webapp.models import HelpTopic, FAQ
 # The «Eventi» questions came with the events launch, in a migration, and the topics with the Help
 # page, with four more questions on tables: the same text and the same slugs from there.
 _events = import_module('webapp.migrations.0137_seed_events_guides_faq')
-_topics = import_module('webapp.migrations.0145_faq_categories_to_topics')
+_topics = import_module('webapp.migrations.0147_faq_categories_to_topics')
 
 
 CATEGORIES = [
@@ -291,7 +291,7 @@ class Command(BaseCommand):
         created_faqs = 0
 
         for cat_data in CATEGORIES:
-            # The topic's slug, order and names from 0145: name_it here is the old category's
+            # The topic's slug, order and names from 0147: name_it here is the old category's
             values = _topics.TOPICS[cat_data['name_it']]
             names = {'name': values['name_it'], 'name_it': values['name_it'], 'name_en': values['name_en'],
                      'order': values['order']}

@@ -544,8 +544,8 @@ def table_create_view(request, location_slug):
             link_formset.save()
 
             if request.POST.get("join_table"):
-                with transaction.atomic():
-                    table.players.add(request.user.user_profile)
+                # Not players.add(), which bulk-creates the seat and skips its signals
+                Player.objects.create(table=table, user_profile=request.user.user_profile)
 
             messages.success(request, _("Table was created successfully"))
             warn_station_conflict(request, table)

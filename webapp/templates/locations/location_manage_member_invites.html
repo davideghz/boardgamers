@@ -1,0 +1,120 @@
+{% extends "base_webapp.html" %}
+{% load custom_tags i18n %}
+
+{% comment %}
+Bulk email invitations for unlinked members with an email address (LocationManageMemberInvitesView).
+Each invitation contains a 30-day signed link that lets the member connect any Board-Gamers account
+(even with a different email) and automatically follow the location.
+{% endcomment %}
+
+{% block content %}
+  {% url 'location-manage-members' location.slug as members_url %}
+  {% trans "Send a personal 30-day link to unlinked members so they can connect their account and follow your location." as subtitle %}
+  {% page_header _("Member invites") count=eligible_count subtitle=subtitle back_url=members_url back_label=_("Members") %}
+
+  <div class="max-w-3xl space-y-5">
+    <div class="rounded-xl border border-divider bg-surface p-4 text-xs text-content-soft space-y-1">
+      <p>
+        {% blocktrans with remaining=remaining_quota limit=daily_limit %}Daily quota remaining: <strong>{{ remaining }} of {{ limit }}</strong> invitations (rolling 24 hours).{% endblocktrans %}
+      </p>
+      <p class="text-content-muted">
+        {% blocktrans with batch=batch_limit days=cooldown_days %}You can send up to {{ batch }} invitations at a time. Each member can be invited again after {{ days }} days.{% endblocktrans %}
+      </p>
+    </div>
+
+    {% if not rows %}
+      {% trans "No unlinked members with an email address." as empty_title %}
+      {% trans "Members who already have a linked account or have no email address do not appear here." as empty_detail %}
+      {% empty_state empty_title detail=empty_detail icon="envelope" %}
+    {% else %}
+      <form method="post" id="bulk-invites-form" class="space-y-4">
+        {% csrf_token %}
+
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <label class="inline-flex items-center gap-2 text-xs font-semibold text-content-soft cursor-pointer select-none">
+            <input type="checkbox" id="invite-select-all"
+                   class="h-4 w-4 rounded border-divider text-link focus:ring-focus cursor-pointer">
+            {% trans "Select eligible" %}
+          </label>
+          <div class="flex items-center gap-2">
+            {% trans "Send invitations" as send_label %}
+            {% trans "Sending…" as sending_label %}
+            {% if eligible_count and remaining_quota %}
+              {% button send_label icon="send" size="sm" busy_label=sending_label label_id="invite-send-label" %}
+            {% else %}
+              {% button send_label icon="send" size="sm" disabled=True %}
+            {% endif %}
+          </div>
+        </div>
+
+        <ul class="space-y-2">
+          {% for row in rows %}
+            <li class="flex items-center gap-3 rounded-xl border border-divider bg-surface p-3 {% if not row.can_invite %}opacity-70{% endif %}">
+              <input type="checkbox" name="members" value="{{ row.member.uuid }}"
+                     class="js-invite-box h-4 w-4 rounded border-divider text-link focus:ring-focus {% if row.can_invite %}cursor-pointer{% else %}cursor-not-allowed{% endif %}"
+                     {% if row.checked %}checked{% endif %}
+                     {% if not row.can_invite or not remaining_quota %}disabled{% endif %}
+                     aria-label="{{ row.member.full_name }}">
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <a href="{% url 'location-member-detail' location.slug row.member.uuid %}"
+                     class="text-sm font-bold text-content hover:underline text-decoration-none truncate">
+                    {{ row.member.full_name }}
+                  </a>
+                  {% if row.reason == 'cooldown' %}
+                    {% trans "Recently invited" as cd_label %}{% badge cd_label "warning" %}
+                  {% elif row.member.invite_sent_at %}
+                    {% trans "Invited before" as prev_label %}{% badge prev_label %}
+                  {% endif %}
+                </div>
+                <p class="text-xs text-content-muted truncate">
+                  {{ row.member.email }}
+                  {% if row.member.invite_sent_at %}
+                    · {% blocktrans with date=row.member.invite_sent_at|date:"d/m/Y H:i" %}Last sent {{ date }}{% endblocktrans %}
+                  {% endif %}
+                </p>
+              </div>
+            </li>
+          {% endfor %}
+        </ul>
+      </form>
+    {% endif %}
+  </div>
+{% endblock content %}
+
+{% block extrabodyjs %}
+  {% if rows and eligible_count and remaining_quota %}
+    <script>
+      (function () {
+        const boxes = Array.from(document.querySelectorAll('.js-invite-box:not(:disabled)'));
+        const selectAll = document.getElementById('invite-select-all');
+        const labelEl = document.getElementById('invite-send-label');
+        const sendBtn = labelEl ? labelEl.closest('button') : null;
+        const baseLabel = '{% trans "Send invitations"|escapejs %}';
+
+        function sync() {
+          const checkedCount = boxes.filter(function (b) { return b.checked; }).length;
+          if (selectAll) {
+            selectAll.checked = boxes.length > 0 && checkedCount === boxes.length;
+            selectAll.indeterminate = checkedCount > 0 && checkedCount < boxes.length;
+          }
+          if (labelEl) {
+            labelEl.textContent = checkedCount ? baseLabel + ' (' + checkedCount + ')' : baseLabel;
+          }
+          if (sendBtn) {
+            sendBtn.disabled = checkedCount === 0;
+          }
+        }
+
+        if (selectAll) {
+          selectAll.addEventListener('change', function () {
+            boxes.forEach(function (b) { b.checked = selectAll.checked; });
+            sync();
+          });
+        }
+        boxes.forEach(function (b) { b.addEventListener('change', sync); });
+        sync();
+      })();
+    </script>
+  {% endif %}
+{% endblock %}

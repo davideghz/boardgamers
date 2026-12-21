@@ -1,5 +1,6 @@
 import json
 import logging
+import uuid
 from collections import defaultdict
 from datetime import date, timedelta
 
@@ -32,13 +33,14 @@ from meta.views import Meta
 from webapp.forms import LocationForm, LocationManageDataForm, AddLocationManagerForm, TransferOwnershipForm, MemberForm, ApproveMembershipForm, \
     MembershipRequestForm, MembershipEditForm, MembershipDocumentForm, LocationGameForm, LocationPermissionsForm, \
     PhysicalTableForm, LocationGameTagForm, LocationGameWithdrawalForm, BGGCollectionImportForm, AddLocationNetworkForm, \
-    LocationNetworkForm, LocationGamesCSVImportForm, LocationLibrarySettingsForm
+    LocationNetworkForm, LocationGamesCSVImportForm, LocationLibrarySettingsForm, \
+    LocationMembersSettingsForm, LocationMembersCSVUploadForm, LocationMembersCSVConfirmForm
 from webapp.messages import MSG_VERIFY_EMAIL_BEFORE_PROCEEDING
 from webapp.models import Location, Table, UserProfile, Comment, Game, LocationFollower, Member, Membership, \
     MembershipDocument, LocationGame, LocationGameTag, TelegramGroupConfig, Player, Event, \
     PhysicalTable, LocationNetwork, Network, GuestProfile, ResultMode, FestivalLinkRequest
 from webapp.services.bgg import BGGCollectionError, fetch_bgg_collection, import_games_from_bgg, normalize_bgg_id
-from webapp.services import csv_export, game_loans, member_documents, memberships as memberships_service
+from webapp.services import csv_export, game_loans, member_documents, members_csv, memberships as memberships_service
 from webapp.services.appointments import ACTIVITY_CARDS, by_day, events_at, past_events
 from webapp.services.event_attendance import day_attendance
 from webapp.services.event_games import location_entries, location_library, location_library_preview
@@ -46,7 +48,7 @@ from webapp.services.manager_todo import manager_todo
 from webapp.services.viewer import MANAGER, get_viewer
 from webapp.services.station_conflicts import station_conflict_ids
 from webapp.services.tables import reopen_location_leaderboards
-from webapp.views.auth_views import get_next_url, get_verify_code_url
+from webapp.views.auth_views import get_login_url, get_next_url, get_verify_code_url
 from webapp.views.event_views import (
     LIBRARY_MANAGE_PAGE, answer_link_request, library_context, library_list_query, upcoming_events_queryset,
 )
@@ -669,23 +671,46 @@ class TransferOwnershipView(LoginRequiredMixin, View):
 
 # ---- Member Management Views ----
 
-def _members_needing_signed_document(members):
-    """
-    Database version of `Member.needs_signed_document`, so the filter works
-    across pages: the current membership (the active one, else the latest) is
-    pending or active and its signed form is still missing.
-    """
+def _annotate_current_membership(members):
+    """Attach `current_membership_pk`: the active membership (end_date >= today), else the latest."""
     memberships = Membership.objects.filter(member=OuterRef('pk')).order_by('-created_at')
     current = Coalesce(
         Subquery(memberships.filter(
             status=Membership.ACTIVE, end_date__gte=date.today()).values('pk')[:1]),
         Subquery(memberships.values('pk')[:1]),
     )
-    return members.annotate(current_membership_pk=current).filter(Exists(Membership.objects.filter(
+    return members.annotate(current_membership_pk=current)
+
+
+def _members_needing_signed_document(members):
+    """
+    Database version of `Member.needs_signed_document`, so the filter works
+    across pages: the current membership (the active one, else the latest) is
+    pending or active and its signed form is still missing.
+    """
+    return _annotate_current_membership(members).filter(Exists(Membership.objects.filter(
         pk=OuterRef('current_membership_pk'),
         status__in=(Membership.PENDING, Membership.ACTIVE),
         signed_document=False,
     )))
+
+
+def _filter_members_by_status(members, status):
+    """Filter a Member queryset by its current membership status across pages."""
+    today = date.today()
+    if status == 'active':
+        return members.filter(Exists(Membership.objects.filter(
+            member=OuterRef('pk'), status=Membership.ACTIVE, end_date__gte=today,
+        )))
+    if status == 'pending':
+        return _annotate_current_membership(members).filter(Exists(Membership.objects.filter(
+            pk=OuterRef('current_membership_pk'), status=Membership.PENDING,
+        )))
+    if status == 'expired':
+        return _annotate_current_membership(members).filter(Exists(Membership.objects.filter(
+            pk=OuterRef('current_membership_pk'),
+        ).filter(Q(status=Membership.EXPIRED) | Q(status=Membership.ACTIVE, end_date__lt=today))))
+    return members
 
 
 class LocationManageMembersView(LoginRequiredMixin, generic.DetailView):
@@ -710,12 +735,27 @@ class LocationManageMembersView(LoginRequiredMixin, generic.DetailView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         location = self.get_object()
+        slug = location.slug
         # Only nag about signed forms when the location actually publishes some.
         has_documents = location.membership_documents.filter(is_active=True).exists()
         q = self.request.GET.get('q', '').strip()
         only_unsigned = has_documents and self.request.GET.get('unsigned') == '1'
+        statuses = {
+            '': pgettext_lazy('members', 'All'),
+            'active': pgettext_lazy('members', 'Active'),
+            'pending': pgettext_lazy('members', 'Pending'),
+            'expired': pgettext_lazy('members', 'Expired'),
+        }
+        status = self.request.GET.get('status', '')
+        if status not in statuses:
+            status = ''
 
-        members = location.members.prefetch_related('memberships')
+        base_members = location.members.all()
+        pending_count = _filter_members_by_status(base_members, 'pending').count()
+
+        members = location.members.select_related('user_profile').prefetch_related('memberships')
+        if status:
+            members = _filter_members_by_status(members, status)
         # Every word must match one of the fields, so "mario rossi" finds Mario Rossi.
         for term in q.split():
             members = members.filter(
@@ -734,9 +774,23 @@ class LocationManageMembersView(LoginRequiredMixin, generic.DetailView):
             'is_paginated': page_obj.has_other_pages(),
             'q': q,
             'only_unsigned': only_unsigned,
+            'status': status,
+            'statuses': statuses,
+            'pending_count': pending_count,
             'is_filtered': bool(q or only_unsigned),
-            'has_members': location.members.exists(),
+            'has_members': base_members.exists(),
             'has_documents': has_documents,
+            'requests_status': 'requests_open' if location.enable_membership else 'requests_closed',
+            'tools': [
+                {'label': _("Settings"), 'icon': 'cog',
+                 'url': reverse('location-manage-members-settings', args=[slug])},
+                {'label': _("Documents"), 'icon': 'document',
+                 'url': reverse('location-membership-documents', args=[slug])},
+                {'label': _("Invites"), 'icon': 'send',
+                 'url': reverse('location-manage-members-invites', args=[slug])},
+                {'label': _("Import and export"), 'icon': 'arrows',
+                 'url': reverse('location-manage-members-transfer', args=[slug])},
+            ],
         })
         context['is_owner'] = location.creator == self.request.user.user_profile
         context['meta'] = Meta(
@@ -744,6 +798,65 @@ class LocationManageMembersView(LoginRequiredMixin, generic.DetailView):
             description=_("Manage members of %(name)s location.") % {'name': location.name},
         )
         return context
+
+
+def _set_membership_requests(request, location, enabled):
+    """Turn public membership requests on/off and reset dependent settings when turning off."""
+    location.enable_membership = bool(enabled)
+    update_fields = ['enable_membership']
+    if location.enable_membership:
+        messages.success(request, _("Membership requests are now open to visitors."))
+    else:
+        # Members-only permissions can't be met once nobody can request a
+        # membership: fall back to "anyone" rather than locking people out.
+        if location.table_creation_permission == Location.PERM_MEMBERS_ONLY:
+            location.table_creation_permission = Location.PERM_ANYONE
+            update_fields.append('table_creation_permission')
+        if location.table_join_permission == Location.PERM_MEMBERS_ONLY:
+            location.table_join_permission = Location.PERM_ANYONE
+            update_fields.append('table_join_permission')
+        permissions_reset = len(update_fields) > 1
+        # Loans go to members as well: off with them. The open ones can still be returned.
+        loans_off = location.enable_game_loans
+        for field in ('enable_game_loans', *LocationLibrarySettingsForm.LOAN_DEPENDENT_FIELDS):
+            if getattr(location, field):
+                setattr(location, field, False)
+                update_fields.append(field)
+        messages.success(request, _("Membership requests are now closed to visitors."))
+        if permissions_reset:
+            messages.warning(request, _("Members-only table permissions have been reset to \"Anyone\"."))
+        if loans_off:
+            messages.warning(request, _("Game loans have been turned off."))
+    location.save(update_fields=update_fields)
+
+
+@method_decorator(never_cache, name='dispatch')
+class LocationMembersSettingsView(LoginRequiredMixin, View):
+    """Settings of a location's member registry, on a page of its own (as the library's)."""
+
+    template_name = 'locations/location_manage_members_settings.html'
+
+    def _render(self, request, location, form):
+        return render(request, self.template_name, {
+            'location': location,
+            'form': form,
+            'meta': Meta(title=_("Members settings – %(name)s") % {'name': location.name}),
+        })
+
+    def get(self, request, slug):
+        location = get_object_or_404(Location, slug=slug)
+        _check_location_manager(request, location)
+        form = LocationMembersSettingsForm(initial={'enable_membership': location.enable_membership})
+        return self._render(request, location, form)
+
+    def post(self, request, slug):
+        location = get_object_or_404(Location, slug=slug)
+        _check_location_manager(request, location)
+        form = LocationMembersSettingsForm(request.POST)
+        if not form.is_valid():
+            return self._render(request, location, form)
+        _set_membership_requests(request, location, form.cleaned_data['enable_membership'])
+        return redirect('location-manage-members', slug=location.slug)
 
 
 class ToggleMembershipView(LoginRequiredMixin, View):
@@ -758,33 +871,7 @@ class ToggleMembershipView(LoginRequiredMixin, View):
         user_profile = request.user.user_profile
         if not location.is_manager(user_profile):
             raise PermissionDenied(_("You don't have permission to manage this location."))
-
-        location.enable_membership = request.POST.get('enabled') == 'on'
-        update_fields = ['enable_membership']
-        if location.enable_membership:
-            messages.success(request, _("Membership requests are now open to visitors."))
-        else:
-            # Members-only permissions can't be met once nobody can request a
-            # membership: fall back to "anyone" rather than locking people out.
-            if location.table_creation_permission == Location.PERM_MEMBERS_ONLY:
-                location.table_creation_permission = Location.PERM_ANYONE
-                update_fields.append('table_creation_permission')
-            if location.table_join_permission == Location.PERM_MEMBERS_ONLY:
-                location.table_join_permission = Location.PERM_ANYONE
-                update_fields.append('table_join_permission')
-            permissions_reset = len(update_fields) > 1
-            # Loans go to members as well: off with them. The open ones can still be returned.
-            loans_off = location.enable_game_loans
-            for field in ('enable_game_loans', *LocationLibrarySettingsForm.LOAN_DEPENDENT_FIELDS):
-                if getattr(location, field):
-                    setattr(location, field, False)
-                    update_fields.append(field)
-            messages.success(request, _("Membership requests are now closed to visitors."))
-            if permissions_reset:
-                messages.warning(request, _("Members-only table permissions have been reset to \"Anyone\"."))
-            if loans_off:
-                messages.warning(request, _("Game loans have been turned off."))
-        location.save(update_fields=update_fields)
+        _set_membership_requests(request, location, request.POST.get('enabled') == 'on')
         return redirect('location-manage-members', slug=location.slug)
 
 
@@ -796,6 +883,16 @@ def _member_documents_context(member):
         'documents_to_sign': member_documents.pending_online_documents(membership),
         'has_online_documents': member.location.membership_documents.filter(
             kind=MembershipDocument.ONLINE, is_active=True).exists(),
+    }
+
+
+def _member_invite_context(location, member):
+    can_invite, invite_block_reason = memberships_service.can_send_invite(member)
+    return {
+        'can_invite': can_invite,
+        'invite_block_reason': invite_block_reason,
+        'remaining_invite_quota': memberships_service.remaining_daily_invite_quota(location),
+        'invite_cooldown_days': memberships_service.MEMBER_INVITE_COOLDOWN_DAYS,
     }
 
 
@@ -829,6 +926,7 @@ class MemberDetailEditView(LoginRequiredMixin, View):
             'memberships': memberships,
             'membership_forms': membership_forms,
             **_member_documents_context(member),
+            **_member_invite_context(location, member),
             'meta': Meta(
                 title=_("Member – %(name)s") % {'name': member.full_name},
             ),
@@ -838,10 +936,15 @@ class MemberDetailEditView(LoginRequiredMixin, View):
         location = get_object_or_404(Location, slug=slug)
         self._check_permission(request, location)
         member = get_object_or_404(Member, uuid=member_uuid, location=location)
+        previous_email = (member.email or '').strip().lower()
         memberships = member.memberships.select_related('approved_by').all()
         form = MemberForm(request.POST, instance=member)
         if form.is_valid():
-            form.save()
+            updated = form.save(commit=False)
+            # Fixing a typo in email resets invite cooldown so managers can resend right away.
+            if (updated.email or '').strip().lower() != previous_email:
+                updated.invite_sent_at = None
+            updated.save()
             messages.success(request, _("Member updated successfully."))
             return redirect('location-manage-members', slug=location.slug)
         membership_forms = {
@@ -860,10 +963,203 @@ class MemberDetailEditView(LoginRequiredMixin, View):
             'memberships': memberships,
             'membership_forms': membership_forms,
             **_member_documents_context(member),
+            **_member_invite_context(location, member),
             'meta': Meta(
                 title=_("Member – %(name)s") % {'name': member.full_name},
             ),
         })
+
+
+class SendMemberInviteView(LoginRequiredMixin, View):
+    """Send a signed email invitation to a single unlinked member (POST only)."""
+
+    def post(self, request, slug, member_uuid):
+        location = get_object_or_404(Location, slug=slug)
+        _check_location_manager(request, location)
+        member = get_object_or_404(Member, uuid=member_uuid, location=location)
+        sender_lang = request.user.user_profile.preferred_language
+        summary = memberships_service.send_member_invites(location, [member], sender_language=sender_lang)
+        if summary['sent']:
+            messages.success(request, _("Invitation sent to %(email)s.") % {'email': member.email})
+        elif summary['skipped_linked']:
+            messages.info(request, _("This member is already linked to an account."))
+        elif summary['skipped_no_email']:
+            messages.warning(request, _("Add an email address before sending an invitation."))
+        elif summary['skipped_cooldown']:
+            messages.warning(
+                request,
+                _("An invitation was already sent to this member within the last %(days)d days.")
+                % {'days': memberships_service.MEMBER_INVITE_COOLDOWN_DAYS},
+            )
+        elif summary['skipped_quota']:
+            messages.warning(
+                request,
+                _("Daily invitation limit (%(max)d) reached for this location. Try again tomorrow.")
+                % {'max': memberships_service.MAX_INVITES_PER_LOCATION_PER_DAY},
+            )
+        else:
+            messages.error(
+                request,
+                _("Could not send the invitation email. Please try again later."),
+                extra_tags='danger',
+            )
+        return redirect('location-member-detail', slug=location.slug, member_uuid=member.uuid)
+
+
+class LocationManageMemberInvitesView(LoginRequiredMixin, View):
+    """Bulk email invitations for unlinked members with an email address (Phase 3c)."""
+
+    template_name = 'locations/location_manage_member_invites.html'
+
+    def get(self, request, slug):
+        location = get_object_or_404(Location, slug=slug)
+        _check_location_manager(request, location)
+        now = timezone.now()
+        remaining_quota = memberships_service.remaining_daily_invite_quota(location, now=now)
+        max_selectable = min(remaining_quota, memberships_service.MAX_INVITES_PER_BATCH)
+
+        rows = []
+        eligible_count = 0
+        prechecked = 0
+        for member in memberships_service.unlinked_members_with_email(location):
+            allowed, reason = memberships_service.can_send_invite(member, now=now)
+            checked = False
+            if allowed:
+                eligible_count += 1
+                if prechecked < max_selectable:
+                    checked = True
+                    prechecked += 1
+            rows.append({
+                'member': member,
+                'can_invite': allowed,
+                'reason': reason,
+                'checked': checked,
+            })
+
+        return render(request, self.template_name, {
+            'location': location,
+            'rows': rows,
+            'eligible_count': eligible_count,
+            'remaining_quota': remaining_quota,
+            'daily_limit': memberships_service.MAX_INVITES_PER_LOCATION_PER_DAY,
+            'batch_limit': memberships_service.MAX_INVITES_PER_BATCH,
+            'cooldown_days': memberships_service.MEMBER_INVITE_COOLDOWN_DAYS,
+            'meta': Meta(title=_("Member invites – %(name)s") % {'name': location.name}),
+        })
+
+    def post(self, request, slug):
+        location = get_object_or_404(Location, slug=slug)
+        _check_location_manager(request, location)
+        raw_uuids = request.POST.getlist('members')
+        valid_uuids = []
+        for raw in raw_uuids:
+            try:
+                valid_uuids.append(uuid.UUID(raw))
+            except ValueError:
+                continue
+        if not valid_uuids:
+            messages.warning(request, _("Select at least one member to invite."))
+            return redirect('location-manage-members-invites', slug=location.slug)
+
+        selected = list(
+            Member.objects.filter(location=location, uuid__in=valid_uuids)
+            .order_by('invite_sent_at', 'last_name', 'first_name', 'pk')
+        )
+        sender_lang = request.user.user_profile.preferred_language
+        summary = memberships_service.send_member_invites(location, selected, sender_language=sender_lang)
+        if summary['sent']:
+            messages.success(
+                request,
+                ngettext(
+                    '%(n)d invitation email sent.',
+                    '%(n)d invitation emails sent.',
+                    summary['sent'],
+                ) % {'n': summary['sent']},
+            )
+        skipped_parts = []
+        if summary['skipped_quota']:
+            skipped_parts.append(
+                ngettext('%(n)d over daily limit', '%(n)d over daily limit', summary['skipped_quota'])
+                % {'n': summary['skipped_quota']}
+            )
+        if summary['skipped_batch']:
+            skipped_parts.append(
+                ngettext('%(n)d over per-send limit', '%(n)d over per-send limit', summary['skipped_batch'])
+                % {'n': summary['skipped_batch']}
+            )
+        if summary['skipped_cooldown']:
+            skipped_parts.append(
+                ngettext('%(n)d recently invited', '%(n)d recently invited', summary['skipped_cooldown'])
+                % {'n': summary['skipped_cooldown']}
+            )
+        if summary['failed']:
+            skipped_parts.append(
+                ngettext('%(n)d failed to send', '%(n)d failed to send', summary['failed'])
+                % {'n': summary['failed']}
+            )
+        if skipped_parts:
+            messages.warning(
+                request,
+                _("Some invitations were not sent: %(details)s.") % {'details': ', '.join(skipped_parts)},
+            )
+        elif not summary['sent']:
+            messages.info(request, _("No invitations were sent."))
+        return redirect('location-manage-members-invites', slug=location.slug)
+
+
+class AcceptMemberInviteView(View):
+    """Landing and confirmation page for a signed member invitation link (Phase 3c)."""
+
+    template_name = 'locations/location_accept_member_invite.html'
+
+    def _state(self, request, location, member):
+        if member is None:
+            return 'invalid'
+        if not request.user.is_authenticated:
+            return 'already_linked_other' if member.user_profile_id is not None else 'anonymous'
+        profile = request.user.user_profile
+        if member.user_profile_id == profile.pk:
+            return 'already_linked_to_me'
+        if member.user_profile_id is not None:
+            return 'already_linked_other'
+        if Member.objects.filter(location=location, user_profile=profile).exists():
+            return 'user_already_member'
+        return 'ready'
+
+    def _render(self, request, location, member, state):
+        return render(request, self.template_name, {
+            'location': location,
+            'member_first_name': member.first_name if member is not None else '',
+            'state': state,
+            'meta': Meta(title=_("Member invitation – %(name)s") % {'name': location.name}),
+        })
+
+    def get(self, request, slug, token):
+        location = get_object_or_404(Location, slug=slug)
+        member = memberships_service.resolve_member_invite(location, token)
+        state = self._state(request, location, member)
+        return self._render(request, location, member, state)
+
+    def post(self, request, slug, token):
+        location = get_object_or_404(Location, slug=slug)
+        if not request.user.is_authenticated:
+            return redirect(get_login_url(request.get_full_path()))
+
+        outcome, member = memberships_service.accept_member_invite(
+            request.user.user_profile, location, token,
+        )
+        if outcome == 'linked':
+            request.session['prompt_push'] = True
+            messages.success(
+                request,
+                _("Your account is now linked to %(location)s. You are now following this location.")
+                % {'location': location.name},
+            )
+            return redirect('location-detail', slug=location.slug)
+        if outcome == 'already_linked_to_me':
+            messages.info(request, _("Your account is already linked to %(location)s.") % {'location': location.name})
+            return redirect('location-detail', slug=location.slug)
+        return self._render(request, location, member, outcome)
 
 
 class AddMemberView(LoginRequiredMixin, View):
@@ -1046,6 +1342,171 @@ class DownloadMembersCSVView(LoginRequiredMixin, View):
             ])
 
         return response
+
+
+class LocationManageMembersTransferView(LoginRequiredMixin, View):
+    """Seldom used member registry tools (CSV import, CSV export, empty template)."""
+
+    def get(self, request, slug):
+        location = get_object_or_404(Location, slug=slug)
+        if not location.is_manager(request.user.user_profile):
+            raise PermissionDenied(_("You don't have permission to manage this location."))
+        return render(request, 'locations/location_manage_members_transfer.html', {
+            'location': location,
+            'meta': Meta(title=_("Import and export – %(name)s") % {'name': location.name}),
+        })
+
+
+class DownloadMembersCSVTemplateView(LoginRequiredMixin, View):
+    """Download an empty UTF-8 CSV template matching the expected member columns."""
+
+    def get(self, request, slug):
+        location = get_object_or_404(Location, slug=slug)
+        if not location.is_manager(request.user.user_profile):
+            raise PermissionDenied(_("You don't have permission to manage this location."))
+
+        response = HttpResponse(content_type='text/csv; charset=utf-8')
+        response['Content-Disposition'] = 'attachment; filename="members-template.csv"'
+        response.write('\ufeff')
+        writer = csv_export.writer(response)
+        writer.writerow([str(header) for header in members_csv.CSV_TEMPLATE_HEADERS])
+        return response
+
+
+class LocationMembersCSVImportView(LoginRequiredMixin, View):
+    """Upload a members CSV and preview created/updated members and proposed account links."""
+
+    template_name = 'locations/location_manage_members_csv_import.html'
+
+    @staticmethod
+    def preview_context(request, location, *, upload_form=None, confirm_form=None, preview=None,
+                        checked_link_rows=None):
+        if checked_link_rows is None and preview is not None:
+            # A username match is only a hint: the manager ticks it, a verified email starts ticked
+            checked_link_rows = {
+                row['index'] for row in preview['rows']
+                if row.get('proposed_link') and row['proposed_link']['reason'] == 'verified_email'
+            }
+        return {
+            'location': location,
+            'upload_form': upload_form or LocationMembersCSVUploadForm(),
+            'confirm_form': confirm_form,
+            'preview': preview,
+            'checked_link_rows': checked_link_rows or set(),
+            'meta': Meta(title=_("Import members from CSV – %(name)s") % {'name': location.name}),
+        }
+
+    def _render(self, request, location, **kwargs):
+        return render(request, self.template_name, self.preview_context(request, location, **kwargs))
+
+    def get(self, request, slug):
+        location = get_object_or_404(Location, slug=slug)
+        if not location.is_manager(request.user.user_profile):
+            raise PermissionDenied(_("You don't have permission to manage this location."))
+        return self._render(request, location)
+
+    def post(self, request, slug):
+        location = get_object_or_404(Location, slug=slug)
+        if not location.is_manager(request.user.user_profile):
+            raise PermissionDenied(_("You don't have permission to manage this location."))
+
+        upload_form = LocationMembersCSVUploadForm(request.POST, request.FILES)
+        if not upload_form.is_valid():
+            return self._render(request, location, upload_form=upload_form)
+
+        upload = upload_form.cleaned_data['csv_file']
+        preview = members_csv.build_members_import_preview(location, upload['parsed'])
+        payload = members_csv.sign_import_payload(location, request.user.user_profile, upload['text'], preview)
+        confirm_form = LocationMembersCSVConfirmForm(initial={'import_payload': payload})
+        return self._render(request, location, upload_form=LocationMembersCSVUploadForm(),
+                            confirm_form=confirm_form, preview=preview)
+
+
+class LocationMembersCSVImportConfirmView(LoginRequiredMixin, View):
+    """Apply the previewed members CSV import inside a single atomic transaction."""
+
+    def post(self, request, slug):
+        location = get_object_or_404(Location, slug=slug)
+        if not location.is_manager(request.user.user_profile):
+            raise PermissionDenied(_("You don't have permission to manage this location."))
+
+        profile = request.user.user_profile
+        payload = request.POST.get('import_payload', '')
+        digest = members_csv.payload_digest(payload)
+        applied = request.session.get(members_csv.SESSION_APPLIED_IMPORTS_KEY, [])
+        saved = members_csv.load_import_payload(location, profile, payload)
+        if saved is None or digest in applied:
+            messages.error(
+                request,
+                _("The import preview has expired. Upload the CSV file again."),
+                extra_tags='danger',
+            )
+            return redirect('location-members-csv-import', slug=location.slug)
+
+        # The preview again, on the members as they are now
+        try:
+            preview = members_csv.build_members_import_preview(location, members_csv.read_members_csv(saved['csv']))
+        except ValidationError:
+            messages.error(request, _("The import preview has expired. Upload the CSV file again."),
+                           extra_tags='danger')
+            return redirect('location-members-csv-import', slug=location.slug)
+
+        def render_preview(confirm_form, **kwargs):
+            return render(request, LocationMembersCSVImportView.template_name,
+                          LocationMembersCSVImportView.preview_context(
+                              request, location, confirm_form=confirm_form, preview=preview, **kwargs))
+
+        if members_csv.preview_fingerprint(preview) != saved['fingerprint']:
+            messages.warning(
+                request,
+                _("The members of this location changed since the preview. Check it again before confirming."),
+            )
+            payload = members_csv.sign_import_payload(location, profile, saved['csv'], preview)
+            return render_preview(LocationMembersCSVConfirmForm(initial={'import_payload': payload}))
+
+        confirm_form = LocationMembersCSVConfirmForm(request.POST)
+        approved_link_rows = {int(v) for v in request.POST.getlist('link_rows') if v.isdigit()}
+        if not confirm_form.is_valid():
+            return render_preview(confirm_form, checked_link_rows=approved_link_rows)
+
+        summary = members_csv.apply_members_csv_import(
+            location,
+            preview,
+            manager_profile=profile,
+            approved_link_rows=approved_link_rows,
+            default_membership=confirm_form.default_membership(),
+        )
+        request.session[members_csv.SESSION_APPLIED_IMPORTS_KEY] = \
+            (applied + [digest])[-members_csv.MAX_APPLIED_IMPORTS_KEPT:]
+
+        parts = []
+        if summary['created']:
+            parts.append(ngettext('%(n)d new member', '%(n)d new members', summary['created']) % {'n': summary['created']})
+        if summary['updated']:
+            parts.append(ngettext('%(n)d updated', '%(n)d updated', summary['updated']) % {'n': summary['updated']})
+        if summary['linked']:
+            parts.append(ngettext('%(n)d account linked', '%(n)d accounts linked', summary['linked']) % {'n': summary['linked']})
+        if summary['memberships_created']:
+            parts.append(
+                ngettext('%(n)d membership added', '%(n)d memberships added', summary['memberships_created'])
+                % {'n': summary['memberships_created']}
+            )
+        if parts:
+            messages.success(request, _("Import completed: %(summary)s.") % {'summary': ', '.join(parts)})
+        else:
+            messages.info(request, _("Import completed: no changes were made."))
+
+        skipped = summary['skipped_errors'] + summary['skipped_duplicates'] + summary['skipped_conflicts']
+        if skipped:
+            messages.warning(
+                request,
+                ngettext(
+                    '%(n)d row was skipped because of errors or duplicates.',
+                    '%(n)d rows were skipped because of errors or duplicates.',
+                    skipped,
+                ) % {'n': skipped},
+            )
+        return redirect('location-manage-members', slug=location.slug)
 
 
 class DeleteMembershipView(LoginRequiredMixin, View):

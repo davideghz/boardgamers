@@ -7,7 +7,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("webapp", "0143_member_constraints_and_onboarding_models"),
+        ("webapp", "0145_member_invite_sent_at"),
     ]
 
     operations = [

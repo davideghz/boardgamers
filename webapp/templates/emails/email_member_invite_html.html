@@ -1,0 +1,24 @@
+{% extends "emails/base/base_email_html.html" %}
+
+{% load i18n %}
+
+{% block title %}
+  {% blocktrans with location=location_name %}Join {{ location }} on Board-Gamers{% endblocktrans %}
+{% endblock title %}
+
+{% block main_content %}
+  {% trans "Hi" %} {{ first_name }},<br><br>
+  {% blocktrans with location=location_name %}<strong>{{ location }}</strong> has registered you in its member registry on Board-Gamers.com.{% endblocktrans %}<br><br>
+  {% trans "Connect your account (or create one in a few seconds) to access members-only activities and get updates on new tables and events." %}<br><br>
+  <span style="font-size: 13px; color: #64748b;">
+    {% trans "This personal link is valid for 30 days. You can also use a different email address on your Board-Gamers account. If you didn't expect this email, you can safely ignore it." %}
+  </span>
+{% endblock main_content %}
+
+{% block cta_label %}
+  {% trans "Connect my account" %}
+{% endblock cta_label %}
+
+{% block cta_href %}
+  {{ button_href }}
+{% endblock cta_href %}

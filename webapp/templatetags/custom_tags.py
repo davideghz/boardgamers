@@ -324,6 +324,9 @@ STATUS_BADGES = {
     # A library's, a setting that lasts: by the title of its page (page_header's `status`)
     "public": (pgettext_lazy("library", "Public"), "success"),
     "private": (pgettext_lazy("library", "Private"), "neutral"),
+    # A member registry's persistent setting: by the title of its page (page_header's `status`)
+    "requests_open": (pgettext_lazy("members", "Requests open"), "success"),
+    "requests_closed": (pgettext_lazy("members", "Requests closed"), "neutral"),
 }
 #: The states said of an event or a festival whose type is feminine in Italian (Event.FEMININE_TYPES)
 FEMININE_STATES = {

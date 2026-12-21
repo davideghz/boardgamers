@@ -9,7 +9,7 @@ from webapp.models import FAQ, Guide, HelpTopic, Location
 from webapp.services.ui_personas import PERSONAS, seed_ui_personas
 from webapp.tests.test_location_table_access import italian
 
-TABLE_FAQS = import_module('webapp.migrations.0145_faq_categories_to_topics').TABLE_FAQS
+TABLE_FAQS = import_module('webapp.migrations.0147_faq_categories_to_topics').TABLE_FAQS
 
 
 class HelpTopicsMigrationTest(TestCase):

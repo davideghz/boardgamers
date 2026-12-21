@@ -1,0 +1,90 @@
+{% extends "base_webapp.html" %}
+{% load custom_tags i18n %}
+
+{% comment %}
+Public/authenticated landing for a signed member invitation link (AcceptMemberInviteView).
+Only shows the location and the member's first name (never sensitive personal data).
+{% endcomment %}
+
+{% block content %}
+  {% url 'location-detail' location.slug as location_url %}
+
+  <div class="mx-auto max-w-md py-6 space-y-6">
+    {% include "components/location_row.html" with location=location plain=True only %}
+
+    <div class="rounded-2xl border border-divider bg-surface p-6 space-y-4">
+      {% if state == 'anonymous' %}
+        <h1 class="text-xl font-extrabold text-content">
+          {% blocktrans with name=member_first_name %}Hi {{ name }}, connect your member profile{% endblocktrans %}
+        </h1>
+        <p class="text-sm text-content-soft">
+          {% blocktrans with location=location.name %}<strong>{{ location }}</strong> has registered you as a member. Log in or create an account to link your profile, access members-only activities and follow its tables and events.{% endblocktrans %}
+        </p>
+        <p class="text-xs text-content-muted">
+          {% trans "You can use any email address or Google account on Board-Gamers." %}
+        </p>
+        <div class="flex flex-col gap-2 pt-2">
+          {% url 'login' as login_base %}
+          {% url 'signup' as signup_base %}
+          {% with encoded_next=request.get_full_path|urlencode:'' %}
+            {% with login_url=login_base|add:"?next="|add:encoded_next signup_url=signup_base|add:"?next="|add:encoded_next %}
+              {% trans "Log in" as login_label %}{% button login_label url=login_url full=True %}
+              {% trans "Create account" as signup_label %}{% button signup_label url=signup_url variant="secondary" full=True %}
+            {% endwith %}
+          {% endwith %}
+        </div>
+
+      {% elif state == 'ready' %}
+        <h1 class="text-xl font-extrabold text-content">
+          {% blocktrans with name=member_first_name %}Hi {{ name }}, link your account{% endblocktrans %}
+        </h1>
+        <p class="text-sm text-content-soft">
+          {% blocktrans with location=location.name nick=user.user_profile.nickname %}Confirm to link your account <strong>{{ nick }}</strong> to your member profile at <strong>{{ location }}</strong>. You will also follow the association to hear about new tables and events.{% endblocktrans %}
+        </p>
+        <form method="post" class="pt-2 space-y-3">
+          {% csrf_token %}
+          {% trans "Connect my account" as connect_label %}
+          {% trans "Connecting…" as connecting_label %}
+          {% button connect_label icon="check" full=True busy_label=connecting_label %}
+        </form>
+        <div class="border-t border-divider pt-3 text-center">
+          <form method="post" action="{% url 'logout' %}">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <button type="submit" class="text-xs font-semibold text-content-muted hover:text-content hover:underline">
+              {% blocktrans with nick=user.user_profile.nickname %}Not {{ nick }}? Log out and switch account{% endblocktrans %}
+            </button>
+          </form>
+        </div>
+
+      {% elif state == 'already_linked_to_me' %}
+        <h1 class="text-xl font-extrabold text-content">{% trans "Already connected" %}</h1>
+        <p class="text-sm text-content-soft">
+          {% blocktrans with location=location.name %}Your account is already linked to your member profile at <strong>{{ location }}</strong>.{% endblocktrans %}
+        </p>
+        {% trans "Open location" as open_label %}{% button open_label url=location_url full=True %}
+
+      {% elif state == 'already_linked_other' %}
+        <h1 class="text-xl font-extrabold text-content">{% trans "Invitation already used" %}</h1>
+        <p class="text-sm text-content-soft">
+          {% blocktrans with location=location.name %}This member profile at <strong>{{ location }}</strong> is already linked to an account. If you think this is a mistake, contact the association managers.{% endblocktrans %}
+        </p>
+        {% trans "Open location" as open_label %}{% button open_label url=location_url variant="secondary" full=True %}
+
+      {% elif state == 'user_already_member' %}
+        <h1 class="text-xl font-extrabold text-content">{% trans "Already a member" %}</h1>
+        <p class="text-sm text-content-soft">
+          {% blocktrans with location=location.name %}Your account is already linked to a member record at <strong>{{ location }}</strong>. Contact the association managers if you have a duplicate record.{% endblocktrans %}
+        </p>
+        {% trans "Open location" as open_label %}{% button open_label url=location_url variant="secondary" full=True %}
+
+      {% else %}
+        <h1 class="text-xl font-extrabold text-content">{% trans "Invalid or expired invitation" %}</h1>
+        <p class="text-sm text-content-soft">
+          {% blocktrans with location=location.name %}This invitation link is no longer valid or has expired. Ask the managers of <strong>{{ location }}</strong> to send you a new link.{% endblocktrans %}
+        </p>
+        {% trans "Open location" as open_label %}{% button open_label url=location_url variant="secondary" full=True %}
+      {% endif %}
+    </div>
+  </div>
+{% endblock content %}

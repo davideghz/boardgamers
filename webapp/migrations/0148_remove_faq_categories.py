@@ -2,13 +2,13 @@
 
 from django.db import migrations
 
-# The FAQ categories became help topics in 0145: on their own, so the data moves first.
+# The FAQ categories became help topics in 0147: on their own, so the data moves first.
 
 
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("webapp", "0145_faq_categories_to_topics"),
+        ("webapp", "0147_faq_categories_to_topics"),
     ]
 
     operations = [
