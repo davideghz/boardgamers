@@ -2525,6 +2525,13 @@ class Event(VenueMixin, ScheduleMixin, CancellableModel, DateTimeModel, ModelMet
     # no link to it.
     table_booking_enabled = models.BooleanField(
         default=True, db_default=True, verbose_name=_('Table booking'))
+    # On: the organizers prepare no tables, the participants propose them (as
+    # `table_creation_permission` lets them): an empty program is the plan, not a gap
+    # (services/manager_todo.py), and the event's pages say so
+    free_play = models.BooleanField(
+        default=False, db_default=False, verbose_name=_('Free play'),
+        help_text=_('On: you prepare no tables, the participants propose them. '
+                    'Off: you prepare the tables, and you are reminded while there are none.'))
     # Off: no «Partecipa» on its page, which only informs; the tables open to the public stay bookable
     participation_enabled = models.BooleanField(
         default=True, db_default=True, verbose_name=_('Participation'),
@@ -2808,6 +2815,11 @@ class Event(VenueMixin, ScheduleMixin, CancellableModel, DateTimeModel, ModelMet
     @property
     def is_published(self):
         return self.status == self.PUBLISHED
+
+    @property
+    def is_free_play(self):
+        """`free_play` while the tables are open to the public: closed, only the managers create them."""
+        return self.free_play and self.table_booking_enabled
 
     @property
     def uses_location_library(self):

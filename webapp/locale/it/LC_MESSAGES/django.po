@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-19 16:14+0100\n"
+"POT-Creation-Date: 2026-12-21 08:05+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1691,6 +1691,16 @@ msgstr "Ludoteca pubblica"
 
 msgid "Table booking"
 msgstr "Prenotazione dei tavoli"
+
+msgid "Free play"
+msgstr "Gioco libero"
+
+msgid ""
+"On: you prepare no tables, the participants propose them. Off: you prepare "
+"the tables, and you are reminded while there are none."
+msgstr ""
+"Attiva: non preparate tavoli, li propongono i partecipanti. Disattivata: i "
+"tavoli li preparate voi, e ve lo ricordiamo finché non ce ne sono."
 
 msgid "Participation"
 msgstr "Partecipazioni"
@@ -3908,6 +3918,29 @@ msgid_plural "See the whole program, %(n)s more tables"
 msgstr[0] "Vedi tutto il programma, ancora %(n)s tavolo"
 msgstr[1] "Vedi tutto il programma, altri %(n)s tavoli"
 
+msgid ""
+"The organizers prepare no tables: the participants propose them, and the "
+"others book a seat."
+msgstr ""
+"Gli organizzatori non preparano tavoli: li propongono i partecipanti, e gli "
+"altri prenotano un posto."
+
+msgid "Log in to propose a table"
+msgstr "Accedi per proporre un tavolo"
+
+msgid "No tables yet"
+msgstr "Ancora nessun tavolo"
+
+msgid ""
+"Not preparing any? Choose free play: the participants propose the tables, "
+"and you are no longer reminded."
+msgstr ""
+"Non ne preparate? Scegli il gioco libero: i tavoli li propongono i "
+"partecipanti, e non ve lo ricordiamo più."
+
+msgid "Choose free play"
+msgstr "Scegli il gioco libero"
+
 msgid "No tables yet for this day."
 msgstr "Ancora nessun tavolo per questo giorno."
 
@@ -3961,6 +3994,13 @@ msgid "There are no bookable tables for this event yet."
 msgstr "Non ci sono ancora tavoli prenotabili per questo evento."
 
 msgid ""
+"The participants propose the tables: create one and the others can book a "
+"seat."
+msgstr ""
+"I tavoli li propongono i partecipanti: creane uno e gli altri potranno "
+"prenotare un posto."
+
+msgid ""
 "Create the first table: it will show up here and participants will be able "
 "to book a seat."
 msgstr ""
@@ -3972,6 +4012,9 @@ msgstr "Crea il primo tavolo"
 
 msgid "Add dates first"
 msgstr "Prima aggiungi le date"
+
+msgid "The organizers prepare no tables: the participants propose them."
+msgstr "Gli organizzatori non preparano tavoli: li propongono i partecipanti."
 
 msgid ""
 "The organizers are still putting the program together: check back in a few "
@@ -4666,9 +4709,6 @@ msgstr ""
 
 msgid "Propose an initiative"
 msgstr "Proponi un'iniziativa"
-
-msgid "Free play"
-msgstr "Gioco libero"
 
 msgid "No published events yet."
 msgstr "Non ci sono ancora eventi pubblicati."
@@ -5444,11 +5484,17 @@ msgstr "+ Aggiungi slot orario"
 msgid "Which events"
 msgstr "Quali eventi"
 
+msgid "Without tables"
+msgstr "Senza tavoli"
+
 msgid "No drafts."
 msgstr "Nessuna bozza."
 
 msgid "No past events yet."
 msgstr "Ancora nessun evento passato."
+
+msgid "Every upcoming event has its tables."
+msgstr "Tutti gli eventi in programma hanno i loro tavoli."
 
 msgid "No upcoming events."
 msgstr "Nessun evento in programma."
@@ -8392,6 +8438,12 @@ msgstr "Il tuo evento è pubblicato e visibile a tutti."
 msgid "The event is back to draft and no longer visible to the public."
 msgstr "L'evento è tornato in bozza e non è più visibile al pubblico."
 
+msgid "Free play: the participants propose the tables."
+msgstr "Gioco libero: i tavoli li propongono i partecipanti."
+
+msgid "You prepare the tables: you are reminded while there are none."
+msgstr "I tavoli li preparate voi: ve lo ricordiamo finché non ce ne sono."
+
 msgid "Event unlinked."
 msgstr "Evento scollegato."
 
@@ -10110,9 +10162,6 @@ msgstr "Collega account"
 
 #~ msgid "Browse the program and grab a seat at a table."
 #~ msgstr "Sfoglia il programma e prendi posto a un tavolo."
-
-#~ msgid "Log in to see your tables"
-#~ msgstr "Accedi per vedere i tuoi tavoli"
 
 #~ msgid "Sign in to keep track of the tables you join at this event."
 #~ msgstr ""

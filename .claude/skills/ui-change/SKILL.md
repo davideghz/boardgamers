@@ -196,6 +196,11 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
   whether the tables are public and bookable, not whether there are tables. Off, the managers
   still create them in the «Programma interno», which says they are internal; nobody else sees
   them, and they are left out of the activities and of the public attendance.
+  «Gioco libero» (`Event.free_play`, `is_free_play` while the tables are open to the public): the
+  organizers prepare no tables and the participants propose them. With no table yet, «Tavoli» says
+  so, with the reason or the login for who can't propose one; without it, its managers get «Scegli il
+  gioco libero» there (`event-manage-free-play`), else the reminder of events without tables, which
+  leads to the event when it is the only one and to «Eventi organizzati» filtered «Senza tavoli» when more.
   «Ludoteca» (`events/_event_library.html`), right after «Tavoli», is only for an event with a
   library of its own: one that uses its location's library shows none (the location's page has
   it). The number of games by the title, then at most `EVENT_PAGE_GAMES`
@@ -229,7 +234,7 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
     «Dove», «Contatti» (its phone and email, `partials/_side_contacts.html`), «Link» (`partials/_web_links.html`, shared with the location page). The managers' figures are on the management panel, not on the public page.
   - **Iniziative** (`festivals/initiatives.html`): the festival's events («iniziative» inside a
     festival, «eventi» elsewhere), one row each with what it brings («Tavoli prenotabili», «Ludoteca
-    · N», else «Gioco libero»; on phones under its name).
+    · N», else, or when it is free play, «Gioco libero»; on phones under its name).
   - **Programma** (`festivals/program.html`): the event program's body (`events/_program.html`,
     `program_context`) with all its events' public tables, the initiatives in the place of the areas,
     by name («Iniziativa», «Tutte»), as filters and as the grid's columns, the location running each

@@ -104,9 +104,14 @@ games; choosing an event drops the areas and categories of the one before), «Ag
       </div>
 
       {% if not event_has_tables %}
-        <p class="text-sm font-semibold text-content">{% trans "There are no bookable tables for this event yet." %}</p>
+        {# Free play (Event.free_play): no program to wait for, the participants propose the tables #}
+        {% if event.is_free_play %}
+          <p class="text-sm font-semibold text-content">{% trans "Free play" %}</p>
+        {% else %}
+          <p class="text-sm font-semibold text-content">{% trans "There are no bookable tables for this event yet." %}</p>
+        {% endif %}
         {% if can_create_table %}
-          <p class="text-sm text-content-muted mt-1">{% trans "Create the first table: it will show up here and participants will be able to book a seat." %}</p>
+          <p class="text-sm text-content-muted mt-1">{% if event.is_free_play %}{% trans "The participants propose the tables: create one and the others can book a seat." %}{% else %}{% trans "Create the first table: it will show up here and participants will be able to book a seat." %}{% endif %}</p>
           <div class="flex flex-wrap justify-center gap-2 mt-5">
             {% if event.dates.exists %}
               <a href="{% url 'event-table-create' event.slug %}{% if selected_date %}?date={{ selected_date|date:'Y-m-d' }}{% endif %}" class="{{ primary }}">{% trans "Create the first table" %}</a>
@@ -115,7 +120,7 @@ games; choosing an event drops the areas and categories of the one before), «Ag
             {% endif %}
           </div>
         {% else %}
-          <p class="text-sm text-content-muted mt-1">{% trans "The organizers are still putting the program together: check back in a few days." %}</p>
+          <p class="text-sm text-content-muted mt-1">{% if event.is_free_play %}{% trans "The organizers prepare no tables: the participants propose them." %}{% else %}{% trans "The organizers are still putting the program together: check back in a few days." %}{% endif %}</p>
           <div class="flex flex-wrap justify-center gap-2 mt-5">
             <a href="{{ program_back_url }}" class="{{ secondary }}">{{ program_back_label }}</a>
           </div>

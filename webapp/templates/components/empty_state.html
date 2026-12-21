@@ -1,7 +1,9 @@
 {% load i18n %}
 {% comment %}
 Nothing to show, and what the viewer can do about it. With `access` (a LocationAccess) and
-`location`, a refused action becomes its way forward: log in, become a member, or wait.
+`location`, a refused action becomes its way forward: log in, become a member, or wait. With
+`post_url` the action is a POST there (`post_name` and `post_value` sent with it), not a link: a
+secondary button, the page's main action being elsewhere.
 {% endcomment %}
 <div class="rounded-xl border border-dashed border-divider px-4 py-8 text-center">
   {% if icon %}<div class="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-surface-input text-content-muted">{% include "components/icon.html" with name=icon class="w-5 h-5" only %}</div>{% endif %}
@@ -17,6 +19,11 @@ Nothing to show, and what the viewer can do about it. With `access` (a LocationA
       {% elif access.managers_only %}
         <p class="text-xs text-content-muted">{% trans "Only owners and managers can create tables here." %}</p>
       {% endif %}
+    {% elif post_url %}
+      <form method="post" action="{{ post_url }}">
+        {% csrf_token %}
+        {% include "components/button.html" with label=action_label name=post_name value=post_value variant="secondary" tone="link" size="sm" icon=action_icon only %}
+      </form>
     {% elif action_url %}
       {% include "components/button.html" with label=action_label url=action_url size="sm" icon=action_icon only %}
     {% endif %}

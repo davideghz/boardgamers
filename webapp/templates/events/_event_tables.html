@@ -6,6 +6,7 @@ the tables of one day (with more days, a segmented control picks it), as the pro
 those the viewer joined marked «You're in» and, when two of them clash, «Overlaps». «Only my
 tables» lists all of the viewer's, day by day: it replaces the old «Your tables». The program keeps
 everything else (the grid, the areas, the filters): «See the whole program» after the first rows.
+With no table at all, free play says who proposes them, and its managers may choose it.
 {% endcomment %}
 {% with chip="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus" off="border-divider bg-surface text-content-soft hover:bg-surface-alt hover:text-content" on="border-primary bg-primary/10 text-link hover:bg-primary/20" %}
 <section id="event-tables" class="scroll-mt-20">
@@ -70,6 +71,22 @@ everything else (the grid, the areas, the filters): «See the whole program» af
         <a href="{{ program_url }}" class="text-content-muted hover:text-link hover:underline">{{ program_label }} →</a>
       </p>
     {% endif %}
+  {% elif not event_has_tables and event.is_free_play %}
+    {# Free play (Event.free_play): the participants propose the tables, «Crea tavolo» above for who may #}
+    {% trans "Free play" as empty_message %}
+    {% trans "The organizers prepare no tables: the participants propose them, and the others book a seat." as detail %}
+    {% if user.is_authenticated %}
+      {% empty_state empty_message detail=detail icon="puzzle" access=event_table_access location=event.organizer_location %}
+    {% else %}
+      {% trans "Log in to propose a table" as login_label %}
+      {% empty_state empty_message detail=detail icon="puzzle" action_label=login_label action_url=login_url action_icon="user" %}
+    {% endif %}
+  {% elif not event_has_tables and is_manager %}
+    {# Its managers choose: prepare the tables (the reminder waits for them), or leave them to the participants #}
+    {% trans "No tables yet" as empty_message %}
+    {% trans "Not preparing any? Choose free play: the participants propose the tables, and you are no longer reminded." as detail %}
+    {% url 'event-manage-free-play' event.slug as free_play_url %}{% trans "Choose free play" as free_play_label %}
+    {% empty_state empty_message detail=detail icon="bolt" action_label=free_play_label action_icon="puzzle" post_url=free_play_url post_name="free_play" post_value="1" %}
   {% else %}
     {% trans "No tables yet for this day." as empty_message %}
     {% empty_state empty_message icon="bolt" %}

@@ -27,9 +27,9 @@ what it brings, so one knows where to book and where to just play.
               <p class="truncate text-xs text-content-muted">{{ event.organizer_location.name }}{% if event.start_date %} · {% if event.start_date == event.end_date %}{{ event.start_date|date:"j M" }}{% else %}{{ event.start_date|date:"j" }}–{{ event.end_date|date:"j M" }}{% endif %}{% endif %}</p>
             </div>
             <span class="flex w-full flex-wrap gap-1 pl-[3.75rem] sm:w-auto sm:flex-shrink-0 sm:justify-end sm:pl-0">
-              {% if event.table_booking_enabled %}{% trans "Bookable tables" as tables_label %}{% include "components/badge.html" with label=tables_label tone="info" only %}{% endif %}
+              {% if event.table_booking_enabled and not event.free_play %}{% trans "Bookable tables" as tables_label %}{% include "components/badge.html" with label=tables_label tone="info" only %}{% endif %}
               {% if event.library_games %}{% trans "Library" as library %}{% with library_label=library|add:" · "|add:event.library_games_label %}{% include "components/badge.html" with label=library_label tone="success" only %}{% endwith %}{% endif %}
-              {% if not event.table_booking_enabled and not event.library_games %}<span class="text-xs text-content-muted">{% trans "Free play" %}</span>{% endif %}
+              {% if event.is_free_play or not event.table_booking_enabled and not event.library_games %}<span class="text-xs text-content-muted">{% trans "Free play" %}</span>{% endif %}
             </span>
           </a>
         </li>

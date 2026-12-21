@@ -40,6 +40,7 @@ from webapp.services.duplication import can_duplicate_event, duplicate_event, du
 from webapp.services.event_attendance import (
     EventActionError, attend_event, attendance_by_day, cancel_attendance, event_attendees,
 )
+from webapp.services.manager_todo import events_without_tables
 from webapp.services.new_events import notify_new_event
 from webapp.services.event_games import catalog_entries, effective_catalog, library_preview, library_queryset
 from webapp.services.festival_catalog import festival_nav
@@ -203,9 +204,16 @@ def location_manage_events(request, slug):
     else:
         events = with_matching_day(events.exclude(status=Event.DRAFT), upcoming_days, newest_first=False)
         events = events.order_by('matching_date', 'matching_time')
+    # «Senza tavoli», where the reminder of the events without tables leads (services/manager_todo.py)
+    without_tables = events_without_tables(today).filter(organizer_location=location)
+    without_tables_count = without_tables.count() if show == 'upcoming' else 0
+    only_without_tables = show == 'upcoming' and request.GET.get('tables') == 'none'
+    if only_without_tables:
+        events = events.filter(pk__in=without_tables.values('pk'))
     events = [event for _kind, event in with_row_counts([('event', event) for event in events])]
     return render(request, 'locations/location_manage_events.html', {
         'location': location, 'events': events, 'show': show, 'past': show == 'past', 'draft_count': drafts.count(),
+        'without_tables_count': without_tables_count, 'only_without_tables': only_without_tables,
         'tabs': [('drafts', _('Drafts')), ('upcoming', _('Upcoming')), ('past', pgettext_lazy('events', 'Past'))],
         'can_create': location.can_create_events(request.user),
         'meta': Meta(title=_('Organized events – %(name)s') % {'name': location.name}),
@@ -482,6 +490,9 @@ class EventDetailView(EventPublicAccessMixin, CommentPostMixin, DetailView):
                                           [day.date for day in event_dates], today, user_profile))
             context['can_create_event_table'] = bool(self.request.user.is_authenticated and (
                 self.request.user.is_superuser or event.can_create_table(user_profile)))
+            # An empty «Tavoli»: free play says who proposes the tables, its managers may choose it
+            context['event_has_tables'] = event.tables.exists()
+            context['event_table_access'] = event.table_creation_access(user_profile)
             context['program_label'] = _('Program as a grid, by area')
         context['meta'] = event.as_meta(self.request)
         event_data = event.structured_data(self.request)
@@ -1225,6 +1236,23 @@ class EventUnpublishView(EventManagerMixin, View):
             event.save(update_fields=['status', 'updated_at'])
             messages.success(request, _("The event is back to draft and no longer visible to the public."))
         return redirect('event-manage', slug=slug)
+
+
+class EventFreePlayView(EventManagerMixin, View):
+    """Set from the event page's empty «Tavoli» whether the participants propose the tables
+    (`Event.free_play`): «Gioco libero», or back to a program the organizers prepare."""
+
+    def post(self, request, slug):
+        event = self._get_event()
+        free_play = request.POST.get('free_play') == '1'
+        if event.free_play != free_play:
+            event.free_play = free_play
+            event.save(update_fields=['free_play', 'updated_at'])
+        if free_play:
+            messages.success(request, _('Free play: the participants propose the tables.'))
+        else:
+            messages.success(request, _('You prepare the tables: you are reminded while there are none.'))
+        return redirect(reverse('event_detail', args=[slug]) + '#event-tables')
 
 
 class EventFestivalUnlinkView(EventManagerMixin, View):

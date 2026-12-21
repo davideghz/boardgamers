@@ -275,6 +275,7 @@ urlpatterns = [
     path("events/<slug:slug>/manage/", event_views.EventManageIndexView.as_view(), name="event-manage"),
     path("events/<slug:slug>/manage/publish/", event_views.EventPublishView.as_view(), name="event-manage-publish"),
     path("events/<slug:slug>/manage/unpublish/", event_views.EventUnpublishView.as_view(), name="event-manage-unpublish"),
+    path("events/<slug:slug>/manage/free-play/", event_views.EventFreePlayView.as_view(), name="event-manage-free-play"),
     path("events/<slug:slug>/manage/cancel/", cancellation_views.event_cancel, name="event-manage-cancel"),
     path("events/<slug:slug>/manage/restore/", cancellation_views.event_restore, name="event-manage-restore"),
     path("events/<slug:slug>/manage/participants/", event_views.EventManageParticipantsView.as_view(), name="event-manage-participants"),

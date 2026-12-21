@@ -1128,7 +1128,7 @@ class EventManageDataForm(EventForm):
 
     class Meta(EventForm.Meta):
         fields = EventForm.Meta.fields + [
-            'leaderboard_enabled', 'table_booking_enabled', 'participation_enabled', 'show_participants',
+            'leaderboard_enabled', 'table_booking_enabled', 'free_play', 'participation_enabled', 'show_participants',
             'comments_enabled', 'custom_button_title', 'custom_button_subtitle', 'custom_button_url']
 
     def __init__(self, *args, **kwargs):
@@ -1231,15 +1231,15 @@ class OrganizedEventForm(EventVenueForm, EventManageDataForm):
     class Meta(EventManageDataForm.Meta):
         fields = ['name', 'type', 'description', 'cover', 'venue_location', 'layout_mode', 'venue_name', 'address', 'city',
                   'latitude', 'longitude', 'phone', 'email', 'leaderboard_enabled', 'table_booking_enabled',
-                  'participation_enabled', 'show_participants', 'comments_enabled', 'custom_button_title',
+                  'free_play', 'participation_enabled', 'show_participants', 'comments_enabled', 'custom_button_title',
                   'custom_button_subtitle', 'custom_button_url']
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         if not self.instance.pk:
-            for name in ('layout_mode', 'leaderboard_enabled', 'table_booking_enabled', 'participation_enabled',
-                         'show_participants', 'comments_enabled', 'custom_button_title', 'custom_button_subtitle',
-                         'custom_button_url'):
+            for name in ('layout_mode', 'leaderboard_enabled', 'table_booking_enabled', 'free_play',
+                         'participation_enabled', 'show_participants', 'comments_enabled', 'custom_button_title',
+                         'custom_button_subtitle', 'custom_button_url'):
                 self.fields.pop(name)
         else:
             self.fields['layout_mode'].required = False
