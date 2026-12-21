@@ -2152,17 +2152,17 @@ class LocationMembersCSVUploadForm(TailwindForm):
     def clean_csv_file(self):
         upload = self.cleaned_data['csv_file']
         if upload.size > MAX_CSV_SIZE_BYTES:
-            raise ValidationError(_("The CSV file must be 5 MB or smaller."))
+            raise ValidationError(_("The CSV file must be 1 MB or smaller."))
         try:
             text = upload.read().decode('utf-8-sig')
         except UnicodeDecodeError as error:
             raise ValidationError(_("Save the CSV file with UTF-8 encoding and try again.")) from error
-        return read_members_csv(text)
+        return {'text': text, 'parsed': read_members_csv(text)}
 
 
 class LocationMembersCSVConfirmForm(TailwindForm):
     """Confirmation step for a members CSV import, with an optional default membership period."""
-    import_token = CharField(widget=HiddenInput())
+    import_payload = CharField(widget=HiddenInput())
     default_membership_enabled = BooleanField(
         required=False,
         label=_('Add active membership to rows without a period'),
