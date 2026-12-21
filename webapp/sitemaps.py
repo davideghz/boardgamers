@@ -6,7 +6,7 @@ from .models import Location, Game, Guide, Table
 
 class StaticViewSitemap(Sitemap):
     def items(self):
-        return ['home', 'locations-index', 'privacy', 'terms', 'contacts', 'press', 'organize-events', 'guide-index']
+        return ['home', 'locations-index', 'privacy', 'terms', 'contacts', 'press', 'organize-events', 'organize-tables', 'guide-index']
 
     def changefreq(self, item):
         if item == 'home':

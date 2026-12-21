@@ -3,9 +3,10 @@ from io import StringIO
 from django.core.management import call_command
 from django.test import TestCase
 from django.urls import reverse
+from django.utils.html import escape
 
 from webapp.factories import LocationFactory
-from webapp.models import Banner, FAQ, FAQCategory, Guide, Location
+from webapp.models import Banner, FAQ, Guide, HelpTopic, Location
 from webapp.services.ui_personas import seed_ui_personas
 from webapp.templatetags.custom_tags import render_guide
 from webapp.tests.test_location_table_access import italian
@@ -34,8 +35,8 @@ class OrganizeEventsPageTest(TestCase):
         self.assertNotContains(response, reverse('location-create'))
 
     def test_who_may_create_events_creates_one_the_others_are_told_who_does(self):
-        who_creates = italian("Events are created by who runs a location, and by its members when the managers "
-                              "allow it.")
+        who_creates = escape(italian("Events are created by who runs a location, and by its members when the "
+                                     "managers allow it."))
         for persona in PERSONAS:
             user = self.data.profile(persona).user
             may_create = user.is_superuser or Location.event_creation_locations(user).exists()
@@ -97,7 +98,7 @@ class GuidePagesTest(TestCase):
         self.assertContains(self.client.get(reverse('admin:index')), 'href="%s"' % changelist)
         self.assertContains(self.client.get(changelist), change)
         response = self.client.post(change, {
-            'slug': self.guide.slug, 'title_it': 'Titolo', 'title_en': 'Title', 'summary_it': '', 'summary_en': '',
+            'slug': self.guide.slug, 'topic': self.guide.topic_id, 'title_it': 'Titolo', 'title_en': 'Title', 'summary_it': '', 'summary_en': '',
             'body_it': 'Testo nuovo', 'body_en': 'New text', 'order': 1, 'is_published': 'on',
         })
         self.assertRedirects(response, changelist)
@@ -149,16 +150,23 @@ class EventsGuidesAndFaqTest(TestCase):
         response = self.client.get(reverse('guide-detail', kwargs={'slug': 'recurring-events'}))
         self.assertContains(response, 'href="%s"' % reverse('guide-detail', kwargs={'slug': 'bigger-event'}))
 
-    def test_about_shows_the_events_card_and_faq(self):
+    def test_about_leads_to_events_and_tables_and_their_faq_is_on_their_pages(self):
         response = self.client.get(reverse('about'))
         self.assertContains(response, reverse('organize-events'))
-        self.assertContains(response, 'Chi può creare un evento?')
+        self.assertContains(response, reverse('organize-tables'))
+        self.assertNotContains(response, 'Chi può creare un evento?')
+        self.assertContains(self.client.get(reverse('organize-events')), 'Chi può creare un evento?')
+        self.assertContains(self.client.get(reverse('guide-index')), 'Chi può creare un evento?')
 
-    def test_seed_faqs_keeps_one_events_category_and_distinct_orders(self):
+    def test_seed_faqs_keeps_one_topic_each_and_distinct_orders(self):
         call_command('seed_faqs', stdout=StringIO())
         call_command('seed_faqs', stdout=StringIO())
-        self.assertEqual(FAQCategory.objects.filter(name_it='Eventi').count(), 1)
-        orders = list(FAQCategory.objects.order_by('order').values_list('name_it', 'order'))
-        self.assertEqual(len({order for _name, order in orders}), len(orders), orders)
-        self.assertEqual([name for name, _order in orders][2:5], ['Sessioni di gioco (tavoli)', 'Eventi', 'Gestione soci'])
-        self.assertEqual(FAQ.objects.filter(category__name_it='Eventi').count(), 6)
+        self.assertEqual(HelpTopic.objects.filter(slug='events').count(), 1)
+        orders = list(HelpTopic.objects.values_list('slug', 'order'))
+        self.assertEqual(len({order for _slug, order in orders}), len(orders), orders)
+        self.assertEqual([slug for slug, _order in orders],
+                         ['events', 'tables', 'getting-started', 'locations', 'members', 'leaderboards', 'privacy'])
+        self.assertEqual(HelpTopic.objects.get(slug='tables').name_it, 'Tavoli')
+        self.assertEqual(FAQ.objects.filter(topic__slug='events').count(), 6)
+        self.assertEqual(FAQ.objects.filter(topic__slug='tables').count(), 7)
+        self.assertEqual(Guide.objects.filter(topic__slug='events').count(), 3)

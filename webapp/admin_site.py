@@ -38,6 +38,7 @@ class CustomAdminSite(AdminSite):
         ]),
         ('others_group', 'Other', [
             ('webapp', 'Banner'),
+            ('webapp', 'HelpTopic'),
             ('webapp', 'Guide'),
             ('webapp', 'Game'),
             ('webapp', 'Event'),
@@ -47,7 +48,6 @@ class CustomAdminSite(AdminSite):
             ('webapp', 'EventGame'),
             ('webapp', 'EventGameTag'),
             ('webapp', 'FAQ'),
-            ('webapp', 'FAQCategory'),
         ]),
     ]
 

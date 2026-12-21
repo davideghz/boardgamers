@@ -24,8 +24,8 @@ from webapp import emails
 from webapp.forms import CustomLoginForm, ContactForm, EventDateForm, LocationPickerWidget, TailwindForm
 from webapp.messages import MSG_INSERT_ADDRESS_TO_FIND_NEAR_LOCATIONS, MSG_CONTACT_MESSAGE_SENT_SUCCESSFULLY, \
     MSG_CONTACT_MESSAGE_ERROR
-from webapp.models import Comment, UserProfile, Game, Table, Location, FAQ, Guide, Player, Event, Festival, \
-    Membership, LocationAccess
+from webapp.models import Comment, UserProfile, Game, Table, Location, FAQ, Guide, HelpTopic, Player, Event, \
+    Festival, Membership, LocationAccess
 from webapp.services.appointments import (ACTIVITY_CARDS, FESTIVAL_CARDS, by_day, events_at, festival_cards,
                                           past_events)
 from webapp.services.event_attendance import day_attendance
@@ -259,32 +259,35 @@ def site_stats():
     }
 
 
-def about(request):
-    faqs = FAQ.objects.filter(is_active=True).select_related('category').order_by('category__order', 'order')
-    about_stats = site_stats()
-
-    faq_jsonld = None
-    if faqs:
-        faq_jsonld = json.dumps({
-            "@context": "https://schema.org",
-            "@type": "FAQPage",
-            "mainEntity": [
-                {
-                    "@type": "Question",
-                    "name": faq.question,
-                    "acceptedAnswer": {
-                        "@type": "Answer",
-                        "text": nh3.clean(mistune.html(faq.answer), tags=set()),
-                    }
+def faq_jsonld(faqs):
+    """The FAQPage structured data of `faqs`: on the Help page, the only one that lists them all."""
+    if not faqs:
+        return None
+    return json.dumps({
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+            {
+                "@type": "Question",
+                "name": faq.question,
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": nh3.clean(mistune.html(faq.answer), tags=set()),
                 }
-                for faq in faqs
-            ]
-        }, ensure_ascii=False)
+            }
+            for faq in faqs
+        ]
+    }, ensure_ascii=False)
 
+
+def topic_faqs(slug):
+    return FAQ.objects.filter(is_active=True, topic__slug=slug)
+
+
+def about(request):
+    """The site told to a club: no FAQ, they are all on the Help page, which its last call leads to."""
     return render(request, 'staticpages/about.html', {
-        'faqs': faqs,
-        'faq_jsonld': faq_jsonld,
-        'about_stats': about_stats,
+        'about_stats': site_stats(),
         'meta': Meta(
             title=_("About – For Clubs & Associations"),
             description=_("Discover why board game clubs and associations choose Board-Gamers.com: free forever, open source, member management, tables, rankings and more."),
@@ -340,6 +343,27 @@ def press(request):
     })
 
 
+# The pages that explain a topic of the Help page (HelpTopic.slug): there they open its section, as a
+# tile (url name, title, summary, icon), and they show its guides and its FAQ (_topic_overview).
+TOPIC_OVERVIEWS = {
+    'events': ('organize-events', _("Organize events"),
+               _("What an event gives your location, from a game night to a weekend."), 'calendar'),
+    'tables': ('organize-tables', _("Open a table"),
+               _("How tables work: creating one, finding the players, recording the results."), 'puzzle'),
+}
+
+
+def _topic_overview(request, slug, page):
+    """An overview page (staticpages/organize.html): hero, what you get, the first steps, what comes
+    next, then the topic's guides and FAQ and the closing call. `page` holds the texts and the call
+    (`cta`: who may create, where, and what the others are told)."""
+    guides = Guide.objects.filter(is_published=True, topic__slug=slug)
+    return render(request, 'staticpages/organize.html', {
+        'page': page, 'guides': guides, 'faqs': topic_faqs(slug),
+        'meta': Meta(title=page['meta_title'], description=page['meta_description']),
+    })
+
+
 # The «Organize events» page: what an evening at the location gets (icon, tone of its box, title, text),
 # the first event's steps and what the same event can grow into.
 ORGANIZE_EVENTS_FEATURES = [
@@ -376,32 +400,124 @@ ORGANIZE_EVENTS_MORE = [
 def organize_events(request):
     """What a location gets from its events, for who runs one (the managers' banner leads here): the
     first evening at the location first, then what an event can grow into, and the guides."""
-    return render(request, 'staticpages/organize_events.html', {
+    viewer = get_viewer(request)
+    return _topic_overview(request, 'events', {
+        'kicker': _("For clubs & associations"),
+        'title': _("Organize events for your community"),
+        'lead': _("From a game night at your location to events over several days: create it in a minute, "
+                  "gather its participants, let everyone know."),
+        'features_title': _("Everything a game night needs"),
         'features': ORGANIZE_EVENTS_FEATURES,
+        'steps_title': _("Your first event in three steps"),
         'steps': ORGANIZE_EVENTS_STEPS,
+        'more_kicker': _("Beyond the game night"),
+        'more_title': _("The event grows with you"),
+        'more_lead': _("The same event, from its management, when you need more than an evening."),
         'more': ORGANIZE_EVENTS_MORE,
-        'guides': Guide.objects.filter(is_published=True),
-        'meta': Meta(
-            title=_("Organize events"),
-            description=_("Game nights at your location with their participants, up to events over several "
-                          "days: how events work on Board-Gamers.com."),
-        ),
+        'coming_soon': _("Tournaments: brackets, standings, rounds."),
+        # Who runs no location yet is asked to add one: events need it
+        'add_location_last': viewer.has_no_location,
+        'final_title': _("Ready for your first event?"),
+        'cta': {'can_create': viewer.can_create_events, 'create_url': reverse('event-create'),
+                'create_label': _("Create event"),
+                'who_creates': _("Events are created by who runs a location, and by its members when the managers "
+                                 "allow it.")},
+        'meta_title': _("Organize events"),
+        'meta_description': _("Game nights at your location with their participants, up to events over several "
+                              "days: how events work on Board-Gamers.com."),
+    })
+
+
+# The «Open a table» page, as «Organize events» for the tables: anyone may create one where the
+# location allows it, so it speaks to the players as much as to the managers.
+ORGANIZE_TABLES_FEATURES = [
+    ('users', 'bg-primary/15 text-link', _("Who is playing"),
+     _("Players join with one tap: you see the free seats and who is coming.")),
+    ('bell', 'bg-warning-soft text-warning', _("The location's followers hear about it"),
+     _("Whoever follows the location gets a notification of every new table.")),
+    ('puzzle', 'bg-success-soft text-success', _("The game first"),
+     _("Pick it from the location's library or from BoardGameGeek: the players and the duration fill in by "
+       "themselves.")),
+    ('chat', 'bg-primary/15 text-link', _("Agree on the details"),
+     _("The comments on the table's page, to settle the rules or who brings the game.")),
+    ('check-badge', 'bg-success-soft text-success', _("Results and leaderboards"),
+     _("After the game the players enter the positions, and the location keeps the leaderboards of its games.")),
+    ('copy', 'bg-warning-soft text-warning', _("Recurring games"),
+     _("Duplicate a table on new dates: every week or every month, with the same players too.")),
+]
+ORGANIZE_TABLES_STEPS = [
+    (_("Create it"), _("From the location's page, Create a table here: the game, the day and the seats are enough.")),
+    (_("Share it"), _("Send its link to your group: the location's followers have already been notified.")),
+    (_("Play and record the results"), _("After the game, enter the positions on the table's page: the "
+                                         "leaderboard updates.")),
+]
+ORGANIZE_TABLES_MORE = [
+    _("Players without an account, added by hand"),
+    _("Tables for members only"),
+    _("Stations at the location, assigned by the managers"),
+    _("Tables inside an event, by play area and station"),
+    _("Seasons for the leaderboards"),
+    _("The upcoming tables on your website, with the widget"),
+]
+
+
+def organize_tables(request):
+    return _topic_overview(request, 'tables', {
+        'kicker': _("For players and associations"),
+        'title': _("Open a table, find who plays with you"),
+        'lead': _("Choose a game, a day and the seats: the location's players see it and join with one tap."),
+        'features_title': _("Everything a game needs"),
+        'features': ORGANIZE_TABLES_FEATURES,
+        'steps_title': _("Your first table in three steps"),
+        'steps': ORGANIZE_TABLES_STEPS,
+        'more_kicker': _("Beyond the single game"),
+        'more_title': _("Tables for every group"),
+        'more_lead': _("What a location and its tables can do, when you need more."),
+        'more': ORGANIZE_TABLES_MORE,
+        'add_location_last': False,
+        'final_title': _("Ready for your first table?"),
+        'cta': {'can_create': Location.table_creation_locations(request.user).exists(),
+                'create_url': reverse('table-new'), 'create_label': _("Create a table"),
+                'who_creates': _("Tables are created at a location: by anyone with an account, or by its members "
+                                 "or managers, as each location chooses.")},
+        'meta_title': _("Open a table"),
+        'meta_description': _("Tables at your location: the game, the day and the seats, players who join with "
+                              "one tap, results and leaderboards."),
     })
 
 
 def guide_index(request):
+    """«Aiuto»: a section per topic, with its overview page, its guides and its FAQ, in the topics'
+    order; the guides and the FAQ with no topic close it, under «Altro». The only page with all the
+    FAQ, so the one with their structured data."""
+    topics = HelpTopic.objects.prefetch_related(
+        Prefetch('guides', queryset=Guide.objects.filter(is_published=True)),
+        Prefetch('faqs', queryset=FAQ.objects.filter(is_active=True)))
+    sections = [{'slug': topic.slug, 'name': topic.name, 'overview': TOPIC_OVERVIEWS.get(topic.slug),
+                 'guides': list(topic.guides.all()), 'faqs': list(topic.faqs.all())} for topic in topics]
+    sections.append({'slug': 'other', 'name': _("Other"), 'overview': None,
+                     'guides': list(Guide.objects.filter(is_published=True, topic=None)),
+                     'faqs': list(FAQ.objects.filter(is_active=True, topic=None))})
+    sections = [section for section in sections if section['overview'] or section['guides'] or section['faqs']]
+    for section in sections:
+        if section['overview']:
+            url_name, title, summary, icon = section['overview']
+            section['overview'] = {'url': reverse(url_name), 'title': title, 'summary': summary, 'icon': icon}
     return render(request, 'guides/guide_index.html', {
-        'guides': Guide.objects.filter(is_published=True),
-        'meta': Meta(title=_("Guides"), description=_("How to run your location on Board-Gamers.com, step by step.")),
+        'sections': sections,
+        'faq_jsonld': faq_jsonld([faq for section in sections for faq in section['faqs']]),
+        'meta': Meta(title=_("Help"), description=_("Guides and answers on how Board-Gamers.com works, by topic.")),
     })
 
 
 def guide_detail(request, slug):
-    """A published guide; an admin also sees a draft, to read it before publishing it."""
+    """A published guide, back to its topic on the Help page; an admin also sees a draft, to read it
+    before publishing it."""
     guides = Guide.objects.all() if request.user.is_superuser else Guide.objects.filter(is_published=True)
-    guide = get_object_or_404(guides, slug=slug)
+    guide = get_object_or_404(guides.select_related('topic'), slug=slug)
     return render(request, 'guides/guide_detail.html', {
         'guide': guide,
+        'back_url': reverse('guide-index') + (f'#{guide.topic.slug}' if guide.topic else ''),
         'meta': Meta(title=guide.title, description=guide.summary),
     })
 

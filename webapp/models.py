@@ -2237,24 +2237,26 @@ class Banner(DateTimeModel):
         return self.action_url
 
 
-class FAQCategory(DateTimeModel):
+class HelpTopic(DateTimeModel):
+    """A topic of the Help page (/guides/): it groups its guides and its FAQ. The pages that explain a
+    topic show its own FAQ too: /organize-events «events», /organize-tables «tables», About
+    «getting-started» (static_page_views.TOPIC_OVERVIEWS)."""
+    slug = models.SlugField(max_length=50, unique=True, verbose_name=_('Identifier'))
     name = models.CharField(max_length=100, verbose_name=_('Name'))
     order = models.PositiveIntegerField(default=0, verbose_name=_('Order'))
 
     class Meta:
-        verbose_name = _('FAQ Category')
-        verbose_name_plural = _('FAQ Categories')
-        ordering = ['order']
+        verbose_name = _('Help topic')
+        verbose_name_plural = _('Help topics')
+        ordering = ['order', 'pk']
 
     def __str__(self):
         return self.name or ''
 
 
 class FAQ(DateTimeModel):
-    category = models.ForeignKey(
-        FAQCategory, on_delete=models.SET_NULL, null=True, blank=True,
-        related_name='faqs', verbose_name=_('Category')
-    )
+    topic = models.ForeignKey(
+        HelpTopic, on_delete=models.SET_NULL, null=True, blank=True, related_name='faqs', verbose_name=_('Topic'))
     question = models.CharField(max_length=500, verbose_name=_('Question'))
     answer = models.TextField(verbose_name=_('Answer'))
     order = models.PositiveIntegerField(default=0, verbose_name=_('Order'))
@@ -2263,16 +2265,18 @@ class FAQ(DateTimeModel):
     class Meta:
         verbose_name = _('FAQ')
         verbose_name_plural = _('FAQ')
-        ordering = ['category__order', 'order']
+        ordering = ['topic__order', 'order']
 
     def __str__(self):
         return self.question or ''
 
 
 class Guide(DateTimeModel):
-    """A how-to for who runs a location (/guides/), written and translated in the admin as the FAQ,
-    so it changes without a deploy. The body is markdown with headings and links (render_guide)."""
+    """A how-to (/guides/<slug>/), written and translated in the admin as the FAQ, so it changes
+    without a deploy. The body is markdown with headings and links (render_guide)."""
     slug = models.SlugField(max_length=80, unique=True, verbose_name=_('Identifier'))
+    topic = models.ForeignKey(
+        HelpTopic, on_delete=models.SET_NULL, null=True, blank=True, related_name='guides', verbose_name=_('Topic'))
     title = models.CharField(max_length=150, verbose_name=_('Title'))
     summary = models.CharField(max_length=300, blank=True, verbose_name=_('Summary'))
     body = models.TextField(verbose_name=_('Text'), help_text=_('Markdown: ## for headings, [text](/path) for links.'))
