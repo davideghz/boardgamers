@@ -31,9 +31,9 @@ TABLE_FAQS = [
         'question_it': 'Posso far giocare solo i soci?',
         'question_en': 'Can I let only members join the tables?',
         'answer_it': "Sì: in **Gestisci → Permessi** dell'associazione scegli **Chi può unirsi ai tavoli**. Prima "
-                     'attiva le **Richieste di adesione** in **Gestisci → Soci**.',
+                     'attiva le **Richieste di adesione** in **Gestisci → Soci → Impostazioni**.',
         'answer_en': "Yes: in the location's **Manage → Permissions** choose **Who can join tables**. First turn on "
-                     '**Membership requests** in **Manage → Members**.',
+                     '**Membership requests** in **Manage → Members → Settings**.',
     },
     {
         'question_it': 'Come si segnano i risultati di una partita?',
