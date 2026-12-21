@@ -135,3 +135,37 @@ class MembersPaginationTest(TestCase):
         response = self.client.get(self.url, {'q': 'nobody'})
         self.assertContains(response, _('No members found.'))
         self.assertNotContains(response, _('No members yet'))
+
+    def test_status_segmented_control_filters_members_and_counts_pending(self):
+        today = date.today()
+        active_m = self._member('Anna', 'Attiva')
+        Membership.objects.create(
+            member=active_m, status=Membership.ACTIVE,
+            start_date=today - timedelta(days=10), end_date=today + timedelta(days=30),
+        )
+        pending_m = self._member('Bruno', 'InAttesa')
+        Membership.objects.create(member=pending_m, status=Membership.PENDING)
+        expired_m = self._member('Carla', 'Scaduta')
+        Membership.objects.create(
+            member=expired_m, status=Membership.EXPIRED,
+            start_date=today - timedelta(days=400), end_date=today - timedelta(days=30),
+        )
+        expired_by_date = self._member('Dario', 'ScadutoData')
+        Membership.objects.create(
+            member=expired_by_date, status=Membership.ACTIVE,
+            start_date=today - timedelta(days=400), end_date=today - timedelta(days=1),
+        )
+        self._member('Elena', 'SenzaAdesione')
+
+        all_resp = self.client.get(self.url)
+        self.assertEqual(all_resp.context['pending_count'], 1)
+        self.assertEqual(all_resp.context['paginator'].count, 5)
+
+        def listed(status):
+            return [m.last_name for m in self.client.get(self.url, {'status': status}).context['members']]
+
+        self.assertEqual(listed('active'), ['Attiva'])
+        self.assertEqual(listed('pending'), ['InAttesa'])
+        self.assertEqual(listed('expired'), ['Scaduta', 'ScadutoData'])
+        # Invalid status falls back to all
+        self.assertEqual(len(listed('bogus')), 5)

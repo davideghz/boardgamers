@@ -120,3 +120,29 @@ class MembershipToggleTest(TestCase):
         self.assertEqual(self.client.post(self.toggle_url, {'enabled': 'on'}).status_code, 403)
         self.location.refresh_from_db()
         self.assertFalse(self.location.enable_membership)
+
+    def test_settings_page_turns_requests_on_and_off(self):
+        settings_url = reverse('location-manage-members-settings', kwargs={'slug': self.location.slug})
+        self.client.force_login(self.outsider.user)
+        self.assertEqual(self.client.get(settings_url).status_code, 403)
+        self.assertEqual(self.client.post(settings_url, {'enable_membership': 'on'}).status_code, 403)
+
+        self.client.force_login(self.manager.user)
+        self.assertContains(self.client.get(self.members_url), settings_url)
+        self.assertEqual(self.client.get(settings_url).status_code, 200)
+
+        resp = self.client.post(settings_url, {'enable_membership': 'on'})
+        self.assertRedirects(resp, self.members_url)
+        self.location.refresh_from_db()
+        self.assertTrue(self.location.enable_membership)
+
+        self.location.table_join_permission = Location.PERM_MEMBERS_ONLY
+        self.location.enable_game_loans = True
+        self.location.save()
+
+        resp_off = self.client.post(settings_url, {})
+        self.assertRedirects(resp_off, self.members_url)
+        self.location.refresh_from_db()
+        self.assertFalse(self.location.enable_membership)
+        self.assertEqual(self.location.table_join_permission, Location.PERM_ANYONE)
+        self.assertFalse(self.location.enable_game_loans)

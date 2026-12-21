@@ -34,7 +34,7 @@ from webapp.forms import LocationForm, LocationManageDataForm, AddLocationManage
     MembershipRequestForm, MembershipEditForm, MembershipDocumentForm, LocationGameForm, LocationPermissionsForm, \
     PhysicalTableForm, LocationGameTagForm, LocationGameWithdrawalForm, BGGCollectionImportForm, AddLocationNetworkForm, \
     LocationNetworkForm, LocationGamesCSVImportForm, LocationLibrarySettingsForm, \
-    LocationMembersCSVUploadForm, LocationMembersCSVConfirmForm
+    LocationMembersSettingsForm, LocationMembersCSVUploadForm, LocationMembersCSVConfirmForm
 from webapp.messages import MSG_VERIFY_EMAIL_BEFORE_PROCEEDING
 from webapp.models import Location, Table, UserProfile, Comment, Game, LocationFollower, Member, Membership, \
     MembershipDocument, LocationGame, LocationGameTag, TelegramGroupConfig, Player, Event, \
@@ -671,23 +671,46 @@ class TransferOwnershipView(LoginRequiredMixin, View):
 
 # ---- Member Management Views ----
 
-def _members_needing_signed_document(members):
-    """
-    Database version of `Member.needs_signed_document`, so the filter works
-    across pages: the current membership (the active one, else the latest) is
-    pending or active and its signed form is still missing.
-    """
+def _annotate_current_membership(members):
+    """Attach `current_membership_pk`: the active membership (end_date >= today), else the latest."""
     memberships = Membership.objects.filter(member=OuterRef('pk')).order_by('-created_at')
     current = Coalesce(
         Subquery(memberships.filter(
             status=Membership.ACTIVE, end_date__gte=date.today()).values('pk')[:1]),
         Subquery(memberships.values('pk')[:1]),
     )
-    return members.annotate(current_membership_pk=current).filter(Exists(Membership.objects.filter(
+    return members.annotate(current_membership_pk=current)
+
+
+def _members_needing_signed_document(members):
+    """
+    Database version of `Member.needs_signed_document`, so the filter works
+    across pages: the current membership (the active one, else the latest) is
+    pending or active and its signed form is still missing.
+    """
+    return _annotate_current_membership(members).filter(Exists(Membership.objects.filter(
         pk=OuterRef('current_membership_pk'),
         status__in=(Membership.PENDING, Membership.ACTIVE),
         signed_document=False,
     )))
+
+
+def _filter_members_by_status(members, status):
+    """Filter a Member queryset by its current membership status across pages."""
+    today = date.today()
+    if status == 'active':
+        return members.filter(Exists(Membership.objects.filter(
+            member=OuterRef('pk'), status=Membership.ACTIVE, end_date__gte=today,
+        )))
+    if status == 'pending':
+        return _annotate_current_membership(members).filter(Exists(Membership.objects.filter(
+            pk=OuterRef('current_membership_pk'), status=Membership.PENDING,
+        )))
+    if status == 'expired':
+        return _annotate_current_membership(members).filter(Exists(Membership.objects.filter(
+            pk=OuterRef('current_membership_pk'),
+        ).filter(Q(status=Membership.EXPIRED) | Q(status=Membership.ACTIVE, end_date__lt=today))))
+    return members
 
 
 class LocationManageMembersView(LoginRequiredMixin, generic.DetailView):
@@ -712,12 +735,27 @@ class LocationManageMembersView(LoginRequiredMixin, generic.DetailView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         location = self.get_object()
+        slug = location.slug
         # Only nag about signed forms when the location actually publishes some.
         has_documents = location.membership_documents.filter(is_active=True).exists()
         q = self.request.GET.get('q', '').strip()
         only_unsigned = has_documents and self.request.GET.get('unsigned') == '1'
+        statuses = {
+            '': pgettext_lazy('members', 'All'),
+            'active': pgettext_lazy('members', 'Active'),
+            'pending': pgettext_lazy('members', 'Pending'),
+            'expired': pgettext_lazy('members', 'Expired'),
+        }
+        status = self.request.GET.get('status', '')
+        if status not in statuses:
+            status = ''
 
-        members = location.members.prefetch_related('memberships')
+        base_members = location.members.all()
+        pending_count = _filter_members_by_status(base_members, 'pending').count()
+
+        members = location.members.select_related('user_profile').prefetch_related('memberships')
+        if status:
+            members = _filter_members_by_status(members, status)
         # Every word must match one of the fields, so "mario rossi" finds Mario Rossi.
         for term in q.split():
             members = members.filter(
@@ -736,9 +774,21 @@ class LocationManageMembersView(LoginRequiredMixin, generic.DetailView):
             'is_paginated': page_obj.has_other_pages(),
             'q': q,
             'only_unsigned': only_unsigned,
+            'status': status,
+            'statuses': statuses,
+            'pending_count': pending_count,
             'is_filtered': bool(q or only_unsigned),
-            'has_members': location.members.exists(),
+            'has_members': base_members.exists(),
             'has_documents': has_documents,
+            'requests_status': 'requests_open' if location.enable_membership else 'requests_closed',
+            'tools': [
+                {'label': _("Settings"), 'icon': 'cog',
+                 'url': reverse('location-manage-members-settings', args=[slug])},
+                {'label': _("Documents"), 'icon': 'document',
+                 'url': reverse('location-membership-documents', args=[slug])},
+                {'label': _("Import and export"), 'icon': 'arrows',
+                 'url': reverse('location-manage-members-transfer', args=[slug])},
+            ],
         })
         context['is_owner'] = location.creator == self.request.user.user_profile
         context['meta'] = Meta(
@@ -746,6 +796,65 @@ class LocationManageMembersView(LoginRequiredMixin, generic.DetailView):
             description=_("Manage members of %(name)s location.") % {'name': location.name},
         )
         return context
+
+
+def _set_membership_requests(request, location, enabled):
+    """Turn public membership requests on/off and reset dependent settings when turning off."""
+    location.enable_membership = bool(enabled)
+    update_fields = ['enable_membership']
+    if location.enable_membership:
+        messages.success(request, _("Membership requests are now open to visitors."))
+    else:
+        # Members-only permissions can't be met once nobody can request a
+        # membership: fall back to "anyone" rather than locking people out.
+        if location.table_creation_permission == Location.PERM_MEMBERS_ONLY:
+            location.table_creation_permission = Location.PERM_ANYONE
+            update_fields.append('table_creation_permission')
+        if location.table_join_permission == Location.PERM_MEMBERS_ONLY:
+            location.table_join_permission = Location.PERM_ANYONE
+            update_fields.append('table_join_permission')
+        permissions_reset = len(update_fields) > 1
+        # Loans go to members as well: off with them. The open ones can still be returned.
+        loans_off = location.enable_game_loans
+        for field in ('enable_game_loans', *LocationLibrarySettingsForm.LOAN_DEPENDENT_FIELDS):
+            if getattr(location, field):
+                setattr(location, field, False)
+                update_fields.append(field)
+        messages.success(request, _("Membership requests are now closed to visitors."))
+        if permissions_reset:
+            messages.warning(request, _("Members-only table permissions have been reset to \"Anyone\"."))
+        if loans_off:
+            messages.warning(request, _("Game loans have been turned off."))
+    location.save(update_fields=update_fields)
+
+
+@method_decorator(never_cache, name='dispatch')
+class LocationMembersSettingsView(LoginRequiredMixin, View):
+    """Settings of a location's member registry, on a page of its own (as the library's)."""
+
+    template_name = 'locations/location_manage_members_settings.html'
+
+    def _render(self, request, location, form):
+        return render(request, self.template_name, {
+            'location': location,
+            'form': form,
+            'meta': Meta(title=_("Members settings – %(name)s") % {'name': location.name}),
+        })
+
+    def get(self, request, slug):
+        location = get_object_or_404(Location, slug=slug)
+        _check_location_manager(request, location)
+        form = LocationMembersSettingsForm(initial={'enable_membership': location.enable_membership})
+        return self._render(request, location, form)
+
+    def post(self, request, slug):
+        location = get_object_or_404(Location, slug=slug)
+        _check_location_manager(request, location)
+        form = LocationMembersSettingsForm(request.POST)
+        if not form.is_valid():
+            return self._render(request, location, form)
+        _set_membership_requests(request, location, form.cleaned_data['enable_membership'])
+        return redirect('location-manage-members', slug=location.slug)
 
 
 class ToggleMembershipView(LoginRequiredMixin, View):
@@ -760,33 +869,7 @@ class ToggleMembershipView(LoginRequiredMixin, View):
         user_profile = request.user.user_profile
         if not location.is_manager(user_profile):
             raise PermissionDenied(_("You don't have permission to manage this location."))
-
-        location.enable_membership = request.POST.get('enabled') == 'on'
-        update_fields = ['enable_membership']
-        if location.enable_membership:
-            messages.success(request, _("Membership requests are now open to visitors."))
-        else:
-            # Members-only permissions can't be met once nobody can request a
-            # membership: fall back to "anyone" rather than locking people out.
-            if location.table_creation_permission == Location.PERM_MEMBERS_ONLY:
-                location.table_creation_permission = Location.PERM_ANYONE
-                update_fields.append('table_creation_permission')
-            if location.table_join_permission == Location.PERM_MEMBERS_ONLY:
-                location.table_join_permission = Location.PERM_ANYONE
-                update_fields.append('table_join_permission')
-            permissions_reset = len(update_fields) > 1
-            # Loans go to members as well: off with them. The open ones can still be returned.
-            loans_off = location.enable_game_loans
-            for field in ('enable_game_loans', *LocationLibrarySettingsForm.LOAN_DEPENDENT_FIELDS):
-                if getattr(location, field):
-                    setattr(location, field, False)
-                    update_fields.append(field)
-            messages.success(request, _("Membership requests are now closed to visitors."))
-            if permissions_reset:
-                messages.warning(request, _("Members-only table permissions have been reset to \"Anyone\"."))
-            if loans_off:
-                messages.warning(request, _("Game loans have been turned off."))
-        location.save(update_fields=update_fields)
+        _set_membership_requests(request, location, request.POST.get('enabled') == 'on')
         return redirect('location-manage-members', slug=location.slug)
 
 
