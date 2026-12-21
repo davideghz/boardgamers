@@ -1378,20 +1378,26 @@ class LocationMembersCSVImportView(LoginRequiredMixin, View):
 
     template_name = 'locations/location_manage_members_csv_import.html'
 
-    def _render(self, request, location, *, upload_form=None, confirm_form=None, preview=None,
-                checked_link_rows=None):
+    @staticmethod
+    def preview_context(request, location, *, upload_form=None, confirm_form=None, preview=None,
+                        checked_link_rows=None):
         if checked_link_rows is None and preview is not None:
+            # A username match is only a hint: the manager ticks it, a verified email starts ticked
             checked_link_rows = {
-                row['index'] for row in preview['rows'] if row.get('proposed_link')
+                row['index'] for row in preview['rows']
+                if row.get('proposed_link') and row['proposed_link']['reason'] == 'verified_email'
             }
-        return render(request, self.template_name, {
+        return {
             'location': location,
             'upload_form': upload_form or LocationMembersCSVUploadForm(),
             'confirm_form': confirm_form,
             'preview': preview,
             'checked_link_rows': checked_link_rows or set(),
             'meta': Meta(title=_("Import members from CSV – %(name)s") % {'name': location.name}),
-        })
+        }
+
+    def _render(self, request, location, **kwargs):
+        return render(request, self.template_name, self.preview_context(request, location, **kwargs))
 
     def get(self, request, slug):
         location = get_object_or_404(Location, slug=slug)
@@ -1408,15 +1414,10 @@ class LocationMembersCSVImportView(LoginRequiredMixin, View):
         if not upload_form.is_valid():
             return self._render(request, location, upload_form=upload_form)
 
-        parsed = upload_form.cleaned_data['csv_file']
-        preview = members_csv.build_members_import_preview(location, parsed)
-        token = str(uuid.uuid4())
-        request.session[members_csv.SESSION_IMPORT_KEY] = {
-            'token': token,
-            'location_id': location.pk,
-            'preview': preview,
-        }
-        confirm_form = LocationMembersCSVConfirmForm(initial={'import_token': token})
+        upload = upload_form.cleaned_data['csv_file']
+        preview = members_csv.build_members_import_preview(location, upload['parsed'])
+        payload = members_csv.sign_import_payload(location, request.user.user_profile, upload['text'], preview)
+        confirm_form = LocationMembersCSVConfirmForm(initial={'import_payload': payload})
         return self._render(request, location, upload_form=LocationMembersCSVUploadForm(),
                             confirm_form=confirm_form, preview=preview)
 
@@ -1429,14 +1430,12 @@ class LocationMembersCSVImportConfirmView(LoginRequiredMixin, View):
         if not location.is_manager(request.user.user_profile):
             raise PermissionDenied(_("You don't have permission to manage this location."))
 
-        saved = request.session.get(members_csv.SESSION_IMPORT_KEY)
-        submitted_token = request.POST.get('import_token', '')
-        if (
-            not isinstance(saved, dict)
-            or saved.get('location_id') != location.pk
-            or not submitted_token
-            or saved.get('token') != submitted_token
-        ):
+        profile = request.user.user_profile
+        payload = request.POST.get('import_payload', '')
+        digest = members_csv.payload_digest(payload)
+        applied = request.session.get(members_csv.SESSION_APPLIED_IMPORTS_KEY, [])
+        saved = members_csv.load_import_payload(location, profile, payload)
+        if saved is None or digest in applied:
             messages.error(
                 request,
                 _("The import preview has expired. Upload the CSV file again."),
@@ -1444,27 +1443,41 @@ class LocationMembersCSVImportConfirmView(LoginRequiredMixin, View):
             )
             return redirect('location-members-csv-import', slug=location.slug)
 
-        preview = saved['preview']
+        # The preview again, on the members as they are now
+        try:
+            preview = members_csv.build_members_import_preview(location, members_csv.read_members_csv(saved['csv']))
+        except ValidationError:
+            messages.error(request, _("The import preview has expired. Upload the CSV file again."),
+                           extra_tags='danger')
+            return redirect('location-members-csv-import', slug=location.slug)
+
+        def render_preview(confirm_form, **kwargs):
+            return render(request, LocationMembersCSVImportView.template_name,
+                          LocationMembersCSVImportView.preview_context(
+                              request, location, confirm_form=confirm_form, preview=preview, **kwargs))
+
+        if members_csv.preview_fingerprint(preview) != saved['fingerprint']:
+            messages.warning(
+                request,
+                _("The members of this location changed since the preview. Check it again before confirming."),
+            )
+            payload = members_csv.sign_import_payload(location, profile, saved['csv'], preview)
+            return render_preview(LocationMembersCSVConfirmForm(initial={'import_payload': payload}))
+
         confirm_form = LocationMembersCSVConfirmForm(request.POST)
         approved_link_rows = {int(v) for v in request.POST.getlist('link_rows') if v.isdigit()}
         if not confirm_form.is_valid():
-            return render(request, LocationMembersCSVImportView.template_name, {
-                'location': location,
-                'upload_form': LocationMembersCSVUploadForm(),
-                'confirm_form': confirm_form,
-                'preview': preview,
-                'checked_link_rows': approved_link_rows,
-                'meta': Meta(title=_("Import members from CSV – %(name)s") % {'name': location.name}),
-            })
+            return render_preview(confirm_form, checked_link_rows=approved_link_rows)
 
         summary = members_csv.apply_members_csv_import(
             location,
             preview,
-            manager_profile=request.user.user_profile,
+            manager_profile=profile,
             approved_link_rows=approved_link_rows,
             default_membership=confirm_form.default_membership(),
         )
-        request.session.pop(members_csv.SESSION_IMPORT_KEY, None)
+        request.session[members_csv.SESSION_APPLIED_IMPORTS_KEY] = \
+            (applied + [digest])[-members_csv.MAX_APPLIED_IMPORTS_KEPT:]
 
         parts = []
         if summary['created']:

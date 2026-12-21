@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 10:22+0100\n"
+"POT-Creation-Date: 2026-12-21 17:22+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -745,6 +745,9 @@ msgstr ""
 "Attivo: i visitatori possono richiedere l’adesione dalla pagina "
 "dell’associazione e sono disponibili permessi e prestiti riservati ai soci. "
 "Disattivo: solo i gestori possono aggiungere soci qui."
+
+msgid "The CSV file must be 1 MB or smaller."
+msgstr "Il file CSV deve essere al massimo di 1 MB."
 
 msgid "Add active membership to rows without a period"
 msgstr "Aggiungi adesione attiva alle righe senza periodo"
@@ -2384,6 +2387,10 @@ msgstr "Il valore per %(field)s è troppo lungo (massimo %(max)s caratteri)."
 #, python-format
 msgid "Unknown membership status «%(value)s»."
 msgstr "Stato dell’adesione non riconosciuto: «%(value)s»."
+
+#, python-format
+msgid "Only active or expired memberships can be imported («%(value)s»)."
+msgstr "Sono importabili solo adesioni attive o scadute («%(value)s»)."
 
 #, python-format
 msgid "Invalid start date «%(value)s»."
@@ -9341,6 +9348,13 @@ msgstr "Importa soci da CSV – %(name)s"
 
 msgid "The import preview has expired. Upload the CSV file again."
 msgstr "L’anteprima di importazione è scaduta. Carica di nuovo il file CSV."
+
+msgid ""
+"The members of this location changed since the preview. Check it again "
+"before confirming."
+msgstr ""
+"I soci di questa sede sono cambiati dopo l’anteprima. Ricontrollala prima di "
+"confermare."
 
 #, python-format
 msgid "%(n)d new member"
