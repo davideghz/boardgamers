@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("webapp", "0143_member_constraints_and_onboarding_models"),
+        ("webapp", "0144_hold_the_days_of_table_authors"),
     ]
 
     operations = [
