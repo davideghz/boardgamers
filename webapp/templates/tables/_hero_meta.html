@@ -1,0 +1,20 @@
+{% load i18n %}
+{# The date as the card's date block, beside the place, the room and station, and the seats, in the card's words #}
+<div class="flex items-center gap-3">
+  {% include "components/date_block.html" with day=summary.day time=summary.time other_year=summary.other_year only %}
+  <div class="min-w-0 space-y-1.5">
+  {% if summary.venue %}
+    <p class="flex items-start gap-1.5 text-sm font-semibold text-content-soft">
+      {% include "components/icon.html" with name="map-pin" class="mt-[3px] h-3.5 w-3.5 shrink-0 text-content-muted" only %}
+      <span>{{ summary.venue }}</span>
+    </p>
+  {% endif %}
+  {% if summary.spot %}
+    <p class="flex items-start gap-1.5 text-sm font-semibold text-content-soft">
+      {% include "components/icon.html" with name="squares" class="mt-[3px] h-3.5 w-3.5 shrink-0 text-content-muted" only %}
+      <span>{{ summary.spot }}</span>
+    </p>
+  {% endif %}
+  {% include "components/_availability.html" with s=summary large=True only %}
+  </div>
+</div>

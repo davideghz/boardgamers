@@ -21,12 +21,12 @@ what it brings, so one knows where to book and where to just play.
         <li>
           {# On phones what it brings goes under its name, which keeps its width #}
           <a href="{{ event.get_absolute_url }}" class="group flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border border-divider bg-surface p-3 text-decoration-none transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus sm:flex-nowrap">
-            <img src="{{ event.cover_url }}" alt="" loading="lazy" decoding="async" class="h-12 w-12 flex-shrink-0 rounded-lg border border-divider bg-surface-input object-cover">
             <div class="min-w-0 flex-1">
-              <p class="truncate text-sm font-bold text-content group-hover:text-link">{{ event.name }}</p>
-              <p class="truncate text-xs text-content-muted">{{ event.organizer_location.name }}{% if event.start_date %} · {% if event.start_date == event.end_date %}{{ event.start_date|date:"j M" }}{% else %}{{ event.start_date|date:"j" }}–{{ event.end_date|date:"j M" }}{% endif %}{% endif %}</p>
+              <p class="line-clamp-2 break-words text-sm font-bold text-content group-hover:text-link">{{ event.name }}</p>
+              <p class="break-words text-xs text-content-muted">{{ event.organizer_location.name }}{% if event.start_date %} · {% if event.start_date == event.end_date %}{{ event.start_date|date:"j M" }}{% else %}{{ event.start_date|date:"j" }}–{{ event.end_date|date:"j M" }}{% endif %}{% endif %}</p>
             </div>
-            <span class="flex w-full flex-wrap gap-1 pl-[3.75rem] sm:w-auto sm:flex-shrink-0 sm:justify-end sm:pl-0">
+            {% if event.own_cover_url %}<img src="{{ event.own_cover_url }}" alt="" loading="lazy" decoding="async" class="h-12 w-12 shrink-0 object-contain">{% endif %}
+            <span class="flex w-full flex-wrap gap-1 sm:w-auto sm:flex-shrink-0 sm:justify-end sm:pl-0">
               {% if event.table_booking_enabled %}{% trans "Bookable tables" as tables_label %}{% include "components/badge.html" with label=tables_label tone="info" only %}{% endif %}
               {% if event.library_games %}{% trans "Library" as library %}{% with library_label=library|add:" · "|add:event.library_games_label %}{% include "components/badge.html" with label=library_label tone="success" only %}{% endwith %}{% endif %}
               {% if not event.table_booking_enabled and not event.library_games %}<span class="text-xs text-content-muted">{% trans "Free play" %}</span>{% endif %}

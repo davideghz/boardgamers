@@ -6,6 +6,7 @@ from django.utils import translation
 from webapp.forms import FestivalForm, OrganizedEventCreateForm
 from webapp.models import Event, Festival
 from webapp.services.ui_personas import seed_ui_personas
+from webapp.templatetags.custom_tags import appointment_summary
 
 
 class AppointmentTypesTest(TestCase):
@@ -42,11 +43,12 @@ class AppointmentTypesTest(TestCase):
             self.assertNotIn('>Evento</span>', html)
 
     def test_a_feminine_type_says_its_states_in_the_feminine(self):
+        # «Passato» is said on a banner only: a list of the past says it in its tab
         past = Event.objects.get(name='Serata Demo passata')
-        row = self.render('{% appointment_row "event" event past=True %}', event=past)
-        self.assertIn('Passata', row)
+        self.assertEqual(appointment_summary('event', past, concluded=True, banner=True)['note_label'], 'Passata')
+        self.assertNotIn('Passata', self.render('{% appointment_row "event" event past=True %}', event=past))
         meetup = Event.objects.get(name='Pomeriggio Demo')  # «Ritrovo»: masculine
-        self.assertIn('Passato', self.render('{% appointment_row "event" event past=True %}', event=meetup))
+        self.assertEqual(appointment_summary('event', meetup, concluded=True, banner=True)['note_label'], 'Passato')
         Festival.objects.filter(pk=self.data.festival.pk).update(status='cancelled')
         festival = Festival.objects.get(pk=self.data.festival.pk)
         festival.matching_date = festival.start_date
@@ -56,12 +58,12 @@ class AppointmentTypesTest(TestCase):
         festival = self.data.festival
         self.assertEqual(festival.type, Festival.Type.FAIR)
         card = self.render('{% festival_card festival %}', festival=festival)
-        self.assertIn('uppercase tracking-widest text-violet-300">Fiera</p>', card)
+        self.assertIn('uppercase tracking-wide text-festival">Fiera</span>', card)  # the festivals' violet
         for name in ('festival-detail', 'festival-initiatives'):
             page = self.client.get(reverse(name, args=[festival.slug])).content.decode()
             # The kicker of its banner, whole (the overview) or as a band (its other pages)
-            self.assertRegex(page, r'tracking-widest[^"]*violet-300[^"]*">\s*Fiera\s*</p>')  # the festivals' violet
-            self.assertNotRegex(page, r'tracking-widest[^"]*">\s*Manifestazione\s*</p>')
+            self.assertRegex(page, r'tracking-wide[rst]*[^"]*(festival|violet)[^"]*">\s*Fiera\s*</(p|span)>')
+            self.assertNotRegex(page, r'tracking-wide[rst]*[^"]*">\s*Manifestazione\s*</(p|span)>')
 
     def test_the_forms_choose_it(self):
         self.assertEqual(list(OrganizedEventCreateForm.Meta.fields[:2]), ['name', 'type'])

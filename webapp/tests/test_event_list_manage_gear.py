@@ -68,10 +68,12 @@ class EventCardEndedBadgeTest(TestCase):
         self.assertContains(response, event.name)
         self.assertNotContains(response, "Concluso")
 
-    def test_past_events_are_marked(self):
+    def test_past_events_are_listed_as_past(self):
         event = Event.objects.create(name="Old con", slug="old-con", status=Event.PUBLISHED)
         EventDate.objects.create(event=event, date=timezone.localdate() - datetime.timedelta(days=3))
         self.assertNotContains(self.client.get(reverse('event-index')), event.name)
         response = self.client.get(reverse('event-index'), {'past': '1'})  # the old parameter still works
         self.assertContains(response, event.name)
-        self.assertContains(response, "Passato")
+        # The period's tab says it: a row says «Passato» no more, only a banner does
+        self.assertContains(response, 'aria-current="true"')
+        self.assertNotContains(response, ">Passato<")

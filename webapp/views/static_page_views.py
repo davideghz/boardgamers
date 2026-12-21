@@ -24,7 +24,7 @@ from webapp import emails
 from webapp.forms import CustomLoginForm, ContactForm, EventDateForm, LocationPickerWidget, TailwindForm
 from webapp.messages import MSG_INSERT_ADDRESS_TO_FIND_NEAR_LOCATIONS, MSG_CONTACT_MESSAGE_SENT_SUCCESSFULLY, \
     MSG_CONTACT_MESSAGE_ERROR
-from webapp.models import Comment, UserProfile, Game, Table, Location, FAQ, Guide, Player, Event, Festival, \
+from webapp.models import UserProfile, Game, Table, Location, FAQ, Guide, Player, Event, Festival, \
     Membership, LocationAccess
 from webapp.services.appointments import (ACTIVITY_CARDS, FESTIVAL_CARDS, by_day, events_at, festival_cards,
                                           past_events)
@@ -59,18 +59,16 @@ def homepage_view(request):
 
     today = timezone.localdate()
 
-    comments_prefetch = Prefetch('comments', queryset=Comment.objects.select_related('author', 'author__user'))
     players_prefetch = Prefetch('player_set', queryset=Player.objects.select_related('user_profile__user', 'guest_profile'))
-    games_prefetch = Prefetch('game', queryset=Game.objects.all())
 
     # Query per i tavoli futuri
-    future_tables = Table.objects.select_related('author', 'author__user', 'location', 'play_area', 'physical_table').prefetch_related(
-        comments_prefetch, players_prefetch, games_prefetch
+    future_tables = Table.objects.select_related('author', 'author__user', 'location', 'play_area', 'physical_table', 'category', 'game').prefetch_related(
+        players_prefetch
     ).filter(date__gte=today, event__isnull=True).order_by('date')
 
     # Query per i tavoli passati
-    past_tables = Table.objects.select_related('author', 'author__user', 'location', 'play_area', 'physical_table').prefetch_related(
-        comments_prefetch, players_prefetch, games_prefetch
+    past_tables = Table.objects.select_related('author', 'author__user', 'location', 'play_area', 'physical_table', 'category', 'game').prefetch_related(
+        players_prefetch
     ).filter(date__lt=today, event__isnull=True).order_by('-date')[:12]
 
     # Se la posizione dell'utente è disponibile, ordina i tavoli futuri per distanza e filtra le locations vicine
@@ -98,15 +96,15 @@ def homepage_view(request):
         if my_location_ids:
             followed_future_tables = (
                 Table.objects
-                .select_related('author', 'author__user', 'location', 'play_area', 'physical_table')
-                .prefetch_related(comments_prefetch, players_prefetch, games_prefetch)
+                .select_related('author', 'author__user', 'location', 'play_area', 'physical_table', 'category', 'game')
+                .prefetch_related(players_prefetch)
                 .filter(location__in=my_location_ids, date__gte=today, event__isnull=True)
                 .order_by('date')
             )
             followed_past_tables = (
                 Table.objects
-                .select_related('author', 'author__user', 'location', 'play_area', 'physical_table')
-                .prefetch_related(comments_prefetch, players_prefetch, games_prefetch)
+                .select_related('author', 'author__user', 'location', 'play_area', 'physical_table', 'category', 'game')
+                .prefetch_related(players_prefetch)
                 .filter(location__in=my_location_ids, date__lt=today, event__isnull=True)
                 .order_by('-date')[:12]
             )
@@ -466,15 +464,9 @@ def home_options(request):
     entries = []
     for kind, item in activities:
         s = appointment_row({'user': request.user}, kind, item, mine=True)['s']
-        if kind == 'table':
-            real = item.custom_cover or (item.game_id and item.game.image)
-        elif kind == 'event':
-            real = item.cover or (item.organizer_location_id and item.organizer_location.cover)
-        else:
-            real = item.cover
         quiet = s['status'] in QUIET_STATES
         entries.append({
-            'kind': kind, 'item': item, 's': s, 'real_image': s['image_url'] if real else None,
+            'kind': kind, 'item': item, 's': s, 'real_image': s['image_url'],
             # G: the current row with the compact rows' rules: no «You're in», a state only when it says something
             'g': {**s, 'participation': None, 'status_label': None if quiet else s['status_label']},
         })
@@ -731,7 +723,7 @@ def ui_gallery(request):
             ('managers only', LocationAccess(LocationAccess.MANAGERS_ONLY)),
         ],
         'statuses': list(STATUS_BADGES),
-        # Rows and compact rows (appointment_row) and the cards (activity_card, festival_feature_card),
+        # Rows and compact rows (appointment_row) and the cards (activity_card, festival_card too),
         # from what appointment_summary gives
         'row_samples': [
             {'kind': 'table', 'url': '#', 'title': 'Serata Terraforming', 'type_label': TYPE_BADGES['table'],

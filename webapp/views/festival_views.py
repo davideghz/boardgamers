@@ -100,7 +100,7 @@ def festival_context(request, festival, tab):
                              has_registration=bool(selected), is_concluded=is_concluded, held_only=held_only)
     return {
         'festival': festival, 'festival_nav': festival_nav(festival), 'festival_tab': tab,
-        'hero_compact': tab != 'overview', 'is_concluded': is_concluded,
+        'hero_day': festival.display_day(today), 'hero_compact': tab != 'overview', 'is_concluded': is_concluded,
         'days': days, 'today': today, 'attend': attend,
         'just_joined': attend.state == 'joined' and request.session.pop('festival_just_joined', None) == festival.pk,
         'unique_people': len(set().union(*attendance.values())) if shown else None,

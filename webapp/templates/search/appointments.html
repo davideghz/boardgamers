@@ -45,6 +45,7 @@ and shows its own state, like My activities.
   <form method="get" action="{{ request.path }}" role="search">
     {% if search_type != 'all' and not preset %}<input type="hidden" name="type" value="{{ search_type }}">{% endif %}
     {% if past %}<input type="hidden" name="when" value="past">{% endif %}
+    {% if by_date %}<input type="hidden" name="layout" value="day">{% endif %}
     {% if selected_at %}<input type="hidden" name="at" value="{{ selected_at }}">{% endif %}
 
     <label for="appointment-query" class="sr-only">{% trans "Keywords" %}</label>
@@ -85,8 +86,18 @@ and shows its own state, like My activities.
         </section>
       {% endif %}
       {% if items %}
+        <div class="mb-2 text-right">
+          {% if by_date %}
+            <a class="inline-block py-2 text-sm font-semibold text-link hover:underline" href="{% querystring search_params layout=None %}">{% trans "List" %}</a>
+          {% else %}
+            <a class="inline-block py-2 text-sm font-semibold text-link hover:underline" href="{% querystring search_params layout='day' %}">{% trans "Group by day" %}</a>
+          {% endif %}
+        </div>
         <ul class="space-y-2">
           {% for kind, item in items %}
+            {% if by_date %}{% ifchanged item.matching_date %}
+              <li><h2 class="pt-3 text-base font-bold text-content">{{ item.matching_date|date:"l j F Y" }}</h2></li>
+            {% endifchanged %}{% endif %}
             <li>{% appointment_row kind item past=past %}</li>
           {% endfor %}
         </ul>

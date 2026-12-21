@@ -1,40 +1,93 @@
 {% load i18n custom_tags %}
 {% comment %}
-The hero of an event's or a festival's page. With `hero_image`: on phones a card (the whole image,
-the details under it); from lg up the image aligned right, faded into the dark blue diagonally from
-the left. Without: the brand gradient. On top `hero_kicker` (a link to `hero_kicker_url`, or with a
-pin `hero_kicker_icon`), then `hero_title`, the lines of `hero_meta` and the action of
-`hero_action` (two templates of the page). `hero_festival`: a festival's, the kicker in the
-festivals' violet (`festival`), as their rows and cards. With `hero_compact` (a festival's other pages) a band:
-the same kicker, title and lines, smaller and without the action, the image faded in on the right.
+One banner for a table's, an event's and a festival's page, by the tier of its artwork
+(`hero_tier`, as appointment_summary has it; `hero_image` its picture).
+1, a banner of its own: the protagonist, on top, whole in a wide frame (its blurred copy filling the
+   sides), the note on its corner; a tap opens it full size (`hero-art`), for a poster's own text. Under
+   it, on light, the kicker and the title.
+2, a game's box (tilted, `hero_tilt`) or an organizer's logo (upright): a dark band on its blurred copy,
+   the note on top, the kicker and the title at its foot, the picture small on the right.
+3, nothing: the same band in the brand's colour (a festival's violet), no picture.
+The kicker is `hero_summary`'s type and detail, else `hero_kicker`. Then, on light, the lines of
+`hero_meta` and the action of `hero_action`; `hero_action_class` hides it where the side column has
+the same call. `hero_muted` greys the picture of what is over.
 {% endcomment %}
-{% if hero_compact %}
-<section class="mb-4">{% include "partials/_hero_band.html" %}</section>
-{% else %}
 <section class="mb-4">
-  {% if hero_image %}
-  <div class="overflow-hidden rounded-2xl border border-divider bg-surface lg:relative lg:border-0 lg:bg-slate-900 lg:px-10 lg:pt-24 lg:pb-9">
-    <img src="{{ hero_image }}" alt=""
-         class="hero-cover block w-full h-auto lg:absolute lg:inset-y-0 lg:right-0 lg:h-full lg:w-3/4 lg:object-cover pointer-events-none">
-    <div class="hidden lg:block absolute inset-0 pointer-events-none bg-brand-fade"></div>
-    <div class="relative p-5 lg:p-0">
+  {% if hero_compact %}
+    {% include "partials/_hero_band.html" %}
   {% else %}
-  <div class="rounded-2xl px-6 lg:px-10 pt-16 lg:pt-24 pb-7 lg:pb-9 bg-brand-gradient">
-    <div>
-  {% endif %}
-    {% if hero_kicker %}
-      <p class="mb-2 lg:mb-3 flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest {% if hero_festival %}{% if hero_image %}text-festival lg:text-violet-300{% else %}text-violet-300{% endif %}{% elif hero_image %}text-link lg:text-blue-300{% else %}text-blue-300{% endif %}">
-        {% if hero_kicker_icon %}{% include "components/icon.html" with name=hero_kicker_icon class="w-3.5 h-3.5" only %}{% endif %}
-        {% if hero_kicker_url %}<a href="{{ hero_kicker_url }}" class="hover:underline">{{ hero_kicker }}</a>{% else %}{{ hero_kicker }}{% endif %}
-      </p>
+  <div class="overflow-hidden rounded-2xl border border-divider bg-surface">
+    {% if hero_tier == 1 %}
+      <button type="button" onclick="document.getElementById('hero-art').showModal()" aria-label="{% trans 'Enlarge artwork' %}"
+              class="group/zoom relative block aspect-video w-full cursor-zoom-in overflow-hidden bg-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus md:aspect-[5/2]">
+        <img src="{{ hero_image }}" alt="" class="pointer-events-none absolute inset-0 h-full w-full scale-125 object-cover blur-2xl saturate-150{% if hero_muted %} grayscale{% endif %}">
+        <div class="pointer-events-none absolute inset-0 bg-black/15"></div>
+        <img src="{{ hero_image }}" alt="" class="pointer-events-none absolute inset-0 h-full w-full object-contain{% if hero_muted %} grayscale{% endif %}">
+        {% if hero_badges %}<span class="absolute left-3 top-3 flex flex-wrap items-center gap-1.5">{% include hero_badges %}</span>{% endif %}
+        <span class="absolute bottom-3 right-3 rounded-full bg-black/60 p-1.5 text-white opacity-80 group-hover/zoom:opacity-100" aria-hidden="true">{% include "components/icon.html" with name="magnifying-glass" class="h-4 w-4" only %}</span>
+      </button>
+      <div class="break-words px-5 pt-4 md:px-8 md:pt-6">
+        {% if hero_summary %}
+          <p class="mb-1 truncate text-sm font-semibold text-content-soft"><span class="text-xs font-bold uppercase tracking-wider {% if hero_summary.kind == 'festival' %}text-festival{% else %}text-link{% endif %}">{{ hero_summary.type_label }}</span>{% if hero_summary.detail %} · {{ hero_summary.detail }}{% endif %}</p>
+        {% elif hero_kicker %}
+          <p class="mb-1 text-xs font-bold uppercase tracking-wider {% if hero_festival %}text-festival{% else %}text-link{% endif %}">{{ hero_kicker }}</p>
+        {% endif %}
+        <h1 class="line-clamp-3 text-2xl font-extrabold leading-tight text-content md:text-4xl">{{ hero_title }}</h1>
+        {% if hero_subtitle %}<div class="mt-2">{% include hero_subtitle %}</div>{% endif %}
+        {% if is_concluded and not hero_summary %}<p class="mt-2 text-sm font-bold text-content-muted">{% if hero_festival %}{% state_word festival 'past' %}{% else %}{% state_word event 'past' %}{% endif %}</p>{% endif %}
+      </div>
+    {% else %}
+    <div class="relative overflow-hidden bg-slate-900">
+      {% if hero_tier == 2 %}
+        <img src="{{ hero_image }}" alt="" class="pointer-events-none absolute inset-0 h-full w-full scale-125 object-cover blur-2xl saturate-150{% if hero_muted %} grayscale{% endif %}">
+        <div class="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/70 via-black/45 to-black/25"></div>
+      {% else %}
+        <div class="pointer-events-none absolute inset-0 {% if hero_festival %}bg-festival-gradient{% else %}bg-brand-gradient{% endif %}"></div>
+      {% endif %}
+      <div class="relative flex min-h-[9rem] items-center gap-4 p-5 md:min-h-[13rem] md:gap-8 md:px-8 md:py-8">
+        {# As on the card, the note on top and the kicker with the title at the band's foot #}
+        <div class="flex min-w-0 flex-1 flex-col self-stretch break-words">
+          {% if hero_badges %}<div class="mb-2 flex flex-wrap items-center gap-1.5">{% include hero_badges %}</div>{% endif %}
+          <div class="mt-auto">
+          {% if hero_summary %}
+            <div class="mb-1">{% include "components/_kicker.html" with s=hero_summary large=True only %}</div>
+          {% elif hero_kicker %}
+            <p class="mb-2 text-xs font-bold uppercase tracking-wider {% if hero_festival %}text-violet-300{% else %}text-blue-300{% endif %}">{{ hero_kicker }}</p>
+          {% endif %}
+          <h1 class="line-clamp-3 text-2xl font-extrabold leading-tight text-white md:text-4xl">{{ hero_title }}</h1>
+          {% if hero_subtitle %}<div class="mt-2">{% include hero_subtitle %}</div>{% endif %}
+          {% if is_concluded and not hero_summary %}<p class="mt-2 text-sm font-bold text-slate-300">{% if hero_festival %}{% state_word festival 'past' %}{% else %}{% state_word event 'past' %}{% endif %}</p>{% endif %}
+          </div>
+        </div>
+        {% if hero_tier == 2 %}
+          <img src="{{ hero_image }}" alt="" class="pointer-events-none h-24 w-auto max-w-[38%] shrink-0{% if hero_tilt %} rotate-2{% endif %} rounded-lg object-cover shadow-xl ring-1 ring-white/15 md:h-40{% if hero_muted %} grayscale{% endif %}">
+        {% endif %}
+      </div>
+    </div>
     {% endif %}
-
-    <h1 class="text-2xl lg:text-4xl font-extrabold {% if hero_image %}text-content lg:text-white{% else %}text-white{% endif %} leading-tight mb-3 lg:mb-4">{{ hero_title }}</h1>
-
-    <div class="mb-5 lg:mb-7 space-y-2 lg:space-y-3">{% include hero_meta %}</div>
-
-    <div class="flex flex-col sm:flex-row sm:items-center gap-3">{% include hero_action %}</div>
+    <div class="flex flex-wrap items-center justify-between gap-4 p-5 md:px-8">
+      <div class="min-w-0 space-y-2 break-words">{% include hero_meta %}</div>
+      {% if table %}
+        <div class="{{ hero_action_class }}">{% include hero_action %}</div>
+      {% elif attend.state and attend.state != 'concluded' or program_url %}
+        <div class="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
+          {% if initiative %}<div class="lg:hidden">{% include hero_action %}</div>{% else %}{% include hero_action %}{% endif %}
+          {% if program_url %}
+            <a href="#event-tables" class="inline-flex items-center gap-1 text-sm font-bold text-link hover:underline">{% trans "View tables" %} {% include "components/icon.html" with name="chevron-right" class="w-4 h-4" only %}</a>
+          {% endif %}
+        </div>
+      {% endif %}
     </div>
   </div>
+  {% endif %}
+  {% if hero_tier == 1 and not hero_compact %}
+    {# The poster at full size; Escape, the ×, or a click outside it closes it #}
+    <dialog id="hero-art" aria-label="{{ hero_title }}" onclick="if (event.target === this) this.close()"
+            class="m-auto max-h-[92vh] max-w-[92vw] overflow-visible bg-transparent p-0 backdrop:bg-black/80">
+      <img src="{{ hero_image }}" alt="{{ hero_title }}" class="block max-h-[88vh] max-w-[92vw] rounded-lg object-contain shadow-2xl">
+      <form method="dialog" class="absolute -right-2 -top-2">
+        <button class="rounded-full bg-surface p-2 text-content shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus" aria-label="{% trans 'Close' %}">{% include "components/icon.html" with name="x-mark" class="h-4 w-4" only %}</button>
+      </form>
+    </dialog>
+  {% endif %}
 </section>
-{% endif %}

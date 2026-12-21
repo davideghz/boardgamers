@@ -1,12 +1,17 @@
 {% comment %}
-Where, the same on a card and a row: the pin and the place (with play area and station), and on
-the right the players of a table or the people expected (`count`, `count_label` for screen readers).
+Where, on one line cut short so a list stays even: the place after the pin (`venue`), the
+room and the station after the squares (`spot`), as the card and the banner show them. A compact row
+inside an event has only the spot. `place` alone (older callers) goes after the pin.
 {% endcomment %}
-<div class="flex items-center justify-between gap-2 text-xs text-content-muted">
-  {% if place %}
-    <span class="flex min-w-0 items-center gap-1">{% include "components/icon.html" with name="map-pin" class="w-3 h-3" only %}<span class="truncate">{{ place }}</span></span>
-  {% else %}<span></span>{% endif %}
-  {% if count is not None %}
-    <span class="flex flex-shrink-0 items-center gap-1.5">{% include "components/icon.html" with name="users" class="w-3.5 h-3.5" only %}{{ count }}{% if count_label %}<span class="sr-only"> {{ count_label }}</span>{% endif %}</span>
+<div class="flex min-w-0 items-center gap-1 text-xs text-content-muted">
+  {% if venue or place %}
+    {% include "components/icon.html" with name="map-pin" class="w-3 h-3 shrink-0" only %}
+    <span class="truncate">{% if venue %}{{ venue }}{% else %}{{ place }}{% endif %}</span>
+  {% endif %}
+  {% if spot %}
+    <span class="{% if venue %}ml-1.5 shrink-[3] {% endif %}flex min-w-0 items-center gap-1">
+      {% include "components/icon.html" with name="squares" class="w-3 h-3 shrink-0" only %}
+      <span class="truncate">{{ spot }}</span>
+    </span>
   {% endif %}
 </div>

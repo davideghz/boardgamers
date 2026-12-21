@@ -65,7 +65,7 @@ class LocationActivitiesTest(TestCase):
         for html, prefix in zip(pages, ('location-', 'appointments-')):
             link = html.index(f'data-tab-link="{prefix}"')
             self.assertGreater(link, html.index(f'id="{prefix}tab-past"'))
-            self.assertGreater(link, html.index('class="group relative flex h-full'))
+            self.assertGreater(link, html.index('class="group flex h-full'))
 
     def test_create_event_only_for_who_may(self):
         create = reverse('location-event-create', args=[self.data.associazione.slug])

@@ -1,0 +1,1 @@
+<p class="truncate text-xs text-content-soft"><span class="text-[10px] font-semibold uppercase tracking-wide{% if s.kind == 'festival' %} text-festival{% endif %}">{{ s.type_label }}</span>{% if s.detail %} · {{ s.detail }}{% endif %}{% if s.kind == 'festival' and s.range and not card %} · {{ s.range }}{% endif %}</p>

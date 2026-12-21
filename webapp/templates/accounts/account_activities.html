@@ -4,8 +4,9 @@
 {% block content %}
   {% comment %}
   The list pattern of Search (plan E2). My tables lives here too (E5): "Organized by me" shows the
-  tables the user created, the events they run or proposed and the festivals they run; those
-  tables offer edit and duplicate. Festivals are listed under Events.
+  tables the user created, the events they run or proposed and the festivals they run. Festivals
+  are listed under Events. Search's rows, artwork on the right; editing and duplicating
+  are on each item's page.
   {% endcomment %}
   <div class="max-w-2xl">
     {% url 'account-index' as account_url %}
@@ -78,7 +79,7 @@
       {% if items %}
         <ul class="space-y-2">
           {% for kind, activity in items %}
-            <li>{% appointment_row kind activity past=past mine=True compact=True %}</li>
+            <li>{% appointment_row kind activity past=past mine=True edit=False %}</li>
           {% endfor %}
         </ul>
         {% include "partials/_pagination.html" %}
@@ -91,6 +92,10 @@
           {% trans "No upcoming activities." as empty_message %}
         {% endif %}
         {% empty_state empty_message icon="calendar" %}
+        {% if not has_filters and tab != 'past' %}
+          {% url 'appointment-search' as search_url %}
+          <div class="mt-3 text-center">{% trans "Activities" context "navigation" as search_title %}{% button search_title url=search_url icon="calendar" %}</div>
+        {% endif %}
       {% endif %}
     </div>
   </div>

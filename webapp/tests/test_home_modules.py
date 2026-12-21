@@ -274,7 +274,8 @@ class HomeDiscoverCardsTest(TestCase):
         self.assertNotIn(f'>{events}</h2>', html)
 
     def test_festivals_as_their_pages_band(self):
-        """Festivals stand out: under «Attività», as the band their pages open with, twice as wide."""
+        """Festivals stand out: under «Attività», in a section of their own, twice as wide: the activity
+        card with the festivals' violet edge."""
         festival = self.data.festival
         initiatives = festival.events.filter(status=Event.PUBLISHED).count()
         with override('it'):
@@ -284,14 +285,14 @@ class HomeDiscoverCardsTest(TestCase):
         html = self.get('player').content.decode()
         self.assertGreater(html.index(f'>{festivals}</h2>'), html.index(f'>{joint}</h2>'))
         section = self.section(html, festivals)
-        self.assertIn('md:grid-cols-2 md:overflow-visible', section)  # two per row, not three
-        self.assertIn(f'href="{festival.get_absolute_url()}" class="group block h-full rounded-2xl', section)
-        self.assertIn('hero-band-cover', section)
-        self.assertIn(f'src="{festival.cover_url}"', section)
+        self.assertIn('md:grid-cols-2', section)  # two per row, not three
+        self.assertIn(f'href="{festival.get_absolute_url()}" class="group flex h-full min-w-0 flex-col', section)
+        self.assertIn('border-l-4 border-l-festival', section)
+        self.assertNotIn(f'src="{festival.cover_url}"', section)
         self.assertIn(days, section)
         self.assertIn(f'{initiatives} iniziative', section)
         self.assertIn(attending, section)  # the player chose a day of it
-        self.assertNotIn('min-w-[48px]', section)  # its days, not a date block
+        self.assertIn('min-w-[48px]', section)  # the date block of its next day, then its days
         for words in expected:
             self.assertNotIn(words, section)
         self.assertNotIn(attending, self.section(self.get().content.decode(), festivals))
@@ -300,12 +301,12 @@ class HomeDiscoverCardsTest(TestCase):
         html = self.get().content.decode()
         with override('it'):
             joint = self.section(html, pgettext('navigation', 'Activities'))
-        card = 'class="group relative flex h-full w-full flex-col overflow-hidden rounded-xl border border-divider'
-        date_badge = 'class="flex min-w-[48px] flex-shrink-0 flex-col items-center justify-center rounded-md bg-surface-input'
+        card = 'class="group flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-divider'
+        date_badge = 'class="flex min-w-[48px]'  # components/date_block.html
         count = len(self.get().context['upcoming_appointments'])
         # «In programma» and «Passati» are both in the section
         self.assertGreaterEqual(joint.count(card), count)
-        self.assertEqual(joint.count(date_badge), joint.count(card))  # the same date block on both kinds
+        self.assertEqual(joint.count(date_badge), joint.count(card))  # the same date line on both kinds
         self.assertIn('md:grid-cols-[repeat(auto-fill,minmax(15rem,1fr))]', joint)  # columns by its own width
 
     def test_cards_count_the_people_expected_that_day(self):
@@ -329,7 +330,7 @@ class HomeDiscoverCardsTest(TestCase):
         count = day_attendance([event])[(event.pk, day.date)]
         self.assertGreater(count, 0)
         html = Template('{% load custom_tags %}{% event_card event %}').render(Context({'event': event}))
-        self.assertRegex(html, rf'</svg>\s*{count}\s*<span class="sr-only">')
+        self.assertRegex(html, rf'>{count} person[ae] attes[ae]<')
         # Given by the page for all its cards, the count is not asked again
         with self.assertNumQueries(0):
             Template('{% load custom_tags %}{% event_card event %}').render(

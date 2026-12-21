@@ -31,6 +31,7 @@ from webapp.services.duplication import MAX_DUPLICATES
 from webapp.services.event_games import event_picker_games, location_picker_games
 from webapp.services.station_conflicts import station_conflict_ids
 from webapp.services.viewer import get_viewer
+from webapp.templatetags.custom_tags import appointment_summary
 from webapp.services.tables import (
     TableActionError, add_guest, can_comment, can_delete_comment, can_duplicate_table, can_moderate_comments, can_edit_leaderboard, can_manage_roster,
     comment_badges, duplicate_draft, duplicate_table, is_table_host, join_table,
@@ -232,6 +233,7 @@ class BaseTableDetailView(CommentPostMixin, generic.DetailView):
 
         table_data = table.structured_data(self.request)
         context = super().get_context_data(**kwargs)
+        summary = appointment_summary('table', table, viewer=get_viewer(self.request), banner=True)
         context.update({
             'comment_form': CommentForm(),
             'can_comment': can_comment(profile, table, is_host=self.is_table_host),
@@ -239,6 +241,8 @@ class BaseTableDetailView(CommentPostMixin, generic.DetailView):
             'just_joined': self.request.session.pop('table_just_joined', None) == table.pk,
             'login_url': f"{reverse('login')}?{urlencode({'next': self.request.path})}",
             'comments': comments,
+            # A late start can still be live after midnight.
+            'table_past': table.date < today and table.computed_table_status() == Table.CLOSED,
             'available_seats': max_players - current_players,
             'available_seats_range': range(max(0, max_players - current_players)),
             'current_players': current_players,
@@ -252,6 +256,8 @@ class BaseTableDetailView(CommentPostMixin, generic.DetailView):
             'user_can_edit_leaderboard': user_can_edit_leaderboard,
             'user_available_guests': user_available_guests,
             'user_has_guests': user_has_guests,
+            # The banner's kicker, place, room and seats in the words of the table's rows and cards
+            'summary': summary,
             'meta': table.as_meta(self.request),
             'table_jsonld': (
                 json.dumps(table_data, ensure_ascii=False) if table_data else None),

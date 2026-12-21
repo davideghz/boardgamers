@@ -12,7 +12,7 @@
   {% if festival %}
     {% include "festivals/_festival_band.html" %}
   {% else %}
-    {% include "partials/_hero.html" with hero_title=event.name hero_meta="events/_hero_meta.html" hero_action="partials/_attend_action.html" %}
+    {% include "partials/_hero.html" with hero_title=event.name hero_summary=summary hero_tier=summary.tier hero_image=summary.image_url hero_badges="events/_hero_badges.html" hero_meta="events/_hero_meta.html" hero_action="partials/_attend_action.html" %}
   {% endif %}
 
   {# ── Actions (plan F3): Edit, Manage and Duplicate; Share is in the side column ─── #}

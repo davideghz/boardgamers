@@ -1,8 +1,9 @@
 """The user's own tables, events and festivals: My activities lists them, the home shows the
 next ones. One query for both, so the two never disagree."""
 from collections import namedtuple
+from datetime import timedelta
 
-from django.db.models import Exists, OuterRef, Q
+from django.db.models import DateTimeField, DurationField, Exists, ExpressionWrapper, F, OuterRef, Q
 from django.utils import timezone
 
 from webapp.models import (
@@ -114,6 +115,14 @@ def my_activities(user, *, past=False, organizer=False, activity_type='all', ven
 
     sources = {}
     if activity_type != 'events':
+        if not past:
+            # Compare to all my bookings, including those outside the current page or filters.
+            start = ExpressionWrapper(F('date') + F('time'), output_field=DateTimeField())
+            duration = ExpressionWrapper(F('duration') * timedelta(minutes=1), output_field=DurationField())
+            end = start + duration
+            others = Table.objects.visible_to(user).filter(players=profile).exclude(pk=OuterRef('pk'))
+            clashes = others.alias(start=start, end=end).filter(start__lt=OuterRef('end'), end__gt=OuterRef('start'))
+            tables = tables.alias(start=start, end=end).annotate(overlapping=playing & Exists(clashes))
         sources['table'] = tables.annotate(playing=playing).select_related(
             'author', 'location', 'game', 'play_area', 'physical_table', 'category', 'event__venue_location',
             'event__organizer_location', 'event__festival',

@@ -21,6 +21,17 @@ class AccountActivitiesTest(TestCase):
                                           venue_location=self.venue, status=Event.PUBLISHED)
         self.url = reverse('account-activities')
 
+    def test_overlaps_include_other_venues_and_exclude_adjacent_slots(self):
+        for hour, location in [(18, self.club), (19, self.venue), (21, self.club)]:
+            table = Table.objects.create(location=location, date=self.today + timedelta(days=1),
+                                         time=time(hour), duration=120)
+            Player.objects.create(table=table, user_profile=self.profile)
+        self.client.force_login(self.profile.user)
+        response = self.client.get(self.url)
+        self.assertContains(response, italian('Overlaps'), count=2)
+        filtered = self.client.get(self.url, {'location': self.club.slug})
+        self.assertContains(filtered, italian('Overlaps'), count=1)
+
     def test_organized_events_without_days_are_upcoming(self):
         # My events lived apart and listed them: My activities keeps them, after the dated ones,
         # with «Organized by me» and without it, registered or not
@@ -194,12 +205,12 @@ class MyTablesInMyActivitiesTest(TestCase):
         everything = self.client.get(self.url).context['items']
         self.assertEqual(everything, [('table', self.created), ('table', self.joined)])
 
-    def test_created_tables_offer_edit_and_duplicate_and_say_who_organizes(self):
+    def test_created_tables_say_who_organizes(self):
         response = self.client.get(self.url)
+        # The search's rows: editing and duplicating are on the table's page
         edit = reverse('location-table-update', args=[self.club.slug, self.created.slug])
-        self.assertContains(response, f'href="{edit}"')
-        self.assertContains(response, f'href="{reverse("table-duplicate", args=[self.created.slug])}"')
-        self.assertNotContains(response, reverse('table-duplicate', args=[self.joined.slug]))
+        self.assertNotContains(response, f'href="{edit}"')
+        self.assertNotContains(response, reverse('table-duplicate', args=[self.created.slug]))
         # The list is the user's: being in goes without saying; the table they made and don't play, they organize
         self.assertNotContains(response, italian("You're in"))
         self.assertContains(response, italian('You organize'), count=1)

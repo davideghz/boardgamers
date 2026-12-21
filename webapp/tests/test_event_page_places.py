@@ -28,11 +28,10 @@ class EventPagePlacesTest(TestCase):
     def test_at_the_organizing_location(self):
         html = self.page(self.night)
         organizer = reverse('location-detail', args=[self.data.associazione.slug])
-        top = html[html.index('<section class="mb-4">'):html.index('<h1')]
-        self.assertIn(f'href="{organizer}"', top)
-        self.assertIn('Associazione Demo', top)
-        # Under the dates, the address only: the venue is the organizer named above
-        self.assertIn('Via Demo 1, Milano', self.hero(html))
+        # Beside the date block, the organizer (a link) after the pin, its address under it
+        hero = self.hero(html)
+        self.assertIn(f'href="{organizer}" class="hover:underline">Associazione Demo', hero)
+        self.assertIn('Via Demo 1, Milano', hero)
         with override('it'):
             at_location = pgettext('event venue', 'At the organizing location')
         self.assertIn(at_location, html)
@@ -44,7 +43,8 @@ class EventPagePlacesTest(TestCase):
     def test_at_another_venue_part_of_a_festival(self):
         html = self.page(self.fair)
         hero = self.hero(html)
-        self.assertIn('Fiera Demo · Viale Fiera 1, Milano', hero)
+        self.assertIn('Associazione Demo · Fiera Demo', hero)  # the organizer, then the venue
+        self.assertIn('Viale Fiera 1, Milano', hero)
         # The festival's band and bar on top, the event's head in the page
         self.assertIn(f'aria-label="{self.data.festival.name}"', html)
         self.assertNotIn('Fa parte di', html)

@@ -1,0 +1,11 @@
+{% comment %}
+The seats in one phrase («3 posti liberi su 5», «Completo», «Posti illimitati») while a table
+can be joined, else its players or an event's people expected; always after the grey people icon, so
+it lines up with the place line over it, at that line's size (`large` on a page's banner).
+{% endcomment %}
+{% if s.count is not None %}
+  <p class="flex min-w-0 items-center {% if large %}gap-1.5 text-sm{% else %}gap-1 text-xs{% endif %} {% if s.availability %}font-bold {% if s.full %}text-warning{% else %}text-success{% endif %}{% else %}text-content-muted{% endif %}">
+    {% if large %}{% include "components/icon.html" with name="users" class="h-3.5 w-3.5 shrink-0 text-content-muted" only %}{% else %}{% include "components/icon.html" with name="users" class="h-3 w-3 shrink-0 text-content-muted" only %}{% endif %}
+    <span class="truncate">{% if s.availability %}{{ s.availability }}{% else %}{{ s.count }} {{ s.count_label }}{% endif %}</span>
+  </p>
+{% endif %}

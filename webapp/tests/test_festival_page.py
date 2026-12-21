@@ -140,7 +140,7 @@ class FestivalPageTest(TestCase):
             with self.subTest(name):
                 response = self.get(url=reverse(name, args=[self.festival.slug]))
                 self.assertTrue(response.context['hero_compact'])
-                self.assertContains(response, 'hero-band-cover')
+                self.assertContains(response, 'bg-festival-gradient')  # no cover: the festivals' violet
                 self.assertContains(response, self.festival.name)
 
     def test_the_figures_are_for_the_managers(self):
@@ -251,8 +251,8 @@ class FestivalEventPageTest(TestCase):
     def test_the_festivals_band_and_its_bar(self):
         html = self.client.get(self.event.get_absolute_url()).content.decode()
         band = self.hero(html)
-        self.assertIn('hero-band-cover', band)
-        self.assertIn(f'src="{self.festival.cover_url}"', band)
+        self.assertIn('bg-festival-gradient', band)
+        self.assertNotIn(f'src="{self.festival.cover_url}"', band)
         self.assertIn(self.festival.name, band)
         self.assertNotIn(self.event.name, band)
         self.assertNotIn('class="hero-cover', html)  # no second banner
@@ -260,7 +260,7 @@ class FestivalEventPageTest(TestCase):
     def test_the_events_head_in_the_page(self):
         html = self.client.get(self.event.get_absolute_url()).content.decode()
         head = self.head(html)
-        self.assertIn(f'leading-tight text-content lg:text-3xl">{self.event.name}</h1>', head)
+        self.assertIn(f'leading-tight text-white md:text-4xl">{self.event.name}</h1>', head)  # on its band
         self.assertIn(reverse('location-detail', args=[self.event.organizer_location.slug]), head)
         # Without a cover of its own, no image: not its organizer's fallback, nor the festival's
         self.assertNotIn('<img', head)
@@ -275,9 +275,14 @@ class FestivalEventPageTest(TestCase):
 
     def test_the_festival_page_has_the_same_hero(self):
         html = self.client.get(self.festival.get_absolute_url()).content.decode()
-        self.assertIn('hero-cover', self.hero(html))
-        # Its cover fades in as an event's: the rule is the site's, not one page's
-        self.assertIn('.hero-cover {', html)
+        self.assertIn('bg-festival-gradient', self.hero(html))
+        self.assertNotIn('border-l-festival', self.hero(html))  # the violet edge marks cards and rows
+        self.assertNotIn('<img', self.hero(html))
+        self.festival.cover = 'festival-covers/test.jpg'
+        type(self.festival).objects.filter(pk=self.festival.pk).update(cover=self.festival.cover.name)
+        hero = self.hero(self.client.get(self.festival.get_absolute_url()).content.decode())
+        self.assertIn(f'src="{self.festival.cover.url}"', hero)
+        self.assertIn('object-contain', hero)
 
 
 class FestivalNavTest(TestCase):

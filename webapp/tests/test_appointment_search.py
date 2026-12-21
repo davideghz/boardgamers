@@ -33,6 +33,22 @@ class AppointmentSearchTest(TestCase):
         self.assertEqual(response.status_code, 200)
         return response.context['items']
 
+    def test_at_keeps_sponsored_events_without_duplicating_or_changing_venue(self):
+        sponsor = LocationFactory()
+        self.event.sponsor_locations.add(sponsor, self.club)
+        self.assertEqual(self.results({'at': sponsor.slug}), [('event', self.event)])
+        self.assertEqual(self.results({'at': self.club.slug}), [('event', self.event)])
+        self.assertEqual(self.results({'location': sponsor.slug}), [])
+        self.assertEqual(self.results({'organizer': sponsor.slug}), [])
+
+    def test_day_layout_uses_the_matching_day_once_per_group(self):
+        response = self.client.get(self.url, {'layout': 'day', 'location': self.venue.slug})
+        self.assertContains(response, '<h2 class="pt-3 text-base font-bold text-content">', count=2)
+        self.assertContains(response, '10:00')
+        self.assertContains(response, '11:00')
+        self.assertContains(response, 'name="layout" value="day"')
+        self.assertNotContains(response, 'min-w-[48px]')
+
     def test_distinguishes_organizer_from_venue_and_preserves_provenance(self):
         params = {'q': 'Festival', 'location': self.venue.slug, 'organizer': self.club.slug}
         self.assertEqual(self.results(params), [
