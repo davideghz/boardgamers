@@ -32,14 +32,14 @@ class LocationMembersCSVImportTest(TestCase):
         })
 
     def confirm(self, preview_response, *, link_rows=None, location=None, **extra):
-        token = preview_response.context['confirm_form'].initial['import_token']
+        payload = preview_response.context['confirm_form'].initial['import_payload']
         if link_rows is None:
             link_rows = [
                 str(row['index'])
                 for row in preview_response.context['preview']['rows']
                 if row.get('proposed_link')
             ]
-        data = {'import_token': token, 'link_rows': link_rows, **extra}
+        data = {'import_payload': payload, 'link_rows': link_rows, **extra}
         return self.client.post(self.url('location-members-csv-import-confirm', location), data)
 
     def test_round_trip_from_italian_export_links_account_and_is_silent(self):
@@ -272,6 +272,8 @@ class LocationMembersCSVImportTest(TestCase):
         # Username match works even if email differs
         self.assertEqual(rows[2]['proposed_link']['user_profile_id'], by_username.pk)
         self.assertEqual(rows[2]['proposed_link']['reason'], 'username')
+        # Only the verified email starts ticked: a username match is the manager's call
+        self.assertEqual(preview.context['checked_link_rows'], {0})
         # User already linked to another member in this location must NOT be proposed
         self.assertIsNone(rows[3]['proposed_link'])
 
@@ -342,7 +344,7 @@ class LocationMembersCSVImportTest(TestCase):
         self.assertRedirects(wrong_loc, self.url('location-members-csv-import', other))
         self.assertFalse(other.members.exists())
 
-        # Valid confirm succeeds and pops token, so double-submit is rejected
+        # Valid confirm succeeds; the same payload is refused afterwards (double submit)
         ok = self.confirm(preview)
         self.assertRedirects(ok, self.url('location-manage-members'))
         self.assertEqual(self.location.members.count(), 1)
@@ -350,6 +352,67 @@ class LocationMembersCSVImportTest(TestCase):
         second = self.confirm(preview)
         self.assertRedirects(second, self.url('location-members-csv-import'))
         self.assertEqual(self.location.members.count(), 1)
+
+    def test_the_preview_is_not_kept_on_our_side(self):
+        preview = self.upload("Nome,Cognome,Codice Fiscale\nMario,Rossi,RSSMRA85M01H501Z\n")
+        self.assertFalse(any('members' in key for key in self.client.session.keys()))
+        self.confirm(preview)
+        # Only the digest of the applied payload, no personal data
+        stored = str(dict(self.client.session))
+        self.assertNotIn('Rossi', stored)
+        self.assertNotIn('RSSMRA', stored)
+
+    def test_confirm_rejects_an_expired_payload_or_another_manager(self):
+        preview = self.upload("Nome,Cognome\nMario,Rossi\n")
+        with mock.patch.object(members_csv, 'IMPORT_PAYLOAD_MAX_AGE', -1):
+            expired = self.confirm(preview)
+        self.assertRedirects(expired, self.url('location-members-csv-import'))
+
+        colleague = UserProfileFactory(is_email_verified=True)
+        self.location.managers.add(colleague)
+        self.client.force_login(colleague.user)
+        foreign = self.confirm(preview)
+        self.assertRedirects(foreign, self.url('location-members-csv-import'))
+
+        tampered = self.client.post(self.url('location-members-csv-import-confirm'),
+                                    {'import_payload': 'not-a-signed-payload'})
+        self.assertRedirects(tampered, self.url('location-members-csv-import'))
+        self.assertFalse(self.location.members.exists())
+
+    def test_confirm_shows_the_preview_again_when_the_members_changed(self):
+        preview = self.upload("Nome,Cognome,Email\nMario,Rossi,mario@example.com\n")
+        self.assertEqual(preview.context['preview']['new_count'], 1)
+        # Meanwhile another manager adds him by hand
+        added = Member.objects.create(location=self.location, first_name='Mario', last_name='Rossi',
+                                      email='mario@example.com')
+
+        changed = self.confirm(preview)
+        self.assertEqual(changed.status_code, 200)
+        self.assertEqual(changed.context['preview']['update_count'], 1)
+        self.assertEqual(self.location.members.count(), 1)
+
+        # Confirming the preview shown again applies it
+        self.assertRedirects(self.confirm(changed), self.url('location-manage-members'))
+        self.assertEqual(self.location.members.get(), added)
+
+    def test_nickname_and_stato_columns_are_not_read(self):
+        UserProfileFactory(nickname='solo_nick')
+        preview = self.upload("Nome,Cognome,Nickname,Stato\nMario,Rossi,solo_nick,Italia\n")
+        p = preview.context['preview']
+        self.assertEqual(p['ignored_columns'], ['Nickname', 'Stato'])
+        self.assertEqual(p['error_count'], 0)
+        self.assertIsNone(p['rows'][0]['proposed_link'])
+
+    def test_only_active_or_expired_memberships_are_imported(self):
+        preview = self.upload(
+            "Nome,Cognome,Stato adesione,Data inizio,Data fine\n"
+            "Anna,Attesa,In attesa,2026-01-01,2026-12-31\n"
+            "Bruno,Rifiuto,Rifiutata,,\n"
+            "Carla,Storico,Scaduta,2024-01-01,2024-12-31\n"
+        )
+        rows = preview.context['preview']['rows']
+        self.assertEqual([row['outcome'] for row in rows], ['error', 'error', 'new'])
+        self.assertIn('Sono importabili solo', rows[0]['errors'][0])
 
     def test_template_download_reimports_cleanly(self):
         tmpl = self.client.get(self.url('location-members-csv-template'))

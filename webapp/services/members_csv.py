@@ -1,8 +1,11 @@
 import csv
 from datetime import date, datetime
+import hashlib
 from io import StringIO
+import json
 import re
 
+from django.core import signing
 from django.core.exceptions import ValidationError
 from django.core.validators import EmailValidator
 from django.db import transaction
@@ -14,8 +17,15 @@ from phonenumber_field.phonenumber import to_python as parse_phone_number
 from webapp.models import Location, Member, Membership, UserProfile, validate_fiscal_code
 
 MAX_CSV_RECORDS = 1000  # keeps preview and atomic save well within the Heroku timeout
-MAX_CSV_SIZE_BYTES = 5 * 1024 * 1024
-SESSION_IMPORT_KEY = 'members_csv_import'
+# Small enough that the signed, compressed CSV fits in the confirm form (DATA_UPLOAD_MAX_MEMORY_SIZE)
+MAX_CSV_SIZE_BYTES = 1024 * 1024
+# The CSV goes back to the confirm step signed in the form, never stored on our side: an
+# abandoned preview leaves no personal data behind.
+IMPORT_PAYLOAD_SALT = 'members-csv-import'
+IMPORT_PAYLOAD_MAX_AGE = 60 * 60
+# Only the digests of the payloads already applied stay in the session: a second submit is refused
+SESSION_APPLIED_IMPORTS_KEY = 'members_csv_applied'
+MAX_APPLIED_IMPORTS_KEPT = 20
 
 #: Same columns and order as DownloadMembersCSVView, so an export re-imports cleanly.
 CSV_TEMPLATE_FIELDS = (
@@ -78,12 +88,10 @@ COLUMN_ALIASES = {
     'province': 'province',
     'provincia': 'province',
     'username': 'username',
-    'nickname': 'username',
     'membership status': 'membership_status',
     "stato dell'adesione": 'membership_status',
     'stato adesione': 'membership_status',
     'stato iscrizione': 'membership_status',
-    'stato': 'membership_status',
     'start date': 'start_date',
     'data di inizio': 'start_date',
     'data inizio': 'start_date',
@@ -109,6 +117,8 @@ STATUS_ALIASES = {
     'rifiutato': Membership.REJECTED,
     'rifiutata': Membership.REJECTED,
 }
+
+IMPORTABLE_STATUSES = (Membership.ACTIVE, Membership.EXPIRED)
 
 BOOL_TRUE_VALUES = {'yes', 'y', 'sì', 'si', 's', 'true', '1', 'x'}
 BOOL_FALSE_VALUES = {'no', 'n', 'false', '0'}
@@ -319,6 +329,11 @@ def _validate_row(raw, today):
         status = STATUS_ALIASES.get(status_raw.casefold(), '')
         if not status:
             errors.append(_("Unknown membership status «%(value)s».") % {'value': status_raw})
+        elif status not in IMPORTABLE_STATUSES:
+            # Pending or rejected periods were never approved: nobody to record as approved_by
+            errors.append(_("Only active or expired memberships can be imported («%(value)s»).")
+                          % {'value': status_raw})
+            status = ''
 
     start_raw = raw.get('start_date', '').strip()
     start_date = None
@@ -657,6 +672,41 @@ def build_members_import_preview(location, parsed):
         'ignored_columns': parsed['ignored_columns'],
         'rows': preview_rows,
     }
+
+
+def preview_fingerprint(preview):
+    """What the manager confirms: each row's outcome, matched member and proposed account."""
+    rows = [
+        (row['index'], row['outcome'], row['matched_member_id'], row['duplicate_of_line'],
+         row['proposed_link']['user_profile_id'] if row['proposed_link'] else None)
+        for row in preview['rows']
+    ]
+    return hashlib.sha256(json.dumps(rows).encode()).hexdigest()
+
+
+def sign_import_payload(location, manager_profile, text, preview):
+    """The CSV and the preview's fingerprint, signed for this location and manager."""
+    return signing.dumps(
+        {'location': location.pk, 'manager': manager_profile.pk, 'csv': text,
+         'fingerprint': preview_fingerprint(preview)},
+        salt=IMPORT_PAYLOAD_SALT, compress=True,
+    )
+
+
+def load_import_payload(location, manager_profile, payload):
+    """The signed payload's dict, or None if forged, expired or meant for another location or manager."""
+    try:
+        data = signing.loads(payload, salt=IMPORT_PAYLOAD_SALT, max_age=IMPORT_PAYLOAD_MAX_AGE)
+    except signing.BadSignature:  # SignatureExpired included
+        return None
+    if (not isinstance(data, dict) or data.get('location') != location.pk
+            or data.get('manager') != manager_profile.pk or not isinstance(data.get('csv'), str)):
+        return None
+    return data
+
+
+def payload_digest(payload):
+    return hashlib.sha256(payload.encode()).hexdigest()[:32]
 
 
 def _iso_to_date(value):
