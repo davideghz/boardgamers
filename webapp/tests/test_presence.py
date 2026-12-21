@@ -1,3 +1,6 @@
+from importlib import import_module
+
+from django.apps import apps
 from django.test import TestCase
 from django.urls import reverse
 
@@ -44,6 +47,27 @@ class PresenceTest(TestCase):
         self.assertIsNone(self.event_row())
         self.assertIsNone(self.festival_row())
         self.assertFalse(EventParticipant.objects.filter(event=self.fair, user_profile=self.newcomer).exists())
+
+    def test_the_author_who_sits_at_a_new_table_holds_the_day(self):
+        self.assertIsNone(self.event_row())
+        self.client.force_login(self.newcomer.user)
+        self.client.post(reverse('event-table-create', args=[self.fair.slug]), {
+            'title': 'Nuovo tavolo', 'date': self.day.isoformat(), 'time': '15:00', 'min_players': 2,
+            'max_players': 4, 'join_table': 'on', 'links-TOTAL_FORMS': 0, 'links-INITIAL_FORMS': 0,
+        })
+        self.assertTrue(Player.objects.filter(table__title='Nuovo tavolo', user_profile=self.newcomer).exists())
+        self.assertFalse(self.event_row().chosen)
+        self.assertFalse(self.festival_row().chosen)
+
+    def test_the_migration_holds_the_days_the_seats_missed(self):
+        migration = import_module('webapp.migrations.0144_hold_the_days_of_table_authors')
+        Player.objects.bulk_create([Player(table=self.fair_table, user_profile=self.newcomer)])  # no signals
+        self.assertIsNone(self.event_row())
+        for _run in range(2):  # running it again changes nothing
+            migration.hold_the_missing_days(apps, None)
+            self.assertEqual(EventParticipantDate.objects.filter(participant__user_profile=self.newcomer).count(), 1)
+            self.assertFalse(self.event_row().chosen)
+            self.assertFalse(self.festival_row().chosen)
 
     def test_a_chosen_day_stays_after_the_seat(self):
         seat = self.sit()

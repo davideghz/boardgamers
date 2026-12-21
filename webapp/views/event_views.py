@@ -1023,8 +1023,9 @@ def event_table_create_view(request, event_slug):
             link_formset.instance = table
             link_formset.save()
             if request.POST.get("join_table"):
-                with transaction.atomic():
-                    table.players.add(user_profile)
+                # Not players.add(): it bulk-creates the seat, and the seat's signals would not hold
+                # the event's day (services/presence.py)
+                Player.objects.create(table=table, user_profile=user_profile)
             messages.success(request, _("Table was created successfully"))
             warn_station_conflict(request, table)
             return redirect('event_table_detail', event_slug=event_slug, table_slug=table.slug)
