@@ -1615,6 +1615,7 @@ class Member(DateTimeModel):
     province = models.CharField(max_length=2, blank=True, verbose_name=_('Province'))
 
     uuid = models.UUIDField(unique=True, default=uuid.uuid4, editable=False, db_index=True)
+    invite_sent_at = models.DateTimeField(null=True, blank=True, verbose_name=_('Invite sent at'))
 
     class Meta:
         verbose_name = _('Member')

@@ -1,17 +1,30 @@
 """
-Member matching, account claiming (Phase 1 & 3b of docs/members-import-plan.md),
+Member matching, account claiming (Phase 1 & 3b), signed email invitations (Phase 3c),
 and membership lifecycle notifications (in-app, email, push).
 """
+from datetime import timedelta
+import hashlib
+import hmac
 import logging
 
+from django.conf import settings
+from django.core.signing import BadSignature, SignatureExpired, TimestampSigner
 from django.db import transaction
 from django.db.models import Count, Exists, OuterRef
+from django.urls import reverse
+from django.utils import timezone
 
 from webapp.models import (
     LocationFollower, Member, MemberClaimDismissal, Notification, NotificationType,
 )
 
 logger = logging.getLogger(__name__)
+
+MEMBER_INVITE_SALT = 'member-invite'
+MEMBER_INVITE_MAX_AGE = 30 * 24 * 3600  # 30 days
+MEMBER_INVITE_COOLDOWN_DAYS = 7
+MAX_INVITES_PER_LOCATION_PER_DAY = 50
+MAX_INVITES_PER_BATCH = 25
 
 
 def _verified_email(user_profile):
@@ -128,6 +141,174 @@ def claim_member(user_profile, member):
 def dismiss_member_claim(user_profile, member):
     """Remember that `user_profile` declined claiming `member`."""
     MemberClaimDismissal.objects.get_or_create(user_profile=user_profile, member=member)
+
+
+# ── Phase 3c: Signed email invitations to unlinked members ───────────────────
+
+def _invite_email_hash(email):
+    normalized = (email or '').strip().lower()
+    if not normalized:
+        return ''
+    return hashlib.sha256(normalized.encode('utf-8')).hexdigest()[:16]
+
+
+def make_member_invite_token(member):
+    """
+    Create a signed token bound to both the member's UUID and a hash of their current email
+    (so the email address itself never appears in the URL, logs, or canonical tags).
+    If a manager later corrects the member's email, any previous link automatically stops working.
+    """
+    payload = f"{member.uuid}.{_invite_email_hash(member.email)}"
+    return TimestampSigner(salt=MEMBER_INVITE_SALT).sign(payload)
+
+
+def resolve_member_invite(location, token):
+    """
+    Validate a signed member invite token for `location`.
+    Returns the matching Member (with `location` and `user_profile` loaded) or None.
+    """
+    if not token:
+        return None
+    try:
+        raw = TimestampSigner(salt=MEMBER_INVITE_SALT).unsign(token, max_age=MEMBER_INVITE_MAX_AGE)
+    except (BadSignature, SignatureExpired):
+        return None
+    if '.' not in raw:
+        return None
+    member_uuid, invited_email_hash = raw.split('.', 1)
+    if not invited_email_hash:
+        return None
+    member = (
+        Member.objects
+        .select_related('location', 'user_profile')
+        .filter(uuid=member_uuid, location=location)
+        .first()
+    )
+    if member is None:
+        return None
+    current_hash = _invite_email_hash(member.email)
+    if not current_hash or not hmac.compare_digest(current_hash, invited_email_hash):
+        return None
+    return member
+
+
+def remaining_daily_invite_quota(location, *, now=None):
+    """How many invite emails `location` can still send in the rolling 24-hour window."""
+    now = now or timezone.now()
+    since = now - timedelta(days=1)
+    sent_recently = Member.objects.filter(location=location, invite_sent_at__gte=since).count()
+    return max(0, MAX_INVITES_PER_LOCATION_PER_DAY - sent_recently)
+
+
+def can_send_invite(member, *, now=None):
+    """Return (allowed, reason) for sending an invitation email to `member`."""
+    now = now or timezone.now()
+    if member.user_profile_id is not None:
+        return False, 'already_linked'
+    if not (member.email or '').strip():
+        return False, 'no_email'
+    if member.invite_sent_at and (now - member.invite_sent_at) < timedelta(days=MEMBER_INVITE_COOLDOWN_DAYS):
+        return False, 'cooldown'
+    return True, ''
+
+
+def unlinked_members_with_email(location):
+    """Unlinked members of `location` who have an email address, oldest/never-invited first."""
+    return (
+        Member.objects
+        .filter(location=location, user_profile__isnull=True)
+        .exclude(email='')
+        .order_by('invite_sent_at', 'last_name', 'first_name', 'pk')
+    )
+
+
+def send_member_invites(location, members, *, sender_language=None):
+    """
+    Send signed invite emails to the given `members` of `location`, enforcing:
+    - unlinked + non-empty email + per-member cooldown (7 days)
+    - per-location rolling 24h cap (`MAX_INVITES_PER_LOCATION_PER_DAY`)
+    - per-request batch cap (`MAX_INVITES_PER_BATCH`) to stay well inside Heroku timeouts.
+    """
+    from webapp.emails import send_member_invite
+
+    now = timezone.now()
+    remaining_quota = remaining_daily_invite_quota(location, now=now)
+    remaining_batch = MAX_INVITES_PER_BATCH
+    summary = {
+        'sent': 0,
+        'skipped_linked': 0,
+        'skipped_no_email': 0,
+        'skipped_cooldown': 0,
+        'skipped_quota': 0,
+        'skipped_batch': 0,
+        'failed': 0,
+    }
+
+    for member in members:
+        if member.location_id != location.pk:
+            continue
+        allowed, reason = can_send_invite(member, now=now)
+        if not allowed:
+            if reason == 'already_linked':
+                summary['skipped_linked'] += 1
+            elif reason == 'no_email':
+                summary['skipped_no_email'] += 1
+            elif reason == 'cooldown':
+                summary['skipped_cooldown'] += 1
+            continue
+        if remaining_quota <= 0:
+            summary['skipped_quota'] += 1
+            continue
+        if remaining_batch <= 0:
+            summary['skipped_batch'] += 1
+            continue
+
+        token = make_member_invite_token(member)
+        invite_path = reverse('location-accept-member-invite', kwargs={'slug': location.slug, 'token': token})
+        invite_url = settings.DOMAIN_URL + invite_path
+        try:
+            send_member_invite(member, invite_url, language=sender_language)
+        except Exception:
+            logger.exception('Could not send member invite to member %s', member.pk)
+            summary['failed'] += 1
+            continue
+
+        member.invite_sent_at = timezone.now()
+        member.save(update_fields=['invite_sent_at', 'updated_at'])
+        remaining_quota -= 1
+        remaining_batch -= 1
+        summary['sent'] += 1
+
+    return summary
+
+
+@transaction.atomic
+def accept_member_invite(user_profile, location, token):
+    """
+    Link `user_profile` to the Member referenced by `token` (even if `user_profile` uses
+    a different email address) and auto-follow the location.
+    Returns one of: 'linked', 'already_linked_to_me', 'already_linked_other',
+    'user_already_member', 'invalid'.
+    """
+    member = resolve_member_invite(location, token)
+    if member is None:
+        return 'invalid', None
+
+    locked = Member.objects.select_for_update().select_related('location').filter(pk=member.pk).first()
+    if locked is None or (locked.email or '').strip().lower() != (member.email or '').strip().lower():
+        return 'invalid', None
+    if locked.user_profile_id == user_profile.pk:
+        return 'already_linked_to_me', locked
+    if locked.user_profile_id is not None:
+        return 'already_linked_other', locked
+    if Member.objects.filter(location_id=locked.location_id, user_profile=user_profile).exists():
+        return 'user_already_member', locked
+
+    locked.user_profile = user_profile
+    locked.save(update_fields=['user_profile', 'updated_at'])
+    MemberClaimDismissal.objects.filter(member=locked).delete()
+    LocationFollower.objects.get_or_create(user_profile=user_profile, location=locked.location)
+    return 'linked', locked
 
 
 def _location_managers(location, *, exclude_id=None):

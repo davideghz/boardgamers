@@ -101,6 +101,9 @@ def _merge_members(keeper, duplicate):
             if not getattr(target, field) and getattr(member, field):
                 setattr(target, field, getattr(member, field))
                 changed.append(field)
+        if not target.invite_sent_at and member.invite_sent_at:
+            target.invite_sent_at = member.invite_sent_at
+            changed.append('invite_sent_at')
         Membership.objects.filter(member=member).update(member=target)
         SignedMembershipDocument.objects.filter(member=member).update(member=target)
         LocationGame.objects.filter(owner_member=member).update(owner_member=target)
