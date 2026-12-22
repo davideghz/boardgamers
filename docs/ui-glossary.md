@@ -72,3 +72,9 @@ A button says in a few words what happens, in the glossary's words:
 - It doesn't repeat what the page already says: in the «Ludoteca» its settings are «Impostazioni»,
   even if the page they lead to is titled «Impostazioni della ludoteca».
 - About three words at most. What needs more goes on the page, next to the button, not on it.
+
+## Punctuation
+
+No em dashes (—) in the texts of the site, in English or in Italian: use a colon, a comma,
+parentheses or two sentences. An en dash (–) joins the parts of a title, a label or a range and
+stands for a missing value in a table. `test_copy_no_em_dash` checks it.

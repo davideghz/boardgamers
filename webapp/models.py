@@ -1489,7 +1489,7 @@ class Player(DateTimeModel):
         if self.guest_profile:
             return f"{self.guest_profile.name} (ospite di {self.guest_profile.owner.nickname})"
         if not self.user_profile:
-            return "—"
+            return "–"
         full_name = self.shown_full_name
         return f"{self.user_profile.nickname} ({full_name})" if full_name else self.user_profile.nickname
 
@@ -2249,7 +2249,7 @@ class TelegramGroupConfig(DateTimeModel):
         verbose_name_plural = _('Telegram Group Configs')
 
     def __str__(self):
-        return f"{self.location.name} — {self.chat_title or self.chat_id}"
+        return f"{self.location.name} – {self.chat_title or self.chat_id}"
 
 
 class TelegramSetupToken(DateTimeModel):
@@ -2266,7 +2266,7 @@ class TelegramSetupToken(DateTimeModel):
         verbose_name_plural = _('Telegram Setup Tokens')
 
     def __str__(self):
-        return f"{self.location.name} — {self.token[:8]}…"
+        return f"{self.location.name} – {self.token[:8]}…"
 
     @property
     def is_valid(self):
@@ -2746,7 +2746,7 @@ class Event(VenueMixin, ScheduleMixin, CancellableModel, DateTimeModel, ModelMet
         description = _plain_text(self.description)
         if description:
             return description
-        return _("%(name)s — gaming event") % {'name': self.name}
+        return _("%(name)s: a board game event") % {'name': self.name}
 
     @cached_property
     def cover_url(self):
@@ -3319,7 +3319,7 @@ class FestivalDate(models.Model):
         constraints = [models.UniqueConstraint(fields=('festival', 'date'), name='festival_date_once')]
 
     def __str__(self):
-        return f'{self.festival} — {self.date}'
+        return f'{self.festival} – {self.date}'
 
     def save(self, *args, **kwargs):
         with transaction.atomic():
@@ -3409,7 +3409,7 @@ class PlayArea(DateTimeModel):
 
     def __str__(self):
         owner = self.event or self.location
-        return f"{owner.name} — {self.name}"
+        return f"{owner.name} – {self.name}"
 
     class Meta:
         verbose_name = _('Play Area')
@@ -3458,7 +3458,7 @@ class EventDate(DateTimeModel):
             return super().save(*args, **kwargs)
 
     def __str__(self):
-        return f"{self.event.name} — {self.date}"
+        return f"{self.event.name} – {self.date}"
 
     class Meta:
         verbose_name = _('Event Date')
@@ -3476,7 +3476,7 @@ class EventTableCategory(DateTimeModel):
     order = models.PositiveIntegerField(default=0, verbose_name=_('Order'))
 
     def __str__(self):
-        return f"{self.event.name} — {self.name}"
+        return f"{self.event.name} – {self.name}"
 
     class Meta:
         verbose_name = _('Event Table Category')
@@ -3594,7 +3594,7 @@ class PhysicalTable(DateTimeModel):
 
     def __str__(self):
         owner = self.event or self.location
-        return f"{owner.name} — {self.name}"
+        return f"{owner.name} – {self.name}"
 
     class Meta:
         verbose_name = _('Station')
@@ -3673,4 +3673,4 @@ class PushSubscription(DateTimeModel):
         ]
 
     def __str__(self):
-        return f"{self.user_profile.nickname} — {self.endpoint[:60]}"
+        return f"{self.user_profile.nickname} – {self.endpoint[:60]}"

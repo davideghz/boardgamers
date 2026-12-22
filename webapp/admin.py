@@ -495,7 +495,7 @@ class BannerAdmin(TabbedTranslationAdmin):
         if obj and obj.cover:
             return format_html('<img src="{}" alt="" style="max-width:320px;max-height:160px;object-fit:contain">',
                                obj.cover.url)
-        return '—'
+        return '–'
 
 
 @admin.register(HelpTopic)

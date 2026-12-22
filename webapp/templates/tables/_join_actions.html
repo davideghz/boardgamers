@@ -30,7 +30,7 @@ Leaving opens #leave-table-dialog (tables/_leave_dialog.html), included once by 
   {% include "partials/_members_only_notice.html" with location=join_location access=table_join %}
 
 {% elif not user.is_authenticated %}
-  {% button _("Login to join table") url=login_url full=True %}
+  {% button _("Log in to join the table") url=login_url full=True %}
 
 {% else %}
   <form method="post" action="{% url 'join_table' table.slug %}{% if request.GET.from %}?from={{ request.GET.from|urlencode }}{% endif %}">

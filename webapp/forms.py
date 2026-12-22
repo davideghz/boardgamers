@@ -473,7 +473,7 @@ def setup_table_station_fields(form, play_areas, stations):
     form.fields['physical_table'].queryset = stations
     form.fields['physical_table'].widget.station_area_map = {s.pk: s.play_area_id for s in stations}
     form.fields['physical_table'].label_from_instance = (
-        lambda s: f"{s.play_area.name} — {s.name}" if s.play_area_id else s.name
+        lambda s: f"{s.play_area.name} – {s.name}" if s.play_area_id else s.name
     )
 
 
@@ -798,7 +798,7 @@ class UserRegistrationForm(ModelForm, TailwindForm):
     def clean_nickname(self):
         nickname = (self.cleaned_data.get('nickname') or '').strip()
         if not nickname:
-            raise ValidationError(_("Insert nickname"))
+            raise ValidationError(_("Enter a nickname"))
         if UserProfile.objects.filter(nickname=nickname).exists():
             raise ValidationError(_("Profile with this Nickname already exists."))
         if len(nickname) > 25:

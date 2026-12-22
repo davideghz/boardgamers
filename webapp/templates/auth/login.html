@@ -55,7 +55,7 @@
           {% if user.is_authenticated %}
             <p class="text-sm text-content">{% trans "Your account doesn't have access to this page." %}</p>
           {% else %}
-            <p class="text-sm text-content">{% trans "Please login to see this page." %}</p>
+            <p class="text-sm text-content">{% trans "Please log in to see this page." %}</p>
           {% endif %}
         </div>
       {% endif %}
@@ -90,7 +90,7 @@
           {% field_errors form.password %}
         </div>
 
-        {% button "Login" full=True %}
+        {% button _("Log in") full=True %}
       </form>
 
       <p class="text-center text-xs text-content-muted mt-6">

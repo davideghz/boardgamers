@@ -60,7 +60,7 @@ def _build_payload(notification):
     if ntype == NotificationType.NEW_TABLE:
         location_name = table.location.name if table.location else ''
         title = _('New table')
-        body = f'{table.title_with_game}' + (f' — {location_name}' if location_name else '')
+        body = f'{table.title_with_game}' + (f' – {location_name}' if location_name else '')
 
     elif ntype == NotificationType.NEW_PLAYER:
         title = _('New player')
@@ -78,7 +78,7 @@ def _build_payload(notification):
         title = str(notification.title)
         location_name = notification.location.name if notification.location else ''
         member_name = notification.member.full_name if notification.member else (notification.message or '')
-        body = f'{member_name} — {location_name}' if location_name else member_name
+        body = f'{member_name} – {location_name}' if location_name else member_name
 
     elif ntype in (NotificationType.MEMBERSHIP_APPROVED, NotificationType.MEMBERSHIP_REJECTED):
         title = str(notification.title)
