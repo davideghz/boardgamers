@@ -118,10 +118,25 @@ class LocationStaffEndpointMatrixTests(TestCase):
             'location-members-csv-template',
             'location-members-csv-import',
             'location-manage-members-invites',
+            'location-manage-members-duplicates',
             'location-membership-documents',
             'location-membership-document-new',
         ):
             self._assert_get_matrix(reverse(name, args=[slug]), allowed)
+
+    def test_merging_and_deleting_a_member_need_the_members_scope(self):
+        slug = self.location.slug
+        kept = Member.objects.create(location=self.location, first_name='Ada', last_name='Rossi')
+        self._assert_get_matrix(
+            reverse('location-merge-member', args=[slug, kept.uuid]), {'owner', 'full_mgr', 'members_staff'})
+        for name, profile in self.roles.items():
+            with self.subTest(role=name):
+                member = Member.objects.create(location=self.location, first_name='Da', last_name='Eliminare')
+                self.client.force_login(profile.user)
+                response = self.client.post(reverse('location-delete-member', args=[slug, member.uuid]))
+                allowed = name in {'owner', 'full_mgr', 'members_staff'}
+                self.assertEqual(response.status_code, 302 if allowed else 403)
+                self.assertEqual(Member.objects.filter(pk=member.pk).exists(), not allowed)
 
     def test_library_endpoints_restricted_to_library_scope(self):
         slug = self.location.slug

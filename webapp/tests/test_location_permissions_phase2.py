@@ -119,6 +119,14 @@ class ViewerScopedTiesTests(TestCase):
         self.assertTrue(as_visitor.sees_as_visitor)
         self.assertEqual(as_visitor.relation(self.location), VISITOR)
 
+    def test_location_page_opens_for_staff_with_and_without_a_membership(self):
+        for profile in (self.activities_staff, self.library_staff, self.library_member_staff,
+                        self.library_pending_staff):
+            with self.subTest(profile=profile.nickname):
+                self.client.force_login(profile.user)
+                response = self.client.get(reverse('location-detail', args=[self.location.slug]))
+                self.assertEqual(response.status_code, 200)
+
     def test_activities_staff_bypasses_restrictions_while_library_staff_follows_membership(self):
         # Activities staff bypasses both members_only and managers_only
         act_viewer = Viewer(self.activities_staff.user)
