@@ -477,6 +477,39 @@ class LocationMembersCSVImportTest(TestCase):
         existing_by_nick.refresh_from_db()
         self.assertEqual(existing_by_nick.city, 'Firenze')
 
+    def test_username_of_a_member_with_another_name_is_left_to_the_manager(self):
+        profile = UserProfileFactory(nickname='marco')
+        member = Member.objects.create(
+            location=self.location, user_profile=profile, first_name='Marco', last_name='Blu', email='marco@example.com')
+
+        preview = self.upload("Nome,Cognome,Email,Username\nGiulia,Verdi,giulia@example.com,marco\n")
+        row = preview.context['preview']['rows'][0]
+        self.assertEqual(row['outcome'], 'possible_duplicate')
+        self.assertEqual([cand['member_id'] for cand in row['possible_duplicates']], [member.pk])
+        self.assertContains(preview, 'Stesso username di un socio')
+
+        self.confirm(preview)
+        member.refresh_from_db()
+        self.assertEqual((member.full_name, member.email), ('Marco Blu', 'marco@example.com'))
+
+    def test_a_possible_duplicate_does_not_discard_the_rows_after_it(self):
+        Member.objects.create(location=self.location, first_name='Mario', last_name='Rossi', email='a@example.com')
+
+        preview = self.upload(
+            "Nome,Cognome,Codice Fiscale,Email\n"
+            "Mario,Rossi,RSSMRA85M01H501Z,b@example.com\n"
+            "Mario,Rossi,RSSMRA85M01H501Z,b@example.com\n"
+            "Marta,Neri,,b@example.com\n"
+        )
+        rows = preview.context['preview']['rows']
+        self.assertEqual([row['outcome'] for row in rows], ['possible_duplicate', 'possible_duplicate', 'new'])
+        self.assertEqual(rows[0]['duplicate_lines'], [])
+
+        # The same fiscal code chosen twice is still created once
+        self.confirm(preview, possible_dup_0='create', possible_dup_1='create')
+        self.assertTrue(self.location.members.filter(first_name='Marta', last_name='Neri').exists())
+        self.assertEqual(self.location.members.filter(fiscal_code='RSSMRA85M01H501Z').count(), 1)
+
     def test_possible_duplicates_same_name_different_email_support_skip_update_and_create(self):
         google_profile = UserProfileFactory(nickname='chiara_g', is_email_verified=True)
         google_profile.user.email = 'chiara@gmail.com'

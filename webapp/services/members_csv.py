@@ -417,7 +417,7 @@ def _match_existing_member(
     1. fiscal code
     2. member.email
     3. verified email of the linked UserProfile (e.g. Google OAuth accounts)
-    4. username column matching the linked UserProfile.nickname
+    4. username column matching the linked UserProfile.nickname, when the name is the same too
     5. normalized (first_name, last_name, birth_date)
     """
     cf = data['fiscal_code']
@@ -437,6 +437,7 @@ def _match_existing_member(
         matches = [
             m for m in by_account_username.get(username.casefold(), [])
             if _compatible_fiscal_code(m, cf)
+            and _name_key(m.first_name, m.last_name) == _name_key(data['first_name'], data['last_name'])
         ]
         if matches:
             return matches, 'account_username'
@@ -446,14 +447,6 @@ def _match_existing_member(
         if matches:
             return matches, 'identity'
     return [], None
-
-
-def _member_effective_email(member):
-    if member.email:
-        return member.email
-    if member.user_profile_id and member.user_profile.user.email:
-        return member.user_profile.user.email
-    return ''
 
 
 def _find_possible_duplicate_members(data, by_name):
@@ -617,6 +610,7 @@ def build_members_import_preview(location, parsed):
             'match_reason': '',
             'possible_duplicates': [],
             'possible_duplicate_lines': [],
+            'same_username_only': False,
             'proposed_link': None,
         }
 
@@ -706,6 +700,13 @@ def build_members_import_preview(location, parsed):
         else:
             # Flag same first+last name (with different/missing email) as possible duplicates so the manager decides.
             possible_members = _find_possible_duplicate_members(data, by_name)
+            # The username of a member with another name is only a hint: the manager decides here too.
+            username_members = [
+                m for m in by_account_username.get(entry['username'].casefold(), [])
+                if m not in possible_members and _compatible_fiscal_code(m, cf)
+            ]
+            row_result['same_username_only'] = bool(username_members) and not possible_members
+            possible_members += username_members
             nkey = _name_key(data['first_name'], data['last_name'])
             file_candidates = []
             if nkey is not None:
@@ -734,7 +735,7 @@ def build_members_import_preview(location, parsed):
                         'member_uuid': str(m.uuid),
                         'update_value': f'update:{m.pk}',
                         'name': m.full_name,
-                        'email': _member_effective_email(m),
+                        'email': m.email,  # never the linked account's: the manager may not know it
                         'nickname': m.user_profile.nickname if m.user_profile_id else '',
                         'fiscal_code': m.fiscal_code,
                         'is_active': m.pk in active_member_ids,
@@ -749,12 +750,14 @@ def build_members_import_preview(location, parsed):
 
         kept_rows_by_line[line] = row_result
 
-        if cf:
-            seen_fiscal_codes[cf] = line
-        if email_lower and email_lower not in seen_emails:
-            seen_emails[email_lower] = (line, cf)
-        if ident is not None and ident not in seen_identities:
-            seen_identities[ident] = (line, cf)
+        # A possible duplicate may well be skipped: it never discards the rows after it.
+        if row_result['outcome'] != 'possible_duplicate':
+            if cf:
+                seen_fiscal_codes[cf] = line
+            if email_lower and email_lower not in seen_emails:
+                seen_emails[email_lower] = (line, cf)
+            if ident is not None and ident not in seen_identities:
+                seen_identities[ident] = (line, cf)
         nkey = _name_key(data['first_name'], data['last_name'])
         if nkey is not None:
             seen_names.setdefault(nkey, []).append((line, display_name, data['email'], cf, data['birth_date']))
