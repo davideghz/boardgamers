@@ -41,15 +41,21 @@
                     {% endif %}
                   </div>
                 </div>
-                {% blocktrans with name=role.user_profile.nickname asvar confirm_remove %}Remove {{ name }} from the team?{% endblocktrans %}
-                <form method="post" action="{% url 'location-remove-manager' location.slug role.user_profile_id %}" data-confirm="{{ confirm_remove }}" data-confirm-label="{% trans "Remove" %}">
+                {% if role.user_profile_id == user.user_profile.pk %}
+                  {% trans "Leave the team? You will no longer manage this location." as confirm_remove %}{% trans "Leave the team" as remove_label %}
+                {% else %}
+                  {% blocktrans with name=role.user_profile.nickname asvar confirm_remove %}Remove {{ name }} from the team?{% endblocktrans %}{% trans "Remove" as remove_label %}
+                {% endif %}
+                <form method="post" action="{% url 'location-remove-manager' location.slug role.user_profile_id %}" data-confirm="{{ confirm_remove }}" data-confirm-label="{{ remove_label }}">
                   {% csrf_token %}
                   <button type="submit" class="flex-shrink-0 rounded-lg p-1.5 text-content-muted transition-colors hover:bg-danger-soft hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
                     {% include "components/icon.html" with name="x-mark" class="w-4 h-4" only %}
-                    <span class="sr-only">{% blocktrans with name=role.user_profile.nickname %}Remove {{ name }}{% endblocktrans %}</span>
+                    <span class="sr-only">{% if role.user_profile_id == user.user_profile.pk %}{{ remove_label }}{% else %}{% blocktrans with name=role.user_profile.nickname %}Remove {{ name }}{% endblocktrans %}{% endif %}</span>
                   </button>
                 </form>
               </div>
+              {# Not their own: who narrows it loses this page, and can't undo it #}
+              {% if role.user_profile_id != user.user_profile.pk %}
               <details class="mt-2">
                 <summary class="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus rounded">
                   {% include "components/icon.html" with name="pencil" class="w-3.5 h-3.5" only %}
@@ -62,6 +68,7 @@
                   {% button save_label size="sm" %}
                 </form>
               </details>
+              {% endif %}
             </li>
           {% endif %}
         {% empty %}

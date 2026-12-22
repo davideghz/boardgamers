@@ -130,6 +130,49 @@ class TeamPageUITests(TestCase):
                     self.assertNotContains(res, transfer_url)
 
 
+    def post(self, name, *args, **data):
+        return self.client.post(reverse(name, args=[self.location.slug, *args]), data, follow=True)
+
+    def test_adding_someone_says_their_role(self):
+        self.client.force_login(self.owner.user)
+        nuovo, aiuto = UserProfileFactory(nickname='nuovo'), UserProfileFactory(nickname='aiuto')
+        for data, message in (
+            ({'manager': nuovo.pk, 'role': 'full'}, italian('%(name)s is now a manager.') % {'name': 'nuovo'}),
+            ({'manager': aiuto.pk, 'role': 'staff', 'can_manage_info': 'on'},
+             italian('%(name)s is now part of the staff.') % {'name': 'aiuto'}),
+            # Already in the team: their role changes
+            ({'manager': nuovo.pk, 'role': 'staff', 'can_manage_info': 'on'},
+             italian('Permissions updated for %(name)s.') % {'name': 'nuovo'}),
+        ):
+            with self.subTest(data=data):
+                response = self.post('location-add-manager', **data)
+                self.assertEqual([str(message) for message in response.context['messages']], [message])
+
+    def test_nobody_changes_their_own_role(self):
+        self.client.force_login(self.full_mgr.user)
+        response = self.client.get(reverse('location-manage-managers', args=[self.location.slug]))
+        self.assertNotContains(response, reverse('location-edit-manager', args=[self.location.slug, self.full_mgr.pk]))
+        self.assertContains(response, italian('Leave the team? You will no longer manage this location.'))
+        data = {'role': 'staff', 'can_manage_info': 'on'}
+        for response in (self.post('location-edit-manager', self.full_mgr.pk, **data),
+                         self.post('location-add-manager', manager=self.full_mgr.pk, **data)):
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(self.location.role_for(self.full_mgr), 'manager')
+
+    def test_a_manager_who_leaves_goes_to_the_location_page(self):
+        self.client.force_login(self.full_mgr.user)
+        response = self.post('location-remove-manager', self.full_mgr.pk)
+        self.assertRedirects(response, reverse('location-detail', args=[self.location.slug]))
+        self.assertIsNone(self.location.role_for(self.full_mgr))
+
+    def test_an_edit_without_a_known_role_changes_nothing(self):
+        self.client.force_login(self.owner.user)
+        for data in ({'can_manage_library': 'on'}, {'role': 'boss'}):
+            with self.subTest(data=data):
+                self.post('location-edit-manager', self.staff_member.pk, **data)
+                self.assertEqual(self.location.role_for(self.staff_member), 'staff')
+
+
 class StaffPublicPagesUITests(TestCase):
     @classmethod
     def setUpTestData(cls):

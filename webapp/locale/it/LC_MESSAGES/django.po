@@ -5300,7 +5300,9 @@ msgid "Role"
 msgstr "Ruolo"
 
 msgid "Access to all areas, location permissions and team management."
-msgstr "Accesso a tutte le aree, ai permessi dell’associazione e alla gestione del team."
+msgstr ""
+"Accesso a tutte le aree, ai permessi dell’associazione e alla gestione del "
+"team."
 
 msgid "Staff (selected areas)"
 msgstr "Staff (aree selezionate)"
@@ -5553,7 +5555,8 @@ msgid "Unfollow"
 msgstr "Non seguire più"
 
 msgid "Already a member in person? Send a request to link your account."
-msgstr "Sei già socio in sede? Invia la richiesta per collegare il tuo account."
+msgstr ""
+"Sei già socio in sede? Invia la richiesta per collegare il tuo account."
 
 msgid "Opening hours"
 msgstr "Orari apertura"
@@ -6089,7 +6092,9 @@ msgid "Manage members and memberships"
 msgstr "Gestisci soci e adesioni"
 
 msgid "Add or remove managers and staff, edit areas and transfer ownership"
-msgstr "Aggiungi o rimuovi gestori e staff, modifica le aree e trasferisci la titolarità"
+msgstr ""
+"Aggiungi o rimuovi gestori e staff, modifica le aree e trasferisci la "
+"titolarità"
 
 msgid "Membership forms"
 msgstr "Moduli di iscrizione"
@@ -6126,6 +6131,12 @@ msgstr "Chi vede la ludoteca e come i giochi vengono prestati ai soci."
 
 msgid "Info"
 msgstr "Info"
+
+msgid "Leave the team? You will no longer manage this location."
+msgstr "Lasciare il team? Non gestirai più questa associazione."
+
+msgid "Leave the team"
+msgstr "Lascia il team"
 
 #, python-format
 msgid "Remove %(name)s from the team?"
@@ -9544,9 +9555,28 @@ msgstr "Modifica – %(name)s"
 msgid "You no longer follow %(name)s."
 msgstr "Hai smesso di seguire %(name)s."
 
+msgid "You can't change your own permissions: ask another manager."
+msgstr "Non puoi modificare i tuoi permessi: chiedi a un altro gestore."
+
 #, python-format
 msgid "Permissions updated for %(name)s."
 msgstr "Permessi aggiornati per %(name)s."
+
+#, python-format
+msgid "%(name)s is now a manager."
+msgstr "%(name)s ora è tra i gestori."
+
+#, python-format
+msgid "%(name)s is now part of the staff."
+msgstr "%(name)s ora fa parte dello staff."
+
+#, python-format
+msgid "You left the team of %(name)s."
+msgstr "Hai lasciato il team di %(name)s."
+
+#, python-format
+msgid "%(name)s is no longer part of the team."
+msgstr "%(name)s non fa più parte del team."
 
 msgctxt "members"
 msgid "All"
