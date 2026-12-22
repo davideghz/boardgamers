@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 06:20+0100\n"
+"POT-Creation-Date: 2026-12-22 06:27+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -441,6 +441,13 @@ msgstr ""
 "Gioco libero: non ne preparate, i partecipanti li creano e gli altri "
 "prenotano un posto. Nessun promemoria."
 
+msgid ""
+"Now they cannot create tables: with this choice the members can, as at the "
+"location."
+msgstr ""
+"Ora non possono creare tavoli: con questa scelta possono farlo i soci, come "
+"nell'associazione."
+
 msgid "Now they cannot create tables: with this choice anyone can."
 msgstr "Ora non possono creare tavoli: con questa scelta può farlo chiunque."
 
@@ -579,6 +586,12 @@ msgid ""
 msgstr ""
 "Chi può partecipare agli eventi di %(name)s: ora solo i soci. Ognuno "
 "gestisce i propri tavoli."
+
+msgid "If the location changes its permissions, the event follows them."
+msgstr "Se l'associazione cambia i suoi permessi, l'evento li segue."
+
+msgid "Different for this event"
+msgstr "Diverso per questo evento"
 
 msgid ""
 "Turn on membership requests first: without them nobody can become a member."
@@ -1727,6 +1740,9 @@ msgstr "Gestori"
 
 msgid "Sponsor locations"
 msgstr "Sponsor"
+
+msgid "As the location"
+msgstr "Come l'associazione"
 
 msgid "Managers only"
 msgstr "Solo i gestori"
@@ -4678,11 +4694,11 @@ msgstr ""
 "creano tavoli."
 
 msgid ""
-"It is free play: with the first two choices the participants no longer "
-"propose the tables, you prepare them."
+"It is free play: if only the managers or the table staff create tables, you "
+"are the ones to prepare them."
 msgstr ""
-"È a gioco libero: con le prime due scelte i tavoli non li propongono più i "
-"partecipanti, li preparate voi."
+"È a gioco libero: se i tavoli li creano solo i gestori o lo staff dei "
+"tavoli, tocca a voi prepararli."
 
 msgid "Save permissions"
 msgstr "Salva permessi"
@@ -6831,6 +6847,13 @@ msgstr ""
 "Le opzioni per i soci sono disattivate finché le richieste di adesione non "
 "sono attive."
 
+msgid ""
+"The location's events follow it, unless one chooses otherwise in «Who "
+"creates tables»."
+msgstr ""
+"Vale anche per gli eventi dell'associazione, salvo quelli che scelgono "
+"diversamente in «Chi crea i tavoli»."
+
 msgid "Who can join tables?"
 msgstr "Chi può unirsi ai tavoli?"
 
@@ -8114,6 +8137,28 @@ msgstr "Modulo di contatto"
 msgid "Select language"
 msgstr "Seleziona lingua"
 
+#, python-format
+msgid "On %(date)s at that time there is «%(event)s»"
+msgstr "%(date)s a quell'ora c'è «%(event)s»"
+
+msgid "Create the table in the event: here it stays out of its program."
+msgstr "Crea il tavolo nell'evento: da qui resta fuori dal suo programma."
+
+msgid "Create it in the event"
+msgstr "Crealo nell'evento"
+
+msgid ""
+"The event's tables are prepared by its organizers: yours stays out of its "
+"program."
+msgstr ""
+"I tavoli dell'evento li preparano gli organizzatori: il tuo resta fuori dal "
+"suo programma."
+
+msgid ""
+"Only the members create tables in the event: yours stays out of its program."
+msgstr ""
+"Nell'evento creano tavoli solo i soci: il tuo resta fuori dal suo programma."
+
 msgid "This table is closed"
 msgstr "Questo tavolo è chiuso"
 
@@ -8987,14 +9032,21 @@ msgstr "Il tuo evento è pubblicato e visibile a tutti."
 msgid "The event is back to draft and no longer visible to the public."
 msgstr "L'evento è tornato in bozza e non è più visibile al pubblico."
 
+msgid "Free play: the participants propose the tables."
+msgstr "Gioco libero: i tavoli li propongono i partecipanti."
+
+msgid ""
+"Free play: the participants propose the tables. Now the members can create "
+"them."
+msgstr ""
+"Gioco libero: i tavoli li propongono i partecipanti. Ora possono crearli i "
+"soci."
+
 msgid ""
 "Free play: the participants propose the tables. Now anyone can create them."
 msgstr ""
 "Gioco libero: i tavoli li propongono i partecipanti. Ora può crearli "
 "chiunque."
-
-msgid "Free play: the participants propose the tables."
-msgstr "Gioco libero: i tavoli li propongono i partecipanti."
 
 msgid "Event unlinked."
 msgstr "Evento scollegato."
@@ -11813,9 +11865,6 @@ msgstr "Collega account"
 #~| msgid "No locations available yet."
 #~ msgid "Sorry, translation is not available."
 #~ msgstr "Nessuna location disponibile al momento."
-
-#~ msgid "Don't miss this event"
-#~ msgstr "Non perderti questo evento"
 
 #~ msgid ""
 #~ "Attend to save your spot, get updates and let organizers know you're "

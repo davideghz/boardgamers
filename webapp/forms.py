@@ -1148,9 +1148,11 @@ class EventManageDataForm(EventForm):
         field = self['tables_mode']
         participants = _('Free play: you prepare none, the participants create them and the others book a seat. '
                          'No reminder.')
-        if not self.instance.participants_create_tables:
-            participants = format_lazy('{} {}', participants, _(
-                'Now they cannot create tables: with this choice anyone can.'))
+        if self.instance.organizer_location_id and not self.instance.participants_create_tables:
+            members = self.instance.organizer_location.table_creation_permission == Location.PERM_MEMBERS_ONLY
+            participants = format_lazy('{} {}', participants, (
+                _('Now they cannot create tables: with this choice the members can, as at the location.') if members
+                else _('Now they cannot create tables: with this choice anyone can.')))
         helps = {
             Event.TABLES_ORGANIZERS: _('The program is yours, and you are reminded while it has no tables. '
                                        '«Who creates tables» says whether others can add theirs.'),
@@ -1506,8 +1508,8 @@ class AddTableCreatorForm(TailwindForm):
 
 class EventTableCreationForm(ModelForm):
     """Who may create tables in an event of a location (`Event.table_creation_access`), as the choices
-    of the location's permissions (locations/_permission_choices.html). «Soci» not while the location
-    takes no membership requests."""
+    of the location's permissions (locations/_permission_choices.html): as the location, first, or
+    different for this event. «Soci» not while the location takes no membership requests."""
 
     class Meta:
         model = Event
@@ -1530,10 +1532,16 @@ class EventTableCreationForm(ModelForm):
                 'Anyone who can join the events of %(name)s: now its members only. Each one runs their own tables.'
             ) % {'name': location.name},
         }
+        labels = dict(Event.TABLE_CREATION_CHOICES)
+        rule = location.table_creation_permission  # what «As the location» gives now
+        labels[Event.TABLE_CREATION_LOCATION] = f'{labels[Event.TABLE_CREATION_LOCATION]} ({labels[rule]})'
+        explanations[Event.TABLE_CREATION_LOCATION] = format_lazy(
+            '{} {}', explanations[rule], _('If the location changes its permissions, the event follows them.'))
         return [{'value': value, 'label': label, 'help': explanations[value], 'checked': value == current,
+                 'heading': _('Different for this event') if value == Location.PERM_MANAGERS_ONLY else None,
                  'disabled': value == Location.PERM_MEMBERS_ONLY and not location.enable_membership
                  and current != value}
-                for value, label in Event.TABLE_CREATION_CHOICES]
+                for value, label in labels.items()]
 
     def clean_table_creation_permission(self):
         value = self.cleaned_data['table_creation_permission']

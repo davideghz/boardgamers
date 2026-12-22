@@ -6,7 +6,7 @@ Used by the home page's to-do module; the management pages (plan G1, G2) reuse i
 """
 from collections import namedtuple
 
-from django.db.models import Count, Exists, IntegerField, OuterRef, Subquery
+from django.db.models import Count, Exists, IntegerField, OuterRef, Q, Subquery
 from django.db.models.functions import Coalesce, Lower
 from django.urls import reverse
 from django.utils import timezone
@@ -78,6 +78,9 @@ def events_without_tables(today):
     none: not those without tables by choice, tables closed to the public or free play
     (`Event.is_free_play`)."""
     upcoming = Exists(EventDate.objects.filter(event_id=OuterRef('pk'), date__gte=today))
+    participants_create = Q(table_creation_permission__in=Event.PARTICIPANTS_CREATE) | Q(
+        table_creation_permission=Event.TABLE_CREATION_LOCATION,
+        organizer_location__table_creation_permission__in=Event.PARTICIPANTS_CREATE)
     return Event.objects.filter(
         upcoming, status=Event.PUBLISHED, table_booking_enabled=True, tables__isnull=True,
-    ).exclude(free_play=True, table_creation_permission__in=Event.PARTICIPANTS_CREATE)
+    ).exclude(participants_create, free_play=True)

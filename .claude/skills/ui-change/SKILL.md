@@ -205,12 +205,17 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
   by `locations/_permission_choices.html`): «Li preparate voi», «Li propongono i partecipanti» (free
   play), «Nessun tavolo prenotabile»; never two switches for the fields behind it.
   `Event.table_booking_enabled` is whether the tables are public and bookable, not whether there are
-  tables. Off, the managers still create them in the «Programma interno», which says they are
+  tables. Who creates tables is `Event.table_creation_rule`: «Come l'associazione», the default, reads
+  the location's permission now, or the event's own choice («Diverso per questo evento»); never read
+  `table_creation_permission` to decide. Creating or duplicating a table at a location in the hours
+  of one of its events shows who does not manage it a notice with the way to the event, never a block
+  (`services/event_overlaps.py`, `tables/_event_overlap.html`). With `table_booking_enabled` off, the
+  managers still create them in the «Programma interno», which says they are
   internal; nobody else sees them, and they are left out of the activities and of the public
   attendance. «Gioco libero» (`Event.free_play`; read `is_free_play`, true only while the
   participants can create tables): the organizers prepare no tables and the participants propose
-  them. Choosing it opens «Chi crea i tavoli» to anyone when only the managers or the table staff
-  could. With no table yet, «Tavoli» says so, with the reason or the login for who can't propose
+  them. Choosing it when only the managers or the table staff could sets «Chi crea i tavoli» to
+  «Come l'associazione» if that lets the participants in, else to anyone. With no table yet, «Tavoli» says so, with the reason or the login for who can't propose
   one; without it, its managers get «Scegli il gioco libero» there (`event-manage-free-play`), else
   the reminder of events without tables, which leads to the event when it is the only one and to
   «Eventi organizzati» filtered «Senza tavoli» when more.

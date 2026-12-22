@@ -71,9 +71,22 @@ class TableCreationAccessTest(EventTableStaffTestCase):
                     self.assertTrue(self.event.can_create_table(self.manager))
             Event.objects.filter(pk=self.event.pk).update(status=Event.PUBLISHED, table_booking_enabled=True)
 
-    def test_a_new_event_lets_anyone_in(self):
-        self.assertEqual(self.event.table_creation_permission, ANYONE)
-        self.assertTrue(self.event.can_create_table(self.outsider))
+    def test_a_new_event_follows_its_location(self):
+        event = Event.objects.create(name='Nuovo', organizer_location=self.location, status=Event.PUBLISHED)
+        self.assertEqual(event.table_creation_permission, Event.TABLE_CREATION_LOCATION)
+        event.allowed_table_creators.add(self.staff)
+        allowed = {ANYONE: {'manager', 'staff', 'member', 'outsider'}, MEMBERS: {'manager', 'staff', 'member'},
+                   MANAGERS: {'manager'}}
+        for permission, names in allowed.items():
+            Location.objects.filter(pk=self.location.pk).update(table_creation_permission=permission)
+            event = Event.objects.get(pk=event.pk)
+            with self.subTest(permission=permission):
+                self.assertEqual({name for name in ('manager', 'staff', 'member', 'outsider')
+                                  if event.can_create_table(getattr(self, name))}, names)
+                self.assertEqual(event.has_table_staff, permission == MEMBERS)
+        # Its own choice wins, also when more open than the location's
+        Event.objects.filter(pk=event.pk).update(table_creation_permission=ANYONE)
+        self.assertTrue(Event.objects.get(pk=event.pk).can_create_table(self.outsider))
 
     def test_anyone_stops_at_the_members_where_the_events_are_for_them(self):
         Location.objects.filter(pk=self.location.pk).update(event_join_permission=MEMBERS)

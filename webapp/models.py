@@ -2509,8 +2509,10 @@ class Event(VenueMixin, ScheduleMixin, CancellableModel, DateTimeModel, ModelMet
     allowed_table_creators = models.ManyToManyField(
         'UserProfile', related_name='event_table_creation_allowed', blank=True,
         verbose_name=_('Table staff'))
+    TABLE_CREATION_LOCATION = 'location'  # follows the organizing location's (`table_creation_rule`)
     TABLE_CREATION_STAFF = 'staff'
     TABLE_CREATION_CHOICES = [
+        (TABLE_CREATION_LOCATION, _('As the location')),
         (Location.PERM_MANAGERS_ONLY, _('Managers only')),
         (TABLE_CREATION_STAFF, _('Managers and table staff')),
         (Location.PERM_MEMBERS_ONLY, _('Members, table staff and managers')),
@@ -2518,8 +2520,8 @@ class Event(VenueMixin, ScheduleMixin, CancellableModel, DateTimeModel, ModelMet
     ]
     PARTICIPANTS_CREATE = (Location.PERM_MEMBERS_ONLY, Location.PERM_ANYONE)
     table_creation_permission = models.CharField(
-        max_length=20, choices=TABLE_CREATION_CHOICES, default=Location.PERM_ANYONE,
-        db_default=Location.PERM_ANYONE, verbose_name=_('Who can create tables'))
+        max_length=20, choices=TABLE_CREATION_CHOICES, default=TABLE_CREATION_LOCATION,
+        db_default=TABLE_CREATION_LOCATION, verbose_name=_('Who can create tables'))
     leaderboard_enabled = models.BooleanField(
         default=True, verbose_name=_('Leaderboard'),
         help_text=_('When off, the tables of this event have no leaderboard.'))
@@ -2786,21 +2788,37 @@ class Event(VenueMixin, ScheduleMixin, CancellableModel, DateTimeModel, ModelMet
             return self.organizer_location.is_manager(user_profile)
         return bool(user_profile and (self.creator_id == user_profile.pk or user_profile in self.managers.all()))
 
+    @property
+    def table_creation_rule(self):
+        """Who creates tables: the event's own choice or, unless it made one, its location's. A legacy
+        event (no organizing location) has its table staff."""
+        if not self.organizer_location_id:
+            return self.TABLE_CREATION_STAFF
+        if self.table_creation_permission == self.TABLE_CREATION_LOCATION:
+            return self.organizer_location.table_creation_permission
+        return self.table_creation_permission
+
+    @property
+    def table_creation_label(self):
+        """The choice and, when it is the location's, the rule it gives now."""
+        label = self.get_table_creation_permission_display()
+        if self.table_creation_permission != self.TABLE_CREATION_LOCATION:
+            return label
+        return f'{label} ({dict(self.TABLE_CREATION_CHOICES)[self.table_creation_rule]})'
+
     def table_creation_access(self, user_profile):
         """Whether `user_profile` may create tables in this event, a `LocationAccess`: its managers
-        always; per `table_creation_permission` the table staff, the members of the organizing
-        location or anyone who may join its events too, while the event is published with its tables open to the public. A legacy
-        event (no organizing location) lets its table staff in, always."""
+        always; per `table_creation_rule` the table staff, the members of the organizing location or
+        anyone who may join its events too, while the event is published with its tables open to the
+        public (a legacy event's table staff always)."""
         if user_profile and self.is_manager(user_profile):
             return LocationAccess(is_manager=True)
         if not user_profile:
             return LocationAccess(LocationAccess.LOGIN)
-        if not self.organizer_location_id:
-            permission = self.TABLE_CREATION_STAFF
-        else:
-            permission = self.table_creation_permission
-            if permission == Location.PERM_MANAGERS_ONLY or not (self.is_published and self.table_booking_enabled):
-                return LocationAccess(LocationAccess.MANAGERS_ONLY)
+        permission = self.table_creation_rule
+        if self.organizer_location_id and (
+                permission == Location.PERM_MANAGERS_ONLY or not (self.is_published and self.table_booking_enabled)):
+            return LocationAccess(LocationAccess.MANAGERS_ONLY)
         if self.allowed_table_creators.filter(pk=user_profile.pk).exists():
             return LocationAccess()
         if permission == Location.PERM_ANYONE:
@@ -2819,8 +2837,7 @@ class Event(VenueMixin, ScheduleMixin, CancellableModel, DateTimeModel, ModelMet
     @property
     def has_table_staff(self):
         """Whether the table staff counts: not when only the managers, or anyone, create tables."""
-        return not self.organizer_location_id or self.table_creation_permission in (
-            self.TABLE_CREATION_STAFF, Location.PERM_MEMBERS_ONLY)
+        return self.table_creation_rule in (self.TABLE_CREATION_STAFF, Location.PERM_MEMBERS_ONLY)
 
     @property
     def is_published(self):
@@ -2829,7 +2846,7 @@ class Event(VenueMixin, ScheduleMixin, CancellableModel, DateTimeModel, ModelMet
     @property
     def participants_create_tables(self):
         """Whether who creates tables goes beyond the managers and the table staff."""
-        return bool(self.organizer_location_id) and self.table_creation_permission in self.PARTICIPANTS_CREATE
+        return self.table_creation_rule in self.PARTICIPANTS_CREATE
 
     @property
     def is_free_play(self):
@@ -2845,11 +2862,13 @@ class Event(VenueMixin, ScheduleMixin, CancellableModel, DateTimeModel, ModelMet
 
     def set_tables_mode(self, mode):
         """Set the fields behind `tables_mode`, unsaved (TABLES_MODE_FIELDS). Participants who could
-        not create tables may, once they are the ones to propose them."""
+        not create tables may, once they are the ones to propose them: those the location lets in,
+        else anyone."""
         self.table_booking_enabled = mode != self.TABLES_NONE
         self.free_play = mode == self.TABLES_PARTICIPANTS
         if self.free_play and not self.participants_create_tables:
-            self.table_creation_permission = Location.PERM_ANYONE
+            follows = self.organizer_location.table_creation_permission in self.PARTICIPANTS_CREATE
+            self.table_creation_permission = self.TABLE_CREATION_LOCATION if follows else Location.PERM_ANYONE
 
     @property
     def uses_location_library(self):

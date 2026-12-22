@@ -1250,8 +1250,13 @@ class EventFreePlayView(EventManagerMixin, View):
         opened = not event.participants_create_tables
         event.set_tables_mode(Event.TABLES_PARTICIPANTS)
         event.save(update_fields=[*Event.TABLES_MODE_FIELDS, 'updated_at'])
-        messages.success(request, _('Free play: the participants propose the tables. Now anyone can create them.')
-                         if opened else _('Free play: the participants propose the tables.'))
+        if not opened:
+            message = _('Free play: the participants propose the tables.')
+        elif event.table_creation_rule == Location.PERM_MEMBERS_ONLY:
+            message = _('Free play: the participants propose the tables. Now the members can create them.')
+        else:
+            message = _('Free play: the participants propose the tables. Now anyone can create them.')
+        messages.success(request, message)
         return redirect(reverse('event_detail', args=[slug]) + '#event-tables')
 
 

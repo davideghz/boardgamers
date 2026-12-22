@@ -136,10 +136,10 @@
           {% blocktrans count n=event.allowed_table_creators.count asvar staff %}{{ n }} in the table staff{% plural %}{{ n }} in the table staff{% endblocktrans %}
           {% manage_tile url title staff icon="user-plus" %}
         {% elif not event.has_table_staff %}
-          {% manage_tile url title event.get_table_creation_permission_display icon="user-plus" %}
+          {% manage_tile url title event.table_creation_label icon="user-plus" %}
         {% else %}
           {% blocktrans count n=event.allowed_table_creators.count asvar staff %}{{ n }} in the table staff{% plural %}{{ n }} in the table staff{% endblocktrans %}
-          {% manage_tile url title event.get_table_creation_permission_display|add:" · "|add:staff icon="user-plus" %}
+          {% manage_tile url title event.table_creation_label|add:" · "|add:staff icon="user-plus" %}
         {% endif %}
         {% if not event.organizer_location_id %}
           {% url 'event-manage-managers' event.slug as url %}{% trans "Managers" as title %}

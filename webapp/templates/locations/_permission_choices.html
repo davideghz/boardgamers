@@ -3,11 +3,14 @@
 One permission of a location (LocationPermissionsForm.options), or an event's choice
 (EventManageDataForm.tables_mode_options): a question and its choices as cards
 that the whole card ticks, each saying who it lets in. A members' choice that cannot be taken while
-the location takes no membership requests says so, with the way to open them (`members_url`).
+the location takes no membership requests says so, with the way to open them (`members_url`). `note`, a line under the question; an option's `heading`
+opens a group of choices.
 {% endcomment %}
 <fieldset id="{{ field.auto_id }}" class="space-y-2"{% if field.errors %} aria-describedby="{{ field.auto_id }}_error"{% endif %}>
   <legend class="mb-2 text-sm font-bold text-content">{{ label }}</legend>
+  {% if note %}<p class="text-xs text-content-muted">{{ note }}</p>{% endif %}
   {% for option in options %}
+    {% if option.heading %}<p class="pt-2 text-xs font-semibold text-content-soft">{{ option.heading }}</p>{% endif %}
     <label class="flex items-start gap-3 rounded-xl border p-4 transition-colors
                   {% if option.disabled %}cursor-not-allowed border-divider-soft bg-surface-alt{% else %}cursor-pointer border-divider bg-surface hover:bg-surface-alt has-[:checked]:border-primary has-[:checked]:bg-primary/5 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-focus{% endif %}">
       <input type="radio" name="{{ field.html_name }}" value="{{ option.value }}"{% if option.checked %} checked{% endif %}{% if option.disabled %} disabled{% endif %}

@@ -150,7 +150,7 @@ class FreePlayTest(TestCase):
         self.post_data(Event.TABLES_PARTICIPANTS)
         self.event.refresh_from_db()
         self.assertTrue(self.event.is_free_play)
-        self.assertEqual(self.event.table_creation_permission, Location.PERM_ANYONE)
+        self.assertEqual(self.event.table_creation_rule, Location.PERM_ANYONE)
         # A narrower rule that still lets participants in stays
         Event.objects.filter(pk=self.event.pk).update(table_creation_permission=Location.PERM_MEMBERS_ONLY)
         self.client.post(reverse('event-manage-free-play', args=[self.event.slug]))

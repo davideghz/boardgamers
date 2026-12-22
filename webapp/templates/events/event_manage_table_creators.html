@@ -25,7 +25,7 @@ Everyone else runs their own tables only; the managers, all of them.
       {% error_summary permission_form %}
       {% url 'location-manage-members' event.organizer_location.slug as members_url %}
       {% include "locations/_permission_choices.html" with field=permission_form.table_creation_permission options=permission_form.options label=_("Who can create tables?") members_url=members_url only %}
-      <p class="text-xs text-content-muted">{% trans "While the event is a draft, or has no bookable tables, only the managers create tables." %}{% if event.is_free_play %} {% trans "It is free play: with the first two choices the participants no longer propose the tables, you prepare them." %}{% endif %}</p>
+      <p class="text-xs text-content-muted">{% trans "While the event is a draft, or has no bookable tables, only the managers create tables." %}{% if event.is_free_play %} {% trans "It is free play: if only the managers or the table staff create tables, you are the ones to prepare them." %}{% endif %}</p>
       {% trans "Save permissions" as save_label %}
       {% include "components/button.html" with label=save_label only %}
     </form>

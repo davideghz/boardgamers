@@ -35,7 +35,8 @@ with an active membership, and needs membership requests.
 
       <section aria-labelledby="table-permissions-heading" class="space-y-4">
         <h2 id="table-permissions-heading" class="text-base font-bold text-content">{% trans "Tables" %}</h2>
-        {% include "locations/_permission_choices.html" with field=form.table_creation_permission options=form.table_creation_options label=_("Who can create tables?") members_url=members_url only %}
+        {% trans "The location's events follow it, unless one chooses otherwise in «Who creates tables»." as creation_note %}
+        {% include "locations/_permission_choices.html" with note=creation_note field=form.table_creation_permission options=form.table_creation_options label=_("Who can create tables?") members_url=members_url only %}
         {% include "locations/_permission_choices.html" with field=form.table_join_permission options=form.table_join_options label=_("Who can join tables?") members_url=members_url only %}
       </section>
 
