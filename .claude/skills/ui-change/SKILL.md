@@ -259,7 +259,7 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
   Eventi, Manifestazioni) offer no way to add a location, an event or a festival. The home invites to add a
   location (the dashed card closing «Associazioni» and the banner under it) only who is signed in
   and has no location: neither runs one nor is a member of one (`viewer.has_no_location`);
-  visitors have the hero's «Porta qui la tua associazione» instead.
+  visitors have the hero's «Trova dove giocare» / «Cerca la tua associazione» as primary discovery actions and a dedicated «Gestisci un'associazione?» panel with «Porta qui la tua associazione» instead.
 - **A table's form and page** put the game first (`tables/table_add_or_edit.html`): picking a game cascades into players, suggested playtime/duration (on create, until edited by hand) and the title default (`Table.display_title`: title, else the game's name, else «Gioco da decidere»). `_bgg_game_modal.html` lists the location's or event's library first whenever the user may view it (`location_picker_games`, `event_picker_games`). On create, «Titolo personalizzato» starts folded behind progressive disclosure (and opens on edit/duplicate, typed value or error). Table notes (`Table.description`, «Note del tavolo») stay separate from the game's description («Sul gioco» on `table_detail.html`, through `partials/_about.html`). When the title matches the game (or is empty), the table page names the game once in `<h1>` with a «Scheda del gioco» link carrying `?from_table=` so `game_detail.html` leads back to the table.
 - **A location's event** is created where most are: one evening at the location itself. `EventCreateView`
   skips the chooser when the user has only one location and otherwise lists them with `location_row`
@@ -291,7 +291,10 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
   `partials/_activities_section.html` (title, toggle, cards, «Vedi tutte» under them; only the
   intro and the empty state are the page's own), with `showTab(tab, prefix)` in
   `base_webapp.html`: a third list of activities uses it too. Creating a table stays the page's
-  main action, not the section's.
+  main action, not the section's. Following updates inline via `fetch` (`Accept: application/json`,
+  with full POST fallback), shows a discreet «Seguita» badge link in the page header when active,
+  and completes automatically on login/signup/OAuth when coming from «Accedi per seguire»
+  (`services/follow_intent.py`).
 - **Creating on a location's page** happens in one place, its main action
   (`locations/_create_here.html`, side column on desktop, fixed bar on phones): «+ Crea qui»
   (Tavolo, Evento) for who may create both, else «Crea un tavolo qui» or «Proponi un evento»;

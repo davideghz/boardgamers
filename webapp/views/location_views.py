@@ -548,20 +548,51 @@ class FollowLocationView(LoginRequiredMixin, View):
     def post(request, *args, **kwargs):
         location = get_object_or_404(Location, slug=kwargs['slug'])
         profile = request.user.user_profile
+        action = request.POST.get('action')
 
-        follow, created = LocationFollower.objects.get_or_create(
-            user_profile=profile, location=location
-        )
-
-        if created:
-            # Nuovo follow
-            request.session['prompt_push'] = True
-            messages.success(request, _("You are now following %(name)s.") % {'name': location.name})
+        if action == 'follow':
+            _follow, created = LocationFollower.objects.get_or_create(
+                user_profile=profile, location=location,
+            )
+            is_following = True
+        elif action == 'unfollow':
+            LocationFollower.objects.filter(user_profile=profile, location=location).delete()
+            created = False
+            is_following = False
         else:
-            # Già seguiva → unfollow
-            follow.delete()
-            messages.success(request, _("You no longer follow %(name)s.") % {'name': location.name})
+            follow, created = LocationFollower.objects.get_or_create(
+                user_profile=profile, location=location,
+            )
+            if created:
+                is_following = True
+            else:
+                follow.delete()
+                is_following = False
 
+        if is_following:
+            feedback = gettext("You are now following %(name)s.") % {'name': location.name}
+        else:
+            feedback = gettext("You no longer follow %(name)s.") % {'name': location.name}
+
+        wants_json = (
+            'application/json' in request.headers.get('Accept', '')
+            or request.headers.get('X-Requested-With') == 'XMLHttpRequest'
+        )
+        if wants_json:
+            followers_count = location.followers.count()
+            return JsonResponse({
+                'following': is_following,
+                'followers_count': followers_count,
+                'followers_label': ngettext(
+                    '%(n)s follower', '%(n)s followers', followers_count
+                ) % {'n': followers_count},
+                'message': feedback,
+                'prompt_push': bool(is_following and created),
+            })
+
+        if is_following and created:
+            request.session['prompt_push'] = True
+        messages.success(request, feedback)
         return redirect('location-detail', slug=location.slug)
 
 
