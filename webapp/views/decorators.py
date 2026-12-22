@@ -11,7 +11,7 @@ from django.utils import translation
 from django.utils.timezone import now
 from django.utils.translation import gettext as _
 
-from webapp.models import Table
+from webapp.models import LocationPerm, Table
 from webapp.services.tables import can_manage_roster
 from webapp.services.telegram import (
     miniapp_language, profile_from_init_data, validate_init_data,
@@ -44,7 +44,7 @@ def only_author_or_admin_can_edit(view_func):
         is_admin = request.user.is_staff
         is_location_manager = False
         if request.user.is_authenticated and table.location_id:
-            is_location_manager = table.location.is_manager(request.user.user_profile)
+            is_location_manager = table.location.has_permission(request.user.user_profile, LocationPerm.ACTIVITIES)
         if not (is_author or is_admin or is_location_manager):
             messages.error(request, _("You don't have permission to edit this table."), extra_tags="danger")
             return redirect("table-detail", slug=table_slug)

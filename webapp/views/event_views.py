@@ -32,7 +32,7 @@ from meta.views import Meta
 from phonenumber_field.phonenumber import to_python
 
 from webapp.messages import MSG_VERIFY_EMAIL_BEFORE_PROCEEDING
-from webapp.models import Event, Table, Player, Game, PlayArea, EventDate, Location, EventParticipantDate, EventGame, EventGameTag, LocationAccess, Festival, FestivalLinkRequest, UserProfile, GuestProfile
+from webapp.models import Event, Table, Player, Game, PlayArea, EventDate, Location, LocationPerm, EventParticipantDate, EventGame, EventGameTag, LocationAccess, Festival, FestivalLinkRequest, UserProfile, GuestProfile
 from webapp.services.appointments import with_matching_day, with_row_counts
 from webapp.services import event_attendance
 from webapp.services.attend import choosable_days, event_attend, is_held_only, with_gaps
@@ -127,7 +127,9 @@ def organized_event_create(request, slug):
     form = OrganizedEventCreateForm(request.POST if request.method == 'POST' else None, request.FILES or None,
                                     instance=event)
     date_form = EventDateForm(request.POST if request.method == 'POST' else None)
-    can_manage = request.user.is_superuser or location.is_manager(request.user.user_profile)
+    can_manage = request.user.is_superuser or location.has_permission(
+        request.user.user_profile, LocationPerm.ACTIVITIES,
+    )
     if request.method == 'POST':
         # Validate both forms without short-circuiting so error_summary lists every problem at once
         form_valid = form.is_valid()
@@ -182,7 +184,7 @@ def event_duplicate_view(request, slug):
 @login_required
 def location_manage_events(request, slug):
     location = get_object_or_404(Location, slug=slug)
-    if not (request.user.is_superuser or location.is_manager(request.user.user_profile)):
+    if not (request.user.is_superuser or location.has_permission(request.user.user_profile, LocationPerm.ACTIVITIES)):
         raise PermissionDenied
     # Drafts, upcoming or past (plan G3): each listed by its next day, or its last one when over
     show = request.GET.get('show')

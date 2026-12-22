@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 06:58+0100\n"
+"POT-Creation-Date: 2026-12-22 09:31+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -9166,8 +9166,9 @@ msgstr "Hai iniziato a seguire %(name)s."
 msgid "You no longer follow %(name)s."
 msgstr "Hai smesso di seguire %(name)s."
 
-msgid "You don't have permission to manage this location."
-msgstr "Non hai il permesso di gestire questa associazione."
+#, python-format
+msgid "Permissions updated for %(name)s."
+msgstr "Permessi aggiornati per %(name)s."
 
 msgctxt "members"
 msgid "All"
@@ -9718,6 +9719,9 @@ msgstr "Categoria rimossa."
 #, python-format
 msgid "Table categories – %(name)s"
 msgstr "Categorie tavoli – %(name)s"
+
+msgid "You don't have permission to manage this location."
+msgstr "Non hai il permesso di gestire questa associazione."
 
 #, python-format
 msgid "%(nickname)s removed from your favorites."

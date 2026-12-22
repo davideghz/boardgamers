@@ -11,7 +11,7 @@ from django.utils import timezone
 
 from webapp.forms import USER_SEARCH_MIN_LENGTH
 from webapp.models import (
-    Event, EventDate, FavoriteUser, Location, Festival, FestivalDate, FestivalLinkRequest,
+    Event, EventDate, FavoriteUser, Location, LocationPerm, Festival, FestivalDate, FestivalLinkRequest,
     Member, Membership, Table, UserProfile,
 )
 from webapp.services.appointments import appointment_filter_locations
@@ -173,23 +173,28 @@ def location_search_view(request):
     return JsonResponse({'results': [location_result(location) for location in locations]})
 
 
-def member_result(member):
+def member_result(member, *, include_email=False):
     profile = member.user_profile
     return {
         'id': member.pk,
         'title': f"{member.first_name} {member.last_name}",
-        'subtitle': profile.nickname if profile else member.email,
+        'subtitle': profile.nickname if profile else (member.email if include_email else ''),
         'image_url': profile.avatar_url if profile else settings.STATIC_URL + settings.DEFAULT_AVATAR_URL,
     }
 
 
 def member_search_view(request, slug):
-    """Members of a location, for its managers only."""
+    """Members of a location, for its members-area or library-area staff/managers.
+
+    Library-only staff (without the members scope) never see unlinked members' emails.
+    """
     location = get_object_or_404(Location, slug=slug)
     if not request.user.is_authenticated:
         return JsonResponse({'results': []}, status=403)
     profile = request.user.user_profile
-    if not location.is_manager(profile):
+    has_members = location.has_permission(profile, LocationPerm.MEMBERS)
+    has_library = location.has_permission(profile, LocationPerm.LIBRARY)
+    if not (has_members or has_library):
         return JsonResponse({'results': []}, status=403)
     query = request.GET.get('q', '').strip()
     if not query:
@@ -206,7 +211,7 @@ def member_search_view(request, slug):
                )))
                .order_by(Lower('last_name'), Lower('first_name'))[:SEARCH_LIMIT])
     return JsonResponse({'results': [
-        {**member_result(member), 'is_favorite': member.is_favorite}
+        {**member_result(member, include_email=has_members), 'is_favorite': member.is_favorite}
         for member in members
     ]})
 

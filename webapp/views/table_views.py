@@ -25,7 +25,7 @@ from meta.views import Meta
 from webapp.forms import TableForm, TableLinkFormSet, TableDuplicateForm, DuplicateTableLinkForm, CommentForm, AddTablePlayerForm, \
     CreatableLocationPickerWidget
 from webapp.messages import MSG_VERIFY_EMAIL_BEFORE_PROCEEDING
-from webapp.models import Event, Game, Table, TableLink, Comment, Player, UserProfile, Location, CommentType, GuestProfile, LocationAccess, \
+from webapp.models import Event, Game, Table, TableLink, Comment, Player, UserProfile, Location, LocationPerm, CommentType, GuestProfile, LocationAccess, \
     GameOutcome, PlayerOutcome, ResultMode
 from webapp.services.duplication import MAX_DUPLICATES
 from webapp.services.event_games import event_picker_games, location_picker_games
@@ -48,7 +48,7 @@ class IsAuthorOrAdminTestMixin(UserPassesTestMixin):
         location = getattr(obj, 'location', None)
         if location and user.is_authenticated:
             up = user.user_profile
-            if location.is_manager(up):
+            if location.has_permission(up, LocationPerm.ACTIVITIES):
                 return True
         return False
 

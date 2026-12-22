@@ -2848,7 +2848,7 @@ class Event(VenueMixin, ScheduleMixin, CancellableModel, DateTimeModel, ModelMet
 
     def can_manage_venue_layout(self, user):
         return bool(self.venue_location_id and user and user.is_authenticated and (
-            user.is_superuser or self.venue_location.is_manager(user.user_profile)
+            user.is_superuser or self.venue_location.has_permission(user.user_profile, LocationPerm.ACTIVITIES)
         ))
 
     def layout_stations_for(self, user, *, include=()):

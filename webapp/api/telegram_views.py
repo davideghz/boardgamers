@@ -15,7 +15,7 @@ from django.utils.text import capfirst
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
-from webapp.models import Location, Table, TelegramGroupConfig, TelegramSetupToken
+from webapp.models import LocationPerm, Location, Table, TelegramGroupConfig, TelegramSetupToken
 from webapp.services.appointments import by_day, events_at
 from webapp.services.telegram import miniapp_link, send_message
 from webapp.views.event_views import upcoming_events_queryset
@@ -31,7 +31,7 @@ LISTING_LIMIT = 10
 def _is_location_manager(user, location):
     if not user.is_authenticated:
         return False
-    return location.is_manager(user.user_profile)
+    return location.has_permission(user.user_profile, LocationPerm.INFO)
 
 
 # ── Webhook ───────────────────────────────────────────────────────────────────
