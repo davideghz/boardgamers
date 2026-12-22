@@ -19,8 +19,11 @@
 
     {% include "partials/_library_choice_chips.html" with field=form.tags label=_("Tags") empty_text=_("No tags yet.") empty_url=back_url empty_label=_("Create them on the library page.") %}
 
-    {% url 'event-manage-locations' event.slug as sponsors_url %}
-    {% include "partials/_library_choice_chips.html" with field=form.sponsor_locations label=_("Sponsor locations that have this game") empty_text=_("This event has no sponsor locations yet.") empty_url=sponsors_url empty_label=_("Add them.") %}
+    {# An event with an organizing location has no page to add sponsors: only those it already has #}
+    {% if not event.organizer_location_id or form.sponsor_locations.field.queryset.exists %}
+      {% url 'event-manage-locations' event.slug as sponsors_url %}
+      {% include "partials/_library_choice_chips.html" with field=form.sponsor_locations label=_("Sponsor locations that have this game") empty_text=_("This event has no sponsor locations yet.") empty_url=sponsors_url empty_label=_("Add them.") %}
+    {% endif %}
 
     {% include "partials/_library_form_actions.html" with cancel_url=back_url add_another=True %}
   </form>

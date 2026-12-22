@@ -434,6 +434,26 @@ class ManageLibraryTest(LibraryTestCase):
         self.assertEqual(list(entry.tags.all()), [self.plain])
         self.assertEqual(list(entry.sponsor_locations.all()), [location])
 
+    def test_sponsors_are_offered_only_where_they_can_be_chosen_or_added(self):
+        """Only an event without an organizing location has a page to add them (404 for the others)."""
+        label = "Sponsor locations that have this game"
+        sponsors_url = reverse('event-manage-locations', kwargs=self.slug)
+        self.assertContains(self.client.get(self.add_url), sponsors_url)
+        self.assertEqual(self.client.get(sponsors_url).status_code, 200)
+
+        self.event.organizer_location = LocationFactory(creator=self.owner)
+        self.event.save()
+        response = self.client.get(self.add_url)
+        self.assertNotContains(response, label)
+        self.assertNotContains(response, sponsors_url)
+
+        sponsor = LocationFactory(name="Sponsor Club")
+        self.event.sponsor_locations.add(sponsor)
+        response = self.client.get(self.add_url)
+        self.assertContains(response, label)
+        self.assertContains(response, "Sponsor Club")
+        self.assertNotContains(response, sponsors_url)
+
     def test_save_and_add_another(self):
         response = self.client.post(self.add_url, {'game': GameFactory(name="Azul").pk, 'add_another': '1'})
         self.assertRedirects(response, self.add_url, fetch_redirect_response=False)
