@@ -15,7 +15,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from webapp.models import (
-    LocationFollower, Member, MemberClaimDismissal, Notification, NotificationType,
+    LocationFollower, LocationPerm, Member, MemberClaimDismissal, Notification, NotificationType,
 )
 
 logger = logging.getLogger(__name__)
@@ -312,16 +312,8 @@ def accept_member_invite(user_profile, location, token):
 
 
 def _location_managers(location, *, exclude_id=None):
-    """Creator and managers of `location` with their User loaded."""
-    recipients = {profile.pk: profile for profile in location.managers.select_related('user')}
-    if location.creator_id:
-        # Ensure `user` is loaded on creator
-        creator = location.creator
-        if creator.pk not in recipients:
-            recipients[creator.pk] = creator
-    if exclude_id is not None:
-        recipients.pop(exclude_id, None)
-    return list(recipients.values())
+    """Creator, full managers and members-area staff of `location` with their User loaded."""
+    return location.managers_with_permission(LocationPerm.MEMBERS, exclude_id=exclude_id)
 
 
 def notify_membership_request(membership):

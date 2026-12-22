@@ -1,17 +1,20 @@
-"""What waits for the managers of some locations: pending membership requests, games on loan
-past their due date, venue layout requests, draft events, and published events open to table
-booking that have no table yet.
+"""What waits for the managers and staff of some locations: pending membership requests, games on
+loan past their due date, venue layout requests, draft events, and published events open to table
+booking that have no table yet — filtered by each location's granted scopes.
 
 Used by the home page's to-do module; the management pages (plan G1, G2) reuse it.
 """
 from collections import namedtuple
+from collections.abc import Mapping
 
 from django.db.models import Count, Exists, IntegerField, OuterRef, Subquery
 from django.db.models.functions import Coalesce, Lower
 from django.urls import reverse
 from django.utils import timezone
 
-from webapp.models import Event, EventDate, Location, LocationGameLoan, FestivalLinkRequest, Membership
+from webapp.models import (
+    ALL_LOCATION_PERMS, Event, EventDate, FestivalLinkRequest, Location, LocationGameLoan, LocationPerm, Membership,
+)
 
 TodoItem = namedtuple('TodoItem', 'key count location url')
 
@@ -22,6 +25,15 @@ FESTIVAL_INVITATIONS = 'festival_invitations'
 DRAFT_EVENTS = 'draft_events'
 EVENTS_WITHOUT_TABLES = 'events_without_tables'
 
+TODO_REQUIRED_PERM = {
+    MEMBERSHIP_REQUESTS: LocationPerm.MEMBERS,
+    OVERDUE_LOANS: LocationPerm.LIBRARY,
+    LAYOUT_REQUESTS: LocationPerm.ACTIVITIES,
+    FESTIVAL_INVITATIONS: LocationPerm.ACTIVITIES,
+    DRAFT_EVENTS: LocationPerm.ACTIVITIES,
+    EVENTS_WITHOUT_TABLES: LocationPerm.ACTIVITIES,
+}
+
 
 def _count(queryset, field):
     """Rows of `queryset` pointing at the outer location through `field`, as a subquery."""
@@ -30,15 +42,29 @@ def _count(queryset, field):
     return Coalesce(Subquery(counted, output_field=IntegerField()), 0)
 
 
-def manager_todo(location_ids):
-    """TodoItems for the locations in `location_ids`, one per location and kind, in this
-    order: membership requests, overdue loans, layout requests, festival invitations, drafts, events without
-    tables. One query."""
-    if not location_ids:
+def manager_todo(location_ids_or_scopes):
+    """TodoItems for the given locations, one per location and kind, in this order: membership
+    requests, overdue loans, layout requests, festival invitations, drafts, events without tables.
+
+    Accepts either `{location_id: scopes}` (filtered per location's `LocationPerm` set) or a
+    collection of location ids (all scopes). One query at most, zero when no scope matches.
+    """
+    if not location_ids_or_scopes:
         return []
+    if isinstance(location_ids_or_scopes, Mapping):
+        scopes_by_location = {pk: scopes for pk, scopes in location_ids_or_scopes.items() if scopes}
+    else:
+        scopes_by_location = {pk: ALL_LOCATION_PERMS for pk in location_ids_or_scopes}
+    if not scopes_by_location:
+        return []
+    needed_perms = set().union(*scopes_by_location.values())
+    active_keys = [key for key, perm in TODO_REQUIRED_PERM.items() if perm in needed_perms]
+    if not active_keys:
+        return []
+
     today = timezone.localdate()
     upcoming = Exists(EventDate.objects.filter(event_id=OuterRef('pk'), date__gte=today))
-    counts = {
+    all_counts = {
         MEMBERSHIP_REQUESTS: _count(Membership.objects.filter(status=Membership.PENDING), 'member__location_id'),
         OVERDUE_LOANS: _count(LocationGameLoan.objects.filter(returned_at__isnull=True, due_date__lt=today), 'location_id'),
         LAYOUT_REQUESTS: _count(Event.objects.filter(venue_layout_approved=False), 'venue_layout_requested_from_id'),
@@ -52,7 +78,8 @@ def manager_todo(location_ids):
             upcoming, status=Event.PUBLISHED, table_booking_enabled=True, tables__isnull=True,
         ), 'organizer_location_id'),
     }
-    locations = Location.objects.filter(pk__in=location_ids).annotate(**counts).order_by(Lower('name'), 'pk')
+    counts = {key: all_counts[key] for key in active_keys}
+    locations = Location.objects.filter(pk__in=scopes_by_location).annotate(**counts).order_by(Lower('name'), 'pk')
     url_names = {
         MEMBERSHIP_REQUESTS: 'location-manage-members', OVERDUE_LOANS: 'location-manage-games',
         LAYOUT_REQUESTS: 'location-venue-layout-requests',
@@ -61,7 +88,11 @@ def manager_todo(location_ids):
     }
     # The drafts tab of the organized events (plan G3), the overdue loans
     queries = {DRAFT_EVENTS: {'show': 'drafts'}, OVERDUE_LOANS: {'status': 'on_loan'}}
-    items = [TodoItem(key, getattr(location, key), location,
-                      reverse(url_names[key], args=[location.slug], query=queries.get(key)))
-             for location in locations for key in counts if getattr(location, key)]
-    return sorted(items, key=lambda item: list(counts).index(item.key))  # stable: by kind, then name
+    items = [
+        TodoItem(key, getattr(location, key), location,
+                 reverse(url_names[key], args=[location.slug], query=queries.get(key)))
+        for location in locations
+        for key in counts
+        if TODO_REQUIRED_PERM[key] in scopes_by_location[location.pk] and getattr(location, key)
+    ]
+    return sorted(items, key=lambda item: active_keys.index(item.key))  # stable: by kind, then name

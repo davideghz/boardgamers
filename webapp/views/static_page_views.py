@@ -187,7 +187,7 @@ def _home_modules(viewer):
     show_steps = (not viewer.managed_location_ids and not viewer.manages_festivals
                   and not all(done for _key, done, _url in steps))
     return {
-        'todo_items': manager_todo(viewer.managed_location_ids),
+        'todo_items': manager_todo(viewer.managed_scopes),
         'next_activities': activities,
         'more_activities': more_activities,
         'getting_started': steps if show_steps else None,

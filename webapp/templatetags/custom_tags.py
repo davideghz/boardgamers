@@ -554,7 +554,7 @@ def appointment_row(context, kind, item, past=False, status=None, mine=False, ur
             actions.append((_('Duplicate table'), reverse('table-duplicate', args=[item.slug]), 'copy'))
         # A location's event, for its managers (services.duplication.can_duplicate_event), without a query per row
         viewer = context.get('viewer')
-        if edit and kind == 'event' and viewer and item.organizer_location_id in viewer.managed_location_ids:
+        if edit and kind == 'event' and viewer and item.organizer_location_id in viewer.activities_managed_location_ids:
             actions.append((_('Edit'), reverse('event-manage-data', args=[item.slug]), 'pencil'))
             if item.status != 'blocked':
                 actions.append((_('Duplicate event'), reverse('event-duplicate', args=[item.slug]), 'copy'))
