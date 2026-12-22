@@ -114,7 +114,7 @@ def _leaderboard_context(table, players, profile, can_edit):
             } if compiled else None,
             'players': [{
                 'id': p.pk,
-                'name': p.guest_profile.name if p.guest_profile_id else (p.user_profile.nickname if p.user_profile_id else '—'),
+                'name': p.guest_profile.name if p.guest_profile_id else (p.user_profile.nickname if p.user_profile_id else '–'),
                 'guestOf': p.guest_profile.owner.nickname if p.guest_profile_id else None,
                 'fullName': p.shown_full_name,
                 'position': p.position if is_set(p.position) else None,

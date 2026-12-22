@@ -3115,7 +3115,7 @@ class LocationManageTableSummaryView(LoginRequiredMixin, View):
 
         def fmt_players(t):
             names = [p.display_name for p in t.player_set.all()]
-            return ', '.join(names) if names else '—'
+            return ', '.join(names) if names else '–'
 
         def fmt_seats(t):
             # Unlimited tables have no seat cap: show only who joined

@@ -244,7 +244,7 @@ def contacts(request):
         'form': form,
         'meta': Meta(
             title=_("Contacts"),
-            description=_("Contact the boardgamers team: reports, suggestions or questions about the platform."),
+            description=_("Contact the Board-Gamers team: reports, suggestions or questions about the platform."),
         )
     })
 

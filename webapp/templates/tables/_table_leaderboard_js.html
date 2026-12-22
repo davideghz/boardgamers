@@ -146,7 +146,7 @@ window.addEventListener('DOMContentLoaded', () => {
 
   function badge(pos) {
     const base = 'inline-flex items-center justify-center min-w-[1.75rem] h-7 px-2 rounded-full text-xs font-extrabold';
-    if (pos === null || pos === undefined) return `<span class="${base} bg-surface-input text-content-muted">—</span>`;
+    if (pos === null || pos === undefined) return `<span class="${base} bg-surface-input text-content-muted">–</span>`;
     const cls = { 1: 'bg-medal-gold text-slate-900', 2: 'bg-medal-silver text-slate-900', 3: 'bg-medal-bronze text-slate-900' }[pos] || 'bg-surface-input text-content-soft';
     return `<span class="${base} ${cls}">${pos}</span>`;
   }

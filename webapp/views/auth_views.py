@@ -99,7 +99,7 @@ class CustomLoginView(LoginView):
         next_url = get_next_url(self.request)
         context['follow_intent_location'] = follow_intent.get_follow_intent_location(self.request, next_url=next_url)
         context['meta'] = Meta(
-            title=_("Login"),
+            title=_("Log in"),
             description=_("Access your account to manage your activities and profile."),
         )
         return context

@@ -27,9 +27,9 @@ COMMANDS = {
         {'command': 'setup', 'description': 'Connect this group to a location'},
     ],
     'it': [
-        {'command': 'tables', 'description': 'I prossimi tavoli ed eventi di questa location'},
+        {'command': 'tables', 'description': 'I prossimi tavoli ed eventi di questa associazione'},
         {'command': 'join', 'description': 'Apri l\'app e prenota il tuo posto'},
-        {'command': 'setup', 'description': 'Collega questo gruppo a una location'},
+        {'command': 'setup', 'description': 'Collega questo gruppo a un\'associazione'},
     ],
 }
 

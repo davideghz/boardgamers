@@ -103,7 +103,7 @@ def _handle_setup(chat_id, chat_title, args, message_thread_id=None, thread_titl
             expires_at__gt=timezone.now(),
         )
     except TelegramSetupToken.DoesNotExist:
-        send_message(chat_id, "❌ Token non valido o scaduto.\nGenera un nuovo token dalla pagina di gestione della location.", message_thread_id=message_thread_id)
+        send_message(chat_id, "❌ Token non valido o scaduto.\nGenera un nuovo token dalla pagina di gestione dell'associazione.", message_thread_id=message_thread_id)
         return
 
     existing = TelegramGroupConfig.objects.filter(chat_id=chat_id).first()
@@ -152,7 +152,7 @@ def _not_configured(chat_id, message_thread_id):
     send_message(
         chat_id,
         "⚠️ Questo gruppo non è ancora configurato.\n"
-        "Chiedi al manager della location di generare un token dalla pagina di gestione.",
+        "Chiedi a un gestore dell'associazione di generare un token dalla pagina di gestione.",
         message_thread_id=message_thread_id,
     )
 

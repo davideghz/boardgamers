@@ -589,7 +589,7 @@ def build_members_import_preview(location, parsed):
         membership = entry['membership']
         errors = list(entry['errors'])
         line = entry['line']
-        display_name = ' '.join(part for part in (data['first_name'], data['last_name']) if part) or '—'
+        display_name = ' '.join(part for part in (data['first_name'], data['last_name']) if part) or '–'
 
         row_result = {
             'index': entry['index'],

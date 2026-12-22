@@ -67,7 +67,7 @@
                     <option value="">{% trans "No station" %}</option>
                     {% for station in stations %}
                       <option value="{{ station.pk }}"{% if station.pk == table.physical_table_id %} selected{% endif %}>
-                        {% if station.play_area %}{{ station.play_area.name }} — {% endif %}{{ station.name }}
+                        {% if station.play_area %}{{ station.play_area.name }} – {% endif %}{{ station.name }}
                       </option>
                     {% endfor %}
                   </select>

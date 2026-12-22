@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 10:37+0100\n"
+"POT-Creation-Date: 2026-12-22 15:43+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -127,7 +127,7 @@ msgstr "Approva la pubblicazione"
 
 #, python-format
 msgid "%(name)s was published."
-msgstr "«%(name)s» è stata pubblicata."
+msgstr "%(name)s è stata pubblicata."
 
 msgid "Back to draft"
 msgstr "Torna in bozza"
@@ -155,7 +155,8 @@ msgstr "Collega il tuo account Board-Gamers per partecipare."
 
 msgid ""
 "You are still attending on the days of your tables: leave them to cancel."
-msgstr "Resti iscritto nelle giornate dei tuoi tavoli: lasciali per annullare."
+msgstr ""
+"Partecipi ancora nelle giornate dei tuoi tavoli: lasciali per annullare."
 
 msgid "Choose one of the event dates."
 msgstr "Seleziona una delle giornate dell’evento."
@@ -319,7 +320,7 @@ msgstr "Città"
 msgid "Email already registered."
 msgstr "Email già registrata."
 
-msgid "Insert nickname"
+msgid "Enter a nickname"
 msgstr "Inserisci un nickname"
 
 msgid "Profile with this Nickname already exists."
@@ -652,7 +653,7 @@ msgid "Signed document received"
 msgstr "Modulo firmato ricevuto"
 
 msgid "Status"
-msgstr "Status"
+msgstr "Stato"
 
 msgid "Start date is required when status is Active."
 msgstr "La data di inizio è obbligatoria se l’adesione è attiva."
@@ -725,11 +726,11 @@ msgstr ""
 "restituzioni e consultare lo storico."
 
 msgid "Members with a valid membership can confirm pickup themselves."
-msgstr "I soci con tessera valida possono registrare autonomamente il ritiro."
+msgstr "I soci con adesione attiva possono registrare autonomamente il ritiro."
 
 msgid "Only members with a valid membership at this location see the nickname."
 msgstr ""
-"Il nickname è visibile ai soci con tessera valida per questa associazione."
+"Il nickname è visibile ai soci con adesione attiva in questa associazione."
 
 msgid "CSV file"
 msgstr "File CSV"
@@ -768,7 +769,7 @@ msgid "Ownership"
 msgstr "Proprietà"
 
 msgid "Owner Member"
-msgstr "Socio Proprietario"
+msgstr "Socio proprietario"
 
 msgid "Physical Location"
 msgstr "Ubicazione"
@@ -858,7 +859,7 @@ msgid "Email verification"
 msgstr "Verifica email"
 
 msgid "New message from Contact form"
-msgstr "Nuovo messaggio da Contact Form"
+msgstr "Nuovo messaggio dal modulo di contatto"
 
 msgid "New table has been created"
 msgstr "Nuovo tavolo creato"
@@ -908,16 +909,16 @@ msgid "Check your email and follow the link to verify your account."
 msgstr "Controlla la tua email e segui il link per verificare il tuo account."
 
 msgid "Please verify your email before proceeding"
-msgstr "Verifica la tua email prima di procedere."
+msgstr "Verifica la tua email prima di procedere"
 
-msgid "Insert your address to find near locations."
+msgid "Enter your address to find nearby locations."
 msgstr "Inserisci il tuo indirizzo per trovare le associazioni vicine."
 
 msgid "Message sent successfully!"
 msgstr "Messaggio inviato con successo!"
 
 msgid "Form error. Please check the entered data."
-msgstr "Errore nel form. Controlla i dati inseriti."
+msgstr "Errore nel modulo. Controlla i dati inseriti."
 
 msgid "Board Gamers is down for maintenance."
 msgstr "Board Gamers è in manutenzione."
@@ -1016,7 +1017,7 @@ msgid "Instagram profile"
 msgstr "Profilo Instagram"
 
 msgid "Default table time"
-msgstr "Orario default dei tavoli"
+msgstr "Orario predefinito dei tavoli"
 
 msgid "Default start time used when creating new tables at this location."
 msgstr ""
@@ -1140,7 +1141,7 @@ msgid "Station"
 msgstr "Postazione"
 
 msgid "External players"
-msgstr "Giocatori Esterni"
+msgstr "Giocatori esterni"
 
 msgid "Unlimited seats"
 msgstr "Posti illimitati"
@@ -1175,7 +1176,7 @@ msgid "Group score"
 msgstr "Punteggio di gruppo"
 
 msgid "Season"
-msgstr "Season"
+msgstr "Stagione"
 
 msgid "Series root"
 msgstr "Origine della serie"
@@ -1228,7 +1229,7 @@ msgid "End date"
 msgstr "Data di fine"
 
 msgid "Seasons"
-msgstr "Season"
+msgstr "Stagioni"
 
 msgid "User Comment"
 msgstr "Commento Utente"
@@ -1503,7 +1504,7 @@ msgid "Token"
 msgstr "Token"
 
 msgid "Expires at"
-msgstr "Scaduto"
+msgstr "Scade il"
 
 msgid "Used"
 msgstr "Usato"
@@ -1796,8 +1797,8 @@ msgid "Button link"
 msgstr "Link del pulsante"
 
 #, python-format
-msgid "%(name)s — gaming event"
-msgstr "%(name)s – evento boardgames"
+msgid "%(name)s: a board game event"
+msgstr "%(name)s: un evento di giochi da tavolo"
 
 msgid "Layout requests must go to the event’s current external venue."
 msgstr ""
@@ -1878,7 +1879,7 @@ msgid "Festivals"
 msgstr "Manifestazioni"
 
 msgid "This date has registrations."
-msgstr "Ci sono iscrizioni per questa giornata."
+msgstr "Ci sono partecipazioni per questa giornata."
 
 msgid "A linked event uses this date."
 msgstr "Un evento collegato usa questa giornata."
@@ -2092,7 +2093,7 @@ msgid "Error. Invalid verification code."
 msgstr "Errore. Codice di verifica non valido."
 
 msgid "This event has already ended, registration is closed."
-msgstr "Questo evento è già terminato, le iscrizioni sono chiuse."
+msgstr "Questo evento è già terminato, non è più possibile partecipare."
 
 msgid "This event is reserved for members."
 msgstr "Evento riservato ai soci."
@@ -2279,7 +2280,7 @@ msgid "This game is already on loan."
 msgstr "Questo gioco è già in prestito."
 
 msgid "Select a member with a valid membership for this location."
-msgstr "Seleziona un socio con tessera valida per questa associazione."
+msgstr "Seleziona un socio con adesione attiva in questa associazione."
 
 msgid "This game is no longer in the library."
 msgstr "Questo gioco non è più in ludoteca."
@@ -2668,12 +2669,12 @@ msgid "The table “%(title)s” has been closed."
 msgstr "Il tavolo %(title)s è stato chiuso."
 
 msgid "Add a game"
-msgstr "Aggiungi Gioco"
+msgstr "Aggiungi gioco"
 
 msgid "Search for a game..."
 msgstr "Cerca un gioco..."
 
-msgid "Search among 70.000+ board games"
+msgid "Search among 70,000+ board games"
 msgstr "Cercalo tra oltre 70.000 giochi da tavolo"
 
 msgid "Type at least 2 characters"
@@ -2930,10 +2931,10 @@ msgid "Choose notification preferences and how you want to be contacted"
 msgstr "Scegli le preferenze di notifica e come desideri essere contattato"
 
 msgid "Change password"
-msgstr "Reimposta la password"
+msgstr "Cambia password"
 
 msgid "Update your login password"
-msgstr "Reimposta la tua password"
+msgstr "Cambia la password con cui accedi"
 
 msgid "Set a password"
 msgstr "Imposta una password"
@@ -2971,7 +2972,7 @@ msgstr ""
 "l'associazione li usa per il tuo modulo di adesione."
 
 msgid "Save changes"
-msgstr "Aggiorna"
+msgstr "Salva modifiche"
 
 msgid "Active memberships"
 msgstr "Adesioni attive"
@@ -3153,7 +3154,7 @@ msgstr ""
 "una voce è attiva."
 
 msgid "notes"
-msgstr "Note"
+msgstr "note"
 
 msgid "Different fields: choose the value to keep"
 msgstr "Campi diversi: scegli il valore da tenere"
@@ -3259,11 +3260,14 @@ msgstr "Accedi per seguire <strong>%(name)s</strong>."
 msgid "Your account doesn't have access to this page."
 msgstr "Il tuo account non ha accesso a questa pagina."
 
-msgid "Please login to see this page."
+msgid "Please log in to see this page."
 msgstr "Accedi per visualizzare questa pagina."
 
 msgid "Forgot password?"
 msgstr "Password dimenticata?"
+
+msgid "Log in"
+msgstr "Accedi"
 
 msgid "Don't have an account?"
 msgstr "Non hai un account?"
@@ -3341,7 +3345,7 @@ msgstr ""
 msgid "Join the community and find places to play near you."
 msgstr "Unisciti alla community e trova dove giocare vicino a te."
 
-msgid "Signup with Google"
+msgid "Sign up with Google"
 msgstr "Registrati con Google"
 
 msgid "or sign up with email"
@@ -3424,7 +3428,7 @@ msgstr "Apri o chiudi la barra laterale"
 msgid "Logout"
 msgstr "Esci"
 
-msgid "Signup"
+msgid "Sign up"
 msgstr "Registrati"
 
 msgid "Theme"
@@ -3441,9 +3445,6 @@ msgstr "Lingua"
 
 msgid "Open the menu"
 msgstr "Apri il menu"
-
-msgid "Log in"
-msgstr "Accedi"
 
 msgid "Menu"
 msgstr "Menu"
@@ -3493,7 +3494,7 @@ msgid "Duplicate"
 msgstr "Duplica"
 
 msgid "Link copied!"
-msgstr "Link Copiato!"
+msgstr "Link copiato!"
 
 msgid "Share"
 msgstr "Condividi"
@@ -3626,7 +3627,7 @@ msgid "Open in the admin"
 msgstr "Apri nell'admin"
 
 msgid "New Messages"
-msgstr "Nuovi Messaggi"
+msgstr "Nuovi messaggi"
 
 msgid "Hi"
 msgstr "Ciao"
@@ -3667,7 +3668,7 @@ msgid "Confirm"
 msgstr "Conferma"
 
 msgid "New message from contact form"
-msgstr "Nuovo messaggio dal form di contatto"
+msgstr "Nuovo messaggio dal modulo di contatto"
 
 msgid "name"
 msgstr "nome"
@@ -4428,7 +4429,7 @@ msgstr ""
 "evento."
 
 msgid "Add game"
-msgstr "Aggiungi Gioco"
+msgstr "Aggiungi gioco"
 
 msgid "No tags yet."
 msgstr "Ancora nessun tag."
@@ -4543,8 +4544,8 @@ msgstr "Date e programma"
 #, python-format
 msgid "%(n)s date configured"
 msgid_plural "%(n)s dates configured"
-msgstr[0] "%(n)s data gestita"
-msgstr[1] "%(n)s date gestite"
+msgstr[0] "%(n)s data configurata"
+msgstr[1] "%(n)s date configurate"
 
 msgid "Program"
 msgstr "Programma"
@@ -4565,8 +4566,8 @@ msgstr "Aree di gioco dell'associazione"
 #, python-format
 msgid "%(n)s area configured"
 msgid_plural "%(n)s areas configured"
-msgstr[0] "%(n)s area gestita"
-msgstr[1] "%(n)s aree gestite"
+msgstr[0] "%(n)s area configurata"
+msgstr[1] "%(n)s aree configurate"
 
 msgid "Venue stations"
 msgstr "Postazioni dell'associazione"
@@ -4595,8 +4596,8 @@ msgstr "Partecipanti e staff"
 #, python-format
 msgid "%(n)s person registered"
 msgid_plural "%(n)s people registered"
-msgstr[0] "%(n)s persona iscritta"
-msgstr[1] "%(n)s persone iscritte"
+msgstr[0] "%(n)s partecipante"
+msgstr[1] "%(n)s partecipanti"
 
 msgid "Who creates tables"
 msgstr "Chi crea i tavoli"
@@ -5320,7 +5321,7 @@ msgid "Game catalog, library settings, loans and returns."
 msgstr "Catalogo giochi, impostazioni ludoteca, prestiti e restituzioni."
 
 msgid "Events, tables, play areas, stations and festival invitations."
-msgstr "Eventi, tavoli, sale, postazioni e inviti a manifestazioni."
+msgstr "Eventi, tavoli, aree di gioco, postazioni e inviti a manifestazioni."
 
 msgid "Location details, cover, national affiliations, Telegram and widget."
 msgstr "Scheda associazione, copertina, reti nazionali, Telegram e widget."
@@ -5644,7 +5645,7 @@ msgid "Record loan"
 msgstr "Registra prestito"
 
 msgid "No members with a valid membership"
-msgstr "Nessun socio con tessera valida"
+msgstr "Nessun socio con adesione attiva"
 
 msgid ""
 "Games are loaned to members: add a member or renew a membership to record a "
@@ -5796,8 +5797,8 @@ msgid ""
 "Used as the default start time when creating a new table here. You can still "
 "pick a different time for each table."
 msgstr ""
-"Usato come orario di inizio predefinito quando crei un nuovo tavolo qui.Puoi "
-"comunque scegliere un orario diverso per ogni tavolo."
+"Usato come orario di inizio predefinito quando crei un nuovo tavolo qui. "
+"Puoi comunque scegliere un orario diverso per ogni tavolo."
 
 msgid ""
 "How many days after the start of a table its players can still fill in the "
@@ -6097,7 +6098,7 @@ msgstr ""
 "titolarità"
 
 msgid "Membership forms"
-msgstr "Moduli di iscrizione"
+msgstr "Moduli di adesione"
 
 msgid "The documents members fill in and sign"
 msgstr "I documenti che i soci compilano e firmano"
@@ -6591,7 +6592,7 @@ msgid "No expired memberships."
 msgstr "Nessuna adesione scaduta."
 
 msgid "No members yet"
-msgstr "Ancora nessun socio."
+msgstr "Ancora nessun socio"
 
 msgid ""
 "Add the first member manually, import a CSV, or wait for membership requests."
@@ -6955,7 +6956,7 @@ msgstr ""
 "minore e inserirne i dati."
 
 msgid "The logo is the image of the location, when it has one."
-msgstr "Il logo è l'immagine della location, se ne ha una."
+msgstr "Il logo è l'immagine dell'associazione, se ne ha una."
 
 msgid "Start from an example"
 msgstr "Parti da un esempio"
@@ -7058,15 +7059,15 @@ msgid "Replace"
 msgstr "Sostituisci"
 
 msgid ""
-"Documents your members sign — the membership form, the privacy notice, the "
-"statute. Write them here to have them signed online with a finger, or upload "
-"a file to print and sign on paper. Active documents are shown to anyone "
-"requesting a membership."
+"The documents your members sign: the membership form, the privacy notice, "
+"the statute. Write them here to have them signed online with a finger, or "
+"upload a file to print and sign on paper. Active documents are shown to "
+"anyone requesting a membership."
 msgstr ""
 "I documenti che i tuoi soci firmano: il modulo di adesione, l'informativa "
 "privacy, lo statuto. Scrivili qui per farli firmare online con il dito, "
 "oppure carica un file da stampare e firmare su carta. I documenti attivi "
-"vengono mostrati a chi richiede l'iscrizione."
+"vengono mostrati a chi richiede l'adesione."
 
 msgid "Hidden"
 msgstr "Nascosto"
@@ -7120,7 +7121,7 @@ msgstr "Come preparare il documento"
 
 msgid ""
 "Upload your association's own form, the one your members are supposed to "
-"sign — layout, letterhead and clauses included."
+"sign, with its layout, letterhead and clauses."
 msgstr ""
 "Carica il modulo della tua associazione, quello che i soci devono firmare "
 "davvero: impaginazione, carta intestata e clausole comprese."
@@ -7140,8 +7141,8 @@ msgstr ""
 "e dove firma e mette la data."
 
 msgid ""
-"Upload one document per thing to sign — membership form, privacy notice, "
-"statute — so a member can tell them apart."
+"Upload one document per thing to sign (membership form, privacy notice, "
+"statute), so a member can tell them apart."
 msgstr ""
 "Carica un documento per ogni cosa da firmare (modulo di adesione, "
 "informativa privacy, statuto), così il socio li distingue."
@@ -7254,8 +7255,8 @@ msgstr ""
 
 msgid "Generate a message to share table status on WhatsApp or other chats."
 msgstr ""
-"Genera un messaggio per condividere lo status dei tavoli su WhatsApp o altre "
-"chats."
+"Genera un messaggio per condividere lo stato dei tavoli su WhatsApp o altre "
+"chat."
 
 msgid "Generate"
 msgstr "Genera"
@@ -7294,17 +7295,17 @@ msgid ""
 "Copy the command and paste it in the Telegram group. The bot will confirm "
 "the connection."
 msgstr ""
-"Copia il comando e incollalo nel gruppo Telegram. Il bot confermerà la "
-"connessione."
+"Copia il comando e incollalo nel gruppo Telegram. Il bot confermerà il "
+"collegamento."
 
 msgid "Use /tables in the group to see the upcoming tables and events."
 msgstr "Usa /tables nel gruppo per vedere i prossimi tavoli ed eventi."
 
 msgid "Connected groups"
-msgstr "Gruppi connessi"
+msgstr "Gruppi collegati"
 
 msgid "Disconnect this group?"
-msgstr "Disconnettere questo gruppo?"
+msgstr "Scollegare questo gruppo?"
 
 msgid "Add a new group"
 msgstr "Aggiungi un nuovo gruppo"
@@ -7358,7 +7359,7 @@ msgid "Show the upcoming tables and events of this location."
 msgstr "Mostra i prossimi tavoli ed eventi di questa associazione."
 
 msgid "Post a button that opens the booking app."
-msgstr "Pubblica un bottone che apre l’app di prenotazione."
+msgstr "Pubblica un pulsante che apre l’app di prenotazione."
 
 msgid "Copied"
 msgstr "Copiato"
@@ -7367,13 +7368,13 @@ msgid "Generating…"
 msgstr "Generazione in corso…"
 
 msgid "the bot"
-msgstr "the bot"
+msgstr "il bot"
 
 msgid "Error generating token."
 msgstr "Errore nella generazione del token."
 
 msgid "Network error. Please try again."
-msgstr "Network error. Si prega di riprovare."
+msgstr "Errore di rete. Riprova."
 
 msgid "Embed the upcoming tables of your location on any website."
 msgstr ""
@@ -7397,9 +7398,9 @@ msgstr ""
 "associazione."
 
 #, python-format
-msgid "Your location slug is <strong>%(slug)s</strong> — do not change it."
+msgid "Your location slug is <strong>%(slug)s</strong>: do not change it."
 msgstr ""
-"Lo slug della tua associazione è <strong>%(slug)s</strong> — non modificarlo."
+"Lo slug della tua associazione è <strong>%(slug)s</strong>: non modificarlo."
 
 msgid "Supported attributes: data-location, data-lang (default: it)."
 msgstr "Attributi supportati: data-location, data-lang (default: it)."
@@ -7429,7 +7430,7 @@ msgid ""
 msgstr ""
 "Per diventare socio devi firmare questi documenti: quelli online subito dopo "
 "aver inviato la richiesta, gli altri stampati, firmati e consegnati. Li "
-"ritrovi tutti nella pagina delle tue iscrizioni."
+"ritrovi tutti nella pagina delle tue adesioni."
 
 msgid "you sign it online right after the request"
 msgstr "lo firmi online subito dopo la richiesta"
@@ -7691,7 +7692,7 @@ msgid "Could not apply the crop. Try again or use the original image."
 msgstr "Impossibile applicare il ritaglio. Riprova o usa l'immagine originale."
 
 msgid "Danger Zone"
-msgstr "Zona Pericolosa"
+msgstr "Zona pericolosa"
 
 msgid "Contact us"
 msgstr "Contattaci"
@@ -8041,11 +8042,11 @@ msgstr "Open source e guidato dalla community"
 
 msgid ""
 "The code is open source, maintained by volunteers who love board games. Have "
-"a feature request? Your voice matters — the platform evolves based on what "
+"a feature request? Your voice matters: the platform evolves based on what "
 "clubs actually need."
 msgstr ""
 "Il codice è open source, mantenuto da volontari appassionati di giochi da "
-"tavolo. Hai un'idea per una nuova funzionalità? La tua voce conta — la "
+"tavolo. Hai un'idea per una nuova funzionalità? La tua voce conta: la "
 "piattaforma evolve in base a ciò di cui i club hanno davvero bisogno."
 
 msgid "Our community"
@@ -8058,7 +8059,7 @@ msgid "Real clubs, real players, real game nights."
 msgstr "Associazioni, persone e serate di gioco vere."
 
 msgid "clubs"
-msgstr "associazioni e clubs"
+msgstr "associazioni e club"
 
 msgid "activities created"
 msgstr "attività create"
@@ -8096,7 +8097,7 @@ msgstr "Gestione soci"
 
 msgid ""
 "Manage your members' registry, track membership validity periods, handle "
-"join requests and approvals — all in one place."
+"join requests and approvals, all in one place."
 msgstr ""
 "Gestisci il libro soci, controlla le scadenze delle adesioni, le richieste e "
 "le approvazioni, tutto in un unico posto."
@@ -8116,12 +8117,12 @@ msgid "See example"
 msgstr "Vedi esempio"
 
 msgid ""
-"Catalog every game your club owns — or that members bring along. Track who "
+"Catalog every game your club owns or that members bring along. Track who "
 "owns what and where it's stored, and export the full list as a CSV anytime."
 msgstr ""
-"Cataloga ogni gioco della tua associazione — o che i soci portano con sé. "
-"Tieni traccia di chi possiede cosa e dove è conservato, ed esporta l'elenco "
-"completo in CSV in qualsiasi momento."
+"Cataloga tutti i giochi della tua associazione e quelli che i soci portano "
+"con sé. Tieni traccia di chi possiede cosa e dove è conservato, ed esporta "
+"l'elenco completo in CSV in qualsiasi momento."
 
 msgid "Live schedule on your website"
 msgstr "Calendario eventi in tempo reale sul tuo sito"
@@ -8153,13 +8154,13 @@ msgstr "Calendario tavoli fisici"
 msgid ""
 "See all your club's physical tables in a weekly calendar view. Sessions are "
 "automatically assigned to available tables based on time slots. Managers can "
-"mark tables as reserved for specific groups — keeping planning clear and "
+"mark tables as reserved for specific groups, keeping planning clear and "
 "conflicts to a minimum."
 msgstr ""
 "Visualizza tutti i tavoli fisici del tuo circolo in una vista calendario "
 "settimanale. Le sessioni vengono assegnate automaticamente ai tavoli "
 "disponibili in base agli orari. I gestori possono segnare i tavoli come "
-"riservati per gruppi specifici — per una pianificazione chiara e senza "
+"riservati a gruppi specifici, per una pianificazione chiara e senza "
 "sovrapposizioni."
 
 msgid "Tournaments"
@@ -8169,10 +8170,10 @@ msgid "Coming soon"
 msgstr "Prossimamente"
 
 msgid ""
-"Full tournament management is on the roadmap — brackets, standings, rounds. "
+"Full tournament management is on the roadmap: brackets, standings, rounds. "
 "Stay tuned!"
 msgstr ""
-"La gestione completa dei tornei è in programma — tabelloni, classifiche, "
+"La gestione completa dei tornei è in programma: tabelloni, classifiche, "
 "turni. Restate sintonizzati!"
 
 msgid "Have questions?"
@@ -8198,7 +8199,7 @@ msgid "Preview coming soon"
 msgstr "Anteprima in arrivo"
 
 msgid "We'd love to hear from you! Fill out this form to get in touch."
-msgstr "Ci piacerebbe sentirti! Compila questo form per contattarci."
+msgstr "Ci piacerebbe sentirti! Compila questo modulo per contattarci."
 
 msgid "Send message"
 msgstr "Invia messaggio"
@@ -8213,10 +8214,10 @@ msgid "All your game nights, in one place"
 msgstr "Tutte le vostre serate ludiche, in un unico posto"
 
 msgid ""
-"Find associations, tables and game nights near you — or bring your club "
+"Find associations, tables and game nights near you, or bring your club "
 "online for free."
 msgstr ""
-"Trova associazioni, tavoli e serate giochi vicino a te — oppure porta online "
+"Trova associazioni, tavoli e serate giochi vicino a te, oppure porta online "
 "la tua associazione gratuitamente."
 
 msgid "Find your club"
@@ -8278,9 +8279,6 @@ msgstr "Più info"
 
 msgid "Create a table"
 msgstr "Crea un tavolo"
-
-msgid "Login"
-msgstr "Login"
 
 msgid "to see the activities of the locations you follow."
 msgstr "per vedere le attività delle associazioni che segui."
@@ -8471,9 +8469,9 @@ msgid "This table is closed"
 msgstr "Questo tavolo è chiuso"
 
 msgid "Add to Calendar"
-msgstr "Aggiungi al Calendario"
+msgstr "Aggiungi al calendario"
 
-msgid "Login to join table"
+msgid "Log in to join the table"
 msgstr "Accedi per unirti al tavolo"
 
 msgid "Table is full"
@@ -8498,7 +8496,7 @@ msgid "Enable the leaderboard"
 msgstr "Attiva la classifica"
 
 msgid "Create Leaderboard"
-msgstr "Crea Classifica"
+msgstr "Crea classifica"
 
 msgid "Leaderboard not created yet."
 msgstr "Classifica non ancora creata."
@@ -8668,10 +8666,10 @@ msgid "You have no guests yet."
 msgstr "Non hai ancora ospiti."
 
 msgid "external gamer"
-msgstr "gamer anonimo"
+msgstr "giocatore esterno"
 
 msgid "external gamers"
-msgstr "gamers anonimi"
+msgstr "giocatori esterni"
 
 msgid "Open seat"
 msgstr "Posto disponibile"
@@ -8727,11 +8725,6 @@ msgid "Without a title, the table uses the game's name (or «Game TBD»)."
 msgstr ""
 "Senza titolo il tavolo usa il nome del gioco (oppure «Gioco da decidere»)."
 
-msgid "No seat limit — anyone can join and no empty seats are shown."
-msgstr ""
-"Nessun limite di posti — chiunque può iscriversi e non vengono mostrati "
-"posti liberi."
-
 msgid "Join this table as a player"
 msgstr "Unisciti a questo tavolo dopo la creazione"
 
@@ -8768,8 +8761,8 @@ msgid "This table is closed and cannot be deleted."
 msgstr "Questo tavolo è chiuso e non può essere eliminato."
 
 #, python-brace-format
-msgid "{game} (default) — e.g. Introductory game"
-msgstr "{game} (predefinito) — es. Partita introduttiva"
+msgid "{game} (default), e.g. Introductory game"
+msgstr "{game} (predefinito), es. Partita introduttiva"
 
 msgid "players"
 msgstr "giocatori"
@@ -8778,13 +8771,13 @@ msgid "up to"
 msgstr "fino a"
 
 #, python-brace-format
-msgid "{game} is designed for {players} — you can still change these numbers."
+msgid "{game} is designed for {players}: you can still change these numbers."
 msgstr ""
-"{game} è pensato per {players} — puoi comunque modificare questi numeri."
+"{game} è pensato per {players}: puoi comunque modificare questi numeri."
 
 #, python-brace-format
-msgid "{game} takes about {playtime} — you can still change the duration."
-msgstr "{game} dura circa {playtime} — puoi comunque modificare la durata."
+msgid "{game} takes about {playtime}: you can still change the duration."
+msgstr "{game} dura circa {playtime}: puoi comunque modificare la durata."
 
 msgid "Publishing..."
 msgstr "Pubblicazione in corso..."
@@ -9150,7 +9143,7 @@ msgid "Conventions, tournaments and game days near you."
 msgstr "Fiere, tornei e giornate di gioco vicino a te."
 
 msgid "Fairs and festivals that gather several events."
-msgstr "Fiere e festival che raccolgono più eventi."
+msgstr "Fiere e manifestazioni che raccolgono più eventi."
 
 msgid "Find events, game tables and festivals on Board Gamers."
 msgstr "Trova eventi, tavoli di gioco e manifestazioni su Board Gamers."
@@ -9277,7 +9270,7 @@ msgid "Your dates were saved."
 msgstr "Le tue giornate sono state salvate."
 
 msgid "You are already registered for this event."
-msgstr "Sei già iscritto a questo evento."
+msgstr "Partecipi già a questo evento."
 
 msgid "Your participation was cancelled."
 msgstr "La tua partecipazione è stata annullata."
@@ -9310,8 +9303,8 @@ msgstr ""
 #, python-format
 msgid "%(n)s registered participant will lose access."
 msgid_plural "%(n)s registered participants will lose access."
-msgstr[0] "%(n)s iscritto perderà l'accesso."
-msgstr[1] "%(n)s iscritti perderanno l'accesso."
+msgstr[0] "%(n)s partecipante perderà l'accesso."
+msgstr[1] "%(n)s partecipanti perderanno l'accesso."
 
 #, python-format
 msgid "%(n)s table is scheduled."
@@ -9389,14 +9382,14 @@ msgstr "Impostazioni della ludoteca salvate."
 
 #, python-format
 msgid "Game «%(name)s» added to the library."
-msgstr "Gioco %(name)s aggiunto alla ludoteca"
+msgstr "Gioco «%(name)s» aggiunto alla ludoteca."
 
 msgid "Game updated."
 msgstr "Gioco aggiornato."
 
 #, python-format
 msgid "Game «%(name)s» removed from the library."
-msgstr "Gioco %(name)s rimosso dalla ludoteca"
+msgstr "Gioco «%(name)s» rimosso dalla ludoteca."
 
 msgid "Tag added."
 msgstr "Tag aggiunto."
@@ -9455,13 +9448,13 @@ msgid "Ownership transferred to %(name)s."
 msgstr "Titolarità trasferita a %(name)s."
 
 msgid "Registration is closed."
-msgstr "Le iscrizioni sono chiuse."
+msgstr "Non è più possibile partecipare."
 
 msgid ""
 "You are still attending on the days of your tables or initiatives: leave "
 "them or cancel there."
 msgstr ""
-"Resti iscritto nelle giornate dei tuoi tavoli o delle tue iniziative: "
+"Partecipi ancora nelle giornate dei tuoi tavoli o delle tue iniziative: "
 "lasciali o annulla la partecipazione lì."
 
 msgid "This festival has no upcoming dates for new initiatives."
@@ -9784,8 +9777,8 @@ msgid ""
 "The members of this location changed since the preview. Check it again "
 "before confirming."
 msgstr ""
-"I soci di questa sede sono cambiati dopo l’anteprima. Ricontrollala prima di "
-"confermare."
+"I soci di questa associazione sono cambiati dopo l’anteprima. Ricontrollala "
+"prima di confermare."
 
 #, python-format
 msgid "%(n)d new member"
@@ -9935,7 +9928,7 @@ msgstr "Chi vince di più a %(game)s presso %(name)s."
 
 #, python-format
 msgid "Add Game – %(name)s"
-msgstr "Aggiungi Gioco - %(name)s"
+msgstr "Aggiungi gioco – %(name)s"
 
 msgid "Game updated successfully."
 msgstr "Gioco aggiornato con successo."
@@ -9991,11 +9984,11 @@ msgstr "Postazione di «%(title)s» aggiornata."
 
 #, python-format
 msgid "Widget – %(name)s"
-msgstr "Widget - %(name)s"
+msgstr "Widget – %(name)s"
 
 #, python-format
 msgid "Telegram – %(name)s"
-msgstr "Telegram - %(name)s"
+msgstr "Telegram – %(name)s"
 
 #, python-format
 msgid "Table summary – %(name)s"
@@ -10020,7 +10013,7 @@ msgid "🟡 Full tables:"
 msgstr "🟡 Tavoli pieni:"
 
 msgid "🔴 Closed tables:"
-msgstr "🔴 Tavoli chiusi"
+msgstr "🔴 Tavoli chiusi:"
 
 msgid "No tables found for this period."
 msgstr "Non ci sono tavoli in questo periodo."
@@ -10037,16 +10030,12 @@ msgid "Calendar – %(name)s"
 msgstr "Calendario – %(name)s"
 
 #, python-format
-msgid "Membership documents %(name)s - Boardgamers.com"
-msgstr "Documenti di adesione %(name)s - Boardgamers.com"
-
-#, python-format
 msgid "Document %(name)s saved."
 msgstr "Documento %(name)s salvato."
 
 #, python-format
-msgid "Sign %(document)s - %(name)s"
-msgstr "Firma %(document)s - %(name)s"
+msgid "Sign %(document)s – %(name)s"
+msgstr "Firma %(document)s – %(name)s"
 
 msgid "This document is already signed."
 msgstr "Questo documento è già firmato."
@@ -10060,15 +10049,14 @@ msgstr "Documento %(name)s firmato."
 
 msgid "Request a membership first: you sign the documents as part of it."
 msgstr ""
-"Prima richiedi l'iscrizione: i documenti si firmano come parte della "
-"richiesta."
+"Prima richiedi l'adesione: i documenti si firmano come parte della richiesta."
 
 msgid ""
 "Add a pending or active membership to this member before collecting "
 "signatures."
 msgstr ""
-"Aggiungi un'iscrizione in attesa o attiva a questo socio prima di "
-"raccogliere firme."
+"Aggiungi un'adesione in attesa o attiva a questo socio prima di raccogliere "
+"firme."
 
 msgid "Signed document deleted."
 msgstr "Documento firmato eliminato."
@@ -10220,7 +10208,7 @@ msgid "Hi! The suggested mode for the game \"%(game)s\" should be: "
 msgstr "Ciao! La modalità suggerita del gioco \"%(game)s\" dovrebbe essere: "
 
 msgid ""
-"Contact the boardgamers team: reports, suggestions or questions about the "
+"Contact the Board-Gamers team: reports, suggestions or questions about the "
 "platform."
 msgstr ""
 "Contatta il team di Board-Gamers: segnalazioni, suggerimenti o domande sulla "
@@ -10429,7 +10417,7 @@ msgid "Linking the event to a festival you take part in"
 msgstr "Collegare l'evento a una manifestazione a cui partecipi"
 
 msgid "Organize events for your community"
-msgstr "Organizza eventi per la tua comunità"
+msgstr "Organizza eventi per la tua community"
 
 msgid ""
 "From a game night at your location to events over several days: create it in "
