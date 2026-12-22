@@ -13,11 +13,6 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name="event",
             name="free_play",
-            field=models.BooleanField(
-                db_default=False,
-                default=False,
-                help_text="On: you prepare no tables, the participants propose them. Off: you prepare the tables, and you are reminded while there are none.",
-                verbose_name="Free play",
-            ),
+            field=models.BooleanField(db_default=False, default=False, verbose_name="Free play"),
         ),
     ]

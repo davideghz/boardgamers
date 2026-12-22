@@ -65,7 +65,7 @@ class EventTableBookingTest(TestCase):
         self.assertNotContains(response, 'Tickets')
 
     def _post_data(self, **extra):
-        return {'name': self.event.name, 'leaderboard_enabled': 'on', **extra}
+        return {'name': self.event.name, 'leaderboard_enabled': 'on', 'tables_mode': 'none', **extra}
 
     def test_manager_toggles_booking_and_sets_button(self):
         self.client.force_login(self.owner.user)

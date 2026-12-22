@@ -1129,12 +1129,42 @@ class EventManageDataForm(EventForm):
 
     class Meta(EventForm.Meta):
         fields = EventForm.Meta.fields + [
-            'leaderboard_enabled', 'table_booking_enabled', 'free_play', 'participation_enabled', 'show_participants',
+            'leaderboard_enabled', 'tables_mode', 'participation_enabled', 'show_participants',
             'comments_enabled', 'custom_button_title', 'custom_button_subtitle', 'custom_button_url']
+
+    # «Tavoli dell'evento» (Event.tables_mode), shown by locations/_permission_choices.html
+    tables_mode = ChoiceField(label=_('Event tables'), choices=Event.TABLES_MODE_CHOICES)
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['custom_button_url'].widget.attrs['placeholder'] = 'https://'
+        self.initial['tables_mode'] = self.instance.tables_mode
+        if not self.instance.organizer_location_id:  # only its table staff creates tables
+            self.fields['tables_mode'].choices = [
+                choice for choice in Event.TABLES_MODE_CHOICES if choice[0] != Event.TABLES_PARTICIPANTS]
+
+    @property
+    def tables_mode_options(self):
+        field = self['tables_mode']
+        participants = _('Free play: you prepare none, the participants create them and the others book a seat. '
+                         'No reminder.')
+        if not self.instance.participants_create_tables:
+            participants = format_lazy('{} {}', participants, _(
+                'Now they cannot create tables: with this choice anyone can.'))
+        helps = {
+            Event.TABLES_ORGANIZERS: _('The program is yours, and you are reminded while it has no tables. '
+                                       '«Who creates tables» says whether others can add theirs.'),
+            Event.TABLES_PARTICIPANTS: participants,
+            Event.TABLES_NONE: _('For a fair, or an evening without tables to book. The tables you create, or already '
+                                 'created, stay internal: only the managers see them.'),
+        }
+        return [{'value': value, 'label': label, 'help': helps[value], 'checked': value == field.value()}
+                for value, label in self.fields['tables_mode'].choices]
+
+    def save(self, commit=True):
+        if 'tables_mode' in self.cleaned_data:
+            self.instance.set_tables_mode(self.cleaned_data['tables_mode'])
+        return super().save(commit)
 
     def clean(self):
         cleaned_data = super().clean()
@@ -1231,14 +1261,14 @@ class OrganizedEventForm(EventVenueForm, EventManageDataForm):
 
     class Meta(EventManageDataForm.Meta):
         fields = ['name', 'type', 'description', 'cover', 'venue_location', 'layout_mode', 'venue_name', 'address', 'city',
-                  'latitude', 'longitude', 'phone', 'email', 'leaderboard_enabled', 'table_booking_enabled',
-                  'free_play', 'participation_enabled', 'show_participants', 'comments_enabled', 'custom_button_title',
+                  'latitude', 'longitude', 'phone', 'email', 'leaderboard_enabled', 'tables_mode',
+                  'participation_enabled', 'show_participants', 'comments_enabled', 'custom_button_title',
                   'custom_button_subtitle', 'custom_button_url']
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         if not self.instance.pk:
-            for name in ('layout_mode', 'leaderboard_enabled', 'table_booking_enabled', 'free_play',
+            for name in ('layout_mode', 'leaderboard_enabled', 'tables_mode',
                          'participation_enabled', 'show_participants', 'comments_enabled', 'custom_button_title',
                          'custom_button_subtitle', 'custom_button_url'):
                 self.fields.pop(name)

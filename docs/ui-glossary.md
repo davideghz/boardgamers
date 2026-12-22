@@ -17,6 +17,7 @@ they are ambiguous in English too; the URLs (`/locations/`, `/events/`, …) don
 | `Location.creator` | **Titolare** | Owner | The titolare is one of the gestori. «Trasferisci la titolarità». **Proprietario** is the owner of a game in the ludoteca. |
 | `Location.managers`, `Event.managers` | **Gestore**, plural **Gestori** | Manager, managers, admin | «Solo i gestori» covers the titolare too. |
 | `Event.allowed_table_creators` | **Staff dei tavoli** | Admin tavoli, gestori dei tavoli, table creators | Volunteers, demonstrators, guest game masters: they create tables in an event and run their own. «Chi crea i tavoli» is the event's choice (`table_creation_permission`), «Chiunque» by default. |
+| `Event.tables_mode` | **Tavoli dell'evento**: Li preparate voi, Li propongono i partecipanti, Nessun tavolo prenotabile | Tavoli aperti al pubblico (as a setting) | One choice in the event's data form over `table_booking_enabled` and `free_play`. |
 | `Event.free_play` | **Gioco libero** | Serata libera, senza programma | The organizers prepare no tables, the participants propose them: the event leaves the reminder of events without tables («Scegli il gioco libero» from its empty «Tavoli»). An initiative of a festival without bookable tables nor library is «Gioco libero» too. |
 | `Member` | **Socio** | Associato/a, membro | |
 | `Membership` | **Adesione** | Membership, iscrizione | «Diventa socio», «Richiedi l’adesione», «Le mie adesioni», «Libro soci». |

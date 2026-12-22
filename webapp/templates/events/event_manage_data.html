@@ -83,11 +83,10 @@
       {% field_errors form.email %}
     </div>
 
-    {# ── Leaderboard, tables open to the public, free play, participation, participants, comments: switches (components/switch_field.html) ── #}
+    {# ── Leaderboard, tables, participation, participants, comments (components/switch_field.html) ── #}
     {% trans "Leaderboard in the event tables" as title %}{% trans "When off, the tables of this event don't show the leaderboard and nobody can fill it in." as help %}
     {% include "components/switch_field.html" with field=form.leaderboard_enabled title=title help=help only %}
-    {% include "events/_table_booking_toggle.html" with field=form.table_booking_enabled only %}
-    {% include "components/switch_field.html" with field=form.free_play only %}
+    {% include "locations/_permission_choices.html" with field=form.tables_mode options=form.tables_mode_options label=form.tables_mode.label only %}
     {% include "components/switch_field.html" with field=form.participation_enabled only %}
     {% include "components/switch_field.html" with field=form.show_participants only %}
     {% include "components/switch_field.html" with field=form.comments_enabled only %}

@@ -75,7 +75,9 @@ def manager_todo(location_ids):
 
 def events_without_tables(today):
     """The published events with a day from `today` whose tables are open to the public but still
-    none: not those without tables by choice, tables closed to the public or free play."""
+    none: not those without tables by choice, tables closed to the public or free play
+    (`Event.is_free_play`)."""
     upcoming = Exists(EventDate.objects.filter(event_id=OuterRef('pk'), date__gte=today))
-    return Event.objects.filter(upcoming, status=Event.PUBLISHED, table_booking_enabled=True, free_play=False,
-                                tables__isnull=True)
+    return Event.objects.filter(
+        upcoming, status=Event.PUBLISHED, table_booking_enabled=True, tables__isnull=True,
+    ).exclude(free_play=True, table_creation_permission__in=Event.PARTICIPANTS_CREATE)

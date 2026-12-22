@@ -2516,6 +2516,7 @@ class Event(VenueMixin, ScheduleMixin, CancellableModel, DateTimeModel, ModelMet
         (Location.PERM_MEMBERS_ONLY, _('Members, table staff and managers')),
         (Location.PERM_ANYONE, _('Anyone')),
     ]
+    PARTICIPANTS_CREATE = (Location.PERM_MEMBERS_ONLY, Location.PERM_ANYONE)
     table_creation_permission = models.CharField(
         max_length=20, choices=TABLE_CREATION_CHOICES, default=Location.PERM_ANYONE,
         db_default=Location.PERM_ANYONE, verbose_name=_('Who can create tables'))
@@ -2530,13 +2531,17 @@ class Event(VenueMixin, ScheduleMixin, CancellableModel, DateTimeModel, ModelMet
     # no link to it.
     table_booking_enabled = models.BooleanField(
         default=True, db_default=True, verbose_name=_('Table booking'))
-    # On: the organizers prepare no tables, the participants propose them (as
-    # `table_creation_permission` lets them): an empty program is the plan, not a gap
-    # (services/manager_todo.py), and the event's pages say so
-    free_play = models.BooleanField(
-        default=False, db_default=False, verbose_name=_('Free play'),
-        help_text=_('On: you prepare no tables, the participants propose them. '
-                    'Off: you prepare the tables, and you are reminded while there are none.'))
+    # On: the organizers prepare no tables, the participants propose them (`is_free_play`): an empty
+    # program is the plan, not a gap (services/manager_todo.py), and the event's pages say so
+    free_play = models.BooleanField(default=False, db_default=False, verbose_name=_('Free play'))
+    # «Tavoli dell'evento»: one choice over the two fields above (`tables_mode`, `set_tables_mode`)
+    TABLES_ORGANIZERS, TABLES_PARTICIPANTS, TABLES_NONE = 'organizers', 'participants', 'none'
+    TABLES_MODE_CHOICES = [
+        (TABLES_ORGANIZERS, _('You prepare them')),
+        (TABLES_PARTICIPANTS, _('The participants propose them')),
+        (TABLES_NONE, _('No bookable tables')),
+    ]
+    TABLES_MODE_FIELDS = ('table_booking_enabled', 'free_play', 'table_creation_permission')
     # Off: no «Partecipa» on its page, which only informs; the tables open to the public stay bookable
     participation_enabled = models.BooleanField(
         default=True, db_default=True, verbose_name=_('Participation'),
@@ -2822,9 +2827,29 @@ class Event(VenueMixin, ScheduleMixin, CancellableModel, DateTimeModel, ModelMet
         return self.status == self.PUBLISHED
 
     @property
+    def participants_create_tables(self):
+        """Whether who creates tables goes beyond the managers and the table staff."""
+        return bool(self.organizer_location_id) and self.table_creation_permission in self.PARTICIPANTS_CREATE
+
+    @property
     def is_free_play(self):
-        """`free_play` while the tables are open to the public: closed, only the managers create them."""
-        return self.free_play and self.table_booking_enabled
+        """`free_play` while the participants can propose tables: they are open to the public, and
+        not only the managers or the table staff create them."""
+        return self.free_play and self.table_booking_enabled and self.participants_create_tables
+
+    @property
+    def tables_mode(self):
+        if not self.table_booking_enabled:
+            return self.TABLES_NONE
+        return self.TABLES_PARTICIPANTS if self.is_free_play else self.TABLES_ORGANIZERS
+
+    def set_tables_mode(self, mode):
+        """Set the fields behind `tables_mode`, unsaved (TABLES_MODE_FIELDS). Participants who could
+        not create tables may, once they are the ones to propose them."""
+        self.table_booking_enabled = mode != self.TABLES_NONE
+        self.free_play = mode == self.TABLES_PARTICIPANTS
+        if self.free_play and not self.participants_create_tables:
+            self.table_creation_permission = Location.PERM_ANYONE
 
     @property
     def uses_location_library(self):

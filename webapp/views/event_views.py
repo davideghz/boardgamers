@@ -1240,19 +1240,18 @@ class EventUnpublishView(EventManagerMixin, View):
 
 
 class EventFreePlayView(EventManagerMixin, View):
-    """Set from the event page's empty «Tavoli» whether the participants propose the tables
-    (`Event.free_play`): «Gioco libero», or back to a program the organizers prepare."""
+    """«Scegli il gioco libero» from the event page's empty «Tavoli»: the participants propose the
+    tables (`Event.tables_mode`, which the event's data form changes too)."""
 
     def post(self, request, slug):
         event = self._get_event()
-        free_play = request.POST.get('free_play') == '1'
-        if event.free_play != free_play:
-            event.free_play = free_play
-            event.save(update_fields=['free_play', 'updated_at'])
-        if free_play:
-            messages.success(request, _('Free play: the participants propose the tables.'))
-        else:
-            messages.success(request, _('You prepare the tables: you are reminded while there are none.'))
+        if not event.organizer_location_id:  # only its table staff creates tables
+            raise Http404
+        opened = not event.participants_create_tables
+        event.set_tables_mode(Event.TABLES_PARTICIPANTS)
+        event.save(update_fields=[*Event.TABLES_MODE_FIELDS, 'updated_at'])
+        messages.success(request, _('Free play: the participants propose the tables. Now anyone can create them.')
+                         if opened else _('Free play: the participants propose the tables.'))
         return redirect(reverse('event_detail', args=[slug]) + '#event-tables')
 
 

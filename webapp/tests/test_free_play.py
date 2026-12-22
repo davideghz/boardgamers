@@ -4,7 +4,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from webapp.models import Event, EventDate, Table
+from webapp.models import Event, EventDate, Location, Table
 from webapp.services.duplication import DUPLICATED_EVENT_FIELDS
 from webapp.services.manager_todo import EVENTS_WITHOUT_TABLES, manager_todo
 from webapp.services.ui_personas import seed_ui_personas
@@ -68,7 +68,7 @@ class FreePlayTest(TestCase):
     def test_managers_choose_free_play_from_the_empty_tables(self):
         response = self.get('manager', self.event_url())
         self.assertContains(response, italian('Choose free play'))
-        response = self.client.post(reverse('event-manage-free-play', args=[self.event.slug]), {'free_play': '1'})
+        response = self.client.post(reverse('event-manage-free-play', args=[self.event.slug]))
         self.assertRedirects(response, self.event_url() + '#event-tables', fetch_redirect_response=False)
         self.event.refresh_from_db()
         self.assertTrue(self.event.free_play)
@@ -78,7 +78,7 @@ class FreePlayTest(TestCase):
 
     def test_only_managers_choose_free_play(self):
         self.client.force_login(self.data.profile('member').user)
-        response = self.client.post(reverse('event-manage-free-play', args=[self.event.slug]), {'free_play': '1'})
+        response = self.client.post(reverse('event-manage-free-play', args=[self.event.slug]))
         self.assertEqual(response.status_code, 403)
         self.event.refresh_from_db()
         self.assertFalse(self.event.free_play)
@@ -97,7 +97,7 @@ class FreePlayTest(TestCase):
         self.assertContains(player, reverse('event-table-create', args=[self.event.slug]))
         self.assertNotContains(player, italian('Choose free play'))
         # The program says so too, not «check back in a few days»
-        self.event.table_creation_permission = Event.TABLE_CREATION_STAFF
+        self.event.table_creation_permission = Location.PERM_MEMBERS_ONLY
         self.event.save(update_fields=['table_creation_permission'])
         program = self.get('player', reverse('event-program', args=[self.event.slug]))
         self.assertContains(program, italian('The organizers prepare no tables: the participants propose them.'))
@@ -108,6 +108,64 @@ class FreePlayTest(TestCase):
         self.event.free_play = True
         self.event.table_booking_enabled = False
         self.assertFalse(self.event.is_free_play)
+
+    def test_free_play_needs_a_rule_that_lets_the_participants_in(self):
+        self.event.free_play = True
+        for permission, mode in ((Location.PERM_ANYONE, Event.TABLES_PARTICIPANTS),
+                                 (Location.PERM_MEMBERS_ONLY, Event.TABLES_PARTICIPANTS),
+                                 (Event.TABLE_CREATION_STAFF, Event.TABLES_ORGANIZERS),
+                                 (Location.PERM_MANAGERS_ONLY, Event.TABLES_ORGANIZERS)):
+            with self.subTest(permission=permission):
+                self.event.table_creation_permission = permission
+                self.event.save()
+                self.assertEqual(self.event.tables_mode, mode)
+                # The organizers are reminded of the tables they are to prepare
+                self.assertEqual(self.without_tables() is None, mode == Event.TABLES_PARTICIPANTS)
+
+    def post_data(self, mode):
+        self.client.force_login(self.data.manager.user)
+        return self.client.post(reverse('event-manage-data', args=[self.event.slug]), {
+            'name': self.event.name, 'type': self.event.type, 'venue_mode': 'registered',
+            'venue_location': self.location.pk, 'layout_mode': self.event.layout_mode, 'tables_mode': mode})
+
+    def test_one_choice_sets_who_prepares_the_tables(self):
+        url = reverse('event-manage-data', args=[self.event.slug])
+        self.assertContains(self.get('manager', url), 'name="tables_mode" value="organizers" checked')
+        for mode, fields in ((Event.TABLES_PARTICIPANTS, (True, True)), (Event.TABLES_NONE, (False, False)),
+                             (Event.TABLES_ORGANIZERS, (True, False))):
+            with self.subTest(mode=mode):
+                self.assertEqual(self.post_data(mode).status_code, 302)
+                self.event.refresh_from_db()
+                self.assertEqual((self.event.table_booking_enabled, self.event.free_play), fields)
+                self.assertEqual(self.event.tables_mode, mode)
+                self.assertContains(self.get('manager', url), f'name="tables_mode" value="{mode}" checked')
+        self.assertIn('tables_mode', self.post_data('').context['form'].errors)
+
+    def test_choosing_free_play_opens_the_tables_to_the_participants(self):
+        warning = italian('Now they cannot create tables: with this choice anyone can.')
+        url = reverse('event-manage-data', args=[self.event.slug])
+        self.assertNotContains(self.get('manager', url), warning)
+        Event.objects.filter(pk=self.event.pk).update(table_creation_permission=Location.PERM_MANAGERS_ONLY)
+        self.assertContains(self.get('manager', url), warning)
+        self.post_data(Event.TABLES_PARTICIPANTS)
+        self.event.refresh_from_db()
+        self.assertTrue(self.event.is_free_play)
+        self.assertEqual(self.event.table_creation_permission, Location.PERM_ANYONE)
+        # A narrower rule that still lets participants in stays
+        Event.objects.filter(pk=self.event.pk).update(table_creation_permission=Location.PERM_MEMBERS_ONLY)
+        self.client.post(reverse('event-manage-free-play', args=[self.event.slug]))
+        self.event.refresh_from_db()
+        self.assertEqual(self.event.table_creation_permission, Location.PERM_MEMBERS_ONLY)
+
+    def test_an_event_without_a_location_has_no_free_play(self):
+        legacy = Event.objects.create(name='Vecchio evento', creator=self.data.manager, status=Event.PUBLISHED,
+                                      free_play=True)
+        self.assertFalse(legacy.is_free_play)
+        response = self.get('manager', reverse('event-manage-data', args=[legacy.slug]))
+        self.assertNotContains(response, 'name="tables_mode" value="participants"')
+        self.assertNotContains(self.get('manager', self.event_url(legacy)), italian('Choose free play'))
+        response = self.client.post(reverse('event-manage-free-play', args=[legacy.slug]))
+        self.assertEqual(response.status_code, 404)
 
     def test_a_table_ends_the_empty_state(self):
         Table.objects.create(title='Proposto', event=self.event, date=self.event.dates.first().date,

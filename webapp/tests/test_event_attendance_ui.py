@@ -1,6 +1,7 @@
 from django.test import TestCase
 from django.urls import reverse
 from django.utils.formats import date_format
+from django.utils.html import escape
 from django.utils.translation import override
 
 from webapp.models import EventParticipant
@@ -96,8 +97,9 @@ class TablesOpenToThePublicTest(TestCase):
     def test_the_option_explains_itself(self):
         self.client.force_login(self.data.manager.user)
         response = self.client.get(reverse('event-manage-data', args=[self.data.open_day.slug]))
-        self.assertContains(response, italian('Tables open to the public'))
-        self.assertContains(response, 'aria-describedby="id_table_booking_enabled_helptext"')
+        for label in ('Event tables', 'You prepare them', 'The participants propose them', 'No bookable tables'):
+            self.assertContains(response, escape(italian(label)))
+        self.assertContains(response, 'name="tables_mode" value="none" checked')
         self.assertNotContains(response, italian('Table booking'))
 
     def test_the_internal_program_says_its_tables_are_internal(self):

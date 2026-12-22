@@ -201,15 +201,19 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
   sovrappone»; the toggle chip «Solo i miei
   tavoli» lists all of the viewer's (there is no separate «I tuoi tavoli»), «+ Crea un tavolo qui»
   for who may, then the program for the grid and the areas. The header has no program button.
-  `Event.table_booking_enabled` is «Tavoli aperti al pubblico» (`events/_table_booking_toggle.html`):
-  whether the tables are public and bookable, not whether there are tables. Off, the managers
-  still create them in the «Programma interno», which says they are internal; nobody else sees
-  them, and they are left out of the activities and of the public attendance.
-  «Gioco libero» (`Event.free_play`, `is_free_play` while the tables are open to the public): the
-  organizers prepare no tables and the participants propose them. With no table yet, «Tavoli» says
-  so, with the reason or the login for who can't propose one; without it, its managers get «Scegli il
-  gioco libero» there (`event-manage-free-play`), else the reminder of events without tables, which
-  leads to the event when it is the only one and to «Eventi organizzati» filtered «Senza tavoli» when more.
+  «Tavoli dell'evento» in its data form is one choice (`Event.tables_mode`, `set_tables_mode`, shown
+  by `locations/_permission_choices.html`): «Li preparate voi», «Li propongono i partecipanti» (free
+  play), «Nessun tavolo prenotabile»; never two switches for the fields behind it.
+  `Event.table_booking_enabled` is whether the tables are public and bookable, not whether there are
+  tables. Off, the managers still create them in the «Programma interno», which says they are
+  internal; nobody else sees them, and they are left out of the activities and of the public
+  attendance. «Gioco libero» (`Event.free_play`; read `is_free_play`, true only while the
+  participants can create tables): the organizers prepare no tables and the participants propose
+  them. Choosing it opens «Chi crea i tavoli» to anyone when only the managers or the table staff
+  could. With no table yet, «Tavoli» says so, with the reason or the login for who can't propose
+  one; without it, its managers get «Scegli il gioco libero» there (`event-manage-free-play`), else
+  the reminder of events without tables, which leads to the event when it is the only one and to
+  «Eventi organizzati» filtered «Senza tavoli» when more.
   «Ludoteca» (`events/_event_library.html`), right after «Tavoli», is only for an event with a
   library of its own: one that uses its location's library shows none (the location's page has
   it). The number of games by the title, then at most `EVENT_PAGE_GAMES`
