@@ -492,11 +492,10 @@ class EventDetailView(EventPublicAccessMixin, CommentPostMixin, DetailView):
         if context['program_url']:
             context.update(tables_section(self.request, Table.objects.filter(event=event),
                                           [day.date for day in event_dates], today, user_profile))
-            context['can_create_event_table'] = bool(self.request.user.is_authenticated and (
-                self.request.user.is_superuser or event.can_create_table(user_profile)))
             # Without any yet, «Tavoli» says who creates them (events/_no_tables.html)
             context['event_has_tables'] = event.tables.exists()
-            context['event_table_access'] = event.table_creation_access(user_profile)
+            table_access = event.table_creation_access(user_profile)
+            context.update(can_create_event_table=table_access.allowed, event_table_access=table_access)
             context['program_label'] = _('Program as a grid, by area')
         context['meta'] = event.as_meta(self.request)
         event_data = event.structured_data(self.request)
@@ -1010,7 +1009,7 @@ def event_table_create_view(request, event_slug):
         messages.error(request, _("This event has no tables."), extra_tags="danger")
         return redirect('event_detail', slug=event_slug)
 
-    if not event.can_create_table(user_profile) and not request.user.is_superuser:
+    if not event.can_create_table(user_profile):
         messages.error(request, _("You don't have permission to create tables at this event."), extra_tags="danger")
         return redirect('event_detail', slug=event_slug)
 

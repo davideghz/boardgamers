@@ -2715,11 +2715,11 @@ class Event(VenueMixin, ScheduleMixin, CancellableModel, DateTimeModel, ModelMet
     # It can't be turned off while there are some (EventManageDataForm)
     table_booking_enabled = models.BooleanField(
         default=True, db_default=True, verbose_name=_('Table booking'))
-    # Off: no «Partecipa» on its page, which only informs; the tables open to the public stay bookable
+    # Off: no «Partecipa» on its page, which only informs; its tables, if it has them, stay bookable
     participation_enabled = models.BooleanField(
         default=True, db_default=True, verbose_name=_('Participation'),
         help_text=_('On: people say they attend with «Attend» on the event page. '
-                    'Off: the page only informs; the tables open to the public can still be booked.'))
+                    'Off: the page only informs; the event\'s tables can still be booked.'))
     # Off: the people attending (the list, the counts on its page, cards and rows) are for its
     # managers only, in the management panel
     show_participants = models.BooleanField(
@@ -2991,8 +2991,8 @@ class Event(VenueMixin, ScheduleMixin, CancellableModel, DateTimeModel, ModelMet
 
     def table_creation_access(self, user_profile):
         """Whether `user_profile` may create tables in this event, a `LocationAccess`: its managers
-        always; once it is published its table staff (a legacy event's always) and, per
-        `table_creation_rule`, the members of the organizing location or anyone who may join its
+        and the superusers always; once it is published its table staff (a legacy event's always) and,
+        per `table_creation_rule`, the members of the organizing location or anyone who may join its
         tables. Nobody in an event without tables."""
         if not self.table_booking_enabled:
             return LocationAccess(LocationAccess.NO_TABLES)
@@ -3000,6 +3000,8 @@ class Event(VenueMixin, ScheduleMixin, CancellableModel, DateTimeModel, ModelMet
             return LocationAccess(is_manager=True)
         if not user_profile:
             return LocationAccess(LocationAccess.LOGIN)
+        if user_profile.user.is_superuser:
+            return LocationAccess()
         if self.organizer_location_id and not self.is_published:
             return LocationAccess(LocationAccess.MANAGERS_ONLY)
         if self.allowed_table_creators.filter(pk=user_profile.pk).exists():
