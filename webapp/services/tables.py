@@ -19,8 +19,8 @@ from django.utils.translation import gettext_lazy as _
 
 from webapp.messages import MSG_VERIFY_EMAIL_BEFORE_PROCEEDING
 from webapp.models import (
-    Comment, CommentType, GameOutcome, Location, Member, Membership, Notification, NotificationType, Player,
-    ResultMode, Table, TableLink,
+    Comment, CommentType, GameOutcome, Location, LocationPerm, Member, Membership, Notification, NotificationType,
+    Player, ResultMode, Table, TableLink,
 )
 from webapp.services.duplication import inherited_image
 
@@ -49,11 +49,11 @@ JoinResult = namedtuple('JoinResult', 'player warnings')
 # ── Permissions ───────────────────────────────────────────────────────────────
 
 def is_table_host(profile, table):
-    """The managers of the table's location, or of its event."""
+    """The activities managers/staff of the table's location, or of its event."""
     if profile is None:
         return False
     if table.location_id:
-        return table.location.is_manager(profile)
+        return table.location.has_permission(profile, LocationPerm.ACTIVITIES)
     if table.event_id:
         return table.event.is_manager(profile)
     return False
@@ -149,7 +149,14 @@ def _comment_badges(comments, organizer_id, host):
         host_ids.add(host.creator_id)
         others = author_ids - {organizer_id, host.creator_id}
         if others:
-            host_ids.update(host.managers.filter(id__in=others).values_list('id', flat=True))
+            if isinstance(host, Location):
+                host_ids.update(
+                    host.manager_roles
+                    .filter(Location._perm_q(LocationPerm.ACTIVITIES), user_profile_id__in=others)
+                    .values_list('user_profile_id', flat=True)
+                )
+            else:
+                host_ids.update(host.managers.filter(id__in=others).values_list('id', flat=True))
     badges = {}
     for author_id in author_ids:
         if author_id == organizer_id:
@@ -227,7 +234,7 @@ def can_manage_roster(profile, table):
     if table.author_id == profile.id or profile.user.is_superuser:
         return True
     if table.location_id:
-        return table.location.is_manager(profile)
+        return table.location.has_permission(profile, LocationPerm.ACTIVITIES)
     if table.event_id:
         return table.event.is_manager(profile)
     return False
@@ -427,7 +434,7 @@ def can_edit_leaderboard(profile, table):
 
 def _may_join_restricted_location(profile, table):
     if table.event_id and table.event.organizer_location_id:
-        return table.event.organizer_location.can_join_events(profile)
+        return table.event.table_join_access(profile).allowed
     return not table.location or table.location.table_join_access(profile).allowed
 
 

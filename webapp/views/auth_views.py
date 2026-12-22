@@ -23,7 +23,7 @@ from meta.views import Meta
 from webapp import emails
 from webapp.forms import UserRegistrationForm, CustomPasswordResetForm, CustomSetPasswordForm
 from webapp.messages import MSG_EMAIL_VERIFICATION_CODE_SENT
-from webapp.services import email_verification
+from webapp.services import email_verification, follow_intent
 from webapp.tokens import email_verification_token_generator
 
 
@@ -67,7 +67,9 @@ class SignupView(generic.CreateView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context['next'] = get_next_url(self.request)
+        next_url = get_next_url(self.request)
+        context['next'] = next_url
+        context['follow_intent_location'] = follow_intent.get_follow_intent_location(self.request, next_url=next_url)
         context['meta'] = Meta(
             title=gettext_lazy("Register"),
             description=gettext_lazy("Join the community to find places to play and meet other players."),
@@ -76,13 +78,14 @@ class SignupView(generic.CreateView):
 
     def form_valid(self, form):
         next_url = get_next_url(self.request)
-        user, _profile = form.save(next_url=next_url)
+        clean_next = follow_intent.strip_follow_query(next_url)
+        user, _profile = form.save(next_url=clean_next)
         auth_login(self.request, user, backend='django.contrib.auth.backends.ModelBackend')
         messages.success(
             self.request,
             _("Account created! Enter the 6-digit code sent to your email to verify it."),
         )
-        return HttpResponseRedirect(get_verify_code_url(next_url))
+        return HttpResponseRedirect(get_verify_code_url(clean_next))
 
 
 # LOGIN AND LOGOUT
@@ -93,16 +96,18 @@ class CustomLoginView(LoginView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        next_url = get_next_url(self.request)
+        context['follow_intent_location'] = follow_intent.get_follow_intent_location(self.request, next_url=next_url)
         context['meta'] = Meta(
-            title=_("Login"),
+            title=_("Log in"),
             description=_("Access your account to manage your activities and profile."),
         )
         return context
 
     def get_success_url(self):
-        next_url = self.request.GET.get('next')
-        if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={self.request.get_host()}):
-            return next_url
+        next_url = get_next_url(self.request)
+        if next_url:
+            return follow_intent.strip_follow_query(next_url)
         return reverse("home")
 
 

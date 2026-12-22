@@ -36,7 +36,7 @@ class OptionalNameTest(TestCase):
     def edit(self, event, **data):
         return self.client.post(reverse('event-manage-data', args=[event.slug]), {
             'name': event.name, 'type': event.type, 'description': event.description, 'venue_mode': 'registered',
-            'venue_location': self.location.pk, 'tables_mode': 'organizers', **data})
+            'venue_location': self.location.pk, 'table_booking_enabled': 'on', **data})
 
     def test_without_a_name_the_type_names_it_in_the_sites_language(self):
         with translation.override('en'):  # created from the English site: the name is still Italian

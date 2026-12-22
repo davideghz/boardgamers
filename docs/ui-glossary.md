@@ -15,11 +15,10 @@ they are ambiguous in English too; the URLs (`/locations/`, `/events/`, …) don
 | `Network` (national networks) | **Rete nazionale**, plural **Reti nazionali** | Associazione nazionale | |
 | Who runs an event or a festival | **Organizzatore** | Owner, creator | |
 | `Location.creator` | **Titolare** | Owner | The titolare is one of the gestori. «Trasferisci la titolarità». **Proprietario** is the owner of a game in the ludoteca. |
-| `Location.managers`, `Event.managers` | **Gestore**, plural **Gestori** | Manager, managers, admin | «Solo i gestori» covers the titolare too. |
-| `Event.allowed_table_creators` | **Staff dei tavoli** | Admin tavoli, gestori dei tavoli, table creators | Volunteers, demonstrators, guest game masters: they create tables in an event and run their own. «Chi crea i tavoli» is the event's choice (`table_creation_permission`), «Chiunque» by default. |
-| `Event.tables_mode` | **Tavoli dell'evento**: Li preparate voi, Li propongono i partecipanti, Nessun tavolo prenotabile | Tavoli aperti al pubblico (as a setting) | One choice in the event's data form over `table_booking_enabled` and `free_play`. |
-| `Event.TABLE_CREATION_LOCATION` | **Come l'associazione** | Ereditato, predefinito | Who creates an event's tables, with the rule it gives now in brackets; any other choice is «Diverso per questo evento». |
-| `Event.free_play` | **Gioco libero** | Serata libera, senza programma | The organizers prepare no tables, the participants propose them: the event leaves the reminder of events without tables («Scegli il gioco libero» from its empty «Tavoli»). An initiative of a festival without bookable tables nor library is «Gioco libero» too. |
+| `Location.managers`, `Event.managers` | **Gestore**, plural **Gestori** | Manager, managers, admin | «Solo i gestori» covers the titolare too. Full management of the location (`is_full_manager=True`). |
+| `LocationManager` (`is_full_manager=False`) | **Staff** | Collaboratore, referente | Delegated access to 1–4 areas of the location (`Soci e adesioni`, `Ludoteca e prestiti`, `Attività e spazi`, `Comunicazione e info`). Distinct from **Staff dei tavoli**, which applies only to creating one's own tables inside a single event. |
+| `Event.allowed_table_creators` | **Staff dei tavoli** | Admin tavoli, gestori dei tavoli, table creators | Volunteers, demonstrators, guest game masters: they create tables in an event and run their own. They may do so, and join the event's tables, whatever its «Permessi dei tavoli». |
+| `Event.TABLES_AS_LOCATION` | **Come l'associazione** | Ereditato, predefinito | Who creates and who joins an event's tables («Permessi dei tavoli»), with the rule it gives now in brackets; any other choice is «Diverso per questo evento». |
 | `Member` | **Socio** | Associato/a, membro | |
 | `Membership` | **Adesione** | Membership, iscrizione | «Diventa socio», «Richiedi l’adesione», «Le mie adesioni», «Libro soci». |
 | Joining a table | **Iscriversi**, **iscrizione** | | Only for tables, never for membership. |
@@ -74,3 +73,9 @@ A button says in a few words what happens, in the glossary's words:
 - It doesn't repeat what the page already says: in the «Ludoteca» its settings are «Impostazioni»,
   even if the page they lead to is titled «Impostazioni della ludoteca».
 - About three words at most. What needs more goes on the page, next to the button, not on it.
+
+## Punctuation
+
+No em dashes (—) in the texts of the site, in English or in Italian: use a colon, a comma,
+parentheses or two sentences. An en dash (–) joins the parts of a title, a label or a range and
+stands for a missing value in a table. `test_copy_no_em_dash` checks it.

@@ -6,10 +6,10 @@
 
   {% url 'account-index' as account_url %}{% url 'location-create' as create_url %}
   {# "+ Crea" has no location entry: this is where who runs one adds another (the empty state, the first) #}
-  {% if owned_locations or managed_locations %}{% url 'location-create' as header_create_url %}{% endif %}
+  {% if owned_locations or managed_locations or staff_locations %}{% url 'location-create' as header_create_url %}{% endif %}
   {% page_header _("My Locations") back_url=account_url back_label=_("Account") action_label=_("Add location") action_url=header_create_url %}
 
-  {% if owned_locations or managed_locations %}
+  {% if owned_locations or managed_locations or staff_locations %}
     <div class="space-y-2">
 
       {# The rows of «Le associazioni che frequenti», with the tie as their note #}
@@ -18,6 +18,9 @@
       {% endfor %}
       {% for location in managed_locations %}
         {% include "components/location_row.html" with location=location role="manager" only %}
+      {% endfor %}
+      {% for location in staff_locations %}
+        {% include "components/location_row.html" with location=location role="staff" only %}
       {% endfor %}
 
     </div>

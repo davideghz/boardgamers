@@ -14,7 +14,7 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy as _, ngettext
 
 from webapp.models import (
-    Event, EventParticipant, Festival, FestivalDateParticipant, Notification, NotificationType, Player,
+    Event, EventParticipant, Festival, FestivalDateParticipant, LocationPerm, Notification, NotificationType, Player,
 )
 from webapp.services.festivals import set_festival
 from webapp.services.notification_emails import deliver
@@ -80,7 +80,7 @@ def festival_audience(festival, today=None):
 
 def _initiative_managers(event):
     location = event.organizer_location
-    return {location.creator_id, *location.managers.values_list('pk', flat=True)} - {None}
+    return {profile.pk for profile in location.managers_with_permission(LocationPerm.ACTIVITIES)}
 
 
 def _festival_managers(event, user):

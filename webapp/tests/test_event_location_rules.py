@@ -10,10 +10,11 @@ from django.utils.html import escape
 from webapp.models import Event, EventDate, Location, Table
 from webapp.services.event_overlaps import event_hours
 from webapp.services.manager_todo import events_without_tables
+from webapp.services.tables import TableActionError, join_table
 from webapp.services.ui_personas import seed_ui_personas
 from webapp.tests.test_location_table_access import italian
 
-FOLLOWS = Event.TABLE_CREATION_LOCATION
+FOLLOWS = Event.TABLES_AS_LOCATION
 MANAGERS, MEMBERS, ANYONE = Location.PERM_MANAGERS_ONLY, Location.PERM_MEMBERS_ONLY, Location.PERM_ANYONE
 
 
@@ -41,61 +42,88 @@ class EventRulesTestCase(TestCase):
 
 
 class EventFollowsLocationTest(EventRulesTestCase):
-    """An event's tables are created by whom the location says, unless the event chose otherwise
-    (`Event.table_creation_rule`), and its management pages say which rule holds."""
+    """Who creates and who joins an event's tables is as at the location, unless the event chose
+    otherwise (`Event.table_creation_rule`, `table_join_rule`); its management says which rule holds."""
 
     def test_the_management_says_the_rule_and_where_it_comes_from(self):
         page = reverse('event-manage-table-creators', args=[self.event.slug])
         panel = reverse('event-manage', args=[self.event.slug])
-        for permission, label in ((ANYONE, 'Anyone'), (MANAGERS, 'Managers only')):
+        for permission, label in ((ANYONE, 'Anyone'), (MANAGERS, 'Owners and managers only')):
             self.set_rules(permission)
             expected = escape(f"{italian('As the location')} ({italian(label)})")
             with self.subTest(permission=permission):
                 self.assertContains(self.get('manager', panel), expected)
                 response = self.get('manager', page)
                 self.assertContains(response, expected)
-                self.assertContains(response, 'value="location" checked')
-        self.assertContains(response, italian('Different for this event'))
-        self.client.post(page, {'table_creation_permission': ANYONE})
-        self.event.refresh_from_db()
-        self.assertEqual(self.event.table_creation_permission, ANYONE)
+                self.assertContains(response, 'value="location" checked', count=2)
+        self.assertContains(response, italian('Different for this event'), count=2)
+        self.event.allowed_table_creators.add(self.data.member)
+        self.assertContains(self.get('manager', panel), expected + ' · 1')
+        self.client.post(page, {'table_creation_permission': ANYONE, 'table_join_permission': FOLLOWS})
         self.assertNotContains(self.get('manager', panel), escape(italian('As the location')))
 
-    def test_free_play_ends_when_the_location_closes_its_tables(self):
-        self.set_rules(ANYONE, free_play=True)
-        self.assertTrue(self.event.is_free_play)
-        self.assertNotIn(self.event, events_without_tables(timezone.localdate()))
-        self.set_rules(MANAGERS)
-        self.assertEqual(self.event.tables_mode, Event.TABLES_ORGANIZERS)
-        self.assertIn(self.event, events_without_tables(timezone.localdate()))
-
-    def test_choosing_free_play_goes_back_to_the_location_when_that_is_enough(self):
-        for location, event, result in ((MEMBERS, MANAGERS, FOLLOWS), (ANYONE, MANAGERS, FOLLOWS),
-                                        (MANAGERS, FOLLOWS, ANYONE), (MEMBERS, FOLLOWS, FOLLOWS)):
+    def test_the_reminder_follows_the_location(self):
+        for location, event, reminded in ((ANYONE, FOLLOWS, False), (MEMBERS, FOLLOWS, False),
+                                          (MANAGERS, FOLLOWS, True), (ANYONE, MANAGERS, True),
+                                          (MANAGERS, ANYONE, False)):
             self.set_rules(location, event)
-            self.event.set_tables_mode(Event.TABLES_PARTICIPANTS)
             with self.subTest(location=location, event=event):
-                self.assertEqual(self.event.table_creation_permission, result)
-                self.assertTrue(self.event.is_free_play)
-        self.set_rules(MEMBERS, MANAGERS)
-        self.assertContains(
-            self.get('manager', reverse('event-manage-data', args=[self.event.slug])),
-            escape(italian('Now they cannot create tables: with this choice the members can, as at the location.')))
+                self.assertEqual(self.event in events_without_tables(timezone.localdate()), reminded)
+                self.assertEqual(self.event.participants_create_tables, not reminded)
+
+    def test_who_joins_the_tables(self):
+        """(events of the location, tables of the location, the event's choice) -> its rule."""
+        table = Table.objects.create(title='Tavolo', event=self.event, date=self.day, time=datetime.time(21))
+        member, outsider = self.data.member, self.data.newcomer
+        location = self.data.circolo  # the member's
+        Event.objects.filter(pk=self.event.pk).update(organizer_location=location, venue_location=location)
+        url = reverse('event_table_detail', args=[self.event.slug, table.slug])
+        for events, tables, choice, rule in (
+                (ANYONE, ANYONE, FOLLOWS, ANYONE), (ANYONE, MEMBERS, FOLLOWS, MEMBERS),
+                (ANYONE, MEMBERS, ANYONE, ANYONE), (ANYONE, ANYONE, MEMBERS, MEMBERS),
+                (MEMBERS, ANYONE, FOLLOWS, MEMBERS), (MEMBERS, ANYONE, ANYONE, MEMBERS)):
+            Location.objects.filter(pk=location.pk).update(event_join_permission=events, table_join_permission=tables)
+            Event.objects.filter(pk=self.event.pk).update(table_join_permission=choice, table_creation_permission=ANYONE)
+            event = Event.objects.get(pk=self.event.pk)
+            with self.subTest(events=events, tables=tables, choice=choice):
+                self.assertEqual(event.table_join_rule, rule)
+                self.assertTrue(event.table_join_access(member).allowed)
+                self.assertEqual(event.table_join_access(outsider).allowed, rule == ANYONE)
+                # Who cannot join a table does not open one
+                self.assertEqual(event.can_create_table(outsider), rule == ANYONE)
+                self.assertEqual(self.get('newcomer', url).context['table_join'].allowed, rule == ANYONE)
+                table = Table.objects.get(pk=table.pk)
+                if rule == MEMBERS:
+                    with self.assertRaises(TableActionError):
+                        join_table(outsider, table)
+                else:
+                    join_table(outsider, table)
+                    table.player_set.filter(user_profile=outsider).delete()
+
+    def test_the_table_staff_joins_where_only_the_members_do(self):
+        table = Table.objects.create(title='Tavolo', event=self.event, date=self.day, time=datetime.time(21))
+        Event.objects.filter(pk=self.event.pk).update(table_join_permission=MEMBERS)
+        event, guest = Event.objects.get(pk=self.event.pk), self.data.newcomer
+        self.assertFalse(event.table_join_access(guest).allowed)
+        event.allowed_table_creators.add(guest)  # a guest game master, not a member
+        self.assertTrue(event.table_join_access(guest).allowed)
+        join_table(guest, Table.objects.get(pk=table.pk))
+        self.assertFalse(event.table_join_access(None).allowed)
 
     def test_the_migration_lets_only_the_events_with_the_same_rule_follow(self):
-        migration = import_module('webapp.migrations.0151_event_tables_as_the_location')
-        cases = ((ANYONE, ANYONE, FOLLOWS), (MEMBERS, ANYONE, ANYONE), (ANYONE, MANAGERS, MANAGERS),
-                 (MANAGERS, Event.TABLE_CREATION_STAFF, Event.TABLE_CREATION_STAFF))
-        for location, event, result in cases:
+        migration = import_module('webapp.migrations.0152_event_table_permissions')
+        self.event.allowed_table_creators.add(self.data.member)
+        cases = ((ANYONE, ANYONE, FOLLOWS, ANYONE), (MEMBERS, ANYONE, ANYONE, ANYONE),
+                 (ANYONE, 'staff', MANAGERS, 'staff'), (MANAGERS, 'staff', FOLLOWS, 'staff'))
+        for location, event, result, back in cases:
             self.set_rules(location, event)
-            migration.follow_the_location(apps, None)
-            self.event.refresh_from_db()
             with self.subTest(location=location, event=event):
+                migration.follow_the_location(apps, None)
+                self.event.refresh_from_db()
                 self.assertEqual(self.event.table_creation_permission, result)
-        self.set_rules(MEMBERS)
-        migration.copy_the_location(apps, None)
-        self.event.refresh_from_db()
-        self.assertEqual(self.event.table_creation_permission, MEMBERS)
+                migration.copy_the_location(apps, None)
+                self.event.refresh_from_db()
+                self.assertEqual(self.event.table_creation_permission, back)
 
 
 class EventOverlapTest(EventRulesTestCase):

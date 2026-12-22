@@ -111,7 +111,7 @@ class CoverUploadFormsTest(TestCase):
             'name': 'Game club', 'description': 'Play together', 'address': 'Via Roma 1', 'city': 'Milano',
             'latitude': '45', 'longitude': '9', 'leaderboard_edit_days': 2, 'default_table_time': '21:00',
         }
-        self.event_data = {'name': 'Convention', 'description': 'Play together', 'tables_mode': 'organizers'}
+        self.event_data = {'name': 'Convention', 'description': 'Play together'}
         self.festival = Festival.objects.create(name='Festival', venue_location=self.location)
         self.festival.managers.add(self.owner)
         self.festival_data = {'name': 'Festival', 'description': 'Play together', 'venue_location': self.location.pk}
@@ -124,7 +124,7 @@ class CoverUploadFormsTest(TestCase):
             (LocationForm, self.location_data, self.location, 'cover', {}),
             (LocationManageDataForm, self.location_data, self.location, 'cover', {}),
             (EventForm, self.event_data, self.event, 'cover', {}),
-            (EventManageDataForm, self.event_data, self.event, 'cover', {}),
+            (EventManageDataForm, {**self.event_data, 'table_booking_enabled': 'on'}, self.event, 'cover', {}),
             (FestivalForm, self.festival_data, self.festival, 'cover', {}),
         ]
 

@@ -3,37 +3,47 @@
 {% load i18n %}
 
 {% comment %}
-«Who creates tables» in an event's management panel: the choice of an event of a location
-(EventTableCreationForm, as a location's permissions) and, when the choice names it, its table
-staff (partials/_team.html): not for the managers only nor for anyone. A legacy event has only its staff.
-Everyone else runs their own tables only; the managers, all of them.
+«Table permissions» in an event's management panel: who creates and who joins the tables of an event
+of a location (EventTablePermissionsForm, with the location's own choices), then its table staff
+(partials/_team.html), who does both in any case. A legacy event has only its staff. Everyone runs
+their own tables only; the managers, all of them.
 {% endcomment %}
 
 {% block content %}
 
   {% url 'event-manage' event.slug as panel_url %}
-  {% trans "Manage" as back_label %}{% trans "Who creates tables" as page_title %}
+  {% trans "Manage" as back_label %}{% trans "Table permissions" as page_title %}
   <div class="max-w-xl">
     {% page_header page_title subtitle=event.name back_url=panel_url back_label=back_label %}
   </div>
 
   <div class="max-w-xl space-y-6">
 
+    {% if not event.table_booking_enabled %}
+      {% trans "This event has no tables." as message %}{% trans "Turn them on in General info to choose who creates and joins them." as detail %}
+      {% url 'event-manage-data' event.slug as data_url %}{% trans "Go to General info" as label %}
+      {% empty_state message detail=detail action_label=label action_url=data_url action_icon="pencil" compact=True %}
+    {% else %}
     {% if event.organizer_location_id %}
-    <form method="post" class="space-y-4">
+    <form method="post" class="space-y-6">
       {% csrf_token %}
       {% error_summary permission_form %}
       {% url 'location-manage-members' event.organizer_location.slug as members_url %}
-      {% include "locations/_permission_choices.html" with field=permission_form.table_creation_permission options=permission_form.options label=_("Who can create tables?") members_url=members_url only %}
-      <p class="text-xs text-content-muted">{% trans "While the event is a draft, or has no bookable tables, only the managers create tables." %}{% if event.is_free_play %} {% trans "It is free play: if only the managers or the table staff create tables, you are the ones to prepare them." %}{% endif %}</p>
+      {% if event.status == "draft" %}{% trans "While the event is a draft, only the managers create tables." as draft_note %}{% endif %}
+      {% if event.organizer_location.event_join_permission == 'members_only' %}{% trans "The location's events are for its members only: so are their tables." as members_note %}
+      {% elif event.table_join_rule == 'members_only' %}{% trans "Who can't join the tables can't create them either." as members_note %}{% endif %}
+      {% include "locations/_permission_choices.html" with field=permission_form.table_creation_permission options=permission_form.table_creation_options label=_("Who can create tables?") note=draft_note members_url=members_url only %}
+      {% include "locations/_permission_choices.html" with field=permission_form.table_join_permission options=permission_form.table_join_options label=_("Who can join tables?") note=members_note members_url=members_url only %}
       {% trans "Save permissions" as save_label %}
       {% include "components/button.html" with label=save_label only %}
     </form>
     {% endif %}
 
-    {% if event.has_table_staff %}
+    <div class="space-y-3">
+      <p class="text-xs text-content-muted">{% trans "The table staff creates and joins tables in any case: volunteers, demonstrators, guest game masters. Each one runs their own tables." %}</p>
       {% url 'event-manage-table-creators' event.slug as add_url %}
       {% include "partials/_team.html" with staff=True managers=table_creators can_remove=True remove_url_name="event-manage-table-creator-remove" slug=event.slug form=form add_url=add_url csrf_token=csrf_token only %}
+    </div>
     {% endif %}
 
   </div>

@@ -1,15 +1,14 @@
 {% load i18n %}
 {% comment %}
 Nothing to show, and what the viewer can do about it. With `access` (a LocationAccess) and
-`location`, a refused action becomes its way forward: log in, become a member, or wait. With
-`post_url` the action is a POST there, not a link: a secondary button, the page's main action being
-elsewhere.
+`location`, a refused action becomes its way forward: log in, become a member, or wait.
+`compact`: lower and without the icon, for a section where nothing is a normal state.
 {% endcomment %}
-<div class="rounded-xl border border-dashed border-divider px-4 py-8 text-center">
+<div class="rounded-xl border border-dashed border-divider px-4 {% if compact %}py-4{% else %}py-8{% endif %} text-center">
   {% if icon %}<div class="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-surface-input text-content-muted">{% include "components/icon.html" with name=icon class="w-5 h-5" only %}</div>{% endif %}
   <p class="text-sm font-semibold text-content">{{ message }}</p>
   {% if detail %}<p class="mt-1 text-xs text-content-muted">{{ detail }}</p>{% endif %}
-  <div class="mt-4 flex flex-wrap justify-center gap-2">
+  <div class="{% if compact %}mt-3 empty:hidden{% else %}mt-4{% endif %} flex flex-wrap justify-center gap-2">
     {% if access and not access.allowed and not access.needs_login %}
       {% if access.membership_pending %}
         <p class="text-xs text-content-muted">{% trans "Your membership request is pending." %}</p>
@@ -19,11 +18,6 @@ elsewhere.
       {% elif access.managers_only %}
         <p class="text-xs text-content-muted">{% trans "Only owners and managers can create tables here." %}</p>
       {% endif %}
-    {% elif post_url %}
-      <form method="post" action="{{ post_url }}">
-        {% csrf_token %}
-        {% include "components/button.html" with label=action_label variant="secondary" tone="link" size="sm" icon=action_icon only %}
-      </form>
     {% elif action_url %}
       {% include "components/button.html" with label=action_label url=action_url size="sm" icon=action_icon only %}
     {% endif %}

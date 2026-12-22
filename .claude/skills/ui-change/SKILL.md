@@ -21,6 +21,7 @@ touches and what each should see and be able to do afterwards.
 | Newcomer | `newcomer`, demo_nuovo | Signed up, city set, no ties: follows nothing, member of nothing. |
 | Player | `player`, demo_giocatore | Follows the Negozio, plays two tables, attends an event and a festival day, membership pending at the Circolo. |
 | Member | `member`, demo_socio | Active member of Circolo and Associazione, created a members-only table, attends the evenings, proposed a draft event. |
+| Staff | `staff`, demo_staff | Active member and library staff at the Circolo; activities and info staff at the Negozio (no member registry, permissions or team access). |
 | Manager | `manager`, demo_gestore | Manages the Negozio, created Circolo and Associazione; author of most demo tables and events. |
 | Organizer | `organizer`, demo_organizzatore | Runs the Manifestazione Demo only: no location, table or membership. |
 | Administrator | `admin`, demo_amministratore | Staff and superuser, with no ties: the Django admin, approves festivals, manages any event or table (not the locations). |
@@ -85,7 +86,7 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
 | A card with a cover (home, location page) | `table_card`, `event_card` (`tags/activity_card.html`); `festival_card` (`tags/festival_feature_card.html`, its page's band) |
 | "Your locations" (home, locations index) | `viewer.my_locations` rendered by `components/my_locations.html`: one list, one meaning, with the role |
 | A location as a row (the viewer's locations, Account › Associazioni che gestisci, a table's page, choosing where to create a table, a form's context, an event's «Organizzato da» and sponsors, a festival's «Sponsor» and «In collaborazione con», a game's «Dove si gioca») | `components/location_row.html`: cover, name, the city as the second line, always; with `role` the tie as a note and the gear for who manages; `url` for another destination, `plain` when it is no link; on the right `aside` (a count) or `remove_url` (a × for the page's `.js-remove` script). A festival's sponsor is one too: `logo` a wider image that fits its logo, `sponsored` its website in a new tab (`Sponsor.link`, `Sponsor.city`). The cards of the locations list stay `location_card` |
-| Nothing to show | `empty_state`, with `access` when the reason is a permission |
+| Nothing to show | `empty_state`, with `access` when the reason is a permission, `compact` when nothing is a normal state |
 | Detail page actions | `action_bar`: Edit straight to the data form, Manage (a table: «Giocatori», `manage_label` and `manage_icon`), More (Duplicate, Share). A table and a location have Share by the back link (`partials/_share_by_back_link.html`), at the right, on phones its icon alone |
 | Copies on new dates (a table's, an event's duplicate page) | `partials/_duplicate_dates.html` (the recurrence, `kind`), `partials/_duplicate_details.html` (the summary until «Modifica dettagli»), `DuplicateDatesForm`, `services/duplication.py` |
 | Creating things | `create_menu` ("+ Crea"), only with the entries the viewer may use; not for visitors, who can create nothing without signing in |
@@ -103,7 +104,7 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
 | A filter over values from the whole site | `LocationPickerWidget(chip_label=…)` (the search dialog as a chip, Search's) |
 | A game in any list of games | `components/game_card.html` (the cover tile; a library passes its `entry`) |
 | A library's management, a location's and an event's | The list (`location_manage_games.html`, `event_manage_games.html`), where it all starts (one tile of the panel, «Gestisci» on the public library page): «Aggiungi gioco», «Pubblica» or «Privata» by the title (`page_header`'s `status`; an event's, hidden by its location's library, says why in the subtitle), `partials/_library_tools.html` (by how often they are used: «Impostazioni» (titled «Impostazioni della ludoteca»), where it is made public, «Tag», a location's «Importa ed esporta», then its public page or the preview), «Tutti · In prestito · Usciti» (who has it, until when, the overdue first, «Registra restituzione» as the row's `aside`), `_library_manage_row.html` (a game's row, with the page's `details`), searched on the server and paged (`LIBRARY_MANAGE_PAGE`). The settings (`partials/_library_settings_form.html`: visibility and loans, an event's visibility and catalog), the tags (`partials/_game_tags_panel.html`) and the imports and exports (`location_manage_games_transfer.html`: BGG, CSV, the games' and the loans' CSV) on pages of their own, back to the list. A game's page with its loan and the last returns (the whole history in the loans' CSV), `_library_game_picker.html`, `_library_choice_chips.html`, `_library_form_actions.html`, its removal in `_danger_zone.html` (`dialog`) with `confirm_dialog` |
-| A location's member registry | Follows the library pattern (`location_manage_members.html`): `page_header` with count, persistent requests badge (`requests_open` / `requests_closed`) and «Aggiungi socio»; tools bar («Impostazioni», «Documenti», «Inviti», «Importa ed esporta»); segmented status control («Tutti · Attivi · In attesa · Scaduti»); search on Enter; toggle chip for missing signed forms (`member-unsigned-filter`); single-column `<ul>` list, `empty_state`, and native `<dialog>` for quick approval. Settings (`location_manage_members_settings.html`), signed email invites (`location_manage_member_invites.html`, `location_accept_member_invite.html`), and import/export (`location_manage_members_transfer.html`, `location_manage_members_csv_import.html`) live on pages of their own, back to the list |
+| A location's member registry | Follows the library pattern (`location_manage_members.html`): `page_header` with count, persistent requests badge (`requests_open` / `requests_closed`) and «Aggiungi socio»; tools bar («Impostazioni», «Documenti», «Inviti», «Importa ed esporta»); warning banner when possible duplicates exist linking to `location_manage_member_duplicates.html`; segmented status control («Tutti · Attivi · In attesa · Scaduti»); search on Enter; toggle chip for missing signed forms (`member-unsigned-filter`); single-column `<ul>` list, `empty_state`, and native `<dialog>` for quick approval. Settings (`location_manage_members_settings.html`), signed email invites (`location_manage_member_invites.html`, `location_accept_member_invite.html`), possible duplicates (`location_manage_member_duplicates.html`), member merge (`location_manage_member_merge.html`), and import/export (`location_manage_members_transfer.html`, `location_manage_members_csv_import.html`) live on pages of their own, back to the list; member detail (`location_manage_member_detail.html`) offers safe deletion via `partials/_danger_zone.html` and a native `<dialog>` (blocked when open game loans exist) |
 | An event's or a festival's dates in its panel | `components/dates_manager.html` (hours changed in place, × with a confirmation, «Aggiungi data» with the errors by the field) |
 | Claiming an unlinked member record by verified email | `partials/_member_claim_banner.html` (`services/memberships.py`: `claimable_members`, `claim_member` with auto-follow, `dismiss_member_claim`); shown on the location page and in Account › Le mie adesioni only for verified users |
 | Asking to enable push notifications | `partials/_push_prompt.html`: contextual double opt-in shown only after a high-intent action (follow, membership request or claim) and triggered strictly on click; never call `Notification.requestPermission()` on page load |
@@ -184,7 +185,7 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
   partecipando»; the side column has «Modifica partecipazione» (blue, the page's call as «Partecipa»
   was) with more days, «Annulla partecipazione» with a confirmation with one; phones have them by
   the badge. «Date» (`partials/_side_dates.html`) ticks the days chosen. «Partecipazioni»
-  (`participation_enabled`, on by default) off: no «Partecipa»; tables open to the public stay
+  (`participation_enabled`, on by default) off: no «Partecipa»; its tables, if it has them, stay
   bookable.
   «Mostra i partecipanti» (`Event.show_participants`, `Festival.show_participants`, on by
   default, a switch in the data form): off, nobody sees on the public pages how many attend or who
@@ -194,31 +195,27 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
   The main column lists the participants
   (`_event_participants.html`, the people behind the count, each with their days when the event
   has more than one), as a table lists its players.
-  With the tables open to the public, the main column lists them («Tavoli»,
+  When the event has tables, the main column lists them («Tavoli»,
   `events/_event_tables.html`, `EventDetailView._tables_section`): one day at a time (a segmented
   control when there are more), at most `EVENT_PAGE_TABLES` compact rows (`appointment_row …
   compact=True within_event=True`), the viewer's marked «Sei iscritto» and, when two clash, «Si
   sovrappone»; the toggle chip «Solo i miei
   tavoli» lists all of the viewer's (there is no separate «I tuoi tavoli»), «+ Crea un tavolo qui»
   for who may, then the program for the grid and the areas. The header has no program button.
-  «Tavoli dell'evento» in its data form is one choice (`Event.tables_mode`, `set_tables_mode`, shown
-  by `locations/_permission_choices.html`): «Li preparate voi», «Li propongono i partecipanti» (free
-  play), «Nessun tavolo prenotabile»; never two switches for the fields behind it.
-  `Event.table_booking_enabled` is whether the tables are public and bookable, not whether there are
-  tables. Who creates tables is `Event.table_creation_rule`: «Come l'associazione», the default, reads
-  the location's permission now, or the event's own choice («Diverso per questo evento»); never read
-  `table_creation_permission` to decide. Creating or duplicating a table at a location in the hours
-  of one of its events shows who does not manage it a notice with the way to the event, never a block
-  (`services/event_overlaps.py`, `tables/_event_overlap.html`). With `table_booking_enabled` off, the
-  managers still create them in the «Programma interno», which says they are
-  internal; nobody else sees them, and they are left out of the activities and of the public
-  attendance. «Gioco libero» (`Event.free_play`; read `is_free_play`, true only while the
-  participants can create tables): the organizers prepare no tables and the participants propose
-  them. Choosing it when only the managers or the table staff could sets «Chi crea i tavoli» to
-  «Come l'associazione» if that lets the participants in, else to anyone. With no table yet, «Tavoli» says so, with the reason or the login for who can't propose
-  one; without it, its managers get «Scegli il gioco libero» there (`event-manage-free-play`), else
-  the reminder of events without tables, which leads to the event when it is the only one and to
-  «Eventi organizzati» filtered «Senza tavoli» when more.
+  `Event.table_booking_enabled` is «Tavoli» in the event's general info (`events/_tables_switches.html`,
+  before «Classifica nei tavoli», shown only while it is on): whether the event has tables. Off, nobody
+  creates any, its managers neither, it has no «Tavoli» and no program, and nothing asks for them; it
+  can't be turned off while there are some. Who creates and who joins them are other questions, with a
+  page of their own («Permessi dei tavoli», `EventTablePermissionsForm`): neither page changes the
+  other's setting. Both are «Come l'associazione» unless the event chooses otherwise, and follow it live:
+  read `Event.table_creation_rule` and `table_join_rule` (or the `*_access`), never the fields. The table
+  staff creates and joins them whatever the choice; who can't join the tables doesn't create them either. A table
+  created outside an event of the same hours at the location only gets a notice, never a block, and the
+  managers none (`services/event_overlaps.py`, `tables/_event_overlap.html`). With none yet, «Tavoli» and the
+  program say who creates them, with the way to it for the viewer who may (`events/_no_tables.html`,
+  a compact `empty_state`: no tables yet is a normal state). The reminder «Evento senza tavoli»
+  (`events_without_tables`) is only for the events whose tables only the managers (and the table
+  staff) create; it leads to the event when it is the only one, else to the list filtered «Senza tavoli».
   «Ludoteca» (`events/_event_library.html`), right after «Tavoli», is only for an event with a
   library of its own: one that uses its location's library shows none (the location's page has
   it). The number of games by the title, then at most `EVENT_PAGE_GAMES`
@@ -252,7 +249,7 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
     «Dove», «Contatti» (its phone and email, `partials/_side_contacts.html`), «Link» (`partials/_web_links.html`, shared with the location page). The managers' figures are on the management panel, not on the public page.
   - **Iniziative** (`festivals/initiatives.html`): the festival's events («iniziative» inside a
     festival, «eventi» elsewhere), one row each with what it brings («Tavoli prenotabili», «Ludoteca
-    · N», else, or when it is free play, «Gioco libero»; on phones under its name).
+    · N», else «Gioco libero»; on phones under its name).
   - **Programma** (`festivals/program.html`): the event program's body (`events/_program.html`,
     `program_context`) with all its events' public tables, the initiatives in the place of the areas,
     by name («Iniziativa», «Tutte»), as filters and as the grid's columns, the location running each
@@ -273,7 +270,7 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
   Eventi, Manifestazioni) offer no way to add a location, an event or a festival. The home invites to add a
   location (the dashed card closing «Associazioni» and the banner under it) only who is signed in
   and has no location: neither runs one nor is a member of one (`viewer.has_no_location`);
-  visitors have the hero's «Porta qui la tua associazione» instead.
+  visitors have the hero's «Trova dove giocare» / «Cerca la tua associazione» as primary discovery actions and a dedicated «Gestisci un'associazione?» panel with «Porta qui la tua associazione» instead.
 - **A table's form and page** put the game first (`tables/table_add_or_edit.html`): picking a game cascades into players, suggested playtime/duration (on create, until edited by hand) and the title default (`Table.display_title`: title, else the game's name, else «Gioco da decidere»). `_bgg_game_modal.html` lists the location's or event's library first whenever the user may view it (`location_picker_games`, `event_picker_games`). On create, «Titolo personalizzato» starts folded behind progressive disclosure (and opens on edit/duplicate, typed value or error). Table notes (`Table.description`, «Note del tavolo») stay separate from the game's description («Sul gioco» on `table_detail.html`, through `partials/_about.html`). When the title matches the game (or is empty), the table page names the game once in `<h1>` with a «Scheda del gioco» link carrying `?from_table=` so `game_detail.html` leads back to the table.
 - **A location's event** is created where most are: one evening at the location itself. `EventCreateView`
   skips the chooser when the user has only one location and otherwise lists them with `location_row`
@@ -305,7 +302,10 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
   `partials/_activities_section.html` (title, toggle, cards, «Vedi tutte» under them; only the
   intro and the empty state are the page's own), with `showTab(tab, prefix)` in
   `base_webapp.html`: a third list of activities uses it too. Creating a table stays the page's
-  main action, not the section's.
+  main action, not the section's. Following updates inline via `fetch` (`Accept: application/json`,
+  with full POST fallback), shows a discreet «Seguita» badge link in the page header when active,
+  and completes automatically on login/signup/OAuth when coming from «Accedi per seguire»
+  (`services/follow_intent.py`).
 - **Creating on a location's page** happens in one place, its main action
   (`locations/_create_here.html`, side column on desktop, fixed bar on phones): «+ Crea qui»
   (Tavolo, Evento) for who may create both, else «Crea un tavolo qui» or «Proponi un evento»;

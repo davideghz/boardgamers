@@ -37,6 +37,7 @@ class HomeModulesTest(TestCase):
     def test_modules_per_persona(self):
         expected = {
             'manager': ['home-todo', 'home-next', 'home-my-locations'],
+            'staff': ['home-todo', 'home-next', 'home-my-locations'],
             'member': ['home-next', 'home-my-locations'],
             'player': ['home-next', 'home-my-locations'],
             'newcomer': ['home-start'],
@@ -53,17 +54,30 @@ class HomeModulesTest(TestCase):
 
     def test_manager_to_do(self):
         keys = [(item.key, item.location.name, item.count) for item in self.get('manager').context['todo_items']]
-        # Every event taking table bookings has a table; the association's evenings and its day
+        # Every event with tables has one; the association's evenings and its day
         # at the festival run without tables on purpose, so they are not listed. The festival's
         # invitation waits for the Circolo; the shop's draft workshop waits to be published.
         self.assertEqual(keys, [
             (MEMBERSHIP_REQUESTS, 'Circolo Demo', 1), (FESTIVAL_INVITATIONS, 'Circolo Demo', 1),
             (DRAFT_EVENTS, 'Associazione Demo', 1), (DRAFT_EVENTS, 'Negozio Demo', 1),
         ])
-        # A bookable event without tables is
+        # One with none yet, when only the managers create them, is
         Table.objects.filter(event__name='Negozio Demo in fiera').delete()
+        Event.objects.filter(name='Negozio Demo in fiera').update(
+            table_creation_permission=Location.PERM_MANAGERS_ONLY)
         keys = [(item.key, item.location.name, item.count) for item in self.get('manager').context['todo_items']]
         self.assertIn((EVENTS_WITHOUT_TABLES, 'Negozio Demo', 1), keys)
+
+    def test_staff_to_do_and_my_locations_are_scoped(self):
+        response = self.get('staff')
+        keys = [(item.key, item.location.name, item.count) for item in response.context['todo_items']]
+        # Only Negozio Demo's draft event (activities scope); not Circolo's membership requests or festival invite
+        self.assertEqual(keys, [(DRAFT_EVENTS, 'Negozio Demo', 1)])
+        roles = dict((location.name, role) for location, role in response.context['quick_locations'])
+        self.assertEqual(roles, {'Circolo Demo': 'staff', 'Negozio Demo': 'staff'})
+        with override('it'):
+            staff_label = pgettext('location role', 'Staff')
+        self.assertContains(response, staff_label)
 
     def test_next_activities_are_the_users_with_their_state(self):
         response = self.get('member')
@@ -177,17 +191,22 @@ class ManagerTodoTest(TestCase):
     def setUpTestData(cls):
         cls.data = seed_ui_personas()
 
-    def test_events_without_tables_count_only_when_booking_is_on(self):
+    def test_events_without_tables_count_only_when_they_have_tables_the_managers_create(self):
         location = self.data.associazione
         night = self.data.night
 
         def without_tables():
             return next((item.count for item in manager_todo({location.pk}) if item.key == EVENTS_WITHOUT_TABLES), 0)
 
-        before = without_tables()  # the fair event; the evenings take no bookings
+        before = without_tables()  # the evenings have no tables
         night.table_booking_enabled = True
         night.save(update_fields=['table_booking_enabled'])
-        self.assertEqual(without_tables(), before + 1)
+        # As the location: at the Associazione only the managers create tables
+        for permission, reminded in ((Location.PERM_ANYONE, 0), (Location.PERM_MEMBERS_ONLY, 0),
+                                     (Event.TABLES_AS_LOCATION, 1), (Location.PERM_MANAGERS_ONLY, 1)):
+            Event.objects.filter(pk=night.pk).update(table_creation_permission=permission)
+            with self.subTest(permission=permission):
+                self.assertEqual(without_tables(), before + reminded)
 
         Table.objects.create(title='Tavolo', event=night, date=night.dates.first().date, time=datetime.time(21))
         self.assertEqual(without_tables(), before)

@@ -24,7 +24,8 @@ from django.views.generic import DetailView, UpdateView
 from webapp import emails
 from webapp.forms import (
     EventTableForm, EventManageDataForm, OrganizedEventCreateForm, OrganizedEventForm, EventDateForm, EventDateTimesForm,
-    AddEventManagerForm, AddSponsorLocationForm, AddTableCreatorForm, EventTableCreationForm, RequestFestivalLinkForm, TableLinkFormSet,
+    AddEventManagerForm, AddSponsorLocationForm, AddTableCreatorForm, EventTablePermissionsForm,
+    RequestFestivalLinkForm, TableLinkFormSet,
     EventDuplicateForm, EventGameForm, EventGameTagForm, EventLibrarySettingsForm,
 )
 from webapp.views.table_views import _links_formset_open, duplicate_dates_context, table_form_context
@@ -32,7 +33,7 @@ from meta.views import Meta
 from phonenumber_field.phonenumber import to_python
 
 from webapp.messages import MSG_VERIFY_EMAIL_BEFORE_PROCEEDING
-from webapp.models import Event, Table, Player, Game, PlayArea, EventDate, Location, EventParticipantDate, EventGame, EventGameTag, LocationAccess, Festival, FestivalLinkRequest, UserProfile, GuestProfile
+from webapp.models import Event, Table, Player, Game, PlayArea, EventDate, Location, LocationPerm, EventParticipantDate, EventGame, EventGameTag, LocationAccess, Festival, FestivalLinkRequest, UserProfile, GuestProfile
 from webapp.services.appointments import with_matching_day, with_row_counts
 from webapp.services import event_attendance
 from webapp.services.attend import choosable_days, event_attend, is_held_only, with_gaps
@@ -128,7 +129,9 @@ def organized_event_create(request, slug):
     form = OrganizedEventCreateForm(request.POST if request.method == 'POST' else None, request.FILES or None,
                                     instance=event)
     date_form = EventDateForm(request.POST if request.method == 'POST' else None)
-    can_manage = request.user.is_superuser or location.is_manager(request.user.user_profile)
+    can_manage = request.user.is_superuser or location.has_permission(
+        request.user.user_profile, LocationPerm.ACTIVITIES,
+    )
     if request.method == 'POST':
         # Validate both forms without short-circuiting so error_summary lists every problem at once
         form_valid = form.is_valid()
@@ -183,7 +186,7 @@ def event_duplicate_view(request, slug):
 @login_required
 def location_manage_events(request, slug):
     location = get_object_or_404(Location, slug=slug)
-    if not (request.user.is_superuser or location.is_manager(request.user.user_profile)):
+    if not (request.user.is_superuser or location.has_permission(request.user.user_profile, LocationPerm.ACTIVITIES)):
         raise PermissionDenied
     # Drafts, upcoming or past (plan G3): each listed by its next day, or its last one when over
     show = request.GET.get('show')
@@ -446,6 +449,7 @@ class EventDetailView(EventPublicAccessMixin, CommentPostMixin, DetailView):
             'event_dates': event_dates,
             'today': today,
             'is_concluded': is_concluded,
+            'event_closed': is_concluded or event.is_cancelled,
             'library_games': library_games,
             'library_total': library_total,
             'library_hint': library_hint,
@@ -454,8 +458,8 @@ class EventDetailView(EventPublicAccessMixin, CommentPostMixin, DetailView):
             'library_manage_url': reverse('event-manage-games', args=[event.slug]),
             'games_program_url': reverse('event-program', args=[event.slug]),
             'game_query': f'?from_event={event.slug}',
-            'can_view_program': event.can_view_program(self.request.user),
-            # Public link to the program: only while table booking is on.
+            'can_view_program': event.table_booking_enabled,
+            # The program, only of an event with tables
             'program_url': (
                 reverse('event-program', kwargs={'slug': event.slug})
                 if event.table_booking_enabled and not self.previewed_by_proposer else None),
@@ -490,7 +494,7 @@ class EventDetailView(EventPublicAccessMixin, CommentPostMixin, DetailView):
                                           [day.date for day in event_dates], today, user_profile))
             context['can_create_event_table'] = bool(self.request.user.is_authenticated and (
                 self.request.user.is_superuser or event.can_create_table(user_profile)))
-            # An empty «Tavoli»: free play says who proposes the tables, its managers may choose it
+            # Without any yet, «Tavoli» says who creates them (events/_no_tables.html)
             context['event_has_tables'] = event.tables.exists()
             context['event_table_access'] = event.table_creation_access(user_profile)
             context['program_label'] = _('Program as a grid, by area')
@@ -534,7 +538,7 @@ class EventGamesView(EventPublicAccessMixin, DetailView):
         can_manage = user.is_authenticated and (user.is_superuser or event.is_manager(user.user_profile))
         context.update({
             'library_manage_url': reverse('event-manage-games', args=[event.slug]) if can_manage else None,
-            'can_view_program': event.can_view_program(self.request.user),
+            'can_view_program': event.table_booking_enabled,
             'is_concluded': event.is_concluded(),
             'games_program_url': reverse('event-program', args=[event.slug]),
             'game_query': f'?from_event={event.slug}',
@@ -833,7 +837,7 @@ class EventProgramView(EventPublicAccessMixin, DetailView):
 
     def get_object(self, queryset=None):
         event = super().get_object(queryset)
-        if not event.can_view_program(self.request.user):
+        if not event.table_booking_enabled:
             raise EventSectionUnavailable(event, _('Program unavailable'))
         return event
 
@@ -851,11 +855,15 @@ class EventProgramView(EventPublicAccessMixin, DetailView):
         hero = _event_hero(event)
         if hero['festival']:
             context.update(festival=hero['festival'], festival_nav=hero['festival_nav'])
+        table_access = event.table_creation_access(user_profile)
         context.update({
             'event': event,
             'is_manager': is_manager,
-            'can_create_table': bool(user_profile and event.can_create_table(user_profile)),
+            'can_create_table': table_access.allowed,
+            'event_table_access': table_access,
+            'login_url': f"{reverse('login')}?{urlencode({'next': self.request.path})}",
             'is_concluded': event.is_concluded(context['today']),
+            'event_closed': event.is_concluded(context['today']) or event.is_cancelled,
             'program_back_url': event.get_absolute_url(),
             'program_back_label': _('Back to the event'),
         })
@@ -972,8 +980,6 @@ class EventTableDetailView(BaseTableDetailView):
                 or (not event.organizer_location_id and event.can_create_table(user_profile))
             ))
         )
-        # Who may join is the organizing location's rule for its events
-        organizer = event.organizer_location
         # Back to where the table was opened: the festival's page or program, when the event is
         # part of a public festival; else the event
         back = ('event_detail', event.slug, event.name)
@@ -985,8 +991,8 @@ class EventTableDetailView(BaseTableDetailView):
         context.update({
             'event': event,
             'back': back,
-            'table_join': organizer.event_join_access(user_profile) if organizer else LocationAccess(),
-            'join_location': organizer,
+            'table_join': event.table_join_access(user_profile),
+            'join_location': event.organizer_location,
             'is_event_manager': self.is_table_host,  # an event table: its host is the event
             'can_manage_roster': manages_table,
             'can_view_player_phones': can_view_player_phones,
@@ -999,6 +1005,10 @@ class EventTableDetailView(BaseTableDetailView):
 def event_table_create_view(request, event_slug):
     event = get_object_or_404(Event.objects.select_for_update() if request.method == 'POST' else Event, slug=event_slug)
     user_profile = request.user.user_profile
+
+    if not event.table_booking_enabled:
+        messages.error(request, _("This event has no tables."), extra_tags="danger")
+        return redirect('event_detail', slug=event_slug)
 
     if not event.can_create_table(user_profile) and not request.user.is_superuser:
         messages.error(request, _("You don't have permission to create tables at this event."), extra_tags="danger")
@@ -1237,27 +1247,6 @@ class EventUnpublishView(EventManagerMixin, View):
             event.save(update_fields=['status', 'updated_at'])
             messages.success(request, _("The event is back to draft and no longer visible to the public."))
         return redirect('event-manage', slug=slug)
-
-
-class EventFreePlayView(EventManagerMixin, View):
-    """«Scegli il gioco libero» from the event page's empty «Tavoli»: the participants propose the
-    tables (`Event.tables_mode`, which the event's data form changes too)."""
-
-    def post(self, request, slug):
-        event = self._get_event()
-        if not event.organizer_location_id:  # only its table staff creates tables
-            raise Http404
-        opened = not event.participants_create_tables
-        event.set_tables_mode(Event.TABLES_PARTICIPANTS)
-        event.save(update_fields=[*Event.TABLES_MODE_FIELDS, 'updated_at'])
-        if not opened:
-            message = _('Free play: the participants propose the tables.')
-        elif event.table_creation_rule == Location.PERM_MEMBERS_ONLY:
-            message = _('Free play: the participants propose the tables. Now the members can create them.')
-        else:
-            message = _('Free play: the participants propose the tables. Now anyone can create them.')
-        messages.success(request, message)
-        return redirect(reverse('event_detail', args=[slug]) + '#event-tables')
 
 
 class EventFestivalUnlinkView(EventManagerMixin, View):
@@ -1756,18 +1745,18 @@ class EventManageManagerRemoveView(LegacyEventStaffMixin, View):
 
 
 class EventManageTableCreatorsView(EventManagerMixin, View):
-    """«Who creates tables»: the event's choice (`EventTableCreationForm`, for an event of a location)
-    and its table staff."""
+    """«Table permissions»: who creates and joins the event's tables (`EventTablePermissionsForm`, for an
+    event of a location) and its table staff."""
     template_name = 'events/event_manage_table_creators.html'
 
     def get(self, request, slug):
         event = self._get_event()
-        return self._render(request, event, EventTableCreationForm(instance=event), AddTableCreatorForm())
+        return self._render(request, event, EventTablePermissionsForm(instance=event), AddTableCreatorForm())
 
     def post(self, request, slug):
         event = self._get_event()
         if event.organizer_location_id and 'table_creation_permission' in request.POST:
-            permission_form = EventTableCreationForm(request.POST, instance=event)
+            permission_form = EventTablePermissionsForm(request.POST, instance=event)
             if permission_form.is_valid():
                 permission_form.save()
                 messages.success(request, _("Permissions updated successfully"))
@@ -1778,7 +1767,7 @@ class EventManageTableCreatorsView(EventManagerMixin, View):
             event.allowed_table_creators.add(form.cleaned_data['table_creator'])
             messages.success(request, _("Added to the table staff."))
             return redirect('event-manage-table-creators', slug=slug)
-        return self._render(request, event, EventTableCreationForm(instance=event), form)
+        return self._render(request, event, EventTablePermissionsForm(instance=event), form)
 
     def _render(self, request, event, permission_form, form):
         return render(request, self.template_name, {
@@ -1786,7 +1775,7 @@ class EventManageTableCreatorsView(EventManagerMixin, View):
             'permission_form': permission_form,
             'table_creators': event.allowed_table_creators.all(),
             'form': form,
-            'meta': Meta(title=_('Who creates tables')),
+            'meta': Meta(title=_('Table permissions')),
         })
 
 

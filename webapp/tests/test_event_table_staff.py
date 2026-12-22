@@ -14,7 +14,8 @@ from webapp.services.ui_personas import seed_ui_personas
 from webapp.tests.access_matrix import add_membership
 from webapp.tests.test_location_table_access import italian
 
-MANAGERS, STAFF, MEMBERS = Location.PERM_MANAGERS_ONLY, Event.TABLE_CREATION_STAFF, Location.PERM_MEMBERS_ONLY
+FOLLOWS = Event.TABLES_AS_LOCATION
+MANAGERS, MEMBERS = Location.PERM_MANAGERS_ONLY, Location.PERM_MEMBERS_ONLY
 ANYONE = Location.PERM_ANYONE
 
 
@@ -45,8 +46,8 @@ class EventTableStaffTestCase(TestCase):
 class TableCreationAccessTest(EventTableStaffTestCase):
     def test_each_choice_lets_in_its_people(self):
         expected = {
-            MANAGERS: {'staff': LocationAccess.MANAGERS_ONLY, 'member': LocationAccess.MANAGERS_ONLY},
-            STAFF: {'staff': None, 'member': LocationAccess.MANAGERS_ONLY},
+            # The table staff whatever the choice
+            MANAGERS: {'staff': None, 'member': LocationAccess.MANAGERS_ONLY},
             MEMBERS: {'staff': None, 'member': None, 'pending': LocationAccess.MEMBERSHIP_PENDING,
                       'outsider': LocationAccess.MEMBERS_ONLY},
             ANYONE: {'staff': None, 'member': None, 'pending': None, 'outsider': None},
@@ -60,30 +61,38 @@ class TableCreationAccessTest(EventTableStaffTestCase):
                     self.assertEqual(self.event.can_create_table(getattr(self, name)), reason is None)
         self.assertEqual(self.event.table_creation_access(None).reason, LocationAccess.LOGIN)
 
-    def test_only_the_managers_while_the_event_is_a_draft_or_its_tables_are_internal(self):
-        for fields in ({'status': Event.DRAFT}, {'table_booking_enabled': False}):
-            for permission in (MEMBERS, ANYONE):
-                self.set_permission(permission, **fields)
-                with self.subTest(permission=permission, **fields):
-                    self.assertFalse(self.event.can_create_table(self.staff))
-                    self.assertFalse(self.event.can_create_table(self.member))
-                    self.assertFalse(self.event.can_create_table(self.outsider))
-                    self.assertTrue(self.event.can_create_table(self.manager))
-            Event.objects.filter(pk=self.event.pk).update(status=Event.PUBLISHED, table_booking_enabled=True)
+    def test_only_the_managers_while_the_event_is_a_draft(self):
+        for permission in (MEMBERS, ANYONE):
+            self.set_permission(permission, status=Event.DRAFT)
+            with self.subTest(permission=permission):
+                self.assertFalse(self.event.can_create_table(self.staff))
+                self.assertFalse(self.event.can_create_table(self.member))
+                self.assertFalse(self.event.can_create_table(self.outsider))
+                self.assertTrue(self.event.can_create_table(self.manager))
+
+    def test_nobody_in_an_event_without_tables(self):
+        for permission in (MANAGERS, MEMBERS, ANYONE, FOLLOWS):
+            self.set_permission(permission, table_booking_enabled=False)
+            for name in ('manager', 'staff', 'member', 'outsider'):
+                with self.subTest(permission=permission, profile=name):
+                    self.assertEqual(self.event.table_creation_access(getattr(self, name)).reason,
+                                     LocationAccess.NO_TABLES)
+        self.client.force_login(self.manager.user)
+        self.client.post(reverse('event-table-create', args=[self.event.slug]))
+        self.assertFalse(self.event.tables.exists())
 
     def test_a_new_event_follows_its_location(self):
         event = Event.objects.create(name='Nuovo', organizer_location=self.location, status=Event.PUBLISHED)
-        self.assertEqual(event.table_creation_permission, Event.TABLE_CREATION_LOCATION)
+        self.assertEqual((event.table_creation_permission, event.table_join_permission), (FOLLOWS, FOLLOWS))
         event.allowed_table_creators.add(self.staff)
         allowed = {ANYONE: {'manager', 'staff', 'member', 'outsider'}, MEMBERS: {'manager', 'staff', 'member'},
-                   MANAGERS: {'manager'}}
+                   MANAGERS: {'manager', 'staff'}}
         for permission, names in allowed.items():
             Location.objects.filter(pk=self.location.pk).update(table_creation_permission=permission)
             event = Event.objects.get(pk=event.pk)
             with self.subTest(permission=permission):
                 self.assertEqual({name for name in ('manager', 'staff', 'member', 'outsider')
                                   if event.can_create_table(getattr(self, name))}, names)
-                self.assertEqual(event.has_table_staff, permission == MEMBERS)
         # Its own choice wins, also when more open than the location's
         Event.objects.filter(pk=event.pk).update(table_creation_permission=ANYONE)
         self.assertTrue(Event.objects.get(pk=event.pk).can_create_table(self.outsider))
@@ -107,7 +116,7 @@ class TableCreationAccessTest(EventTableStaffTestCase):
 
 class OwnTablesTest(EventTableStaffTestCase):
     def setUp(self):
-        self.set_permission(STAFF)
+        self.set_permission(MANAGERS)
         self.own, self.others = self.table_by(self.staff), self.table_by(self.other_staff)
 
     def test_the_staff_runs_its_own_tables_and_the_managers_all_of_them(self):
@@ -182,16 +191,14 @@ class ManageTableCreationTest(EventTableStaffTestCase):
 
     def test_the_managers_choose_and_fill_the_table_staff(self):
         self.client.force_login(self.manager.user)
-        response = self.client.get(self.url())
-        self.assertContains(response, italian('Managers and table staff'))
-        self.assertNotContains(response, italian('Add to the table staff'))  # anyone, so no staff to pick
-        self.client.post(self.url(), {'table_creation_permission': MANAGERS})
-        self.assertNotContains(self.client.get(self.url()), italian('Add to the table staff'))
-
-        self.client.post(self.url(), {'table_creation_permission': STAFF})
-        self.event.refresh_from_db()
-        self.assertEqual(self.event.table_creation_permission, STAFF)
-        self.assertContains(self.client.get(self.url()), italian('Add to the table staff'))
+        for creation, join in ((MANAGERS, MEMBERS), (MEMBERS, ANYONE), (ANYONE, FOLLOWS), (FOLLOWS, FOLLOWS)):
+            with self.subTest(creation=creation, join=join):
+                self.client.post(self.url(), {'table_creation_permission': creation, 'table_join_permission': join})
+                self.event.refresh_from_db()
+                self.assertEqual((self.event.table_creation_permission, self.event.table_join_permission),
+                                 (creation, join))
+                # The staff has its place whatever the choice
+                self.assertContains(self.client.get(self.url()), italian('Add to the table staff'))
 
         self.client.post(self.url(), {'table_creator': self.member.pk})
         self.assertTrue(self.event.allowed_table_creators.filter(pk=self.member.pk).exists())
@@ -202,7 +209,10 @@ class ManageTableCreationTest(EventTableStaffTestCase):
         Location.objects.filter(pk=self.location.pk).update(enable_membership=False)
         self.set_permission(MANAGERS)
         self.client.force_login(self.manager.user)
-        self.client.post(self.url(), {'table_creation_permission': MEMBERS})
+        for name in ('table_creation_permission', 'table_join_permission'):
+            response = self.client.post(self.url(), {
+                'table_creation_permission': MANAGERS, 'table_join_permission': FOLLOWS, name: MEMBERS})
+            self.assertIn(name, response.context['permission_form'].errors)
         self.event.refresh_from_db()
         self.assertEqual(self.event.table_creation_permission, MANAGERS)
 
@@ -249,4 +259,4 @@ class TableStaffPersonasTest(TestCase):
         self.client.force_login(self.data.manager.user)
         response = self.client.get(reverse('event-manage', args=[self.data.event.slug]))
         self.assertContains(response, reverse('event-manage-table-creators', args=[self.data.event.slug]))
-        self.assertContains(response, italian('Managers and table staff'))
+        self.assertContains(response, f"{italian('Owners and managers only')} · 1")  # its table staff

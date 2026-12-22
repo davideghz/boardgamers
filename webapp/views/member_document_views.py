@@ -16,14 +16,14 @@ from django.views import View
 from meta.views import Meta
 
 from webapp.forms import OnlineMembershipDocumentForm, SignMembershipDocumentForm
-from webapp.models import Location, Member, Membership, MembershipDocument, SignedMembershipDocument
+from webapp.models import Location, LocationPerm, Member, Membership, MembershipDocument, SignedMembershipDocument
 from webapp.services import member_documents
+from webapp.views.permissions import require_location_permission
 
 
 def _managed_location(request, slug):
     location = get_object_or_404(Location, slug=slug)
-    if not location.is_manager(request.user.user_profile):
-        raise PermissionDenied(_("You don't have permission to manage this location."))
+    require_location_permission(request, location, LocationPerm.MEMBERS)
     return location
 
 
@@ -56,7 +56,7 @@ class OnlineMembershipDocumentEditView(LoginRequiredMixin, View):
             'placeholders': list(member_documents.PLACEHOLDERS.items()),
             'action_keys': member_documents.ACTION_PLACEHOLDERS,
             'signatures_count': document.signatures.count() if document else 0,
-            'meta': Meta(title=_("Membership documents %(name)s - Boardgamers.com") % {'name': location.name}),
+            'meta': Meta(title=_("Membership documents – %(name)s") % {'name': location.name}),
         })
 
     def get(self, request, slug, document_uuid=None):
@@ -130,7 +130,7 @@ class BaseSignView(LoginRequiredMixin, View):
             'documents_count': documents.count(),
             'document_number': documents.filter(signatures__membership=membership).distinct().count() + 1,
             'cancel_url': self.cancel_url(location, member),
-            'meta': Meta(title=_("Sign %(document)s - %(name)s") % {
+            'meta': Meta(title=_("Sign %(document)s – %(name)s") % {
                 'document': document.name, 'name': location.name}),
         })
 

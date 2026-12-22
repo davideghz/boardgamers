@@ -187,7 +187,7 @@ def _home_modules(viewer):
     show_steps = (not viewer.managed_location_ids and not viewer.manages_festivals
                   and not all(done for _key, done, _url in steps))
     return {
-        'todo_items': manager_todo(viewer.managed_location_ids),
+        'todo_items': manager_todo(viewer.managed_scopes),
         'next_activities': activities,
         'more_activities': more_activities,
         'getting_started': steps if show_steps else None,
@@ -244,7 +244,7 @@ def contacts(request):
         'form': form,
         'meta': Meta(
             title=_("Contacts"),
-            description=_("Contact the boardgamers team: reports, suggestions or questions about the platform."),
+            description=_("Contact the Board-Gamers team: reports, suggestions or questions about the platform."),
         )
     })
 
@@ -562,6 +562,7 @@ PERSONA_SUMMARIES = {
     'newcomer': 'Signed up, no ties: follows nothing, member of nothing.',
     'player': 'Follows the Negozio, plays two tables, attends an event and a festival day; membership pending at the Circolo.',
     'member': 'Member of Circolo and Associazione; created a members-only table, proposed a draft event.',
+    'staff': 'Active member and library staff at the Circolo; activities and info staff at the Negozio.',
     'manager': 'Manages the Negozio, created Circolo and Associazione.',
     'organizer': 'Runs the Manifestazione Demo only.',
     'admin': 'Staff and superuser, with no ties: the Django admin, approves festivals, may manage any event or table.',

@@ -46,7 +46,7 @@
 {% if library_conflicts %}
   <div class="merge-warning">
     {% translate "These locations have both games in their library. Merging combines their notes and tags and keeps the title in the library if either entry is active." %}
-    <ul>{% for entry in library_conflicts %}<li>{{ entry.location }}{% if entry.notes %} — {% translate "notes" %}: “{{ entry.notes|truncatechars:80 }}”{% endif %}</li>{% endfor %}</ul>
+    <ul>{% for entry in library_conflicts %}<li>{{ entry.location }}{% if entry.notes %} – {% translate "notes" %}: “{{ entry.notes|truncatechars:80 }}”{% endif %}</li>{% endfor %}</ul>
   </div>
 {% endif %}
 
@@ -73,15 +73,15 @@
             <td class="value">
               <label>
                 <input type="radio" name="choice_{{ row.field }}" value="keeper" {% if row.choice == 'keeper' %}checked{% endif %}>
-                {% if row.is_image %}{% if row.keeper %}<img src="{{ row.keeper.url }}" alt="">{% else %}—{% endif %}
-                {% else %}<div class="text">{% if row.keeper is None or row.keeper == "" %}—{% else %}{{ row.keeper }}{% endif %}</div>{% endif %}
+                {% if row.is_image %}{% if row.keeper %}<img src="{{ row.keeper.url }}" alt="">{% else %}–{% endif %}
+                {% else %}<div class="text">{% if row.keeper is None or row.keeper == "" %}–{% else %}{{ row.keeper }}{% endif %}</div>{% endif %}
               </label>
             </td>
             <td class="value">
               <label>
                 <input type="radio" name="choice_{{ row.field }}" value="duplicate" {% if row.choice == 'duplicate' %}checked{% endif %}>
-                {% if row.is_image %}{% if row.duplicate %}<img src="{{ row.duplicate.url }}" alt="">{% else %}—{% endif %}
-                {% else %}<div class="text">{% if row.duplicate is None or row.duplicate == "" %}—{% else %}{{ row.duplicate }}{% endif %}</div>{% endif %}
+                {% if row.is_image %}{% if row.duplicate %}<img src="{{ row.duplicate.url }}" alt="">{% else %}–{% endif %}
+                {% else %}<div class="text">{% if row.duplicate is None or row.duplicate == "" %}–{% else %}{{ row.duplicate }}{% endif %}</div>{% endif %}
               </label>
             </td>
           </tr>

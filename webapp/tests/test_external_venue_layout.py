@@ -45,7 +45,7 @@ class ExternalVenueLayoutTest(TestCase):
         self.client.force_login(self.organizer.user)
         return self.client.post(reverse('event-manage-data', args=[self.event.slug]), {
             'name': self.event.name, 'description': 'Games at the expo', 'venue_location': self.fair.pk,
-            'layout_mode': Event.LayoutMode.VENUE, 'tables_mode': 'organizers',
+            'layout_mode': Event.LayoutMode.VENUE, 'table_booking_enabled': 'on',
         })
 
     def test_only_the_current_host_can_approve_a_request(self):

@@ -16,7 +16,7 @@ from django.utils import timezone
 
 from webapp.factories import GameFactory, LocationFactory, UserProfileFactory
 from webapp.models import (
-    Event, EventDate, EventGame, EventGameTag, EventParticipant, EventTableCategory, Festival, LocationFollower,
+    Event, EventDate, EventGame, EventGameTag, EventParticipant, EventTableCategory, Festival, Location, LocationFollower,
     Notification, PhysicalTable, PlayArea, Table,
 )
 from webapp.services.duplication import MAX_DUPLICATES, duplicate_event, duplicate_event_draft
@@ -44,7 +44,7 @@ class DuplicateEventServiceTest(TestCase):
         self.source = make_event(
             self.location, type=Event.Type.GAME_NIGHT, cover='event-covers/cover.jpg', leaderboard_enabled=False,
             show_participants=False, comments_enabled=True, custom_button_title='Biglietti', custom_button_url='https://example.com',
-            table_creation_permission=Event.TABLE_CREATION_STAFF)
+            table_creation_permission=Location.PERM_MANAGERS_ONLY)
         EventDate.objects.create(event=self.source, date=future(-10), opening_time=datetime.time(20),
                                  closing_time=datetime.time(23, 30))
 
@@ -68,7 +68,7 @@ class DuplicateEventServiceTest(TestCase):
             self.assertFalse(copy.show_participants)
             self.assertTrue(copy.comments_enabled)  # the setting, not the comments
             self.assertEqual(copy.custom_button_title, 'Biglietti')
-            self.assertEqual(copy.table_creation_permission, Event.TABLE_CREATION_STAFF)
+            self.assertEqual(copy.table_creation_permission, Location.PERM_MANAGERS_ONLY)
             self.assertEqual(copy.creator, self.manager)
             day = copy.dates.get()
             self.assertEqual((day.opening_time, day.closing_time), (datetime.time(20), datetime.time(23, 30)))

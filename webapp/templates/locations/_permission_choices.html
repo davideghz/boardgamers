@@ -1,10 +1,10 @@
 {% load i18n custom_tags %}
 {% comment %}
-One permission of a location (LocationPermissionsForm.options), or an event's choice
-(EventManageDataForm.tables_mode_options): a question and its choices as cards
+One permission of a location (LocationPermissionsForm.options) or of an event's tables
+(EventTablePermissionsForm.options): a question and its choices as cards
 that the whole card ticks, each saying who it lets in. A members' choice that cannot be taken while
-the location takes no membership requests says so, with the way to open them (`members_url`). `note`, a line under the question; an option's `heading`
-opens a group of choices.
+the location takes no membership requests says so, with the way to open them (`members_url`).
+`note`, a line under the question; an option's `heading` opens a group of choices.
 {% endcomment %}
 <fieldset id="{{ field.auto_id }}" class="space-y-2"{% if field.errors %} aria-describedby="{{ field.auto_id }}_error"{% endif %}>
   <legend class="mb-2 text-sm font-bold text-content">{{ label }}</legend>

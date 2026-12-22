@@ -25,7 +25,7 @@ from meta.views import Meta
 from webapp.forms import TableForm, TableLinkFormSet, TableDuplicateForm, DuplicateTableLinkForm, CommentForm, AddTablePlayerForm, \
     CreatableLocationPickerWidget
 from webapp.messages import MSG_VERIFY_EMAIL_BEFORE_PROCEEDING
-from webapp.models import Event, Game, Table, TableLink, Comment, Player, UserProfile, Location, CommentType, GuestProfile, LocationAccess, \
+from webapp.models import Event, Game, Table, TableLink, Comment, Player, UserProfile, Location, LocationPerm, CommentType, GuestProfile, LocationAccess, \
     GameOutcome, PlayerOutcome, ResultMode
 from webapp.services.duplication import MAX_DUPLICATES
 from webapp.services.event_games import event_picker_games, location_picker_games
@@ -49,7 +49,7 @@ class IsAuthorOrAdminTestMixin(UserPassesTestMixin):
         location = getattr(obj, 'location', None)
         if location and user.is_authenticated:
             up = user.user_profile
-            if location.is_manager(up):
+            if location.has_permission(up, LocationPerm.ACTIVITIES):
                 return True
         return False
 
@@ -115,7 +115,7 @@ def _leaderboard_context(table, players, profile, can_edit):
             } if compiled else None,
             'players': [{
                 'id': p.pk,
-                'name': p.guest_profile.name if p.guest_profile_id else (p.user_profile.nickname if p.user_profile_id else '—'),
+                'name': p.guest_profile.name if p.guest_profile_id else (p.user_profile.nickname if p.user_profile_id else '–'),
                 'guestOf': p.guest_profile.owner.nickname if p.guest_profile_id else None,
                 'fullName': p.shown_full_name,
                 'position': p.position if is_set(p.position) else None,

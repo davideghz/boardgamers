@@ -31,14 +31,14 @@
               <dd>
                 {% if profile.user.email %}
                   {{ profile.user.email }} ({% if profile.is_email_verified %}{% translate "Verified" %}{% else %}{% translate "Unverified" %}{% endif %})
-                {% else %}—{% endif %}
+                {% else %}–{% endif %}
               </dd>
               <dt>{% translate "Usable password" %}</dt>
               <dd>{% if account.has_password %}{% translate "Yes" %}{% else %}{% translate "No" %}{% endif %}</dd>
               <dt>{% translate "Social logins" %}</dt>
-              <dd>{% for login in account.logins %}{{ login.provider }} ({{ login.uid }}){% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</dd>
+              <dd>{% for login in account.logins %}{{ login.provider }} ({{ login.uid }}){% if not forloop.last %}, {% endif %}{% empty %}–{% endfor %}</dd>
               <dt>{% translate "Last login" %}</dt>
-              <dd>{{ profile.user.last_login|default_if_none:"—" }}</dd>
+              <dd>{{ profile.user.last_login|default_if_none:"–" }}</dd>
               <dt>{% translate "Tables created" %}</dt>
               <dd>{{ profile.created_tables.count }}</dd>
               <dt>{% translate "Locations created" %}</dt>

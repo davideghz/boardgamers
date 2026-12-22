@@ -25,7 +25,7 @@ class OrganizedEventFlowTest(TestCase):
         self.client.post(self.create_url, self.data)
         event = Event.objects.get()
         response = self.client.post(reverse('event-manage-data', args=[event.slug]), {
-            'name': event.name, 'description': event.description, 'tables_mode': 'organizers', **venue})
+            'name': event.name, 'description': event.description, 'table_booking_enabled': 'on', **venue})
         event.refresh_from_db()
         return event, response
 
@@ -124,7 +124,7 @@ class OrganizedEventFlowTest(TestCase):
         self.assertEqual(page.count('name="email"'), 1)
         # To a registered location: the organizers' contacts stay
         self.client.post(reverse('event-manage-data', args=[event.slug]), {
-            'name': event.name, 'description': event.description, 'tables_mode': 'organizers',
+            'name': event.name, 'description': event.description, 'table_booking_enabled': 'on',
             'venue_mode': 'registered', 'venue_location': self.club.pk,
             'phone': '+39 0444 123456', 'email': 'sala@example.com'})
         event.refresh_from_db()
@@ -141,7 +141,7 @@ class OrganizedEventFlowTest(TestCase):
         self.assertContains(response, f'name="venue_location" value="{self.club.pk}"')
         self.assertNotContains(response, '<select name="venue_location"')
 
-        details = {'name': event.name, 'description': event.description, 'tables_mode': 'organizers'}
+        details = {'name': event.name, 'description': event.description, 'table_booking_enabled': 'on'}
         response = self.client.post(edit, {**details, 'venue_mode': 'registered', 'venue_location': ''})
         self.assertIn('venue_location', response.context['form'].errors)
         self.assertContains(response, 'data-venue-fields="manual" hidden disabled')
@@ -163,7 +163,7 @@ class OrganizedEventFlowTest(TestCase):
 
         edit = reverse('event-manage-data', args=[event.slug])
         self.client.post(edit, {
-            **self.data, 'tables_mode': 'organizers', 'venue_mode': 'manual', 'venue_name': 'Sala Civica',
+            **self.data, 'venue_mode': 'manual', 'venue_name': 'Sala Civica',
             'address': 'Via Roma 1', 'latitude': '45.54', 'longitude': '11.52',
         })
         event.refresh_from_db()
@@ -189,8 +189,7 @@ class OrganizedEventFlowTest(TestCase):
         self.assertNotEqual(event.point.coords, (0, 0))
         self.client.force_login(self.manager.user)
         self.client.post(reverse('event-manage-data', args=[event.slug]), {
-            **self.data, 'tables_mode': 'organizers', 'venue_mode': 'registered',
-            'venue_location': self.fair.pk,
+            **self.data, 'venue_mode': 'registered', 'venue_location': self.fair.pk,
         })
         event.refresh_from_db()
         self.assertEqual(event.venue_location, self.fair)
