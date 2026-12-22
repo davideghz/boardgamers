@@ -21,6 +21,7 @@ touches and what each should see and be able to do afterwards.
 | Newcomer | `newcomer`, demo_nuovo | Signed up, city set, no ties: follows nothing, member of nothing. |
 | Player | `player`, demo_giocatore | Follows the Negozio, plays two tables, attends an event and a festival day, membership pending at the Circolo. |
 | Member | `member`, demo_socio | Active member of Circolo and Associazione, created a members-only table, attends the evenings, proposed a draft event. |
+| Staff | `staff`, demo_staff | Active member and library staff at the Circolo; activities and info staff at the Negozio (no member registry, permissions or team access). |
 | Manager | `manager`, demo_gestore | Manages the Negozio, created Circolo and Associazione; author of most demo tables and events. |
 | Organizer | `organizer`, demo_organizzatore | Runs the Manifestazione Demo only: no location, table or membership. |
 | Administrator | `admin`, demo_amministratore | Staff and superuser, with no ties: the Django admin, approves festivals, manages any event or table (not the locations). |

@@ -111,11 +111,16 @@ class ViewerActivityTest(TestCase):
 
     def test_roles_and_activity(self):
         self.assertTrue(self.viewer('manager').manages_events)
+        self.assertTrue(self.viewer('staff').manages_events)
         self.assertFalse(self.viewer('member').manages_events)
         self.assertTrue(self.viewer('player').has_activity)
         self.assertFalse(self.viewer('newcomer').has_activity)
         self.assertEqual(self.viewer('manager').created_location_ids,
                          {self.data.circolo.pk, self.data.associazione.pk})
+        self.assertEqual(self.viewer('staff').staff_location_ids,
+                         {self.data.circolo.pk, self.data.negozio.pk})
+        self.assertEqual(self.viewer('staff').activities_managed_location_ids,
+                         {self.data.negozio.pk})
 
 
 # Queries of each page in A1 (before the UI plan), measured on the demo data: D1 must not

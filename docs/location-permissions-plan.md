@@ -1,11 +1,11 @@
-# Permessi granulari per gestori e staff delle associazioni — piano (bozza, 2026-12-21)
+# Permessi granulari per gestori e staff delle associazioni — piano
 
 Obiettivo: superare il modello «tutto o niente» di `Location.is_manager` permettendo alle
 associazioni di delegare compiti operativi allo **Staff** su singole aree (ludoteca, attività/spazi,
 comunicazione/info, soci) senza esporre il Libro Soci (GDPR) né l'amministrazione dell'associazione,
 e filtrando di conseguenza pannello, to-do e notifiche.
 
-> Stato: **proposta**, nulla implementato.
+> Stato: **implementato** in 5 PR in stacking (Fase 1 [#221](https://github.com/davideghz/boardgamers/pull/221), Fase 2 [#223](https://github.com/davideghz/boardgamers/pull/223), Fase 3 [#226](https://github.com/davideghz/boardgamers/pull/226), Fase 4 [#227](https://github.com/davideghz/boardgamers/pull/227), Fase 5 su `feat/location-permissions-phase5`).
 > Card Trello: [#229 — Permessi granulari per gestori e staff delle associazioni](https://trello.com/c/4bcoowRQ/229-permessi-granulari-per-gestori-e-staff-delle-associazioni)
 
 ---

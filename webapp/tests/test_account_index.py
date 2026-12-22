@@ -47,6 +47,14 @@ class AccountIndexByRoleTest(TestCase):
         self.assertEqual(self.response.context['managed_locations_count'], 3)
         self.assertNotIn(reverse('location-create'), html)
 
+    def test_staff_gets_management_entries_for_their_locations(self):
+        html = self.page('staff')
+
+        self.assertIn(f">{italian('Management')}</h2>", html)
+        self.assertIn(reverse('account-locations'), html)
+        self.assertEqual(self.response.context['managed_locations_count'], 2)
+        self.assertNotIn(reverse('location-create'), html)
+
     def test_tables_and_events_one_runs_are_in_my_activities(self):
         # No entries of their own: My activities lists them with «Organizzo io»
         for persona in ('manager', 'organizer'):

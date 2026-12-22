@@ -37,6 +37,7 @@ class HomeModulesTest(TestCase):
     def test_modules_per_persona(self):
         expected = {
             'manager': ['home-todo', 'home-next', 'home-my-locations'],
+            'staff': ['home-todo', 'home-next', 'home-my-locations'],
             'member': ['home-next', 'home-my-locations'],
             'player': ['home-next', 'home-my-locations'],
             'newcomer': ['home-start'],
@@ -64,6 +65,17 @@ class HomeModulesTest(TestCase):
         Table.objects.filter(event__name='Negozio Demo in fiera').delete()
         keys = [(item.key, item.location.name, item.count) for item in self.get('manager').context['todo_items']]
         self.assertIn((EVENTS_WITHOUT_TABLES, 'Negozio Demo', 1), keys)
+
+    def test_staff_to_do_and_my_locations_are_scoped(self):
+        response = self.get('staff')
+        keys = [(item.key, item.location.name, item.count) for item in response.context['todo_items']]
+        # Only Negozio Demo's draft event (activities scope); not Circolo's membership requests or festival invite
+        self.assertEqual(keys, [(DRAFT_EVENTS, 'Negozio Demo', 1)])
+        roles = dict((location.name, role) for location, role in response.context['quick_locations'])
+        self.assertEqual(roles, {'Circolo Demo': 'staff', 'Negozio Demo': 'staff'})
+        with override('it'):
+            staff_label = pgettext('location role', 'Staff')
+        self.assertContains(response, staff_label)
 
     def test_next_activities_are_the_users_with_their_state(self):
         response = self.get('member')
