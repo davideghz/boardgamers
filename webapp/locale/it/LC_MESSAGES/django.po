@@ -2128,6 +2128,10 @@ msgid "Invitation withdrawn."
 msgstr "Invito ritirato."
 
 #, python-format
+msgid "You are now following %(name)s."
+msgstr "Hai iniziato a seguire %(name)s."
+
+#, python-format
 msgid "%(count)s player"
 msgid_plural "%(count)s players"
 msgstr[0] "%(count)s giocatore"
@@ -3215,6 +3219,10 @@ msgstr "Continua con Google"
 msgid "or"
 msgstr "oppure"
 
+#, python-format
+msgid "Sign in to follow <strong>%(name)s</strong>."
+msgstr "Accedi per seguire <strong>%(name)s</strong>."
+
 msgid "Your account doesn't have access to this page."
 msgstr "Il tuo account non ha accesso a questa pagina."
 
@@ -3288,6 +3296,14 @@ msgstr "Invia link per il reset"
 
 msgid "Create your account"
 msgstr "Crea il tuo account"
+
+#, python-format
+msgid ""
+"Create an account to follow <strong>%(name)s</strong> and hear about its new "
+"activities."
+msgstr ""
+"Crea un account per seguire <strong>%(name)s</strong> e ricevere avvisi "
+"sulle sue nuove attività."
 
 msgid "Join the community and find places to play near you."
 msgstr "Unisciti alla community e trova dove giocare vicino a te."
@@ -5419,6 +5435,9 @@ msgstr ""
 "Eliminare il gruppo “%(name)s”? Verranno rimosse anche tutte le sue "
 "prenotazioni."
 
+msgid "Followed"
+msgstr "Seguita"
+
 msgid "You are seeing this location as a visitor does."
 msgstr "Stai vedendo l'associazione come la vede un visitatore."
 
@@ -5470,6 +5489,9 @@ msgstr "Le sue nuove attività compariranno nella tua home."
 msgid "Unfollow"
 msgstr "Non seguire più"
 
+msgid "Already a member in person? Send a request to link your account."
+msgstr "Sei già socio in sede? Invia la richiesta per collegare il tuo account."
+
 msgid "Opening hours"
 msgstr "Orari apertura"
 
@@ -5502,6 +5524,22 @@ msgstr "Mappa non disponibile"
 
 msgid "Only members can join activities here."
 msgstr "Solo i soci possono partecipare alle attività qui."
+
+msgid "Get notified on this device"
+msgstr "Ricevi notifiche su questo dispositivo"
+
+msgid ""
+"Turn on push notifications to hear right away about new tables, events and "
+"membership updates."
+msgstr ""
+"Attiva le notifiche push per ricevere subito avvisi su nuovi tavoli, eventi "
+"e adesioni."
+
+msgid "Enable notifications"
+msgstr "Attiva notifiche"
+
+msgid "Not now"
+msgstr "Non ora"
 
 msgid "Festival invitations"
 msgstr "Inviti a manifestazioni"
@@ -7283,8 +7321,12 @@ msgid "Request Membership"
 msgstr "Richiedi l’adesione"
 
 #, python-format
-msgid "Request a membership for %(name)s. A manager will review your request."
-msgstr "Richiedi l’adesione a %(name)s. Un gestore esaminerà la tua richiesta."
+msgid ""
+"Request a membership for %(name)s, or link your account if you are already a "
+"member in person. A manager will review your request."
+msgstr ""
+"Richiedi l’adesione a %(name)s, oppure collega il tuo account se sei già "
+"socio in sede. Un gestore esaminerà la tua richiesta."
 
 msgid ""
 "To become a member you have to sign these documents: the ones to sign online "
@@ -7757,22 +7799,6 @@ msgstr "Prima di pubblicare:"
 msgid "Unpublish"
 msgstr "Ritira la pubblicazione"
 
-msgid "Get notified on this device"
-msgstr "Ricevi notifiche su questo dispositivo"
-
-msgid ""
-"Turn on push notifications to hear right away about new tables, events and "
-"membership updates."
-msgstr ""
-"Attiva le notifiche push per ricevere subito avvisi su nuovi tavoli, eventi "
-"e adesioni."
-
-msgid "Enable notifications"
-msgstr "Attiva notifiche"
-
-msgid "Not now"
-msgstr "Non ora"
-
 #, python-format
 msgid "Type at least %(count)s character"
 msgid_plural "Type at least %(count)s characters"
@@ -8093,18 +8119,24 @@ msgstr "Invia messaggio"
 msgid "Join us on Telegram"
 msgstr "Unisciti a noi su Telegram"
 
-msgid "For board game clubs and associations"
-msgstr "Per APS e club di giochi da tavolo"
+msgid "For players and board game clubs"
+msgstr "Per giocatori e associazioni ludiche"
 
 msgid "All your game nights, in one place"
 msgstr "Tutte le vostre serate ludiche, in un unico posto"
 
 msgid ""
-"Board-Gamers is the free tool for board game associations. And for players, "
-"the easiest way to find a place to play near them."
+"Find associations, tables and game nights near you — or bring your club "
+"online for free."
 msgstr ""
-"Board-Gamers è lo strumento gratuito per le APS di giochi da tavolo. E per i "
-"giocatori, il modo più semplice per trovare dove giocare vicino a casa."
+"Trova associazioni, tavoli e serate giochi vicino a te — oppure porta online "
+"la tua associazione gratuitamente."
+
+msgid "Find your club"
+msgstr "Cerca la tua associazione"
+
+msgid "Run an association?"
+msgstr "Gestisci un’associazione?"
 
 msgid "Bring your club here"
 msgstr "Porta qui la tua associazione"
@@ -8862,9 +8894,6 @@ msgctxt "location role"
 msgid "Organizer"
 msgstr "Organizzatore"
 
-msgid "Followed"
-msgstr "Seguita"
-
 msgctxt "feminine"
 msgid "See all"
 msgstr "Vedi tutte"
@@ -9429,10 +9458,6 @@ msgstr ""
 #, python-format
 msgid "Edit – %(name)s"
 msgstr "Modifica – %(name)s"
-
-#, python-format
-msgid "You are now following %(name)s."
-msgstr "Hai iniziato a seguire %(name)s."
 
 #, python-format
 msgid "You no longer follow %(name)s."
@@ -10589,6 +10614,17 @@ msgstr ""
 
 msgid "Connect account"
 msgstr "Collega account"
+
+#~ msgid "For board game clubs and associations"
+#~ msgstr "Per APS e club di giochi da tavolo"
+
+#~ msgid ""
+#~ "Board-Gamers is the free tool for board game associations. And for "
+#~ "players, the easiest way to find a place to play near them."
+#~ msgstr ""
+#~ "Board-Gamers è lo strumento gratuito per le APS di giochi da tavolo. E "
+#~ "per i giocatori, il modo più semplice per trovare dove giocare vicino a "
+#~ "casa."
 
 #~ msgid "Open source"
 #~ msgstr "Open source"
