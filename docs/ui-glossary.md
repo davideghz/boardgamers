@@ -15,7 +15,8 @@ they are ambiguous in English too; the URLs (`/locations/`, `/events/`, …) don
 | `Network` (national networks) | **Rete nazionale**, plural **Reti nazionali** | Associazione nazionale | |
 | Who runs an event or a festival | **Organizzatore** | Owner, creator | |
 | `Location.creator` | **Titolare** | Owner | The titolare is one of the gestori. «Trasferisci la titolarità». **Proprietario** is the owner of a game in the ludoteca. |
-| `Location.managers`, `Event.managers` | **Gestore**, plural **Gestori** | Manager, managers, admin | «Solo i gestori» covers the titolare too. |
+| `Location.managers`, `Event.managers` | **Gestore**, plural **Gestori** | Manager, managers, admin | «Solo i gestori» covers the titolare too. Full management of the location (`is_full_manager=True`). |
+| `LocationManager` (`is_full_manager=False`) | **Staff** | Collaboratore, referente | Delegated access to 1–4 areas of the location (`Soci e adesioni`, `Ludoteca e prestiti`, `Attività e spazi`, `Comunicazione e info`). Distinct from **Staff dei tavoli**, which applies only to creating one's own tables inside a single event. |
 | `Event.allowed_table_creators` | **Staff dei tavoli** | Admin tavoli, gestori dei tavoli, table creators | Volunteers, demonstrators, guest game masters: they create tables in an event and run their own. «Chi crea i tavoli» is the event's choice (`table_creation_permission`), «Chiunque» by default. |
 | `Member` | **Socio** | Associato/a, membro | |
 | `Membership` | **Adesione** | Membership, iscrizione | «Diventa socio», «Richiedi l’adesione», «Le mie adesioni», «Libro soci». |

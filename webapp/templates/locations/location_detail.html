@@ -29,17 +29,18 @@
         </p>
       {% endif %}
       {# On mobile the sidebar comes last: its manage and membership actions move here #}
-      {% if not is_manager and not membership and location.enable_membership and not needs_membership_to_participate %}
+      {% if show_membership_actions and not membership and location.enable_membership and not needs_membership_to_participate %}
         <div class="mt-3 flex flex-wrap gap-2 lg:hidden">
-          {% include "locations/_location_actions.html" with location=location is_manager=is_manager is_active_member=is_active_member has_pending_membership=has_pending_membership compact=True hide_membership=needs_membership_to_participate only %}
+          {% include "locations/_location_actions.html" with location=location is_manager=False is_active_member=is_active_member has_pending_membership=has_pending_membership compact=True hide_membership=needs_membership_to_participate only %}
         </div>
       {% endif %}
     </div>
   </div>
 
   {# ── Actions (plan F3) ────────────────────────────────────────────── #}
-  {% if is_manager and not sees_as_visitor %}
-    {% url 'location-manage-data' location.slug as edit_url %}{% url 'location-manage' location.slug as manage_url %}
+  {% if can_manage_location %}
+    {% url 'location-manage' location.slug as manage_url %}
+    {% if can_edit_location_info %}{% url 'location-manage-data' location.slug as edit_url %}{% endif %}
     <div class="-mt-4 mb-8">{% action_bar location.name edit_url=edit_url manage_url=manage_url share=False %}</div>
   {% endif %}
 
@@ -56,8 +57,11 @@
           <a href="{{ request.path }}" class="font-semibold text-link hover:underline">{% trans "Back to your view" %}</a>
         </p>
       {% endif %}
-      {% if relation == 'manager' %}
+      {% if relation == 'manager' or relation == 'staff' %}
         {% include "locations/_manager_bar.html" %}
+        {% if relation == 'staff' and membership %}
+          {% include "locations/_membership_card.html" %}
+        {% endif %}
       {% elif membership %}
         {% include "locations/_membership_card.html" %}
       {% else %}
@@ -111,7 +115,7 @@
 
       {# ── Informazioni ────────────────────────────────── #}
       <section>
-        {% if relation == 'manager' or relation == 'member' %}
+        {% if relation == 'manager' or relation == 'staff' or relation == 'member' %}
           {# They know the place: the description stays folded #}
           <details>
             <summary class="cursor-pointer text-lg font-bold text-content">{% trans "About" %}</summary>
@@ -282,8 +286,8 @@
           </p>
         {% endif %}
 
-        {# The membership state; managers have Manage in the action bar and no membership to ask for #}
-        {% if not is_manager %}
+        {# The membership state; full managers have no membership to ask for, staff still see their own #}
+        {% if show_membership_actions %}
           <div class="flex flex-col gap-2">
             {% include "locations/_location_actions.html" with location=location is_manager=False is_active_member=is_active_member has_pending_membership=has_pending_membership hide_membership=membership only %}
           </div>

@@ -311,9 +311,15 @@ class LocationDetailView(DetailView):
             'library_manage_url': reverse('location-manage-games', args=[location.slug]),
             'game_query': f"?{urlencode({'from_location': location.slug})}",
         })
+        can_manage_location = relation in (MANAGER, STAFF)
         context['player_stats'] = player_stats
         context['is_following'] = is_following
         context['is_manager'] = table_creation.is_manager
+        context['can_manage_location'] = can_manage_location
+        context['can_edit_location_info'] = (
+            can_manage_location and viewer.has_location_permission(location, LocationPerm.INFO)
+        )
+        context['show_membership_actions'] = relation != MANAGER
         context['followers_count'] = followers_count
         context['has_pending_membership'] = table_creation.membership_pending
         context['is_active_member'] = table_creation.is_active_member
@@ -347,7 +353,7 @@ class LocationDetailView(DetailView):
         )
         claimable = (
             memberships_service.claimable_members(viewer.profile, location=location)
-            if viewer.is_authenticated and not table_creation.is_manager and not context['membership']
+            if viewer.is_authenticated and relation != MANAGER and not viewer.sees_as_visitor and not context['membership']
             else []
         )
         context['claimable_member'] = claimable[0] if claimable else None
@@ -444,9 +450,10 @@ class LocationManageIndexView(LoginRequiredMixin, generic.DetailView):
         context['can_activities'] = LocationPerm.ACTIVITIES in scopes
         context['can_info'] = LocationPerm.INFO in scopes
         context['todo'] = manager_todo({location.pk: scopes})  # on top of the panel (plan G1)
-        # The library's tile says what is in it
-        context['library_games'] = location.location_games.filter(is_archived=False).count()
-        context['open_loans'] = location.game_loans.filter(returned_at__isnull=True).count()
+        # The library's tile says what is in it (only query when the viewer can manage the library)
+        if LocationPerm.LIBRARY in scopes:
+            context['library_games'] = location.location_games.filter(is_archived=False).count()
+            context['open_loans'] = location.game_loans.filter(returned_at__isnull=True).count()
         context['meta'] = Meta(
             title=_("Management – %(name)s") % {'name': location.name},
             description=_("Game nights in %(address)s") % {'address': location.address},
@@ -481,8 +488,8 @@ class LocationManageManagersView(LoginRequiredMixin, generic.DetailView):
         context['add_manager_form'] = AddLocationManagerForm()
         context['transfer_ownership_form'] = TransferOwnershipForm()
         context['meta'] = Meta(
-            title=_("Managers – %(name)s") % {'name': location.name},
-            description=_("Manage managers of %(name)s location: add, remove and transfer ownership.") % {'name': location.name},
+            title=_("Managers and staff – %(name)s") % {'name': location.name},
+            description=_("Manage managers and staff of %(name)s: add, edit areas, remove and transfer ownership.") % {'name': location.name},
         )
         return context
 

@@ -1,0 +1,62 @@
+{% load i18n %}
+{% comment %}
+Role and operational area selector for a location's team member (AddLocationManagerView and
+EditLocationManagerView). Defaults to full manager when `role_obj` is omitted.
+{% endcomment %}
+<div class="space-y-3" data-role-scope-group>
+  <fieldset class="space-y-2">
+    <legend class="sr-only">{% trans "Role" %}</legend>
+    <label class="flex items-start gap-3 rounded-xl border border-divider bg-surface p-3 cursor-pointer transition-colors hover:bg-surface-alt has-[:checked]:border-primary has-[:checked]:bg-primary/5 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-focus">
+      <input type="radio" name="role" value="full"{% if not role_obj or role_obj.is_full_manager %} checked{% endif %}
+             class="mt-0.5 h-4 w-4 shrink-0 accent-primary focus:outline-none" data-role-radio>
+      <span class="min-w-0">
+        <span class="block text-sm font-semibold text-content">{% trans "Full manager" %}</span>
+        <span class="mt-0.5 block text-xs text-content-muted">{% trans "Access to all areas, location permissions and team management." %}</span>
+      </span>
+    </label>
+    <label class="flex items-start gap-3 rounded-xl border border-divider bg-surface p-3 cursor-pointer transition-colors hover:bg-surface-alt has-[:checked]:border-primary has-[:checked]:bg-primary/5 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-focus">
+      <input type="radio" name="role" value="staff"{% if role_obj and not role_obj.is_full_manager %} checked{% endif %}
+             class="mt-0.5 h-4 w-4 shrink-0 accent-primary focus:outline-none" data-role-radio>
+      <span class="min-w-0">
+        <span class="block text-sm font-semibold text-content">{% trans "Staff (selected areas)" %}</span>
+        <span class="mt-0.5 block text-xs text-content-muted">{% trans "Access only to the areas checked below." %}</span>
+      </span>
+    </label>
+  </fieldset>
+
+  <fieldset class="space-y-2 rounded-xl border border-divider-soft bg-surface-alt p-3{% if not role_obj or role_obj.is_full_manager %} hidden{% endif %}" data-staff-areas>
+    <legend class="px-1 text-xs font-bold uppercase tracking-wide text-content-muted">{% trans "Operational areas" %}</legend>
+    <label class="flex items-start gap-2.5 rounded-lg p-1.5 cursor-pointer hover:bg-surface">
+      <input type="checkbox" name="can_manage_members"{% if role_obj and role_obj.can_manage_members %} checked{% endif %}
+             class="mt-0.5 h-4 w-4 shrink-0 rounded border-divider accent-primary focus-visible:ring-2 focus-visible:ring-focus">
+      <span class="min-w-0">
+        <span class="block text-sm font-semibold text-content">{% trans "Members and memberships" %}</span>
+        <span class="block text-xs text-content-muted">{% trans "Member registry, approvals and signed forms (includes personal data)." %}</span>
+      </span>
+    </label>
+    <label class="flex items-start gap-2.5 rounded-lg p-1.5 cursor-pointer hover:bg-surface">
+      <input type="checkbox" name="can_manage_library"{% if role_obj and role_obj.can_manage_library %} checked{% endif %}
+             class="mt-0.5 h-4 w-4 shrink-0 rounded border-divider accent-primary focus-visible:ring-2 focus-visible:ring-focus">
+      <span class="min-w-0">
+        <span class="block text-sm font-semibold text-content">{% trans "Game library and loans" %}</span>
+        <span class="block text-xs text-content-muted">{% trans "Game catalog, library settings, loans and returns." %}</span>
+      </span>
+    </label>
+    <label class="flex items-start gap-2.5 rounded-lg p-1.5 cursor-pointer hover:bg-surface">
+      <input type="checkbox" name="can_manage_activities"{% if role_obj and role_obj.can_manage_activities %} checked{% endif %}
+             class="mt-0.5 h-4 w-4 shrink-0 rounded border-divider accent-primary focus-visible:ring-2 focus-visible:ring-focus">
+      <span class="min-w-0">
+        <span class="block text-sm font-semibold text-content">{% trans "Activities and spaces" %}</span>
+        <span class="block text-xs text-content-muted">{% trans "Events, tables, play areas, stations and festival invitations." %}</span>
+      </span>
+    </label>
+    <label class="flex items-start gap-2.5 rounded-lg p-1.5 cursor-pointer hover:bg-surface">
+      <input type="checkbox" name="can_manage_info"{% if role_obj and role_obj.can_manage_info %} checked{% endif %}
+             class="mt-0.5 h-4 w-4 shrink-0 rounded border-divider accent-primary focus-visible:ring-2 focus-visible:ring-focus">
+      <span class="min-w-0">
+        <span class="block text-sm font-semibold text-content">{% trans "Communication and info" %}</span>
+        <span class="block text-xs text-content-muted">{% trans "Location details, cover, national affiliations, Telegram and widget." %}</span>
+      </span>
+    </label>
+  </fieldset>
+</div>

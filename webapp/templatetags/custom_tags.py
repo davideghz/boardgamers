@@ -345,6 +345,7 @@ TYPE_BADGES = {
 ROLE_BADGES = {
     "creator": (pgettext_lazy("location role", "Owner"), "info"),
     "manager": (pgettext_lazy("location role", "Manager"), "info"),
+    "staff": (pgettext_lazy("location role", "Staff"), "info"),
     "member": (pgettext_lazy("location role", "Member"), "success"),
     "organizer": (pgettext_lazy("location role", "Organizer"), "outline"),
 }
