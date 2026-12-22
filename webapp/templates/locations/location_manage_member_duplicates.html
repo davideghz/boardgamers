@@ -1,0 +1,79 @@
+{% extends "base_webapp.html" %}
+{% load custom_tags i18n %}
+
+{% comment %}
+Possible duplicate members in a location's registry (LocationManageMemberDuplicatesView).
+Groups members sharing the same normalized name or email (excluding conflicting fiscal codes)
+and links straight to the two-column merge page.
+{% endcomment %}
+
+{% block content %}
+  {% url 'location-manage-members' location.slug as members_url %}
+  {% trans "Members who share the same name or email. Compare each pair before merging; true homonyms can be left as they are." as page_subtitle %}
+  {% page_header _("Possible duplicates") count=groups|length subtitle=page_subtitle back_url=members_url back_label=_("Members") %}
+
+  <div class="max-w-3xl space-y-4">
+    {% if groups %}
+      {% for group in groups %}
+        <section class="rounded-xl border border-divider bg-surface p-4 space-y-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 class="text-sm font-bold text-content">{{ group.primary.full_name }}</h2>
+            {% if 'same_email' in group.reasons %}
+              {% trans "Same email" as reason_label %}{% badge reason_label "warning" %}
+            {% endif %}
+            {% if 'same_name' in group.reasons %}
+              {% trans "Same name" as reason_label %}{% badge reason_label "warning" %}
+            {% endif %}
+          </div>
+
+          <ul class="divide-y divide-divider-soft">
+            {% for m in group.members %}
+              <li class="py-2.5 first:pt-0 last:pb-0 flex flex-wrap items-center justify-between gap-3">
+                <div class="min-w-0 flex-1 space-y-0.5">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <a href="{% url 'location-member-detail' location.slug m.uuid %}"
+                       class="text-sm font-semibold text-content hover:text-link hover:underline">
+                      {{ m.full_name }}
+                    </a>
+                    {% with ms=m.active_membership %}
+                      {% if ms %}{% status_badge "active" %}
+                      {% else %}
+                        {% with latest=m.memberships.first %}
+                          {% if latest %}{% status_badge latest.status %}
+                          {% else %}{% trans "No membership" as none_label %}{% badge none_label %}{% endif %}
+                        {% endwith %}
+                      {% endif %}
+                    {% endwith %}
+                    {% if m.user_profile %}
+                      {% blocktrans with nick=m.user_profile.nickname asvar acc_label %}Account: {{ nick }}{% endblocktrans %}
+                      {% badge acc_label "info" %}
+                    {% endif %}
+                  </div>
+                  <p class="text-xs text-content-muted break-words">
+                    {% if m.email %}{{ m.email }}{% elif m.user_profile and m.user_profile.user.email %}{{ m.user_profile.user.email }}{% else %}{% trans "No email" %}{% endif %}
+                    {% if m.fiscal_code %} · <span class="font-mono">{{ m.fiscal_code }}</span>{% endif %}
+                    {% if m.birth_date %} · {{ m.birth_date|date:"d/m/Y" }}{% endif %}
+                  </p>
+                </div>
+
+                {% if m.pk != group.primary.pk %}
+                  {% url 'location-merge-member' location.slug group.primary.uuid as merge_base %}
+                  {% with target_uuid=m.uuid|stringformat:"s" %}
+                    {% with merge_url=merge_base|add:"?with="|add:target_uuid %}
+                      {% trans "Compare and merge" as merge_label %}
+                      {% button merge_label url=merge_url variant="secondary" size="sm" icon="arrows" %}
+                    {% endwith %}
+                  {% endwith %}
+                {% endif %}
+              </li>
+            {% endfor %}
+          </ul>
+        </section>
+      {% endfor %}
+    {% else %}
+      {% trans "No possible duplicates found" as empty_title %}
+      {% trans "Every member in this registry has a distinct name and email." as empty_detail %}
+      {% empty_state empty_title detail=empty_detail icon="check-badge" %}
+    {% endif %}
+  </div>
+{% endblock content %}

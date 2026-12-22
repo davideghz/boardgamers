@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 07:11+0100\n"
+"POT-Creation-Date: 2026-12-22 09:22+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2426,6 +2426,25 @@ msgid ""
 msgstr ""
 "Il codice fiscale «%(code)s» appartiene già a un altro socio di questa "
 "associazione."
+
+msgid "Select two different members to merge."
+msgstr "Seleziona due soci diversi da unire."
+
+msgid "Select two different members that still exist."
+msgstr "Seleziona due soci diversi ancora esistenti."
+
+msgid "Only members of the same location can be merged."
+msgstr "Si possono unire solo soci della stessa associazione."
+
+msgid "Only members of this location can be merged."
+msgstr "Si possono unire solo soci di questa associazione."
+
+msgid ""
+"Both members are linked to different accounts. Unlink one of them before "
+"merging."
+msgstr ""
+"Entrambi i soci sono collegati ad account diversi. Scollega uno dei due "
+"prima di procedere con l’unione."
 
 #, python-format
 msgid "New event: %(name)s"
@@ -6109,8 +6128,120 @@ msgstr ""
 msgid "Sign \"%(name)s\""
 msgstr "Firma \"%(name)s\""
 
+msgid "Duplicate member?"
+msgstr "Socio duplicato?"
+
+msgid ""
+"Merge this record with another member of this location to combine "
+"memberships, signed documents and game loans."
+msgstr ""
+"Unisci questa scheda con un altro socio di questa associazione per accorpare "
+"adesioni, documenti firmati e prestiti di giochi."
+
+msgid "Merge with another member"
+msgstr "Unisci con un altro socio"
+
+msgid "Delete member"
+msgstr "Elimina socio"
+
+msgid ""
+"Permanently removes this member record, its memberships and any signed "
+"documents. Any linked Board-Gamers account is never deleted."
+msgstr ""
+"Rimuove definitivamente questa scheda socio, le sue adesioni ed eventuali "
+"documenti firmati. L’eventuale account Board-Gamers collegato non viene mai "
+"eliminato."
+
+#, python-format
+msgid "Delete %(name)s?"
+msgstr "Eliminare %(name)s?"
+
+msgid "This action cannot be undone. The following records will be affected:"
+msgstr ""
+"Questa azione non può essere annullata. Verranno coinvolti i seguenti dati:"
+
+#, python-format
+msgid "%(n)s membership period will be deleted"
+msgid_plural "%(n)s membership periods will be deleted"
+msgstr[0] "Verrà eliminata %(n)s adesione"
+msgstr[1] "Verranno eliminate %(n)s adesioni"
+
+#, python-format
+msgid "%(n)s signed document PDF will be deleted"
+msgid_plural "%(n)s signed document PDFs will be deleted"
+msgstr[0] "Verrà eliminato %(n)s documento firmato (PDF)"
+msgstr[1] "Verranno eliminati %(n)s documenti firmati (PDF)"
+
+#, python-format
+msgid "%(n)s game in the library will no longer list this member as owner"
+msgid_plural ""
+"%(n)s games in the library will no longer list this member as owner"
+msgstr[0] ""
+"%(n)s gioco in ludoteca non avrà più questo socio indicato come proprietario"
+msgstr[1] ""
+"%(n)s giochi in ludoteca non avranno più questo socio indicato come "
+"proprietario"
+
+#, python-format
+msgid ""
+"Account <strong>%(nick)s</strong> will be unlinked (the user account itself "
+"is not deleted)"
+msgstr ""
+"L’account <strong>%(nick)s</strong> verrà scollegato (l’account utente non "
+"verrà eliminato)"
+
+msgid ""
+"No memberships, signed documents or linked account are attached to this "
+"record."
+msgstr ""
+"Non ci sono adesioni, documenti firmati o account collegati a questa scheda."
+
+msgid "Deleting…"
+msgstr "Eliminazione in corso…"
+
+msgid ""
+"This member still has open game loans. Record their return before deleting."
+msgstr ""
+"Questo socio ha ancora prestiti di giochi aperti. Registra la restituzione "
+"prima di eliminare la scheda."
+
 msgid "Delete membership"
 msgstr "Elimina adesione"
+
+msgid ""
+"Members who share the same name or email. Compare each pair before merging; "
+"true homonyms can be left as they are."
+msgstr ""
+"Soci che condividono lo stesso nome o la stessa email. Confronta ogni coppia "
+"prima di unire le schede; eventuali omonimi reali possono rimanere separati."
+
+msgid "Possible duplicates"
+msgstr "Possibili duplicati"
+
+msgid "Same email"
+msgstr "Stessa email"
+
+msgid "Same name"
+msgstr "Stesso nome"
+
+msgid "No membership"
+msgstr "Nessuna adesione"
+
+#, python-format
+msgid "Account: %(nick)s"
+msgstr "Account: %(nick)s"
+
+msgid "No email"
+msgstr "Nessuna email"
+
+msgid "Compare and merge"
+msgstr "Confronta e unisci"
+
+msgid "No possible duplicates found"
+msgstr "Nessun possibile duplicato trovato"
+
+msgid "Every member in this registry has a distinct name and email."
+msgstr "Ogni socio nel libro soci ha nome ed email distinti."
 
 msgid ""
 "Send a personal 30-day link to unlinked members so they can connect their "
@@ -6164,8 +6295,133 @@ msgstr "Già invitato"
 msgid "Last sent %(date)s"
 msgstr "Ultimo invio %(date)s"
 
+msgid ""
+"Combine two duplicate member records into one. Memberships, signed "
+"documents, game loans and linked account are preserved."
+msgstr ""
+"Unisci due schede socio duplicate in una sola. Adesioni, documenti firmati, "
+"prestiti di giochi ed eventuale account collegato vengono mantenuti."
+
+msgid "Merge member"
+msgstr "Unisci socio"
+
+#, python-format
+msgid "Duplicate record to merge into <strong>%(name)s</strong>"
+msgstr "Scheda duplicata da unire in <strong>%(name)s</strong>"
+
+msgid "Choose a member…"
+msgstr "Scegli un socio…"
+
+msgid "Compare"
+msgstr "Confronta"
+
+msgid "Kept record"
+msgstr "Scheda mantenuta"
+
+#, python-format
+msgid "Linked account: <strong>%(nick)s</strong>"
+msgstr "Account collegato: <strong>%(nick)s</strong>"
+
+msgid "Merged and removed"
+msgstr "Unita e rimossa"
+
+msgid "Swap kept record"
+msgstr "Inverti scheda mantenuta"
+
+msgid "Both members are linked to different accounts."
+msgstr "Entrambi i soci sono collegati ad account diversi."
+
+msgid ""
+"Unlink the wrong account from one of the two member records first, then come "
+"back here to merge them."
+msgstr ""
+"Scollega prima l’account errato da una delle due schede socio, poi torna qui "
+"per unirle."
+
+#, python-format
+msgid ""
+"Merge %(dup)s into %(kept)s? The duplicate record will be permanently "
+"removed."
+msgstr ""
+"Unire %(dup)s in %(kept)s? La scheda duplicata verrà rimossa definitivamente."
+
+msgid "Merge members"
+msgstr "Unisci soci"
+
+#, python-format
+msgid ""
+"The linked account <strong>%(nick)s</strong> will be preserved on the merged "
+"member."
+msgstr ""
+"L’account collegato <strong>%(nick)s</strong> verrà mantenuto sul socio "
+"risultante."
+
+msgid "Choose values for conflicting fields"
+msgstr "Scegli i valori per i campi in conflitto"
+
+msgid ""
+"Both records have a different value for these fields. Pick which one to keep."
+msgstr ""
+"Entrambe le schede hanno un valore diverso per questi campi. Scegli quale "
+"mantenere."
+
+msgid "kept record"
+msgstr "scheda mantenuta"
+
+msgid "merged record"
+msgstr "scheda unita"
+
+msgid "Fields copied automatically from the merged record"
+msgstr "Campi copiati automaticamente dalla scheda unita"
+
+msgid "Records transferred to the kept member"
+msgstr "Dati trasferiti al socio mantenuto"
+
+#, python-format
+msgid "%(n)s membership period (identical periods are deduplicated)"
+msgid_plural "%(n)s membership periods (identical periods are deduplicated)"
+msgstr[0] "%(n)s adesione (i periodi identici vengono deduplicati)"
+msgstr[1] "%(n)s adesioni (i periodi identici vengono deduplicati)"
+
+#, python-format
+msgid "%(n)s signed document"
+msgid_plural "%(n)s signed documents"
+msgstr[0] "%(n)s documento firmato"
+msgstr[1] "%(n)s documenti firmati"
+
+#, python-format
+msgid "%(n)s game loan"
+msgid_plural "%(n)s game loans"
+msgstr[0] "%(n)s prestito di gioco"
+msgstr[1] "%(n)s prestiti di giochi"
+
+#, python-format
+msgid "%(n)s owned game in the library"
+msgid_plural "%(n)s owned games in the library"
+msgstr[0] "%(n)s gioco di proprietà in ludoteca"
+msgstr[1] "%(n)s giochi di proprietà in ludoteca"
+
+msgid "Merging…"
+msgstr "Unione in corso…"
+
 msgid "Member tools"
 msgstr "Strumenti soci"
+
+#, python-format
+msgid "%(counter)s possible duplicate group found"
+msgid_plural "%(counter)s possible duplicate groups found"
+msgstr[0] "Trovato %(counter)s possibile gruppo di duplicati"
+msgstr[1] "Trovati %(counter)s possibili gruppi di duplicati"
+
+msgid ""
+"Some members share the same name or email. Review and merge them to keep the "
+"registry clean."
+msgstr ""
+"Alcuni soci condividono lo stesso nome o la stessa email. Verificali e "
+"uniscili per mantenere pulito il libro soci."
+
+msgid "Review duplicates"
+msgstr "Verifica duplicati"
 
 msgid "Membership status"
 msgstr "Stato dell’adesione"
@@ -6184,9 +6440,6 @@ msgid "%(counter)s member found"
 msgid_plural "%(counter)s members found"
 msgstr[0] "%(counter)s socio trovato"
 msgstr[1] "%(counter)s soci trovati"
-
-msgid "No membership"
-msgstr "Nessuna adesione"
 
 #, python-format
 msgid "Approve membership for %(name)s"
@@ -6272,9 +6525,6 @@ msgstr "Nuovo"
 
 msgid "Update"
 msgstr "Aggiorna"
-
-msgid "Possible duplicates"
-msgstr "Possibili duplicati"
 
 msgid "Possible duplicates (review)"
 msgstr "Possibili duplicati (da verificare)"
@@ -9239,6 +9489,30 @@ msgstr "Socio – %(name)s"
 msgid "Member updated successfully."
 msgstr "Socio aggiornato con successo."
 
+msgid "This member cannot be deleted while they still have open game loans."
+msgstr ""
+"Questo socio non può essere eliminato finché ha prestiti di giochi ancora "
+"aperti."
+
+#, python-format
+msgid "Member %(name)s deleted."
+msgstr "Socio %(name)s eliminato."
+
+#, python-format
+msgid "Possible duplicate members – %(name)s"
+msgstr "Possibili soci duplicati – %(name)s"
+
+#, python-format
+msgid "Merge member – %(name)s"
+msgstr "Unisci socio – %(name)s"
+
+msgid "Select another member of this location to merge."
+msgstr "Seleziona un altro socio di questa associazione da unire."
+
+#, python-format
+msgid "Merged %(duplicate)s into %(keeper)s."
+msgstr "%(duplicate)s è stato unito a %(keeper)s."
+
 #, python-format
 msgid "Invitation sent to %(email)s."
 msgstr "Invito inviato a %(email)s."
@@ -10580,12 +10854,6 @@ msgstr "Collega account"
 #~ msgid "Change catalog"
 #~ msgstr "Cambia catalogo"
 
-#, python-format
-#~ msgid "%(n)s game in the library"
-#~ msgid_plural "%(n)s games in the library"
-#~ msgstr[0] "%(n)s gioco in ludoteca"
-#~ msgstr[1] "%(n)s giochi in ludoteca"
-
 #~ msgid "Loan status"
 #~ msgstr "Stato del prestito"
 
@@ -10998,9 +11266,6 @@ msgstr "Collega account"
 #~ msgid "Program as a grid, by event"
 #~ msgstr "Programma a griglia, per evento"
 
-#~ msgid "Choose an image"
-#~ msgstr "Scegli un'immagine…"
-
 #, python-format
 #~ msgid ""
 #~ "Part of <a class=\"font-semibold underline-offset-2 hover:underline\" "
@@ -11207,12 +11472,6 @@ msgstr "Collega account"
 
 #~ msgid "Search by title, game or description…"
 #~ msgstr "Cerca per titolo, gioco o descrizione…"
-
-#, python-format
-#~ msgid "%(counter)s table found"
-#~ msgid_plural "%(counter)s tables found"
-#~ msgstr[0] "%(counter)s tavolo trovato"
-#~ msgstr[1] "%(counter)s tavoli trovati"
 
 #~ msgid "No tables for the selected filters."
 #~ msgstr "Non ci sono tavoli per i filtri selezionati."

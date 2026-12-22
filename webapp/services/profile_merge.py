@@ -89,6 +89,8 @@ def _merge_event_participations(keeper, duplicate):
 
 
 def _merge_members(keeper, duplicate):
+    from webapp.services import memberships as memberships_service
+
     kept = {
         member.location_id: member
         for member in Member.objects.select_for_update().filter(user_profile=keeper)
@@ -96,23 +98,7 @@ def _merge_members(keeper, duplicate):
     incoming = Member.objects.filter(user_profile=duplicate)
     for member in incoming.select_for_update().filter(location_id__in=kept).order_by('pk'):
         target = kept[member.location_id]
-        changed = []
-        for field in Member.PERSONAL_DATA_FIELDS:
-            if not getattr(target, field) and getattr(member, field):
-                setattr(target, field, getattr(member, field))
-                changed.append(field)
-        if not target.invite_sent_at and member.invite_sent_at:
-            target.invite_sent_at = member.invite_sent_at
-            changed.append('invite_sent_at')
-        Membership.objects.filter(member=member).update(member=target)
-        SignedMembershipDocument.objects.filter(member=member).update(member=target)
-        LocationGame.objects.filter(owner_member=member).update(owner_member=target)
-        LocationGameLoan.objects.filter(member=member).update(member=target)
-        Notification.objects.filter(member=member).update(member=target)
-        MemberClaimDismissal.objects.filter(member=member).delete()
-        member.delete()
-        if changed:
-            target.save(update_fields=changed)
+        memberships_service.merge_members(target.pk, member.pk, allow_distinct_profiles=True)
     incoming.update(user_profile=keeper)
 
 
