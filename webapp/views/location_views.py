@@ -332,7 +332,7 @@ class LocationDetailView(DetailView):
         # on the home; ACTIVITY_CARDS each way, the search has the rest
         location_events = upcoming_events_queryset().filter(pk__in=events_at([location.pk]).values('pk'))
         upcoming_events = list(location_events[:ACTIVITY_CARDS])
-        if relation not in (MANAGER, STAFF) and not context['membership']:  # who gets the «In breve» chips
+        if relation != MANAGER and not context['membership']:  # who gets the «In breve» chips
             context['upcoming_activities_count'] = future_tables.count() + location_events.count()
         ended_events = past_events([location.pk], limit=ACTIVITY_CARDS)
         context['upcoming_appointments'] = by_day(
