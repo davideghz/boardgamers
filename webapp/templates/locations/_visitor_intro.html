@@ -20,9 +20,7 @@
   {% if location.enable_membership %}
     <li class="rounded-full bg-surface-input px-3 py-1 text-content-soft">{% trans "Accepts new members" %}</li>
   {% endif %}
-  {% if followers_count %}
-    <li class="rounded-full bg-surface-input px-3 py-1 text-content-soft">
-      {% blocktrans count n=followers_count %}{{ n }} follower{% plural %}{{ n }} followers{% endblocktrans %}
-    </li>
-  {% endif %}
+  <li data-followers-pill{% if not followers_count %} hidden{% endif %} class="rounded-full bg-surface-input px-3 py-1 text-content-soft">
+    {% blocktrans count n=followers_count %}{{ n }} follower{% plural %}{{ n }} followers{% endblocktrans %}
+  </li>
 </ul>

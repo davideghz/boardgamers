@@ -431,6 +431,14 @@ class Location(DateTimeModel, ModelMeta, SlugModel):
             recipients.pop(exclude_id, None)
         return list(recipients.values())
 
+    def set_full_manager(self, user_profile):
+        """Make `user_profile` a full manager; from staff, its role is promoted and its areas cleared
+        (`managers.add` leaves an existing role as it is)."""
+        LocationManager.objects.update_or_create(
+            location=self, user_profile=user_profile,
+            defaults={'is_full_manager': True, **dict.fromkeys(LOCATION_PERM_FIELD.values(), False)},
+        )
+
     def is_manager(self, user_profile):
         return self.has_permission(user_profile, LocationPerm.ADMIN)
 
@@ -1801,8 +1809,15 @@ class Member(DateTimeModel):
 
     @property
     def current_membership(self):
-        """The membership that matters right now: the active one, else the latest."""
-        return self.active_membership or self.memberships.first()
+        """The membership that matters right now: the active one, else a pending request, else the latest."""
+        return self.active_membership or self.pending_or_latest_membership
+
+    @property
+    def pending_or_latest_membership(self):
+        """A pending request, even when an older period was recorded after it, else the latest membership."""
+        memberships = list(self.memberships.all())  # prefetched in the lists
+        pending = (membership for membership in memberships if membership.status == Membership.PENDING)
+        return next(pending, memberships[0] if memberships else None)
 
     @property
     def needs_signed_document(self):

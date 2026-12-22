@@ -51,12 +51,17 @@ def on_user_logged_out(sender, request, user, **kwargs):
 
 @receiver(user_logged_in)
 def on_user_logged_in(sender, request, user, **kwargs):
-    """Apply user's preferred language to session when they log in."""
+    """Apply user's preferred language to session and complete any pending follow intent."""
     try:
         if hasattr(user, 'user_profile') and user.user_profile.preferred_language:
             lang_code = user.user_profile.preferred_language
             activate(lang_code)
             request.session['_language'] = lang_code
+    except Exception:
+        pass
+    try:
+        from webapp.services.follow_intent import complete_follow_intent
+        complete_follow_intent(request, user)
     except Exception:
         pass
 
