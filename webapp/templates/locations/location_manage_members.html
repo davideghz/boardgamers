@@ -108,7 +108,7 @@ unsigned forms, single-column list and native <dialog> for quick approval.
                 {% with membership=member.active_membership %}
                   {% if membership %}{% status_badge "active" %}
                   {% else %}
-                    {% with latest=member.memberships.first %}
+                    {% with latest=member.pending_or_latest_membership %}
                       {% if latest.status == 'pending' or latest.status == 'expired' or latest.status == 'rejected' %}{% status_badge latest.status %}
                       {% elif latest.status == 'active' %}{% status_badge "expired" %}
                       {% else %}{% trans "No membership" as none_label %}{% badge none_label %}{% endif %}
@@ -127,7 +127,7 @@ unsigned forms, single-column list and native <dialog> for quick approval.
             {# Approve/reject buttons (relative z-10 to stay above the card link) #}
             {% with membership=member.active_membership %}
               {% if not membership %}
-                {% with pending=member.memberships.first %}
+                {% with pending=member.pending_or_latest_membership %}
                   {% if pending and pending.status == 'pending' %}
                     <div class="relative z-10 flex items-center gap-1 flex-shrink-0">
                       <button type="button"

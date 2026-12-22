@@ -1,5 +1,4 @@
 from datetime import date, timedelta
-import tempfile
 
 from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
@@ -9,13 +8,22 @@ from django.utils import timezone, translation
 
 from webapp.factories import GameFactory, LocationFactory, UserProfileFactory
 from webapp.models import (
-    LocationGame, LocationGameLoan, Member, MemberClaimDismissal, Membership,
+    LocationGame, LocationGameLoan, Member, MemberClaimDismissal, Membership, MembershipDocument,
     Notification, NotificationType, SignedMembershipDocument, UserProfile,
 )
-from webapp.services import memberships as memberships_service
+from webapp.services import member_documents, memberships as memberships_service
 from webapp.services.ui_personas import PERSONAS, seed_ui_personas
 
 
+# The signed PDFs never leave the test, wherever the settings keep them
+TEST_STORAGES = {
+    'default': {'BACKEND': 'django.core.files.storage.InMemoryStorage'},
+    'private': {'BACKEND': 'django.core.files.storage.InMemoryStorage'},
+    'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+}
+
+
+@override_settings(STORAGES=TEST_STORAGES)
 class MemberDeleteAndMergeTest(TestCase):
     def setUp(self):
         translation.activate('it')
@@ -73,6 +81,22 @@ class MemberDeleteAndMergeTest(TestCase):
         self.assertIsNone(owned.owner_member_id)
         returned_loan.refresh_from_db()
         self.assertIsNone(returned_loan.member_id)
+
+    def test_delete_member_deletes_the_signed_pdfs_too(self):
+        member = Member.objects.create(location=self.location, first_name='Mario', last_name='Rossi')
+        signed = SignedMembershipDocument.objects.create(
+            member=member, document_name='Statuto', signed_at=timezone.now(),
+            pdf=ContentFile(b'%PDF-1.4 test', name='statuto.pdf'),
+        )
+        storage, name = signed.pdf.storage, signed.pdf.name
+        self.assertTrue(storage.exists(name))
+
+        with self.captureOnCommitCallbacks(execute=True):
+            self.client.post(reverse('location-delete-member', kwargs={
+                'slug': self.location.slug, 'member_uuid': member.uuid,
+            }))
+        self.assertFalse(Member.objects.filter(pk=member.pk).exists())
+        self.assertFalse(storage.exists(name))
 
     def test_delete_member_is_blocked_while_open_game_loan_exists(self):
         member = Member.objects.create(location=self.location, first_name='Luca', last_name='Prestito')
@@ -144,15 +168,12 @@ class MemberDeleteAndMergeTest(TestCase):
             end_date=date(2025, 12, 31),
             approved_by=self.manager,
         )
-        tmp_media = tempfile.TemporaryDirectory()
-        self.addCleanup(tmp_media.cleanup)
-        with override_settings(MEDIA_ROOT=tmp_media.name):
-            signed_doc = SignedMembershipDocument.objects.create(
-                member=duplicate,
-                document_name='Statuto',
-                signed_at=timezone.now(),
-                pdf=ContentFile(b'%PDF-1.4 test', name='statuto.pdf'),
-            )
+        signed_doc = SignedMembershipDocument.objects.create(
+            member=duplicate,
+            document_name='Statuto',
+            signed_at=timezone.now(),
+            pdf=ContentFile(b'%PDF-1.4 test', name='statuto.pdf'),
+        )
         owned_game = LocationGame.objects.create(
             location=self.location, game=GameFactory(), ownership=LocationGame.OWNED_BY_MEMBER, owner_member=duplicate,
         )
@@ -210,6 +231,59 @@ class MemberDeleteAndMergeTest(TestCase):
         notif.refresh_from_db()
         self.assertEqual(notif.member_id, keeper.pk)
         self.assertFalse(MemberClaimDismissal.objects.filter(member=keeper).exists())
+
+    def test_merge_does_not_block_a_new_invite_after_one_sent_to_the_duplicate(self):
+        keeper = Member.objects.create(
+            location=self.location, first_name='Mario', last_name='Rossi', email='mario@example.com')
+        duplicate = Member.objects.create(
+            location=self.location, first_name='Mario', last_name='Rossi', email='mario.r@example.com',
+            invite_sent_at=timezone.now())
+        token = memberships_service.make_member_invite_token(duplicate)
+
+        merged = memberships_service.merge_members(keeper.pk, duplicate.pk)
+
+        self.assertIsNone(memberships_service.resolve_member_invite(self.location, token))
+        self.assertTrue(memberships_service.can_send_invite(merged)[0])
+
+    def test_merge_keeps_a_pending_request_ahead_of_an_expired_period_recorded_later(self):
+        keeper, duplicate = (
+            Member.objects.create(location=self.location, first_name='Mario', last_name='Rossi') for _ in range(2))
+        request = Membership.objects.create(member=keeper, status=Membership.PENDING)
+        Membership.objects.filter(pk=request.pk).update(created_at=timezone.now() - timedelta(days=1))
+        Membership.objects.create(
+            member=duplicate, status=Membership.EXPIRED, start_date=date(2025, 1, 1), end_date=date(2025, 12, 31))
+
+        merged = memberships_service.merge_members(keeper.pk, duplicate.pk)
+
+        self.assertEqual(merged.current_membership, request)
+        url = reverse('location-manage-members', kwargs={'slug': self.location.slug})
+        for status, shown in (('', [merged]), ('pending', [merged]), ('expired', [])):
+            with self.subTest(status=status):
+                resp = self.client.get(url, {'status': status})
+                self.assertEqual(resp.context['pending_count'], 1)
+                self.assertEqual(list(resp.context['members']), shown)
+                if shown:
+                    self.assertContains(resp, f'data-member-uuid="{merged.uuid}"')
+
+    def test_merge_keeps_a_document_signed_for_an_identical_membership(self):
+        document = MembershipDocument.objects.create(
+            location=self.location, name='Statuto', kind=MembershipDocument.ONLINE, is_active=True)
+        keeper, duplicate = (
+            Member.objects.create(location=self.location, first_name='Mario', last_name='Rossi') for _ in range(2))
+        kept, extra = (
+            Membership.objects.create(
+                member=member, status=Membership.ACTIVE, start_date=date(2026, 1, 1), end_date=date(2026, 12, 31))
+            for member in (keeper, duplicate))
+        signed = SignedMembershipDocument.objects.create(
+            member=duplicate, membership=extra, document=document, document_name='Statuto', signed_at=timezone.now(),
+            pdf=ContentFile(b'%PDF-1.4 test', name='statuto.pdf'),
+        )
+
+        memberships_service.merge_members(keeper.pk, duplicate.pk)
+
+        signed.refresh_from_db()
+        self.assertEqual((signed.member_id, signed.membership_id), (keeper.pk, kept.pk))
+        self.assertFalse(member_documents.pending_online_documents(kept).exists())
 
     def test_merge_refuses_two_members_linked_to_different_accounts_or_foreign_location(self):
         p1 = UserProfileFactory(nickname='acc_one')
@@ -270,6 +344,22 @@ class MemberDeleteAndMergeTest(TestCase):
         dups_resp = self.client.get(dups_url)
         self.assertEqual(dups_resp.status_code, 200)
         self.assertContains(dups_resp, f'?with={m_a2.uuid}')
+
+    def test_the_linked_account_email_is_never_shown_to_the_manager(self):
+        profile = UserProfileFactory(nickname='anna_g')
+        profile.user.email = 'private@example.com'
+        profile.user.save(update_fields=['email'])
+        Member.objects.create(location=self.location, user_profile=profile, first_name='Anna', last_name='Verdi')
+        other = Member.objects.create(location=self.location, first_name='Anna', last_name='Verdi')
+
+        for url in (
+            reverse('location-manage-members-duplicates', kwargs={'slug': self.location.slug}),
+            reverse('location-merge-member', kwargs={'slug': self.location.slug, 'member_uuid': other.uuid}),
+        ):
+            with self.subTest(url=url):
+                resp = self.client.get(url)
+                self.assertContains(resp, 'anna_g')
+                self.assertNotContains(resp, 'private@example.com')
 
 
 class MemberDeleteMergePermissionsTest(TestCase):

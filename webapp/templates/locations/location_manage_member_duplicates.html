@@ -50,7 +50,7 @@ and links straight to the two-column merge page.
                     {% endif %}
                   </div>
                   <p class="text-xs text-content-muted break-words">
-                    {% if m.email %}{{ m.email }}{% elif m.user_profile and m.user_profile.user.email %}{{ m.user_profile.user.email }}{% else %}{% trans "No email" %}{% endif %}
+                    {% if m.email %}{{ m.email }}{% else %}{% trans "No email" %}{% endif %}
                     {% if m.fiscal_code %} · <span class="font-mono">{{ m.fiscal_code }}</span>{% endif %}
                     {% if m.birth_date %} · {{ m.birth_date|date:"d/m/Y" }}{% endif %}
                   </p>

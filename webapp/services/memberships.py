@@ -519,11 +519,7 @@ def merge_members(
     if not keeper.user_profile_id and duplicate.user_profile_id:
         adopted_profile_id = duplicate.user_profile_id
 
-    if not (keeper.user_profile_id or adopted_profile_id):
-        if duplicate.invite_sent_at and (
-            not keeper.invite_sent_at or duplicate.invite_sent_at > keeper.invite_sent_at
-        ):
-            updates['invite_sent_at'] = duplicate.invite_sent_at
+    # `invite_sent_at` stays behind: the duplicate's invite link dies with it, so a new one can be sent.
 
     # Transfer memberships while deduplicating identical (status, start_date, end_date) periods.
     keeper_periods = {
@@ -543,6 +539,8 @@ def merge_members(
                 ms_changed.append('notes')
             if ms_changed:
                 existing.save(update_fields=[*ms_changed, 'updated_at'])
+            # Or they would lose their membership, and be asked for again
+            SignedMembershipDocument.objects.filter(membership=ms).update(membership=existing)
             ms.delete()
         else:
             ms.member = keeper

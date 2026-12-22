@@ -31,7 +31,7 @@ Compare and merge two Member records of the same location (MergeMemberView).
             <option value="">{% trans "Choose a member…" %}</option>
             {% for candidate in other_members %}
               <option value="{{ candidate.uuid }}"{% if other and candidate.pk == other.pk %} selected{% endif %}>
-                {{ candidate.full_name }}{% if candidate.email %} ({{ candidate.email }}){% elif candidate.user_profile and candidate.user_profile.user.email %} ({{ candidate.user_profile.user.email }}){% endif %}{% if candidate.user_profile %} · @{{ candidate.user_profile.nickname }}{% endif %}
+                {{ candidate.full_name }}{% if candidate.email %} ({{ candidate.email }}){% endif %}{% if candidate.user_profile %} · @{{ candidate.user_profile.nickname }}{% endif %}
               </option>
             {% endfor %}
           </select>

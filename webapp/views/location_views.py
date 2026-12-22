@@ -672,11 +672,13 @@ class TransferOwnershipView(LoginRequiredMixin, View):
 # ---- Member Management Views ----
 
 def _annotate_current_membership(members):
-    """Attach `current_membership_pk`: the active membership (end_date >= today), else the latest."""
+    """Attach `current_membership_pk`, as `Member.current_membership`: the active membership
+    (end_date >= today), else a pending request, else the latest."""
     memberships = Membership.objects.filter(member=OuterRef('pk')).order_by('-created_at')
     current = Coalesce(
         Subquery(memberships.filter(
             status=Membership.ACTIVE, end_date__gte=date.today()).values('pk')[:1]),
+        Subquery(memberships.filter(status=Membership.PENDING).values('pk')[:1]),
         Subquery(memberships.values('pk')[:1]),
     )
     return members.annotate(current_membership_pk=current)
@@ -993,8 +995,22 @@ class DeleteMemberView(LoginRequiredMixin, View):
             return redirect('location-member-detail', slug=location.slug, member_uuid=member.uuid)
 
         full_name = member.full_name
+
+        def delete_signed_pdfs():
+            for pdf in signed_pdfs:
+                try:
+                    pdf.storage.delete(pdf.name)
+                except Exception:
+                    # No row points to the file any more: its name in the log is the way to find it
+                    logger.exception('Could not delete the signed document %s of a deleted member', pdf.name)
+
         try:
-            member.delete()
+            with transaction.atomic():
+                # Locked: no document is signed meanwhile
+                member = get_object_or_404(Member.objects.select_for_update(), pk=member.pk)
+                signed_pdfs = [signed.pdf for signed in member.signed_documents.all() if signed.pdf]
+                member.delete()
+                transaction.on_commit(delete_signed_pdfs)
         except RestrictedError:
             messages.error(
                 request,
