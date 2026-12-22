@@ -2955,15 +2955,18 @@ class Event(VenueMixin, ScheduleMixin, CancellableModel, DateTimeModel, ModelMet
 
     def table_creation_access(self, user_profile):
         """Whether `user_profile` may create tables in this event, a `LocationAccess`: its managers
-        always; per `table_creation_permission` the table staff, the members of the organizing
-        location or anyone who may join its events too, once the event is published. A legacy event
-        (no organizing location) lets its table staff in, always. Nobody in an event without tables."""
+        and the superusers always; per `table_creation_permission` the table staff, the members of the
+        organizing location or anyone who may join its events too, once the event is published. A
+        legacy event (no organizing location) lets its table staff in, always. Nobody in an event
+        without tables."""
         if not self.table_booking_enabled:
             return LocationAccess(LocationAccess.NO_TABLES)
         if user_profile and self.is_manager(user_profile):
             return LocationAccess(is_manager=True)
         if not user_profile:
             return LocationAccess(LocationAccess.LOGIN)
+        if user_profile.user.is_superuser:
+            return LocationAccess()
         if not self.organizer_location_id:
             permission = self.TABLE_CREATION_STAFF
         else:
@@ -2978,8 +2981,7 @@ class Event(VenueMixin, ScheduleMixin, CancellableModel, DateTimeModel, ModelMet
         if permission == Location.PERM_MEMBERS_ONLY:
             return Location.decide_access(
                 permission, signed_in=True, is_manager=False,
-                membership=self.organizer_location.membership_status(user_profile),
-                is_superuser=user_profile.user.is_superuser)
+                membership=self.organizer_location.membership_status(user_profile), is_superuser=False)
         return LocationAccess(LocationAccess.MANAGERS_ONLY)
 
     def can_create_table(self, user_profile):

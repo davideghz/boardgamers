@@ -8,7 +8,7 @@ Nothing to show, and what the viewer can do about it. With `access` (a LocationA
   {% if icon %}<div class="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-surface-input text-content-muted">{% include "components/icon.html" with name=icon class="w-5 h-5" only %}</div>{% endif %}
   <p class="text-sm font-semibold text-content">{{ message }}</p>
   {% if detail %}<p class="mt-1 text-xs text-content-muted">{{ detail }}</p>{% endif %}
-  <div class="{% if compact %}mt-3 empty:hidden{% else %}mt-4{% endif %} flex flex-wrap justify-center gap-2">
+  <div class="{% if compact %}mt-3 [&:not(:has(*))]:hidden{% else %}mt-4{% endif %} flex flex-wrap justify-center gap-2">
     {% if access and not access.allowed and not access.needs_login %}
       {% if access.membership_pending %}
         <p class="text-xs text-content-muted">{% trans "Your membership request is pending." %}</p>
