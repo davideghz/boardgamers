@@ -7,7 +7,7 @@ from social_django.models import UserSocialAuth
 
 from webapp.models import (
     Comment, EmailVerificationCode, Event, EventParticipant, EventParticipantDate, FavoriteUser, GuestProfile,
-    Location, LocationFollower, LocationGame, LocationGameLoan, Festival, FestivalDateParticipant,
+    Location, LocationFollower, LocationGame, LocationGameLoan, LocationManager, Festival, FestivalDateParticipant,
     FestivalLinkRequest, Member, MemberClaimDismissal, Membership, Notification, Player, PushSubscription,
     SignedMembershipDocument, Table, UserProfile,
 )
@@ -102,10 +102,37 @@ def _merge_members(keeper, duplicate):
     incoming.update(user_profile=keeper)
 
 
+def _merge_location_roles(keeper, duplicate):
+    existing = {
+        role.location_id: role
+        for role in LocationManager.objects.select_for_update().filter(user_profile=keeper)
+    }
+    scope_fields = (
+        'is_full_manager', 'can_manage_members', 'can_manage_library',
+        'can_manage_activities', 'can_manage_info',
+    )
+    for role in LocationManager.objects.select_for_update().filter(user_profile=duplicate).order_by('pk'):
+        target = existing.get(role.location_id)
+        if target is not None:
+            changed = []
+            for field in scope_fields:
+                if getattr(role, field) and not getattr(target, field):
+                    setattr(target, field, True)
+                    changed.append(field)
+            if changed:
+                target.save(update_fields=[*changed, 'updated_at'])
+            role.delete()
+        else:
+            role.user_profile = keeper
+            role.save(update_fields=['user_profile', 'updated_at'])
+            existing[role.location_id] = role
+
+
 def _merge_profile_data(keeper, duplicate):
     _merge_players(keeper, duplicate)
     _merge_event_participations(keeper, duplicate)
     _merge_members(keeper, duplicate)
+    _merge_location_roles(keeper, duplicate)
     EmailVerificationCode.objects.filter(user_profile=duplicate).delete()
 
     for model, field in (
@@ -120,7 +147,6 @@ def _merge_profile_data(keeper, duplicate):
         (LocationFollower, 'user_profile', 'location_id'),
         (PushSubscription, 'user_profile', 'endpoint'),
         (MemberClaimDismissal, 'user_profile', 'member_id'),
-        (Location.managers.through, 'userprofile', 'location_id'),
         (Event.managers.through, 'userprofile', 'event_id'),
         (Festival.managers.through, 'userprofile', 'festival_id'),
         (FestivalDateParticipant, 'user_profile', 'festival_date_id'),

@@ -27,7 +27,7 @@ from django.utils.text import slugify
 from django.utils.translation import gettext as _, gettext_lazy
 from PIL import Image as PILImage
 
-from webapp.models import Member, Membership, MembershipDocument, SignedMembershipDocument
+from webapp.models import LocationPerm, Member, Membership, MembershipDocument, SignedMembershipDocument
 
 logger = logging.getLogger(__name__)
 
@@ -598,12 +598,10 @@ def _answers(document, consents, minor):
 def _notify_managers(signed, exclude=None):
     from webapp.emails import send_notification_document_signed
     location = signed.member.location
-    recipients = {profile.pk: profile for profile in location.managers.select_related('user')}
-    if location.creator_id:
-        recipients[location.creator_id] = location.creator
-    if exclude is not None:
-        recipients.pop(exclude.pk, None)
-    for profile in recipients.values():
+    recipients = location.managers_with_permission(
+        LocationPerm.MEMBERS, exclude_id=exclude.pk if exclude is not None else None,
+    )
+    for profile in recipients:
         try:
             send_notification_document_signed(profile, signed)
         except Exception:

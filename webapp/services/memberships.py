@@ -18,7 +18,7 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from webapp.models import (
-    LocationFollower, LocationGame, LocationGameLoan, Member, MemberClaimDismissal,
+    LocationFollower, LocationGame, LocationGameLoan, LocationPerm, Member, MemberClaimDismissal,
     Membership, Notification, NotificationType, SignedMembershipDocument,
 )
 
@@ -316,16 +316,8 @@ def accept_member_invite(user_profile, location, token):
 
 
 def _location_managers(location, *, exclude_id=None):
-    """Creator and managers of `location` with their User loaded."""
-    recipients = {profile.pk: profile for profile in location.managers.select_related('user')}
-    if location.creator_id:
-        # Ensure `user` is loaded on creator
-        creator = location.creator
-        if creator.pk not in recipients:
-            recipients[creator.pk] = creator
-    if exclude_id is not None:
-        recipients.pop(exclude_id, None)
-    return list(recipients.values())
+    """Creator, full managers and members-area staff of `location` with their User loaded."""
+    return location.managers_with_permission(LocationPerm.MEMBERS, exclude_id=exclude_id)
 
 
 def notify_membership_request(membership):

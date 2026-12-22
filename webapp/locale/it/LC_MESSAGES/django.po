@@ -42,6 +42,12 @@ msgstr ""
 msgid "National affiliations"
 msgstr "Affiliazioni nazionali"
 
+msgid "Manager / staff member"
+msgstr "Gestore / membro dello staff"
+
+msgid "Managers and staff"
+msgstr "Gestori e staff"
+
 msgid "Affiliated locations"
 msgstr "Associazioni affiliate"
 
@@ -976,6 +982,21 @@ msgstr "Inserisci l’indirizzo di un profilo Facebook."
 msgid "Enter an Instagram profile URL."
 msgstr "Inserisci l’indirizzo di un profilo Instagram."
 
+msgid "Full management"
+msgstr "Gestione completa"
+
+msgid "Members and memberships"
+msgstr "Soci e adesioni"
+
+msgid "Game library and loans"
+msgstr "Ludoteca e prestiti"
+
+msgid "Activities and spaces"
+msgstr "Attività e spazi"
+
+msgid "Communication and info"
+msgstr "Comunicazione e info"
+
 msgid "Enable game loans"
 msgstr "Abilita i prestiti"
 
@@ -1029,6 +1050,21 @@ msgstr "Chi può unirsi ai tavoli"
 #, python-format
 msgid "Game nights in %(address)s"
 msgstr "Serate di gioco a %(address)s"
+
+msgid "Full manager"
+msgstr "Gestore completo"
+
+msgid "Location manager"
+msgstr "Gestore dell’associazione"
+
+msgid "Location managers"
+msgstr "Gestori di associazioni"
+
+msgid "Assign full management or at least one operational area."
+msgstr "Assegna la gestione completa o almeno un’area operativa."
+
+msgid "Staff"
+msgstr "Staff"
 
 msgid "Active"
 msgstr "Attivo"
@@ -1489,9 +1525,6 @@ msgstr "Utenti autenticati"
 
 msgid "Active players"
 msgstr "Giocatori attivi"
-
-msgid "Location managers"
-msgstr "Gestori di associazioni"
 
 msgid "Users without activity"
 msgstr "Utenti senza attività"

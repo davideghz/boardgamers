@@ -12,8 +12,8 @@ from django.utils import timezone
 from django.utils.functional import cached_property
 
 from webapp.models import (
-    Event, EventParticipant, FavoriteUser, Location, LocationFollower, FestivalDateParticipant, Membership, Player,
-    Table,
+    Event, EventParticipant, FavoriteUser, Location, LocationFollower, LocationManager, FestivalDateParticipant,
+    Membership, Player, Table,
 )
 
 Participations = namedtuple('Participations', 'table_ids event_ids')
@@ -43,7 +43,9 @@ class Viewer:
         if not self.profile:
             return empty
         profile = self.profile
-        managed = Exists(Location.managers.through.objects.filter(location_id=OuterRef('pk'), userprofile_id=profile.pk))
+        managed = Exists(LocationManager.objects.filter(
+            location_id=OuterRef('pk'), user_profile_id=profile.pk, is_full_manager=True,
+        ))
         member = Exists(Membership.active_for(profile).filter(member__location_id=OuterRef('pk')))
         pending = Exists(Membership.objects.filter(
             member__location_id=OuterRef('pk'), member__user_profile=profile, status=Membership.PENDING))
