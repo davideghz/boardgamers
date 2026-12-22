@@ -45,6 +45,17 @@ class LocationNetworksTest(TestCase):
 
     def post_admin_affiliation(self, affiliation, inline_data):
         location = self.location
+        roles = list(location.manager_roles.order_by('pk'))
+        role_data = {
+            'manager_roles-TOTAL_FORMS': len(roles),
+            'manager_roles-INITIAL_FORMS': len(roles),
+        }
+        for i, role in enumerate(roles):
+            role_data.update({
+                f'manager_roles-{i}-id': role.pk,
+                f'manager_roles-{i}-user_profile': role.user_profile_id,
+                f'manager_roles-{i}-is_full_manager': 'on' if role.is_full_manager else '',
+            })
         return self.client.post(reverse('admin:webapp_location_change', args=[location.pk]), {
             'name': location.name,
             'slug': location.slug,
@@ -60,6 +71,7 @@ class LocationNetworksTest(TestCase):
             'network_affiliations-INITIAL_FORMS': 1,
             'network_affiliations-0-id': affiliation.pk,
             **{f'network_affiliations-0-{key}': value for key, value in inline_data.items()},
+            **role_data,
             '_save': '1',
         })
 
@@ -412,7 +424,10 @@ class LocationNetworksTest(TestCase):
         change_url = reverse('admin:webapp_location_change', args=[self.location.pk])
         response = self.client.get(change_url)
         self.assertContains(response, 'Local league')
-        inline = response.context['inline_admin_formsets'][0]
+        inline = next(
+            fs for fs in response.context['inline_admin_formsets']
+            if fs.formset.prefix == 'network_affiliations'
+        )
         self.assertFalse(inline.has_add_permission)
         self.assertIsInstance(inline.formset.forms[0].fields['custom_logo'].widget, AdminFileWidget)
         self.assertNotIn('network', inline.formset.forms[0].fields)
@@ -422,7 +437,11 @@ class LocationNetworksTest(TestCase):
         invalid_response = self.post_admin_affiliation(affiliation, {
             'custom_logo': SimpleUploadedFile('invalid.png', b'invalid', content_type='image/png'),
         })
-        invalid_form = invalid_response.context['inline_admin_formsets'][0].formset.forms[0]
+        invalid_inline = next(
+            fs for fs in invalid_response.context['inline_admin_formsets']
+            if fs.formset.prefix == 'network_affiliations'
+        )
+        invalid_form = invalid_inline.formset.forms[0]
         self.assertIn('custom_logo', invalid_form.errors)
 
         storage, original_name = affiliation.custom_logo.storage, affiliation.custom_logo.name

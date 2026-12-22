@@ -204,6 +204,7 @@ class LocationAccess:
     MEMBERS_ONLY = 'members_only'
     MEMBERSHIP_PENDING = 'membership_pending'
     MANAGERS_ONLY = 'managers_only'
+    NO_TABLES = 'no_tables'  # an event without tables (`Event.table_booking_enabled` off)
 
     reason: str | None = None
     is_manager: bool = False
@@ -247,6 +248,24 @@ INSTAGRAM_URL_VALIDATOR = RegexValidator(
 )
 
 
+class LocationPerm(models.TextChoices):
+    ADMIN = 'admin', _('Full management')
+    MEMBERS = 'members', _('Members and memberships')
+    LIBRARY = 'library', _('Game library and loans')
+    ACTIVITIES = 'activities', _('Activities and spaces')
+    INFO = 'info', _('Communication and info')
+
+
+LOCATION_PERM_FIELD = {
+    LocationPerm.MEMBERS: 'can_manage_members',
+    LocationPerm.LIBRARY: 'can_manage_library',
+    LocationPerm.ACTIVITIES: 'can_manage_activities',
+    LocationPerm.INFO: 'can_manage_info',
+}
+STAFF_LOCATION_PERMS = tuple(LOCATION_PERM_FIELD)
+ALL_LOCATION_PERMS = frozenset(LocationPerm.values)
+
+
 class Location(DateTimeModel, ModelMeta, SlugModel):
     # How long after a table's start its leaderboard stays editable (days).
     # Event tables always use the default.
@@ -260,7 +279,9 @@ class Location(DateTimeModel, ModelMeta, SlugModel):
     slug = models.SlugField(max_length=144, unique=True, null=False, blank=True)
 
     creator = models.ForeignKey('UserProfile', on_delete=models.CASCADE, related_name='locations', null=True, blank=True)
-    managers = models.ManyToManyField('UserProfile', related_name='managed_locations', blank=True)
+    managers = models.ManyToManyField(
+        'UserProfile', through='LocationManager', related_name='managed_locations', blank=True,
+    )
     networks = models.ManyToManyField('Network', through='LocationNetwork', related_name='locations', blank=True)
     description = models.TextField()
     cover = ManagedImageField(upload_to='location-covers', null=True, blank=True, max_side=COVER_MAX_SIDE)
@@ -353,9 +374,74 @@ class Location(DateTimeModel, ModelMeta, SlugModel):
         'image': 'cover_url',
     }
 
+    @classmethod
+    def _perm_q(cls, perm, prefix=''):
+        if perm not in ALL_LOCATION_PERMS:
+            raise ValueError(f'Unknown location permission: {perm!r}')
+        full = models.Q(**{f'{prefix}is_full_manager': True})
+        if perm == LocationPerm.ADMIN:
+            return full
+        return full | models.Q(**{f'{prefix}{LOCATION_PERM_FIELD[perm]}': True})
+
+    def has_permission(self, user_profile, perm):
+        if perm not in ALL_LOCATION_PERMS:
+            raise ValueError(f'Unknown location permission: {perm!r}')
+        if not user_profile:
+            return False
+        if self.creator_id == user_profile.pk:
+            return True
+        return self.manager_roles.filter(self._perm_q(perm), user_profile=user_profile).exists()
+
+    def has_any_management_access(self, user_profile):
+        if not user_profile:
+            return False
+        if self.creator_id == user_profile.pk:
+            return True
+        return self.manager_roles.filter(user_profile=user_profile).exists()
+
+    def scopes_for(self, user_profile):
+        if not user_profile:
+            return frozenset()
+        if self.creator_id == user_profile.pk:
+            return ALL_LOCATION_PERMS
+        role = self.manager_roles.filter(user_profile=user_profile).first()
+        return role.scopes if role else frozenset()
+
+    def role_for(self, user_profile):
+        if not user_profile:
+            return None
+        if self.creator_id == user_profile.pk:
+            return 'creator'
+        role = self.manager_roles.filter(user_profile=user_profile).only('is_full_manager').first()
+        if role is None:
+            return None
+        return 'manager' if role.is_full_manager else 'staff'
+
+    def managers_with_permission(self, perm, *, exclude_id=None):
+        """Creator and managers/staff of this location holding `perm`, with `user` loaded."""
+        if perm not in ALL_LOCATION_PERMS:
+            raise ValueError(f'Unknown location permission: {perm!r}')
+        roles = self.manager_roles.filter(self._perm_q(perm)).select_related('user_profile__user')
+        recipients = {role.user_profile_id: role.user_profile for role in roles}
+        if self.creator_id and self.creator_id not in recipients:
+            if 'creator' in self._state.fields_cache and 'user' in self.creator._state.fields_cache:
+                recipients[self.creator_id] = self.creator
+            else:
+                recipients[self.creator_id] = UserProfile.objects.select_related('user').get(pk=self.creator_id)
+        if exclude_id is not None:
+            recipients.pop(exclude_id, None)
+        return list(recipients.values())
+
+    def set_full_manager(self, user_profile):
+        """Make `user_profile` a full manager; from staff, its role is promoted and its areas cleared
+        (`managers.add` leaves an existing role as it is)."""
+        LocationManager.objects.update_or_create(
+            location=self, user_profile=user_profile,
+            defaults={'is_full_manager': True, **dict.fromkeys(LOCATION_PERM_FIELD.values(), False)},
+        )
+
     def is_manager(self, user_profile):
-        return bool(user_profile and (
-            self.creator_id == user_profile.pk or self.managers.filter(pk=user_profile.pk).exists()))
+        return self.has_permission(user_profile, LocationPerm.ADMIN)
 
     def membership_status(self, user_profile):
         """`Membership.ACTIVE` while a membership covers today, else `Membership.PENDING`
@@ -384,7 +470,7 @@ class Location(DateTimeModel, ModelMeta, SlugModel):
         return self._access(user_profile, self.event_join_permission)
 
     def _access(self, user_profile, permission):
-        if user_profile and self.is_manager(user_profile):
+        if user_profile and self.has_permission(user_profile, LocationPerm.ACTIVITIES):
             return LocationAccess(is_manager=True)
         return self.decide_access(
             permission, signed_in=bool(user_profile), is_manager=False,
@@ -412,9 +498,20 @@ class Location(DateTimeModel, ModelMeta, SlugModel):
         return LocationAccess(reason, membership=membership)
 
     @classmethod
-    def managed_by(cls, user_profile):
-        """The locations `user_profile` created or manages."""
-        return cls.objects.filter(models.Q(creator=user_profile) | models.Q(managers=user_profile)).distinct()
+    def _managed_exists(cls, user_profile, perm=None):
+        qs = LocationManager.objects.filter(location_id=models.OuterRef('pk'), user_profile=user_profile)
+        if perm is not None:
+            qs = qs.filter(cls._perm_q(perm))
+        return models.Exists(qs)
+
+    @classmethod
+    def managed_by(cls, user_profile, perm=None):
+        """The locations `user_profile` created or manages (optionally restricted to `perm`)."""
+        if not user_profile:
+            return cls.objects.none()
+        return cls.objects.filter(
+            models.Q(creator=user_profile) | cls._managed_exists(user_profile, perm)
+        ).distinct()
 
     @classmethod
     def event_creation_locations(cls, user):
@@ -425,7 +522,7 @@ class Location(DateTimeModel, ModelMeta, SlugModel):
         if user.is_superuser:
             return cls.objects.all()
         profile = user.user_profile
-        managed = models.Q(creator=profile) | models.Q(managers=profile)
+        managed = models.Q(creator=profile) | cls._managed_exists(profile, LocationPerm.ACTIVITIES)
         member = models.Q(
             event_creation_permission=cls.PERM_MEMBERS_ONLY,
             pk__in=Membership.active_for(profile).values('member__location_id'),
@@ -441,7 +538,7 @@ class Location(DateTimeModel, ModelMeta, SlugModel):
         if user.is_superuser:
             return cls.objects.all()
         profile = user.user_profile
-        managed = models.Q(creator=profile) | models.Q(managers=profile)
+        managed = models.Q(creator=profile) | cls._managed_exists(profile, LocationPerm.ACTIVITIES)
         member = models.Q(
             table_creation_permission=cls.PERM_MEMBERS_ONLY,
             pk__in=Membership.active_for(profile).values('member__location_id'),
@@ -542,6 +639,71 @@ class Location(DateTimeModel, ModelMeta, SlugModel):
         if self.latitude and self.longitude:
             self.point = Point(float(self.longitude), float(self.latitude), srid=4326)
         super().save(*args, **kwargs)
+
+
+class LocationManager(DateTimeModel):
+    """Role assignment of a user on a location: either a full manager (all areas, global
+    permissions and team management) or staff with one to four operational areas."""
+
+    location = models.ForeignKey(Location, on_delete=models.CASCADE, related_name='manager_roles')
+    user_profile = models.ForeignKey('UserProfile', on_delete=models.CASCADE, related_name='location_roles')
+    is_full_manager = models.BooleanField(default=True, verbose_name=_('Full manager'))
+    can_manage_members = models.BooleanField(default=False, verbose_name=_('Members and memberships'))
+    can_manage_library = models.BooleanField(default=False, verbose_name=_('Game library and loans'))
+    can_manage_activities = models.BooleanField(default=False, verbose_name=_('Activities and spaces'))
+    can_manage_info = models.BooleanField(default=False, verbose_name=_('Communication and info'))
+
+    class Meta:
+        verbose_name = _('Location manager')
+        verbose_name_plural = _('Location managers')
+        constraints = [
+            models.UniqueConstraint(
+                fields=['location', 'user_profile'],
+                name='unique_location_manager_per_profile',
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(is_full_manager=True)
+                    | models.Q(can_manage_members=True)
+                    | models.Q(can_manage_library=True)
+                    | models.Q(can_manage_activities=True)
+                    | models.Q(can_manage_info=True)
+                ),
+                name='location_manager_requires_at_least_one_scope',
+            ),
+        ]
+
+    @property
+    def scopes(self):
+        if self.is_full_manager:
+            return ALL_LOCATION_PERMS
+        return frozenset(
+            perm for perm, field in LOCATION_PERM_FIELD.items() if getattr(self, field)
+        )
+
+    def has_permission(self, perm):
+        if perm not in ALL_LOCATION_PERMS:
+            raise ValueError(f'Unknown location permission: {perm!r}')
+        if self.is_full_manager:
+            return True
+        if perm == LocationPerm.ADMIN:
+            return False
+        return bool(getattr(self, LOCATION_PERM_FIELD[perm]))
+
+    def clean(self):
+        super().clean()
+        if not (
+            self.is_full_manager
+            or self.can_manage_members
+            or self.can_manage_library
+            or self.can_manage_activities
+            or self.can_manage_info
+        ):
+            raise ValidationError(_('Assign full management or at least one operational area.'))
+
+    def __str__(self):
+        role = _('Full manager') if self.is_full_manager else _('Staff')
+        return f'{self.user_profile} – {self.location.name} ({role})'
 
 
 class Network(DateTimeModel, SlugModel):
@@ -1328,7 +1490,7 @@ class Player(DateTimeModel):
         if self.guest_profile:
             return f"{self.guest_profile.name} (ospite di {self.guest_profile.owner.nickname})"
         if not self.user_profile:
-            return "—"
+            return "–"
         full_name = self.shown_full_name
         return f"{self.user_profile.nickname} ({full_name})" if full_name else self.user_profile.nickname
 
@@ -1648,8 +1810,15 @@ class Member(DateTimeModel):
 
     @property
     def current_membership(self):
-        """The membership that matters right now: the active one, else the latest."""
-        return self.active_membership or self.memberships.first()
+        """The membership that matters right now: the active one, else a pending request, else the latest."""
+        return self.active_membership or self.pending_or_latest_membership
+
+    @property
+    def pending_or_latest_membership(self):
+        """A pending request, even when an older period was recorded after it, else the latest membership."""
+        memberships = list(self.memberships.all())  # prefetched in the lists
+        pending = (membership for membership in memberships if membership.status == Membership.PENDING)
+        return next(pending, memberships[0] if memberships else None)
 
     @property
     def needs_signed_document(self):
@@ -2081,7 +2250,7 @@ class TelegramGroupConfig(DateTimeModel):
         verbose_name_plural = _('Telegram Group Configs')
 
     def __str__(self):
-        return f"{self.location.name} — {self.chat_title or self.chat_id}"
+        return f"{self.location.name} – {self.chat_title or self.chat_id}"
 
 
 class TelegramSetupToken(DateTimeModel):
@@ -2098,7 +2267,7 @@ class TelegramSetupToken(DateTimeModel):
         verbose_name_plural = _('Telegram Setup Tokens')
 
     def __str__(self):
-        return f"{self.location.name} — {self.token[:8]}…"
+        return f"{self.location.name} – {self.token[:8]}…"
 
     @property
     def is_valid(self):
@@ -2302,8 +2471,18 @@ class EventQuerySet(models.QuerySet):
         legacy_staff = models.Q(organizer_location__isnull=True) & (
             models.Q(creator=profile) | models.Q(managers=profile)
         )
-        return self.filter(legacy_staff | models.Q(organizer_location__creator=profile)
-                           | models.Q(organizer_location__managers=profile)).distinct()
+        location_activities = models.Exists(
+            LocationManager.objects.filter(
+                Location._perm_q(LocationPerm.ACTIVITIES),
+                location_id=models.OuterRef('organizer_location_id'),
+                user_profile=profile,
+            )
+        )
+        return self.filter(
+            legacy_staff
+            | models.Q(organizer_location__creator=profile)
+            | location_activities
+        ).distinct()
 
     def with_public_catalog(self):
         return self.filter(enable_public_games=True).filter(
@@ -2516,7 +2695,6 @@ class Event(VenueMixin, ScheduleMixin, CancellableModel, DateTimeModel, ModelMet
         (Location.PERM_MEMBERS_ONLY, _('Members, table staff and managers')),
         (Location.PERM_ANYONE, _('Anyone')),
     ]
-    PARTICIPANTS_CREATE = (Location.PERM_MEMBERS_ONLY, Location.PERM_ANYONE)
     table_creation_permission = models.CharField(
         max_length=20, choices=TABLE_CREATION_CHOICES, default=Location.PERM_ANYONE,
         db_default=Location.PERM_ANYONE, verbose_name=_('Who can create tables'))
@@ -2527,21 +2705,10 @@ class Event(VenueMixin, ScheduleMixin, CancellableModel, DateTimeModel, ModelMet
     enable_public_games = models.BooleanField(
         # DB-level default too, so code that predates this column can still insert events
         default=False, db_default=False, verbose_name=_('Public game library'))
-    # When off, the program page is reserved to managers and the event page shows
-    # no link to it.
+    # Whether the event has tables. Off: nobody creates any, its managers neither, and it has no program.
+    # It can't be turned off while there are some (EventManageDataForm)
     table_booking_enabled = models.BooleanField(
         default=True, db_default=True, verbose_name=_('Table booking'))
-    # On: the organizers prepare no tables, the participants propose them (`is_free_play`): an empty
-    # program is the plan, not a gap (services/manager_todo.py), and the event's pages say so
-    free_play = models.BooleanField(default=False, db_default=False, verbose_name=_('Free play'))
-    # «Tavoli dell'evento»: one choice over the two fields above (`tables_mode`, `set_tables_mode`)
-    TABLES_ORGANIZERS, TABLES_PARTICIPANTS, TABLES_NONE = 'organizers', 'participants', 'none'
-    TABLES_MODE_CHOICES = [
-        (TABLES_ORGANIZERS, _('You prepare them')),
-        (TABLES_PARTICIPANTS, _('The participants propose them')),
-        (TABLES_NONE, _('No bookable tables')),
-    ]
-    TABLES_MODE_FIELDS = ('table_booking_enabled', 'free_play', 'table_creation_permission')
     # Off: no «Partecipa» on its page, which only informs; the tables open to the public stay bookable
     participation_enabled = models.BooleanField(
         default=True, db_default=True, verbose_name=_('Participation'),
@@ -2580,7 +2747,7 @@ class Event(VenueMixin, ScheduleMixin, CancellableModel, DateTimeModel, ModelMet
         description = _plain_text(self.description)
         if description:
             return description
-        return _("%(name)s — gaming event") % {'name': self.name}
+        return _("%(name)s: a board game event") % {'name': self.name}
 
     @cached_property
     def cover_url(self):
@@ -2697,7 +2864,7 @@ class Event(VenueMixin, ScheduleMixin, CancellableModel, DateTimeModel, ModelMet
 
     def can_manage_venue_layout(self, user):
         return bool(self.venue_location_id and user and user.is_authenticated and (
-            user.is_superuser or self.venue_location.is_manager(user.user_profile)
+            user.is_superuser or self.venue_location.has_permission(user.user_profile, LocationPerm.ACTIVITIES)
         ))
 
     def layout_stations_for(self, user, *, include=()):
@@ -2783,14 +2950,16 @@ class Event(VenueMixin, ScheduleMixin, CancellableModel, DateTimeModel, ModelMet
 
     def is_manager(self, user_profile):
         if self.organizer_location_id:
-            return self.organizer_location.is_manager(user_profile)
+            return self.organizer_location.has_permission(user_profile, LocationPerm.ACTIVITIES)
         return bool(user_profile and (self.creator_id == user_profile.pk or user_profile in self.managers.all()))
 
     def table_creation_access(self, user_profile):
         """Whether `user_profile` may create tables in this event, a `LocationAccess`: its managers
         always; per `table_creation_permission` the table staff, the members of the organizing
-        location or anyone who may join its events too, while the event is published with its tables open to the public. A legacy
-        event (no organizing location) lets its table staff in, always."""
+        location or anyone who may join its events too, once the event is published. A legacy event
+        (no organizing location) lets its table staff in, always. Nobody in an event without tables."""
+        if not self.table_booking_enabled:
+            return LocationAccess(LocationAccess.NO_TABLES)
         if user_profile and self.is_manager(user_profile):
             return LocationAccess(is_manager=True)
         if not user_profile:
@@ -2799,7 +2968,7 @@ class Event(VenueMixin, ScheduleMixin, CancellableModel, DateTimeModel, ModelMet
             permission = self.TABLE_CREATION_STAFF
         else:
             permission = self.table_creation_permission
-            if permission == Location.PERM_MANAGERS_ONLY or not (self.is_published and self.table_booking_enabled):
+            if permission == Location.PERM_MANAGERS_ONLY or not self.is_published:
                 return LocationAccess(LocationAccess.MANAGERS_ONLY)
         if self.allowed_table_creators.filter(pk=user_profile.pk).exists():
             return LocationAccess()
@@ -2817,6 +2986,12 @@ class Event(VenueMixin, ScheduleMixin, CancellableModel, DateTimeModel, ModelMet
         return self.table_creation_access(user_profile).allowed
 
     @property
+    def participants_create_tables(self):
+        """Whether the members or anyone create tables, not only the managers and the table staff."""
+        return bool(self.organizer_location_id) and self.table_creation_permission in (
+            Location.PERM_MEMBERS_ONLY, Location.PERM_ANYONE)
+
+    @property
     def has_table_staff(self):
         """Whether the table staff counts: not when only the managers, or anyone, create tables."""
         return not self.organizer_location_id or self.table_creation_permission in (
@@ -2825,31 +3000,6 @@ class Event(VenueMixin, ScheduleMixin, CancellableModel, DateTimeModel, ModelMet
     @property
     def is_published(self):
         return self.status == self.PUBLISHED
-
-    @property
-    def participants_create_tables(self):
-        """Whether who creates tables goes beyond the managers and the table staff."""
-        return bool(self.organizer_location_id) and self.table_creation_permission in self.PARTICIPANTS_CREATE
-
-    @property
-    def is_free_play(self):
-        """`free_play` while the participants can propose tables: they are open to the public, and
-        not only the managers or the table staff create them."""
-        return self.free_play and self.table_booking_enabled and self.participants_create_tables
-
-    @property
-    def tables_mode(self):
-        if not self.table_booking_enabled:
-            return self.TABLES_NONE
-        return self.TABLES_PARTICIPANTS if self.is_free_play else self.TABLES_ORGANIZERS
-
-    def set_tables_mode(self, mode):
-        """Set the fields behind `tables_mode`, unsaved (TABLES_MODE_FIELDS). Participants who could
-        not create tables may, once they are the ones to propose them."""
-        self.table_booking_enabled = mode != self.TABLES_NONE
-        self.free_play = mode == self.TABLES_PARTICIPANTS
-        if self.free_play and not self.participants_create_tables:
-            self.table_creation_permission = Location.PERM_ANYONE
 
     @property
     def uses_location_library(self):
@@ -2901,13 +3051,6 @@ class Event(VenueMixin, ScheduleMixin, CancellableModel, DateTimeModel, ModelMet
             if self.dates.filter(models.Q(opening_time__isnull=True) | models.Q(closing_time__isnull=True)).exists():
                 missing.append(_('Set opening and closing times for each date'))
         return missing
-
-    def can_view_program(self, user):
-        """The program is public while table booking is on; otherwise only the
-        event managers and superusers can open it."""
-        if self.table_booking_enabled:
-            return True
-        return user.is_authenticated and (user.is_superuser or self.is_manager(user.user_profile))
 
     def __str__(self):
         return self.name
@@ -3178,7 +3321,7 @@ class FestivalDate(models.Model):
         constraints = [models.UniqueConstraint(fields=('festival', 'date'), name='festival_date_once')]
 
     def __str__(self):
-        return f'{self.festival} — {self.date}'
+        return f'{self.festival} – {self.date}'
 
     def save(self, *args, **kwargs):
         with transaction.atomic():
@@ -3268,7 +3411,7 @@ class PlayArea(DateTimeModel):
 
     def __str__(self):
         owner = self.event or self.location
-        return f"{owner.name} — {self.name}"
+        return f"{owner.name} – {self.name}"
 
     class Meta:
         verbose_name = _('Play Area')
@@ -3317,7 +3460,7 @@ class EventDate(DateTimeModel):
             return super().save(*args, **kwargs)
 
     def __str__(self):
-        return f"{self.event.name} — {self.date}"
+        return f"{self.event.name} – {self.date}"
 
     class Meta:
         verbose_name = _('Event Date')
@@ -3335,7 +3478,7 @@ class EventTableCategory(DateTimeModel):
     order = models.PositiveIntegerField(default=0, verbose_name=_('Order'))
 
     def __str__(self):
-        return f"{self.event.name} — {self.name}"
+        return f"{self.event.name} – {self.name}"
 
     class Meta:
         verbose_name = _('Event Table Category')
@@ -3453,7 +3596,7 @@ class PhysicalTable(DateTimeModel):
 
     def __str__(self):
         owner = self.event or self.location
-        return f"{owner.name} — {self.name}"
+        return f"{owner.name} – {self.name}"
 
     class Meta:
         verbose_name = _('Station')
@@ -3532,4 +3675,4 @@ class PushSubscription(DateTimeModel):
         ]
 
     def __str__(self):
-        return f"{self.user_profile.nickname} — {self.endpoint[:60]}"
+        return f"{self.user_profile.nickname} – {self.endpoint[:60]}"

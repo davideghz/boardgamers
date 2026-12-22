@@ -1,0 +1,15 @@
+{% load i18n %}
+{% comment %}
+Whether the event has tables (`tables`, Event.table_booking_enabled) and, only while it does, their
+leaderboard (`leaderboard`). Who creates them is «Who creates tables», a page of its own.
+{% endcomment %}
+{% include "components/switch_field.html" with field=tables only %}
+<div id="leaderboard-switch"{% if not tables.value %} hidden{% endif %}>
+  {% trans "Leaderboard in the event tables" as title %}{% trans "When off, the tables of this event don't show the leaderboard and nobody can fill it in." as help %}
+  {% include "components/switch_field.html" with field=leaderboard title=title help=help only %}
+</div>
+<script>
+  document.getElementById('{{ tables.id_for_label }}').addEventListener('change', function () {
+    document.getElementById('leaderboard-switch').hidden = !this.checked;
+  });
+</script>

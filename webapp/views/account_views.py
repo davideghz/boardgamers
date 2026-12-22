@@ -65,16 +65,21 @@ def locations(request, template_name='accounts/account_locations.html'):
     user = request.user
     user_profile = user.user_profile
 
-    # Separate owned locations from managed locations
-    owned_locations = user_profile.locations.all()
-    managed_locations = user_profile.managed_locations.all().exclude(
-        id__in=owned_locations.values_list('id', flat=True)
-    )
+    # Separate owned, full-manager, and staff locations
+    owned_locations = user_profile.locations.all().order_by('name', 'pk')
+    owned_ids = owned_locations.values_list('id', flat=True)
+    managed_locations = user_profile.managed_locations.filter(
+        manager_roles__user_profile=user_profile, manager_roles__is_full_manager=True,
+    ).exclude(id__in=owned_ids).order_by('name', 'pk').distinct()
+    staff_locations = user_profile.managed_locations.filter(
+        manager_roles__user_profile=user_profile, manager_roles__is_full_manager=False,
+    ).exclude(id__in=owned_ids).order_by('name', 'pk').distinct()
 
     return render(request, template_name, {
         'user': user,
         'owned_locations': owned_locations,
         'managed_locations': managed_locations,
+        'staff_locations': staff_locations,
         'meta': Meta(
             title=_("My Locations"),
             description=_("Manage your locations: create new locations, edit their data and manage their activities."),

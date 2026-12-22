@@ -6,8 +6,8 @@ from webapp.models import Event
 
 
 class EventTableBookingTest(TestCase):
-    """With table booking off the program is reserved to managers and superusers,
-    and the event page drops the program link and "Your tables"."""
+    """An event without tables has no program, not even for its managers, and its page has no
+    «Tavoli» nor link to it."""
 
     def setUp(self):
         self.owner = UserProfileFactory()
@@ -22,14 +22,14 @@ class EventTableBookingTest(TestCase):
         self.client.force_login(UserProfileFactory().user)
         self.assertEqual(self.client.get(self.program_url).status_code, 404)
 
-    def test_program_open_to_managers_and_superusers(self):
+    def test_no_program_for_managers_and_superusers_either(self):
         self.client.force_login(self.owner.user)
-        self.assertEqual(self.client.get(self.program_url).status_code, 200)
+        self.assertEqual(self.client.get(self.program_url).status_code, 404)
         admin = UserProfileFactory()
         admin.user.is_superuser = True
         admin.user.save()
         self.client.force_login(admin.user)
-        self.assertEqual(self.client.get(self.program_url).status_code, 200)
+        self.assertEqual(self.client.get(self.program_url).status_code, 404)
 
     def test_program_public_when_booking_on(self):
         self.event.table_booking_enabled = True
@@ -65,7 +65,7 @@ class EventTableBookingTest(TestCase):
         self.assertNotContains(response, 'Tickets')
 
     def _post_data(self, **extra):
-        return {'name': self.event.name, 'leaderboard_enabled': 'on', 'tables_mode': 'none', **extra}
+        return {'name': self.event.name, 'leaderboard_enabled': 'on', **extra}
 
     def test_manager_toggles_booking_and_sets_button(self):
         self.client.force_login(self.owner.user)

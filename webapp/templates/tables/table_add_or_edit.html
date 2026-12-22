@@ -231,7 +231,7 @@ progressive disclosure, while edit keeps it open for quick scanning.
         {{ form.unlimited_seats }}
         <label for="{{ form.unlimited_seats.id_for_label }}" class="cursor-pointer select-none">
           <span class="block text-sm font-semibold text-content">{% trans "Unlimited seats" %}</span>
-          <span class="block text-xs text-content-muted">{% trans "No seat limit — anyone can join and no empty seats are shown." %}</span>
+          <span class="block text-xs text-content-muted">{% trans "No seat limit: anyone can join and no empty seats are shown." %}</span>
         </label>
       </div>
 
@@ -293,8 +293,8 @@ progressive disclosure, while edit keeps it open for quick scanning.
         <div class="min-w-0">
           <p class="text-sm font-semibold text-content">{% trans "Station assigned by the staff" %}</p>
           <p class="text-xs text-content-muted mt-0.5">
-            <span class="font-semibold text-content-soft">{% if form.instance.play_area %}{{ form.instance.play_area.name }} · {% endif %}{{ form.instance.physical_table.name }}</span>
-            — {% trans "The area and station of this game can only be changed by the location managers." %}
+            <span class="font-semibold text-content-soft">{% if form.instance.play_area %}{{ form.instance.play_area.name }} · {% endif %}{{ form.instance.physical_table.name }}</span>.
+            {% trans "The area and station of this game can only be changed by the location managers." %}
           </p>
         </div>
       </div>
@@ -448,7 +448,7 @@ progressive disclosure, while edit keeps it open for quick scanning.
     var DEFAULT_MAX_PLAYERS = {{ default_max_players|default:5 }};
     var durationTouched = {% if duration_touched %}true{% else %}false{% endif %};
     var TITLE_PLACEHOLDER_DEFAULT = '{% filter escapejs %}{% trans "Optional: without one, the game's name is used" %}{% endfilter %}';
-    var TITLE_PLACEHOLDER_GAME = '{% filter escapejs %}{% trans "{game} (default) — e.g. Introductory game" %}{% endfilter %}';
+    var TITLE_PLACEHOLDER_GAME = '{% filter escapejs %}{% trans "{game} (default), e.g. Introductory game" %}{% endfilter %}';
 
     function positiveInt(value) {
       return value > 0 ? value : null;
@@ -499,7 +499,7 @@ progressive disclosure, while edit keeps it open for quick scanning.
       if (!hint) return;
       var range = playersRangeLabel(minPlayers, maxPlayers);
       if (!range) { hint.style.display = 'none'; hint.textContent = ''; return; }
-      hint.textContent = '{% filter escapejs %}{% trans "{game} is designed for {players} — you can still change these numbers." %}{% endfilter %}'
+      hint.textContent = '{% filter escapejs %}{% trans "{game} is designed for {players}: you can still change these numbers." %}{% endfilter %}'
         .replace('{players}', range).replace('{game}', function () { return gameName; });
       hint.style.display = '';
     }
@@ -509,7 +509,7 @@ progressive disclosure, while edit keeps it open for quick scanning.
       if (!hint) return;
       var range = playtimeRangeLabel(minPlaytime, maxPlaytime);
       if (!range) { hint.style.display = 'none'; hint.textContent = ''; return; }
-      hint.textContent = '{% filter escapejs %}{% trans "{game} takes about {playtime} — you can still change the duration." %}{% endfilter %}'
+      hint.textContent = '{% filter escapejs %}{% trans "{game} takes about {playtime}: you can still change the duration." %}{% endfilter %}'
         .replace('{playtime}', range).replace('{game}', function () { return gameName; });
       hint.style.display = '';
     }

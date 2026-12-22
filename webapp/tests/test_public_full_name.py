@@ -91,7 +91,7 @@ class MembersOnlyUserSearchTest(TestCase):
     def test_search_keeps_the_members_whatever_their_membership(self):
         # The player's membership at the Circolo is pending: a member all the same
         titles = [r['title'] for r in self.search('member', self.members_table, q='demo_').json()['results']]
-        self.assertEqual(titles, ['demo_giocatore', 'demo_socio'])
+        self.assertEqual(titles, ['demo_giocatore', 'demo_socio', 'demo_staff'])
         everyone = [r['title'] for r in self.client.get(reverse('user-search'), {'q': 'demo_'}).json()['results']]
         self.assertIn('demo_gestore', everyone)
 

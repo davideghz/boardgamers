@@ -6,7 +6,9 @@ Creating is the page's main action («+ Crea qui», locations/_create_here.html)
 {% endcomment %}
 <section aria-label="{% trans 'Manage location' %}" class="rounded-xl border border-primary/30 bg-primary/10 p-4">
   <div class="flex flex-wrap items-center gap-2">
-    <p class="text-xs font-semibold text-content-soft">{% trans "You manage this location" %}</p>
+    <p class="text-xs font-semibold text-content-soft">
+      {% if relation == 'staff' %}{% trans "You are part of this location's staff" %}{% else %}{% trans "You manage this location" %}{% endif %}
+    </p>
     <a href="?as=visitor" class="ml-auto text-xs font-semibold text-link hover:underline">{% trans "View as a visitor" %}</a>
   </div>
   {% if location_todo %}

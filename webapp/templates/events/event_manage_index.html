@@ -85,8 +85,10 @@
         {% url 'event-manage-dates' event.slug as url %}{% trans "Dates" as title %}
         {% blocktrans count n=event.dates.count asvar description %}{{ n }} date configured{% plural %}{{ n }} dates configured{% endblocktrans %}
         {% manage_tile url title description icon="calendar" %}
-        {% url 'event-program' event.slug as url %}{% trans "Program" as title %}{% trans "The tables by day, area and time" as description %}
-        {% manage_tile url title description icon="clock" %}
+        {% if event.table_booking_enabled %}
+          {% url 'event-program' event.slug as url %}{% trans "Program" as title %}{% trans "The tables by day, area and time" as description %}
+          {% manage_tile url title description icon="clock" %}
+        {% endif %}
       </div>
     </section>
 
@@ -132,7 +134,9 @@
         {% blocktrans count n=event.participants.count asvar description %}{{ n }} person registered{% plural %}{{ n }} people registered{% endblocktrans %}
         {% manage_tile url title description icon="users" %}
         {% url 'event-manage-table-creators' event.slug as url %}{% trans "Who creates tables" as title %}
-        {% if not event.organizer_location_id %}
+        {% if not event.table_booking_enabled %}
+          {% trans "This event has no tables." as description %}{% manage_tile url title description icon="user-plus" %}
+        {% elif not event.organizer_location_id %}
           {% blocktrans count n=event.allowed_table_creators.count asvar staff %}{{ n }} in the table staff{% plural %}{{ n }} in the table staff{% endblocktrans %}
           {% manage_tile url title staff icon="user-plus" %}
         {% elif not event.has_table_staff %}

@@ -28,7 +28,7 @@ missing one is a dash; `fixed`, a word in their place, is for what can't be turn
           {% include "components/_switch.html" with field=field describedby=help_id only %}
         </label>
       {% else %}
-        <span class="w-11 text-center text-sm text-content-muted"><span aria-hidden="true">—</span><span class="sr-only">{{ label }}: {% trans "not available" %}</span></span>
+        <span class="w-11 text-center text-sm text-content-muted"><span aria-hidden="true">–</span><span class="sr-only">{{ label }}: {% trans "not available" %}</span></span>
       {% endif %}
       {% if field2 %}
         <label class="relative {% if field2.field.disabled %}cursor-not-allowed{% else %}cursor-pointer{% endif %}">
@@ -36,7 +36,7 @@ missing one is a dash; `fixed`, a word in their place, is for what can't be turn
           {% include "components/_switch.html" with field=field2 describedby=help_id only %}
         </label>
       {% elif label2 %}
-        <span class="w-11 text-center text-sm text-content-muted"><span aria-hidden="true">—</span><span class="sr-only">{{ label2 }}: {% trans "not available" %}</span></span>
+        <span class="w-11 text-center text-sm text-content-muted"><span aria-hidden="true">–</span><span class="sr-only">{{ label2 }}: {% trans "not available" %}</span></span>
       {% endif %}
     </div>
   {% endif %}

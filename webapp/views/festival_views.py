@@ -19,7 +19,7 @@ from webapp.forms import (
     FestivalForm, SponsorForm, TransferOwnershipForm,
 )
 from webapp.messages import MSG_VERIFY_EMAIL_BEFORE_PROCEEDING
-from webapp.models import Event, EventDate, Location, Festival, FestivalDate, FestivalLinkRequest, Table
+from webapp.models import Event, EventDate, Location, LocationPerm, Festival, FestivalDate, FestivalLinkRequest, Table
 from webapp.services.attend import festival_attend, with_gaps
 from webapp.services.event_attendance import festival_attendance, select_festival_days
 from webapp.services.presence import festival_locks
@@ -143,7 +143,7 @@ def _can_propose_initiative(request, festival, *, can_manage):
         return False
     if not _initiative_days(festival).exists():
         return False
-    return request.user.is_superuser or bool(get_viewer(request).managed_location_ids)
+    return request.user.is_superuser or bool(get_viewer(request).activities_managed_location_ids)
 
 
 @shows_cancelled
@@ -490,7 +490,7 @@ def create_initiative(request, slug):
         locations = Location.objects.order_by('name', 'pk')
         use_location_picker = True
     else:
-        locations = Location.managed_by(request.user.user_profile).order_by('name', 'pk')
+        locations = Location.managed_by(request.user.user_profile, perm=LocationPerm.ACTIVITIES).order_by('name', 'pk')
         use_location_picker = False
     if not locations.exists():
         raise PermissionDenied

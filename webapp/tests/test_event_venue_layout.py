@@ -153,7 +153,7 @@ class EventVenueLayoutTest(TestCase):
 
     def event_details(self, **updates):
         return {'name': self.event.name, 'description': 'An evening of games',
-                'venue_location': self.venue.pk, 'tables_mode': 'organizers', **updates}
+                'venue_location': self.venue.pk, 'table_booking_enabled': 'on', **updates}
 
     def test_manager_can_choose_layout_and_open_venue_management(self):
         self.client.force_login(self.manager.user)

@@ -1,0 +1,30 @@
+{% load i18n custom_tags %}
+{% comment %}
+An event with no tables yet, on its page («Tavoli») and in its program: who creates them and, for
+the viewer who may, the way to do it. `can_create`, `access` (Event.table_creation_access),
+`login_url`, `day` (the date of the table to create), `closed` (concluded or cancelled: no invites).
+{% endcomment %}
+{% if closed %}
+  {% trans "No tables." as message %}
+  {% empty_state message compact=True %}
+{% elif can_create %}
+  {% trans "No tables, for now." as message %}
+  {% if event.dates.exists %}
+    {% trans "Propose a game and the others can join." as detail %}
+    {% url 'event-table-create' event.slug as create_url %}{% trans "Create table" as label %}
+    {% if day %}{% with create_url|add:"?date="|add:day as day_url %}{% empty_state message detail=detail action_label=label action_url=day_url compact=True %}{% endwith %}
+    {% else %}{% empty_state message detail=detail action_label=label action_url=create_url compact=True %}{% endif %}
+  {% else %}
+    {% url 'event-manage-dates' event.slug as dates_url %}{% trans "Add dates first" as label %}
+    {% empty_state message action_label=label action_url=dates_url compact=True %}
+  {% endif %}
+{% elif not event.participants_create_tables %}
+  {% trans "No tables, for now." as message %}{% trans "The organizers prepare the tables." as detail %}
+  {% empty_state message detail=detail compact=True %}
+{% elif access.needs_login %}
+  {% trans "No tables, for now." as message %}{% trans "Log in to propose one." as detail %}{% trans "Log in" as label %}
+  {% empty_state message detail=detail action_label=label action_url=login_url action_icon="user" compact=True %}
+{% else %}
+  {% trans "No tables, for now." as message %}{% trans "The members propose the tables." as detail %}
+  {% empty_state message detail=detail access=access location=event.organizer_location compact=True %}
+{% endif %}

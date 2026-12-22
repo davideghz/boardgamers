@@ -16,7 +16,7 @@ from django.forms import ModelForm, CharField, TextInput, PasswordInput, Textare
 from django_recaptcha.fields import ReCaptchaField
 from django_recaptcha.widgets import ReCaptchaV2Checkbox, ReCaptchaV2Invisible
 
-from webapp.models import Table, TableLink, UserProfile, Comment, Player, Location, GuestProfile, Member, Membership, MembershipDocument, Game, LocationGame, PlayArea, Festival, FestivalDate, Sponsor, Event, EventDate, PhysicalTable, EventTableCategory, EventGame, EventGameTag, LocationGameTag, LocationNetwork, Network, Banner
+from webapp.models import Table, TableLink, UserProfile, Comment, Player, Location, LocationPerm, GuestProfile, Member, Membership, MembershipDocument, Game, LocationGame, PlayArea, Festival, FestivalDate, Sponsor, Event, EventDate, PhysicalTable, EventTableCategory, EventGame, EventGameTag, LocationGameTag, LocationNetwork, Network, Banner
 from webapp.services.duplication import MAX_DUPLICATES
 from webapp.services.game_library_csv import read_game_library_csv
 from webapp.services.members_csv import MAX_CSV_SIZE_BYTES, read_members_csv
@@ -29,7 +29,7 @@ from django.utils.http import urlencode
 from django.template.defaultfilters import filesizeformat
 from django.utils import timezone
 from django.utils.text import format_lazy
-from django.utils.translation import gettext_lazy as _
+from django.utils.translation import gettext_lazy as _, ngettext
 
 
 class CustomTextInputWidget(TextInput):
@@ -473,7 +473,7 @@ def setup_table_station_fields(form, play_areas, stations):
     form.fields['physical_table'].queryset = stations
     form.fields['physical_table'].widget.station_area_map = {s.pk: s.play_area_id for s in stations}
     form.fields['physical_table'].label_from_instance = (
-        lambda s: f"{s.play_area.name} — {s.name}" if s.play_area_id else s.name
+        lambda s: f"{s.play_area.name} – {s.name}" if s.play_area_id else s.name
     )
 
 
@@ -554,7 +554,7 @@ class TableForm(ModelForm, TailwindForm):
         if location is not None:
             stations = PhysicalTable.objects.filter(location=location)
             can_manage = bool(user and user.is_authenticated and (
-                user.is_superuser or location.is_manager(user.user_profile)))
+                user.is_superuser or location.has_permission(user.user_profile, LocationPerm.ACTIVITIES)))
             if not can_manage:
                 stations = stations.filter(is_visible=True)
             setup_table_station_fields(self, PlayArea.objects.filter(location=location), stations)
@@ -798,7 +798,7 @@ class UserRegistrationForm(ModelForm, TailwindForm):
     def clean_nickname(self):
         nickname = (self.cleaned_data.get('nickname') or '').strip()
         if not nickname:
-            raise ValidationError(_("Insert nickname"))
+            raise ValidationError(_("Enter a nickname"))
         if UserProfile.objects.filter(nickname=nickname).exists():
             raise ValidationError(_("Profile with this Nickname already exists."))
         if len(nickname) > 25:
@@ -1129,42 +1129,23 @@ class EventManageDataForm(EventForm):
 
     class Meta(EventForm.Meta):
         fields = EventForm.Meta.fields + [
-            'leaderboard_enabled', 'tables_mode', 'participation_enabled', 'show_participants',
+            'table_booking_enabled', 'leaderboard_enabled', 'participation_enabled', 'show_participants',
             'comments_enabled', 'custom_button_title', 'custom_button_subtitle', 'custom_button_url']
-
-    # «Tavoli dell'evento» (Event.tables_mode), shown by locations/_permission_choices.html
-    tables_mode = ChoiceField(label=_('Event tables'), choices=Event.TABLES_MODE_CHOICES)
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['custom_button_url'].widget.attrs['placeholder'] = 'https://'
-        self.initial['tables_mode'] = self.instance.tables_mode
-        if not self.instance.organizer_location_id:  # only its table staff creates tables
-            self.fields['tables_mode'].choices = [
-                choice for choice in Event.TABLES_MODE_CHOICES if choice[0] != Event.TABLES_PARTICIPANTS]
+        self.fields['table_booking_enabled'].label = _('Tables')
+        self.fields['table_booking_enabled'].help_text = _(
+            'On: the event has tables, created by whom you choose in «Who creates tables». Off: no tables.')
 
-    @property
-    def tables_mode_options(self):
-        field = self['tables_mode']
-        participants = _('Free play: you prepare none, the participants create them and the others book a seat. '
-                         'No reminder.')
-        if not self.instance.participants_create_tables:
-            participants = format_lazy('{} {}', participants, _(
-                'Now they cannot create tables: with this choice anyone can.'))
-        helps = {
-            Event.TABLES_ORGANIZERS: _('The program is yours, and you are reminded while it has no tables. '
-                                       '«Who creates tables» says whether others can add theirs.'),
-            Event.TABLES_PARTICIPANTS: participants,
-            Event.TABLES_NONE: _('For a fair, or an evening without tables to book. The tables you create, or already '
-                                 'created, stay internal: only the managers see them.'),
-        }
-        return [{'value': value, 'label': label, 'help': helps[value], 'checked': value == field.value()}
-                for value, label in self.fields['tables_mode'].choices]
-
-    def save(self, commit=True):
-        if 'tables_mode' in self.cleaned_data:
-            self.instance.set_tables_mode(self.cleaned_data['tables_mode'])
-        return super().save(commit)
+    def clean_table_booking_enabled(self):
+        enabled = self.cleaned_data['table_booking_enabled']
+        if self.initial.get('table_booking_enabled') and not enabled and (count := self.instance.tables.count()):
+            raise ValidationError(ngettext(
+                'The event has %(count)d table: delete it before turning the tables off.',
+                'The event has %(count)d tables: delete them before turning the tables off.', count) % {'count': count})
+        return enabled
 
     def clean(self):
         cleaned_data = super().clean()
@@ -1261,16 +1242,16 @@ class OrganizedEventForm(EventVenueForm, EventManageDataForm):
 
     class Meta(EventManageDataForm.Meta):
         fields = ['name', 'type', 'description', 'cover', 'venue_location', 'layout_mode', 'venue_name', 'address', 'city',
-                  'latitude', 'longitude', 'phone', 'email', 'leaderboard_enabled', 'tables_mode',
+                  'latitude', 'longitude', 'phone', 'email', 'table_booking_enabled', 'leaderboard_enabled',
                   'participation_enabled', 'show_participants', 'comments_enabled', 'custom_button_title',
                   'custom_button_subtitle', 'custom_button_url']
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         if not self.instance.pk:
-            for name in ('layout_mode', 'leaderboard_enabled', 'tables_mode',
-                         'participation_enabled', 'show_participants', 'comments_enabled', 'custom_button_title',
-                         'custom_button_subtitle', 'custom_button_url'):
+            for name in ('layout_mode', 'leaderboard_enabled', 'table_booking_enabled', 'participation_enabled',
+                         'show_participants', 'comments_enabled', 'custom_button_title', 'custom_button_subtitle',
+                         'custom_button_url'):
                 self.fields.pop(name)
         else:
             self.fields['layout_mode'].required = False

@@ -52,7 +52,7 @@ class TableParticipationUiTest(TestCase):
         self.assertContains(response, notice, count=2)
         self.assertContains(response, f"{reverse('login')}?{urlencode({'next': url})}")
         self.assertContains(response, reverse('location-request-membership', args=[self.data.circolo.slug]))
-        self.assertNotContains(response, italian('Login to join table'))
+        self.assertNotContains(response, italian('Log in to join the table'))
 
     def test_pending_members_are_told_to_wait(self):
         table = self.data.tables['members']

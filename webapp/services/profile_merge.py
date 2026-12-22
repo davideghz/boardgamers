@@ -7,7 +7,7 @@ from social_django.models import UserSocialAuth
 
 from webapp.models import (
     Comment, EmailVerificationCode, Event, EventParticipant, EventParticipantDate, FavoriteUser, GuestProfile,
-    Location, LocationFollower, LocationGame, LocationGameLoan, Festival, FestivalDateParticipant,
+    Location, LocationFollower, LocationGame, LocationGameLoan, LocationManager, Festival, FestivalDateParticipant,
     FestivalLinkRequest, Member, MemberClaimDismissal, Membership, Notification, Player, PushSubscription,
     SignedMembershipDocument, Table, UserProfile,
 )
@@ -89,6 +89,8 @@ def _merge_event_participations(keeper, duplicate):
 
 
 def _merge_members(keeper, duplicate):
+    from webapp.services import memberships as memberships_service
+
     kept = {
         member.location_id: member
         for member in Member.objects.select_for_update().filter(user_profile=keeper)
@@ -96,30 +98,41 @@ def _merge_members(keeper, duplicate):
     incoming = Member.objects.filter(user_profile=duplicate)
     for member in incoming.select_for_update().filter(location_id__in=kept).order_by('pk'):
         target = kept[member.location_id]
-        changed = []
-        for field in Member.PERSONAL_DATA_FIELDS:
-            if not getattr(target, field) and getattr(member, field):
-                setattr(target, field, getattr(member, field))
-                changed.append(field)
-        if not target.invite_sent_at and member.invite_sent_at:
-            target.invite_sent_at = member.invite_sent_at
-            changed.append('invite_sent_at')
-        Membership.objects.filter(member=member).update(member=target)
-        SignedMembershipDocument.objects.filter(member=member).update(member=target)
-        LocationGame.objects.filter(owner_member=member).update(owner_member=target)
-        LocationGameLoan.objects.filter(member=member).update(member=target)
-        Notification.objects.filter(member=member).update(member=target)
-        MemberClaimDismissal.objects.filter(member=member).delete()
-        member.delete()
-        if changed:
-            target.save(update_fields=changed)
+        memberships_service.merge_members(target.pk, member.pk, allow_distinct_profiles=True)
     incoming.update(user_profile=keeper)
+
+
+def _merge_location_roles(keeper, duplicate):
+    existing = {
+        role.location_id: role
+        for role in LocationManager.objects.select_for_update().filter(user_profile=keeper)
+    }
+    scope_fields = (
+        'is_full_manager', 'can_manage_members', 'can_manage_library',
+        'can_manage_activities', 'can_manage_info',
+    )
+    for role in LocationManager.objects.select_for_update().filter(user_profile=duplicate).order_by('pk'):
+        target = existing.get(role.location_id)
+        if target is not None:
+            changed = []
+            for field in scope_fields:
+                if getattr(role, field) and not getattr(target, field):
+                    setattr(target, field, True)
+                    changed.append(field)
+            if changed:
+                target.save(update_fields=[*changed, 'updated_at'])
+            role.delete()
+        else:
+            role.user_profile = keeper
+            role.save(update_fields=['user_profile', 'updated_at'])
+            existing[role.location_id] = role
 
 
 def _merge_profile_data(keeper, duplicate):
     _merge_players(keeper, duplicate)
     _merge_event_participations(keeper, duplicate)
     _merge_members(keeper, duplicate)
+    _merge_location_roles(keeper, duplicate)
     EmailVerificationCode.objects.filter(user_profile=duplicate).delete()
 
     for model, field in (
@@ -134,7 +147,6 @@ def _merge_profile_data(keeper, duplicate):
         (LocationFollower, 'user_profile', 'location_id'),
         (PushSubscription, 'user_profile', 'endpoint'),
         (MemberClaimDismissal, 'user_profile', 'member_id'),
-        (Location.managers.through, 'userprofile', 'location_id'),
         (Event.managers.through, 'userprofile', 'event_id'),
         (Festival.managers.through, 'userprofile', 'festival_id'),
         (FestivalDateParticipant, 'user_profile', 'festival_date_id'),

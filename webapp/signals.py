@@ -12,7 +12,7 @@ from django.utils.translation import gettext as _, activate
 from webapp.emails import send_user_email_verification_code, send_notification_new_table, \
     send_email_notification_deleted_table, send_email_notification_new_player
 from webapp.models import UserProfile, Player, Table, Notification, NotificationType, Comment, CommentType, \
-    EventParticipant, EventParticipantDate, Event, EventDate, EventGame, Festival, FestivalDate
+    EventParticipant, EventParticipantDate, Event, EventDate, EventGame, Festival, FestivalDate, LocationPerm
 from webapp.services import presence
 
 
@@ -51,12 +51,17 @@ def on_user_logged_out(sender, request, user, **kwargs):
 
 @receiver(user_logged_in)
 def on_user_logged_in(sender, request, user, **kwargs):
-    """Apply user's preferred language to session when they log in."""
+    """Apply user's preferred language to session and complete any pending follow intent."""
     try:
         if hasattr(user, 'user_profile') and user.user_profile.preferred_language:
             lang_code = user.user_profile.preferred_language
             activate(lang_code)
             request.session['_language'] = lang_code
+    except Exception:
+        pass
+    try:
+        from webapp.services.follow_intent import complete_follow_intent
+        complete_follow_intent(request, user)
     except Exception:
         pass
 
@@ -82,7 +87,7 @@ def notify_followers_on_new_table(sender, instance, created, **kwargs):
         # send_queued_notifications adds the "assign a station" link to their mail.
         # Locations without stations only notify their followers.
         if instance.physical_table_id is None and not instance.event_id and location.physical_tables.exists():
-            staff_ids = {location.creator_id, *location.managers.values_list('id', flat=True)}
+            staff_ids = {profile.pk for profile in location.managers_with_permission(LocationPerm.ACTIVITIES)}
             recipient_ids |= staff_ids
         # The author knows about their own table, even when they follow the location.
         recipient_ids -= {None, instance.author_id}

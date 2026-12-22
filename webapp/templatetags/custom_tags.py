@@ -345,6 +345,7 @@ TYPE_BADGES = {
 ROLE_BADGES = {
     "creator": (pgettext_lazy("location role", "Owner"), "info"),
     "manager": (pgettext_lazy("location role", "Manager"), "info"),
+    "staff": (pgettext_lazy("location role", "Staff"), "info"),
     "member": (pgettext_lazy("location role", "Member"), "success"),
     "organizer": (pgettext_lazy("location role", "Organizer"), "outline"),
 }
@@ -459,12 +460,11 @@ def filter_menu_chip(context, param, label, options, all_label, icon=None, headi
             'selected_label': selected or (selected_label if current else None)}
 
 
-@register.inclusion_tag("components/empty_state.html", takes_context=True)
-def empty_state(context, message, detail=None, action_label=None, action_url=None, action_icon="plus", icon=None,
-                access=None, location=None, post_url=None):
+@register.inclusion_tag("components/empty_state.html")
+def empty_state(message, detail=None, action_label=None, action_url=None, action_icon="plus", icon=None,
+                access=None, location=None, compact=False):
     return {"message": message, "detail": detail, "action_label": action_label, "action_url": action_url,
-            "action_icon": action_icon, "icon": icon, "access": access, "location": location,
-            "post_url": post_url, "csrf_token": context.get("csrf_token")}
+            "action_icon": action_icon, "icon": icon, "access": access, "location": location, "compact": compact}
 
 
 @register.inclusion_tag("components/manage_tile.html")
@@ -555,7 +555,7 @@ def appointment_row(context, kind, item, past=False, status=None, mine=False, ur
             actions.append((_('Duplicate table'), reverse('table-duplicate', args=[item.slug]), 'copy'))
         # A location's event, for its managers (services.duplication.can_duplicate_event), without a query per row
         viewer = context.get('viewer')
-        if edit and kind == 'event' and viewer and item.organizer_location_id in viewer.managed_location_ids:
+        if edit and kind == 'event' and viewer and item.organizer_location_id in viewer.activities_managed_location_ids:
             actions.append((_('Edit'), reverse('event-manage-data', args=[item.slug]), 'pencil'))
             if item.status != 'blocked':
                 actions.append((_('Duplicate event'), reverse('event-duplicate', args=[item.slug]), 'copy'))
