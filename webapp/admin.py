@@ -16,7 +16,7 @@ from modeltranslation.admin import TabbedTranslationAdmin
 
 from webapp.fields import NetworkLogoImageField
 from webapp.forms import BannerChangeListForm, BannerForm, LocationPermissionsForm, NetworkForm, NetworkLogoField, SponsorForm
-from webapp.models import UserProfile, Table, TableLink, Comment, Player, Location, Game, LocationFollower, FavoriteUser, Notification, Member, \
+from webapp.models import UserProfile, Table, TableLink, Comment, Player, Location, LocationManager, Game, LocationFollower, FavoriteUser, Notification, Member, \
     Membership, MembershipDocument, SignedMembershipDocument, GuestProfile, LocationGame, HelpTopic, FAQ, Guide, TelegramGroupConfig, \
     TelegramSetupToken, Event, Festival, Sponsor, PlayArea, EventDate, PushSubscription, \
     PhysicalTable, EventParticipant, EventGame, EventGameTag, LocationGameTag, LocationNetwork, Network, Banner
@@ -217,6 +217,21 @@ class LocationNetworkInline(admin.TabularInline):
         return super().get_queryset(request).select_related('network')
 
 
+class LocationManagerInline(admin.TabularInline):
+    model = LocationManager
+    verbose_name = _('Manager / staff member')
+    verbose_name_plural = _('Managers and staff')
+    extra = 0
+    autocomplete_fields = ('user_profile',)
+    fields = (
+        'user_profile', 'is_full_manager',
+        'can_manage_members', 'can_manage_library', 'can_manage_activities', 'can_manage_info',
+    )
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).select_related('user_profile')
+
+
 class LocationAdminForm(LocationPermissionsForm):
     class Meta(LocationPermissionsForm.Meta):
         fields = '__all__'
@@ -229,8 +244,7 @@ class LocationAdmin(admin.ModelAdmin):
     list_filter = ("city", "network_affiliations__network", "enable_membership", "enable_calendar", "created_at")
     list_editable = ("enable_membership", "enable_calendar")
     search_fields = ("name", "city", "creator__nickname")
-    filter_horizontal = ("managers",)
-    inlines = [LocationNetworkInline]
+    inlines = [LocationManagerInline, LocationNetworkInline]
     formfield_overrides = {
         models.JSONField: {'widget': JSONEditorWidget},
     }
