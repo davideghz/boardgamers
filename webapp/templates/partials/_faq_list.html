@@ -1,0 +1,23 @@
+{% load i18n custom_tags %}
+{% comment %}
+The questions of a help topic (`faqs`), each opening its answer: on the Help page, under each topic,
+and on the pages that explain a topic (organize.html, About).
+{% endcomment %}
+<div class="space-y-3">
+  {% for faq in faqs %}
+  <div class="rounded-xl border border-divider bg-surface overflow-hidden">
+    <button
+      type="button"
+      class="w-full flex items-center justify-between gap-4 px-5 py-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus"
+      onclick="(function(btn){ var panel = btn.nextElementSibling; var icon = btn.querySelector('svg'); var expanded = btn.getAttribute('aria-expanded') === 'true'; btn.setAttribute('aria-expanded', !expanded); panel.hidden = expanded; icon.style.transform = expanded ? '' : 'rotate(180deg)'; })(this)"
+      aria-expanded="false"
+    >
+      <span class="text-sm font-semibold text-content">{{ faq.question }}</span>
+      {% include "components/icon.html" with name="chevron-down" class="w-4 h-4 text-content-muted transition-transform duration-200" only %}
+    </button>
+    <div hidden class="px-5 pb-4 prose-sm text-content-muted">
+      {{ faq.answer|render_markdown }}
+    </div>
+  </div>
+  {% endfor %}
+</div>

@@ -31,6 +31,8 @@ they are ambiguous in English too; the URLs (`/locations/`, `/events/`, …) don
 | Home page | **Home** | Homepage | |
 | The home section with tables and events together | **Attività** | Tavoli ed eventi, Appuntamenti | The same name as the menu entry of the search, where its «Vedi tutte» leads (`{% trans "Activities" context "navigation" %}`); «Le tue prossime attività» are the user's own. |
 | Tables and events together, anywhere else | **Attività** | Tavoli, when events count too | What a location's followers see, the first steps, empty states, invitations, page descriptions: «Partecipa alla tua prima attività», «Le sue nuove attività compariranno nella tua home». **Tavolo** only where it is about tables alone (joining, seats, leaderboard, stations). |
+| The Help page (`/guides/`) and its menu entry | **Aiuto** | Guide, Supporto, Centro assistenza | Guides, FAQ and the pages that explain a topic. A guide's back link says «Aiuto». |
+| `HelpTopic` | **Argomento**, plural **Argomenti** | Categoria | What groups the guides and the FAQ: «Eventi», «Tavoli». |
 | `cover` (the image of a location, table, event, festival) | **Copertina**, in forms «Immagine di copertina» | Cover | |
 
 ## States

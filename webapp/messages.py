@@ -15,6 +15,7 @@ EMAIL_SUBJECT_INITIATIVE_REQUEST_ACCEPTED = _('Request accepted')
 EMAIL_SUBJECT_MEMBERSHIP_REQUEST = _('New membership request')
 EMAIL_SUBJECT_MEMBERSHIP_APPROVED = _('Membership approved')
 EMAIL_SUBJECT_MEMBERSHIP_REJECTED = _('Membership request not accepted')
+EMAIL_SUBJECT_MEMBER_INVITE = _('Connect your member profile')
 
 MSG_EMAIL_VERIFICATION_CODE_SENT = _("Check your email and follow the link to verify your account.")
 

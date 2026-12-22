@@ -322,11 +322,13 @@
               <span>© {% now "Y" %} Board Gamers</span>
             </div>
             <div class="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-content-muted">
+              {# The site's pages, how to reach us, then the legal ones #}
               <a href="{% url 'about' %}" class="hover:text-content transition-colors">{% trans "About" %}</a>
-              <a href="{% url 'privacy' %}" class="hover:text-content transition-colors">{% trans "Privacy" %}</a>
-              <a href="{% url 'terms' %}" class="hover:text-content transition-colors">{% trans "Terms" %}</a>
+              <a href="{% url 'guide-index' %}" class="hover:text-content transition-colors">{% trans "Help" %}</a>
               <a href="{% url 'contacts' %}" class="hover:text-content transition-colors">{% trans "Contacts" %}</a>
               <a href="{% url 'press' %}" class="hover:text-content transition-colors">{% trans "Press" %}</a>
+              <a href="{% url 'privacy' %}" class="hover:text-content transition-colors">{% trans "Privacy" %}</a>
+              <a href="{% url 'terms' %}" class="hover:text-content transition-colors">{% trans "Terms" %}</a>
             </div>
           </div>
         </footer>

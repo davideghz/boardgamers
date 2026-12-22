@@ -6,7 +6,8 @@ The site navigation, shared by the desktop sidebar and the mobile drawer (base_w
 Main button: "Find a place to play" (the search, every kind of activity) for visitors and for
 users with no tie to a location yet, with "+ Create" under it for the signed-in ones (visitors can
 create nothing without signing in); "+ Create" itself for the others (plan F1). Feed: Home, My activities.
-Explore: Activities (search), Festivals (the search's festivals preset), Locations, Games.
+Explore: Activities (search), Festivals (the search's festivals preset), Locations, Games. Then Help
+(guides, FAQ and the topics' overview pages) and About.
 Events and tables are kinds of activity (Search's type filter); festivals have their own entry too.
 {% endcomment %}
 {% with url_name=request.resolver_match.url_name %}
@@ -96,8 +97,17 @@ Events and tables are kinds of activity (Search's type filter); festivals have t
     </ul>
   </div>
 
-  {# About #}
+  {# Help and About #}
   <ul class="flex flex-col gap-0.5 list-none">
+    {% with current=url_name|in_list:"guide-index,guide-detail,organize-events,organize-tables" %}
+    <li>
+      <a href="{% url 'guide-index' %}" data-label="{% trans "Help" %}"{% if current %} aria-current="page"{% endif %}
+         class="sidebar-nav-link flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors text-decoration-none {% if current %}bg-surface-input text-content font-semibold{% else %}text-content-soft hover:bg-surface-input hover:text-content{% endif %}">
+        {% include "components/icon.html" with name="book" class="w-5 h-5" only %}
+        <span class="sidebar-text">{% trans "Help" %}</span>
+      </a>
+    </li>
+    {% endwith %}
     {% with current=url_name|in_list:"about" %}
     <li>
       <a href="{% url 'about' %}" data-label="{% trans "About" %}"{% if current %} aria-current="page"{% endif %}

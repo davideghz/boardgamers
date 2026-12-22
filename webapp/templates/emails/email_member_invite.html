@@ -1,0 +1,11 @@
+{% load i18n %}{% autoescape off %}
+
+{% trans "Hi" %} {{ first_name }},
+{% blocktrans with location=location_name %}{{ location }} has registered you in its member registry on Board-Gamers.com.{% endblocktrans %}
+{% trans "Open the link below to connect your account (or create one), access members-only activities and follow the association's tables and events" %}:
+{{ button_href }}
+
+{% trans "This personal link is valid for 30 days. If you didn't expect this email, you can safely ignore it." %}
+
+Board-Gamers.com
+{% endautoescape %}
