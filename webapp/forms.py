@@ -1137,7 +1137,7 @@ class EventManageDataForm(EventForm):
         self.fields['custom_button_url'].widget.attrs['placeholder'] = 'https://'
         self.fields['table_booking_enabled'].label = _('Tables')
         self.fields['table_booking_enabled'].help_text = _(
-            'On: the event has tables, created by whom you choose in «Who creates tables». Off: no tables.')
+            'On: the event has tables, created by whom you choose in «Table permissions». Off: no tables.')
 
     def clean_table_booking_enabled(self):
         enabled = self.cleaned_data['table_booking_enabled']
@@ -1485,43 +1485,55 @@ class AddTableCreatorForm(TailwindForm):
     )
 
 
-class EventTableCreationForm(ModelForm):
-    """Who may create tables in an event of a location (`Event.table_creation_access`), as the choices
-    of the location's permissions (locations/_permission_choices.html). «Soci» not while the location
-    takes no membership requests."""
+class EventTablePermissionsForm(ModelForm):
+    """Who creates and who joins the tables of an event of a location (`Event.table_creation_rule`,
+    `table_join_rule`): as the location, first, or different for this event, with the location's own
+    choices (LocationPermissionsForm)."""
 
     class Meta:
         model = Event
-        fields = ['table_creation_permission']
+        fields = ['table_creation_permission', 'table_join_permission']
 
-    @property
-    def options(self):
+    def options(self, name):
+        """The choices of the permission `name` for the page (locations/_permission_choices.html). Where
+        the location's events are for its members only, so is joining their tables (`table_join_rule`):
+        «anyone» can't be chosen, and the page's note says why."""
+        current = self[name].value()
         location = self.instance.organizer_location
-        current = self['table_creation_permission'].value()
-        explanations = {
-            Location.PERM_MANAGERS_ONLY: _('The managers of %(name)s.') % {'name': location.name},
-            Event.TABLE_CREATION_STAFF: _(
-                'Also the people in the table staff: volunteers, demonstrators, guest game masters. '
-                'Each one runs their own tables.'),
-            Location.PERM_MEMBERS_ONLY: _(
-                'Also the members of %(name)s with an active membership. Each one runs their own tables.'
-            ) % {'name': location.name},
-            Location.PERM_ANYONE: _('Anyone with an account. Each one runs their own tables.')
-            if location.event_join_permission == Location.PERM_ANYONE else _(
-                'Anyone who can join the events of %(name)s: now its members only. Each one runs their own tables.'
-            ) % {'name': location.name},
+        own = LocationPermissionsForm(instance=location).options(name)
+        members_only = name == 'table_join_permission' and location.event_join_permission == Location.PERM_MEMBERS_ONLY
+        rule = next(option for option in own if (
+            option['value'] == Location.PERM_MEMBERS_ONLY if members_only else option['checked']))
+        follow = {
+            'value': Event.TABLES_AS_LOCATION, 'checked': current == Event.TABLES_AS_LOCATION,
+            'label': f"{_('As the location')} ({rule['label']})",
+            'help': format_lazy('{} {}', rule['help'], _(
+                'If the location changes its permissions, the event follows them.')),
         }
-        return [{'value': value, 'label': label, 'help': explanations[value], 'checked': value == current,
-                 'disabled': value == Location.PERM_MEMBERS_ONLY and not location.enable_membership
-                 and current != value}
-                for value, label in Event.TABLE_CREATION_CHOICES]
+        closed = not location.enable_membership
+        choices = [{**option, 'checked': option['value'] == current,
+                    'disabled': option['value'] == Location.PERM_MEMBERS_ONLY and closed and current != option['value']}
+                   for option in own]
+        if members_only:
+            for option in choices:
+                if option['value'] == Location.PERM_ANYONE and not option['checked']:
+                    option.update(disabled=True, explained=True)
+        choices[0]['heading'] = _('Different for this event')
+        return [follow, *choices]
 
-    def clean_table_creation_permission(self):
-        value = self.cleaned_data['table_creation_permission']
-        if (value == Location.PERM_MEMBERS_ONLY and not self.instance.organizer_location.enable_membership
-                and self.initial.get('table_creation_permission') != value):
-            raise ValidationError(_('Turn on membership requests first: without them nobody can become a member.'))
-        return value
+    # The template reads them as attributes
+    table_creation_options = property(lambda self: self.options('table_creation_permission'))
+    table_join_options = property(lambda self: self.options('table_join_permission'))
+
+    def clean(self):
+        data = super().clean()
+        if not self.instance.organizer_location.enable_membership:
+            members = Location.PERM_MEMBERS_ONLY
+            for name in self.Meta.fields:
+                if data.get(name) == members and self.initial.get(name) != members:
+                    self.add_error(name, _(
+                        'Turn on membership requests first: without them nobody can become a member.'))
+        return data
 
 
 class AddSponsorLocationForm(TailwindForm):

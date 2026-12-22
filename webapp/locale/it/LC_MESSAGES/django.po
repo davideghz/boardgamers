@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 18:01+0100\n"
+"POT-Creation-Date: 2026-12-22 18:10+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -439,9 +439,11 @@ msgid "Without a name, the event uses the chosen type."
 msgstr "Senza un nome, l'evento usa il tipo scelto."
 
 msgid ""
-"On: the event has tables, created by whom you choose in «Who creates "
-"tables». Off: no tables."
-msgstr "Acceso: l'evento ha tavoli, li crea chi scegli in «Chi crea i tavoli». Spento: nessun tavolo."
+"On: the event has tables, created by whom you choose in «Table permissions». "
+"Off: no tables."
+msgstr ""
+"Acceso: l'evento ha tavoli, li crea chi scegli in «Permessi dei tavoli». "
+"Spento: nessun tavolo."
 
 #, python-format
 msgid "The event has %(count)d table: delete it before turning the tables off."
@@ -542,35 +544,14 @@ msgstr "Staff dei tavoli"
 msgid "Select a person"
 msgstr "Seleziona una persona"
 
-#, python-format
-msgid "The managers of %(name)s."
-msgstr "I gestori di %(name)s."
+msgid "As the location"
+msgstr "Come l'associazione"
 
-msgid ""
-"Also the people in the table staff: volunteers, demonstrators, guest game "
-"masters. Each one runs their own tables."
-msgstr ""
-"Anche le persone dello staff dei tavoli: volontari, dimostratori, master "
-"ospiti. Ognuno gestisce i propri tavoli."
+msgid "If the location changes its permissions, the event follows them."
+msgstr "Se l'associazione cambia i suoi permessi, l'evento li segue."
 
-#, python-format
-msgid ""
-"Also the members of %(name)s with an active membership. Each one runs their "
-"own tables."
-msgstr ""
-"Anche i soci di %(name)s con l’adesione attiva. Ognuno gestisce i propri "
-"tavoli."
-
-msgid "Anyone with an account. Each one runs their own tables."
-msgstr "Chiunque abbia un account. Ognuno gestisce i propri tavoli."
-
-#, python-format
-msgid ""
-"Anyone who can join the events of %(name)s: now its members only. Each one "
-"runs their own tables."
-msgstr ""
-"Chi può partecipare agli eventi di %(name)s: ora solo i soci. Ognuno "
-"gestisce i propri tavoli."
+msgid "Different for this event"
+msgstr "Diverso per questo evento"
 
 msgid ""
 "Turn on membership requests first: without them nobody can become a member."
@@ -1747,15 +1728,6 @@ msgstr "Gestori"
 msgid "Sponsor locations"
 msgstr "Sponsor"
 
-msgid "Managers only"
-msgstr "Solo i gestori"
-
-msgid "Managers and table staff"
-msgstr "Gestori e staff dei tavoli"
-
-msgid "Members, table staff and managers"
-msgstr "Soci, staff dei tavoli e gestori"
-
 msgid "Leaderboard"
 msgstr "Classifica"
 
@@ -1776,7 +1748,8 @@ msgid ""
 "only informs; the event's tables can still be booked."
 msgstr ""
 "Attiva: le persone dicono che partecipano con «Partecipa» nella pagina "
-"dell’evento. Disattiva: la pagina informa soltanto; i tavoli dell'evento restano prenotabili."
+"dell’evento. Disattiva: la pagina informa soltanto; i tavoli dell'evento "
+"restano prenotabili."
 
 msgid "Show participants"
 msgstr "Mostra i partecipanti"
@@ -4604,8 +4577,8 @@ msgid_plural "%(n)s people registered"
 msgstr[0] "%(n)s partecipante"
 msgstr[1] "%(n)s partecipanti"
 
-msgid "Who creates tables"
-msgstr "Chi crea i tavoli"
+msgid "Table permissions"
+msgstr "Permessi dei tavoli"
 
 msgid "This event has no tables."
 msgstr "Questo evento non ha tavoli."
@@ -4683,20 +4656,35 @@ msgstr "Nessuna giornata indicata"
 msgid "No participants yet."
 msgstr "Ancora nessun partecipante."
 
-msgid "Turn them on in General info to choose who creates them."
-msgstr "Attivali da Info generali per scegliere chi li crea."
+msgid "Turn them on in General info to choose who creates and joins them."
+msgstr "Attivali da Info generali per scegliere chi li crea e chi può unirsi."
 
 msgid "Go to General info"
 msgstr "Vai a Info generali"
 
-msgid "Who can create tables?"
-msgstr "Chi può creare i tavoli?"
-
 msgid "While the event is a draft, only the managers create tables."
 msgstr "Finché l'evento è una bozza, solo i gestori creano tavoli."
 
+msgid "The location's events are for its members only: so are their tables."
+msgstr ""
+"Gli eventi dell'associazione sono riservati ai soci: anche i loro tavoli."
+
+msgid "Who can't join the tables can't create them either."
+msgstr "Chi non può unirsi ai tavoli non può nemmeno crearli."
+
+msgid "Who can create tables?"
+msgstr "Chi può creare i tavoli?"
+
+msgid "Who can join tables?"
+msgstr "Chi può unirsi ai tavoli?"
+
 msgid "Save permissions"
 msgstr "Salva permessi"
+
+msgid ""
+"The table staff creates and joins tables in any case: volunteers, "
+"demonstrators, guest game masters. Each one runs their own tables."
+msgstr "Lo staff dei tavoli crea tavoli e può unirsi in ogni caso: volontari, dimostratori, master ospiti. Ognuno gestisce i propri tavoli."
 
 msgid "Go back to the event page for the available information."
 msgstr "Torna alla pagina dell'evento per le informazioni disponibili."
@@ -7201,8 +7189,12 @@ msgstr ""
 "Le opzioni per i soci sono disattivate finché le richieste di adesione non "
 "sono attive."
 
-msgid "Who can join tables?"
-msgstr "Chi può unirsi ai tavoli?"
+msgid ""
+"The location's events follow them too, unless one chooses otherwise in its "
+"«Table permissions»."
+msgstr ""
+"Valgono anche per gli eventi dell'associazione, salvo quelli che scelgono "
+"diversamente nei loro «Permessi dei tavoli»."
 
 msgid "Who can create events?"
 msgstr "Chi può creare eventi?"
@@ -8467,6 +8459,29 @@ msgstr "Modulo di contatto"
 
 msgid "Select language"
 msgstr "Seleziona lingua"
+
+#, python-format
+msgid "On %(date)s at that time there is «%(event)s»"
+msgstr "%(date)s a quell'ora c'è «%(event)s»"
+
+msgid "Create the table in the event: here it stays out of its program."
+msgstr "Crea il tavolo nell'evento: da qui resta fuori dal suo programma."
+
+msgid "Create it in the event"
+msgstr "Crealo nell'evento"
+
+msgid ""
+"The event's tables are prepared by its organizers: yours stays out of its "
+"program."
+msgstr ""
+"I tavoli dell'evento li preparano gli organizzatori: il tuo resta fuori dal "
+"suo programma."
+
+msgid ""
+"Only the members create tables in the event: yours stays out of its program."
+msgstr ""
+"I tavoli dell'evento li creano solo i soci: il tuo resta fuori dal suo "
+"programma."
 
 msgid "This table is closed"
 msgstr "Questo tavolo è chiuso"
@@ -10721,6 +10736,33 @@ msgstr ""
 msgid "Connect account"
 msgstr "Collega account"
 
+#, python-format
+#~ msgid "The managers of %(name)s."
+#~ msgstr "I gestori di %(name)s."
+
+#, python-format
+#~ msgid ""
+#~ "Also the members of %(name)s with an active membership. Each one runs "
+#~ "their own tables."
+#~ msgstr ""
+#~ "Anche i soci di %(name)s con l’adesione attiva. Ognuno gestisce i propri "
+#~ "tavoli."
+
+#~ msgid "Anyone with an account. Each one runs their own tables."
+#~ msgstr "Chiunque abbia un account. Ognuno gestisce i propri tavoli."
+
+#~ msgid "Managers only"
+#~ msgstr "Solo i gestori"
+
+#~ msgid "Managers and table staff"
+#~ msgstr "Gestori e staff dei tavoli"
+
+#~ msgid "Members, table staff and managers"
+#~ msgstr "Soci, staff dei tavoli e gestori"
+
+#~ msgid "Who creates tables"
+#~ msgstr "Chi crea i tavoli"
+
 #~ msgid ""
 #~ "Create the first table: it will show up here and participants will be "
 #~ "able to book a seat."
@@ -12205,9 +12247,6 @@ msgstr "Collega account"
 #~| msgid "No locations available yet."
 #~ msgid "Sorry, translation is not available."
 #~ msgstr "Nessuna location disponibile al momento."
-
-#~ msgid "Don't miss this event"
-#~ msgstr "Non perderti questo evento"
 
 #~ msgid ""
 #~ "Attend to save your spot, get updates and let organizers know you're "

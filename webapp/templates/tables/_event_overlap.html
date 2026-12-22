@@ -1,0 +1,49 @@
+{% load i18n custom_tags %}
+{% comment %}
+Creating a table at a location (or duplicating one there) in the hours of one of its events: a
+notice, never a block, with the way to the event (services/event_overlaps.py, `event_days`). Every
+event day is here, hidden: the script shows those the date, time and duration typed run into.
+`duration` is the minutes of a duplicate, whose form has no field for them.
+{% endcomment %}
+<div id="event-overlap" role="status" class="space-y-2" data-duration="{{ duration|default:0 }}">
+  {% for day in event_days %}
+    <div data-start="{{ day.start|date:'Y-m-d\TH:i' }}" data-end="{{ day.end|date:'Y-m-d\TH:i' }}" hidden>
+      <div class="flex items-start gap-3 rounded-xl border border-warning/30 bg-warning-soft px-4 py-3">
+        {% include "components/icon.html" with name="exclamation" class="mt-0.5 w-5 h-5 flex-shrink-0 text-warning" only %}
+        <div class="min-w-0 space-y-0.5 text-xs text-content-soft">
+          <p class="text-sm font-semibold text-warning">{% blocktrans with event=day.event.name date=day.date|date:"l j F"|capfirst %}On {{ date }} at that time there is «{{ event }}»{% endblocktrans %}</p>
+          {% if day.access.allowed %}
+            <p>{% trans "Create the table in the event: here it stays out of its program." %}</p>
+            <p><a href="{% url 'event-table-create' day.event.slug %}?date={{ day.date|date:'Y-m-d' }}" class="rounded font-semibold text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">{% trans "Create it in the event" %} →</a></p>
+          {% else %}
+            <p>{% if day.access.managers_only %}{% trans "The event's tables are prepared by its organizers: yours stays out of its program." %}{% else %}{% trans "Only the members create tables in the event: yours stays out of its program." %}{% endif %}</p>
+            <p><a href="{{ day.event.get_absolute_url }}" class="rounded font-semibold text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">{% trans "See the event" %} →</a></p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  {% endfor %}
+</div>
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    var box = document.getElementById('event-overlap');
+    var form = box.closest('form');
+    // As UTC, so that the change to summer time never shifts an hour
+    function minutes(value) { return Date.parse(value + 'Z') / 60000; }
+    function sync() {
+      var time = form.elements.time.value.slice(0, 5);
+      var field = form.elements.duration;
+      var duration = Math.max(1, parseInt(field ? field.value : box.dataset.duration, 10) || 0);
+      var dates = form.elements.date ? [form.elements.date.value]
+        : Array.from(form.querySelectorAll('input[name="dates"]:checked'), function (input) { return input.value; });
+      var starts = dates.map(function (date) { return minutes(date + 'T' + time); });
+      box.querySelectorAll('[data-start]').forEach(function (day) {
+        day.hidden = !starts.some(function (start) {  // an incomplete date or time is NaN: no overlap
+          return start < minutes(day.dataset.end) && minutes(day.dataset.start) < start + duration;
+        });
+      });
+    }
+    ['input', 'change', 'click'].forEach(function (type) { form.addEventListener(type, sync); });
+    sync();
+  });
+</script>

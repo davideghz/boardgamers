@@ -7,7 +7,7 @@ Used by the home page's to-do module; the management pages (plan G1, G2) reuse i
 from collections import namedtuple
 from collections.abc import Mapping
 
-from django.db.models import Count, Exists, IntegerField, OuterRef, Subquery
+from django.db.models import Count, Exists, IntegerField, OuterRef, Q, Subquery
 from django.db.models.functions import Coalesce, Lower
 from django.urls import reverse
 from django.utils import timezone
@@ -109,6 +109,8 @@ def events_without_tables(today):
     only the managers and the table staff create, and none yet. Where the members or anyone create
     them, no tables yet is nothing to remind the managers of."""
     upcoming = Exists(EventDate.objects.filter(event_id=OuterRef('pk'), date__gte=today))
+    managers_create = Q(table_creation_permission=Location.PERM_MANAGERS_ONLY) | Q(  # Event.table_creation_rule
+        table_creation_permission=Event.TABLES_AS_LOCATION,
+        organizer_location__table_creation_permission=Location.PERM_MANAGERS_ONLY)
     return Event.objects.filter(
-        upcoming, status=Event.PUBLISHED, table_booking_enabled=True, tables__isnull=True,
-        table_creation_permission__in=(Location.PERM_MANAGERS_ONLY, Event.TABLE_CREATION_STAFF))
+        upcoming, managers_create, status=Event.PUBLISHED, table_booking_enabled=True, tables__isnull=True)

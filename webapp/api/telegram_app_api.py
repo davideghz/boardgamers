@@ -32,7 +32,16 @@ from webapp.views.event_views import upcoming_events_queryset
 from webapp.views.telegram_app_views import ui_strings
 
 
-def _serialize_table(table, joined_table_ids, players_by_table):
+def _members_note(host, profile):
+    """Why the viewer may not join the tables of `host`, a location or an event, when they are for the
+    members: the client offers no seat there, only to leave one."""
+    if not host.table_join_access(profile).needs_membership:
+        return ''
+    location = host.organizer_location if isinstance(host, Event) else host
+    return _('Reserved for members of %(name)s') % {'name': location.name}
+
+
+def _serialize_table(table, joined_table_ids, players_by_table, members_note):
     players = [p.display_name for p in players_by_table[table.pk]]
     return {
         'slug': table.slug,
@@ -49,6 +58,7 @@ def _serialize_table(table, joined_table_ids, players_by_table):
         'unlimited_seats': table.unlimited_seats,
         'players': players,
         'is_joined': table.id in joined_table_ids,
+        'members_note': members_note,
     }
 
 
@@ -109,6 +119,7 @@ def bootstrap(request):
     tables = list(_upcoming_tables().filter(location=location))
     joined_table_ids = _joined_ids(tables, profile)
     players_by_table = _players_by_table(tables, profile)
+    members_note = _members_note(location, profile)
     # As the location's page: the events it organizes, hosts or sponsors
     events = list(upcoming_events_queryset().filter(pk__in=events_at([location.pk]).values('pk')))
 
@@ -129,7 +140,7 @@ def bootstrap(request):
             'web_url': request.build_absolute_uri(
                 reverse('location-detail', kwargs={'slug': location.slug})),
         },
-        'tables': [_serialize_table(t, joined_table_ids, players_by_table) for t in tables],
+        'tables': [_serialize_table(t, joined_table_ids, players_by_table, members_note) for t in tables],
         'events': _serialize_events(events, profile),
         # The event the link points at, opened right away
         'open_event': event_slug,
@@ -196,7 +207,7 @@ def _serialize_event(event, profile, tables, expected):
         'is_attending': attend.state == 'joined',
         'action': _attend_action(attend),
         'attend_day': attend.one_day,
-        # Why the viewer may not attend nor book its tables
+        # Why the viewer may not attend; its tables have their own
         'members_note': _('Reserved for members of %(name)s') % {'name': event.organizer_location.name}
                         if access.needs_membership else '',
         'days': [
@@ -224,6 +235,7 @@ def _serialize_event_detail(event, profile, request):
     tables = list(_upcoming_tables().filter(event=event))
     joined = _joined_ids(tables, profile)
     players_by_table = _players_by_table(tables, profile)
+    members_note = _members_note(event, profile)
     payload = _serialize_event(event, profile, tables, day_attendance([event]))
     return {
         **payload,
@@ -234,7 +246,7 @@ def _serialize_event_detail(event, profile, request):
         'is_concluded': event.is_concluded(),
         # Sanitised as a table's description
         'description_html': str(render_markdown(event.description)),
-        'tables': [_serialize_table(table, joined, players_by_table) for table in tables],
+        'tables': [_serialize_table(table, joined, players_by_table, members_note) for table in tables],
         'web_url': request.build_absolute_uri(event.get_absolute_url()),
     }
 
@@ -324,7 +336,8 @@ def _table_state(table, profile):
         .values_list('table_id', flat=True)
     )
     prefetch_related_objects([table], _players_prefetch())
-    return _serialize_table(table, joined, _players_by_table([table], profile))
+    return _serialize_table(table, joined, _players_by_table([table], profile),
+                            _members_note(table.event or table.location, profile))
 
 
 def _table_action(request, slug, action):
@@ -421,6 +434,7 @@ def _serialize_detail(table, profile, request):
         'unlimited_seats': table.unlimited_seats,
         'external_players': table.external_players,
         'is_joined': is_joined,
+        'members_note': _members_note(table.event or table.location, profile),
         'links': [
             {'label': link.display_label, 'url': link.url}
             for link in table.links.all()

@@ -29,6 +29,7 @@ from webapp.models import Event, Game, Table, TableLink, Comment, Player, UserPr
     GameOutcome, PlayerOutcome, ResultMode
 from webapp.services.duplication import MAX_DUPLICATES
 from webapp.services.event_games import event_picker_games, location_picker_games
+from webapp.services.event_overlaps import event_hours
 from webapp.services.station_conflicts import station_conflict_ids
 from webapp.services.viewer import get_viewer
 from webapp.services.tables import (
@@ -562,6 +563,7 @@ def table_create_view(request, location_slug):
         "links_formset_open": _links_formset_open(link_formset),
         "location": location,
         "meta": Meta(title=_("New table")),
+        "event_days": event_hours(location, request.user.user_profile),
         **table_form_context(form, is_create=True, location=location, user=request.user),
     }
 
@@ -698,6 +700,7 @@ def table_duplicate_view(request, slug):
         "location": source.location,
         "table": source,
         "duplicate_source": source,
+        "event_days": event_hours(source.location, profile),
         "source_players": source_players,
         "source_has_players": bool(source_players or source.external_players),
         **duplicate_dates_context(request, source.date),

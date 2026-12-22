@@ -1,7 +1,7 @@
 {% load i18n %}
 {% comment %}
 Whether the event has tables (`tables`, Event.table_booking_enabled) and, only while it does, their
-leaderboard (`leaderboard`). Who creates them is «Who creates tables», a page of its own.
+leaderboard (`leaderboard`). Who creates and joins them is «Table permissions», a page of its own.
 {% endcomment %}
 {% include "components/switch_field.html" with field=tables only %}
 <div id="leaderboard-switch"{% if not tables.value %} hidden{% endif %}>

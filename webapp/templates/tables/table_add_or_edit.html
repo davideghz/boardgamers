@@ -59,6 +59,7 @@ progressive disclosure, while edit keeps it open for quick scanning.
     {% if duplicate_source %}
       {# ── Duplicate dates & copy participants ──────────────────────── #}
       {% include "partials/_duplicate_dates.html" with kind="table" %}
+      {% if event_days %}{% include "tables/_event_overlap.html" with event_days=event_days duration=table.duration only %}{% endif %}
 
       <div class="flex items-start gap-3 p-3 rounded-xl border border-divider bg-surface-alt{% if not source_has_players %} opacity-60{% endif %}">
         <input type="checkbox" name="copy_players" id="copy_players"{% if form.copy_players.value and source_has_players %} checked{% endif %}{% if not source_has_players %} disabled{% endif %}
@@ -207,6 +208,7 @@ progressive disclosure, while edit keeps it open for quick scanning.
       </div>
       <p id="duration-hint" class="mt-2 text-[11px] text-content-muted" style="display:none"></p>
     </div>
+    {% if event_days %}{% include "tables/_event_overlap.html" with event_days=event_days only %}{% endif %}
     {% endif %}
 
     {# ── 3. Players ──────────────────────────────────────────────────── #}
@@ -566,6 +568,7 @@ progressive disclosure, while edit keeps it open for quick scanning.
       var suggestedDuration = positiveInt(meta.maxPlaytime) || positiveInt(meta.minPlaytime);
       if (IS_CREATE && !durationTouched && durationInput) {
         durationInput.value = suggestedDuration || DEFAULT_DURATION;
+        durationInput.dispatchEvent(new Event('change', {bubbles: true}));  // the event overlap notice
       }
       updateDurationHint(gameName, meta.minPlaytime, meta.maxPlaytime);
     };
@@ -583,6 +586,7 @@ progressive disclosure, while edit keeps it open for quick scanning.
       var durationInput = document.getElementById('{{ form.duration.id_for_label }}');
       if (IS_CREATE && !durationTouched && durationInput) {
         durationInput.value = DEFAULT_DURATION;
+        durationInput.dispatchEvent(new Event('change', {bubbles: true}));
       }
     };
 

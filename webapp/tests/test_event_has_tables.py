@@ -11,7 +11,6 @@ from webapp.services.ui_personas import seed_ui_personas
 from webapp.tests.test_location_table_access import italian
 
 MANAGERS, MEMBERS, ANYONE = Location.PERM_MANAGERS_ONLY, Location.PERM_MEMBERS_ONLY, Location.PERM_ANYONE
-STAFF = Event.TABLE_CREATION_STAFF
 
 
 class EventHasTablesTestCase(TestCase):
@@ -96,7 +95,9 @@ class EventWithoutTablesReminderTest(EventHasTablesTestCase):
         item = self.reminder()
         self.assertEqual((item.count, item.url), (1, self.event_url() + '#event-tables'))
 
-        other = self.new_event('Altra serata', table_creation_permission=STAFF)
+        # As the location, where only the managers create tables
+        Location.objects.filter(pk=self.location.pk).update(table_creation_permission=MANAGERS)
+        other = self.new_event('Altra serata', table_creation_permission=Event.TABLES_AS_LOCATION)
         self.new_event('Li propongono i soci', table_creation_permission=MEMBERS)
         self.new_event('Senza tavoli', table_booking_enabled=False)
         item = self.reminder()
@@ -143,11 +144,15 @@ class NoTablesYetTest(EventHasTablesTestCase):
             ANYONE: {None: 'login', 'player': 'propose', 'newcomer': 'propose', 'manager': 'propose'},
             MEMBERS: {None: 'login', 'player': 'members', 'newcomer': 'members', 'member': 'propose',
                       'manager': 'propose'},
-            STAFF: {None: 'organizers', 'member': 'organizers', 'manager': 'propose'},
+            # As the location, the Circolo: its members
+            Event.TABLES_AS_LOCATION: {None: 'login', 'player': 'members', 'member': 'propose'},
             MANAGERS: {None: 'organizers', 'member': 'organizers', 'manager': 'propose'},
         }.items():
             for persona, key in expected.items():
-                self.assertMessage(persona, key, table_creation_permission=permission)
+                self.assertMessage(persona, key, table_creation_permission=permission, table_join_permission=ANYONE)
+        # At the Circolo only the members join the tables: the others don't open one either
+        self.assertMessage('player', 'members', table_creation_permission=ANYONE,
+                           table_join_permission=Event.TABLES_AS_LOCATION)
 
     def test_the_way_to_become_a_member(self):
         membership_url = reverse('location-request-membership', args=[self.location.slug])

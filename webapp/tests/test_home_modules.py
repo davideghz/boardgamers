@@ -201,8 +201,9 @@ class ManagerTodoTest(TestCase):
         before = without_tables()  # the evenings have no tables
         night.table_booking_enabled = True
         night.save(update_fields=['table_booking_enabled'])
+        # As the location: at the Associazione only the managers create tables
         for permission, reminded in ((Location.PERM_ANYONE, 0), (Location.PERM_MEMBERS_ONLY, 0),
-                                     (Event.TABLE_CREATION_STAFF, 1), (Location.PERM_MANAGERS_ONLY, 1)):
+                                     (Event.TABLES_AS_LOCATION, 1), (Location.PERM_MANAGERS_ONLY, 1)):
             Event.objects.filter(pk=night.pk).update(table_creation_permission=permission)
             with self.subTest(permission=permission):
                 self.assertEqual(without_tables(), before + reminded)

@@ -170,6 +170,36 @@ class MiniAppEventTest(TestCase):
         self.assertEqual([w['code'] for w in body['warnings']], ['held'])
         self.assertTrue(body['event']['is_attending'])
 
+    def test_tables_for_the_members_offer_no_seat_to_the_others(self):
+        """The event is open to anyone, its tables are not: each says so, where it is listed and on its
+        page; the same for the location's own tables."""
+        event = self.make_event(table_join_permission=Location.PERM_MEMBERS_ONLY)
+        table = make_table(event=event, author=UserProfileFactory())
+        own = make_table(location=self.location, author=UserProfileFactory())
+
+        def notes(table):
+            page = self.client.get(reverse('telegram-miniapp-detail', args=[table.slug]), headers=self.headers())
+            listed = self.detail(event).json()['event'] if table.event_id else self.bootstrap()
+            return [listed['tables'][0]['members_note'], page.json()['table']['members_note']]
+
+        self.assertEqual(self.action(), 'attend')
+        self.assertTrue(all(self.location.name in note for note in notes(table)))
+        self.assertEqual(notes(own), ['', ''])
+        refused = self.client.post(reverse('telegram-miniapp-join', args=[table.slug]), headers=self.headers())
+        self.assertEqual(refused.json()['error'], 'members_only')
+
+        Location.objects.filter(pk=self.location.pk).update(table_join_permission=Location.PERM_MEMBERS_ONLY)
+        self.assertTrue(all(self.location.name in note for note in notes(own)))
+
+        # The table staff joins, member or not; a member does everywhere
+        event.allowed_table_creators.add(self.profile)
+        self.assertEqual(notes(table), ['', ''])
+        event.allowed_table_creators.clear()
+        member = Member.objects.create(
+            location=self.location, user_profile=self.profile, first_name='A', last_name='B')
+        Membership.objects.create(member=member, status=Membership.ACTIVE)
+        self.assertEqual(notes(table) + notes(own), [''] * 4)
+
     def test_members_only(self):
         self.location.event_join_permission = Location.PERM_MEMBERS_ONLY
         self.location.save()

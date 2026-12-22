@@ -24,7 +24,8 @@ from django.views.generic import DetailView, UpdateView
 from webapp import emails
 from webapp.forms import (
     EventTableForm, EventManageDataForm, OrganizedEventCreateForm, OrganizedEventForm, EventDateForm, EventDateTimesForm,
-    AddEventManagerForm, AddSponsorLocationForm, AddTableCreatorForm, EventTableCreationForm, RequestFestivalLinkForm, TableLinkFormSet,
+    AddEventManagerForm, AddSponsorLocationForm, AddTableCreatorForm, EventTablePermissionsForm,
+    RequestFestivalLinkForm, TableLinkFormSet,
     EventDuplicateForm, EventGameForm, EventGameTagForm, EventLibrarySettingsForm,
 )
 from webapp.views.table_views import _links_formset_open, duplicate_dates_context, table_form_context
@@ -978,8 +979,6 @@ class EventTableDetailView(BaseTableDetailView):
                 or (not event.organizer_location_id and event.can_create_table(user_profile))
             ))
         )
-        # Who may join is the organizing location's rule for its events
-        organizer = event.organizer_location
         # Back to where the table was opened: the festival's page or program, when the event is
         # part of a public festival; else the event
         back = ('event_detail', event.slug, event.name)
@@ -991,8 +990,8 @@ class EventTableDetailView(BaseTableDetailView):
         context.update({
             'event': event,
             'back': back,
-            'table_join': organizer.event_join_access(user_profile) if organizer else LocationAccess(),
-            'join_location': organizer,
+            'table_join': event.table_join_access(user_profile),
+            'join_location': event.organizer_location,
             'is_event_manager': self.is_table_host,  # an event table: its host is the event
             'can_manage_roster': manages_table,
             'can_view_player_phones': can_view_player_phones,
@@ -1745,18 +1744,18 @@ class EventManageManagerRemoveView(LegacyEventStaffMixin, View):
 
 
 class EventManageTableCreatorsView(EventManagerMixin, View):
-    """«Who creates tables»: the event's choice (`EventTableCreationForm`, for an event of a location)
-    and its table staff."""
+    """«Table permissions»: who creates and joins the event's tables (`EventTablePermissionsForm`, for an
+    event of a location) and its table staff."""
     template_name = 'events/event_manage_table_creators.html'
 
     def get(self, request, slug):
         event = self._get_event()
-        return self._render(request, event, EventTableCreationForm(instance=event), AddTableCreatorForm())
+        return self._render(request, event, EventTablePermissionsForm(instance=event), AddTableCreatorForm())
 
     def post(self, request, slug):
         event = self._get_event()
         if event.organizer_location_id and 'table_creation_permission' in request.POST:
-            permission_form = EventTableCreationForm(request.POST, instance=event)
+            permission_form = EventTablePermissionsForm(request.POST, instance=event)
             if permission_form.is_valid():
                 permission_form.save()
                 messages.success(request, _("Permissions updated successfully"))
@@ -1767,7 +1766,7 @@ class EventManageTableCreatorsView(EventManagerMixin, View):
             event.allowed_table_creators.add(form.cleaned_data['table_creator'])
             messages.success(request, _("Added to the table staff."))
             return redirect('event-manage-table-creators', slug=slug)
-        return self._render(request, event, EventTableCreationForm(instance=event), form)
+        return self._render(request, event, EventTablePermissionsForm(instance=event), form)
 
     def _render(self, request, event, permission_form, form):
         return render(request, self.template_name, {
@@ -1775,7 +1774,7 @@ class EventManageTableCreatorsView(EventManagerMixin, View):
             'permission_form': permission_form,
             'table_creators': event.allowed_table_creators.all(),
             'form': form,
-            'meta': Meta(title=_('Who creates tables')),
+            'meta': Meta(title=_('Table permissions')),
         })
 
 

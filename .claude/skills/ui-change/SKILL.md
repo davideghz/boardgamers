@@ -205,12 +205,17 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
   `Event.table_booking_enabled` is «Tavoli» in the event's general info (`events/_tables_switches.html`,
   before «Classifica nei tavoli», shown only while it is on): whether the event has tables. Off, nobody
   creates any, its managers neither, it has no «Tavoli» and no program, and nothing asks for them; it
-  can't be turned off while there are some. Who creates them is another question, with a page of its
-  own («Chi crea i tavoli»): neither page changes the other's setting. With none yet, «Tavoli» and the
+  can't be turned off while there are some. Who creates and who joins them are other questions, with a
+  page of their own («Permessi dei tavoli», `EventTablePermissionsForm`): neither page changes the
+  other's setting. Both are «Come l'associazione» unless the event chooses otherwise, and follow it live:
+  read `Event.table_creation_rule` and `table_join_rule` (or the `*_access`), never the fields. The table
+  staff creates and joins them whatever the choice; who can't join the tables doesn't create them either. A table
+  created outside an event of the same hours at the location only gets a notice, never a block, for the
+  managers too (`services/event_overlaps.py`, `tables/_event_overlap.html`). With none yet, «Tavoli» and the
   program say who creates them, with the way to it for the viewer who may (`events/_no_tables.html`,
   a compact `empty_state`: no tables yet is a normal state). The reminder «Evento senza tavoli»
-  (`events_without_tables`) is only for the events whose tables the managers or the table staff
-  alone create; it leads to the event when it is the only one, else to the list filtered «Senza tavoli».
+  (`events_without_tables`) is only for the events whose tables only the managers (and the table
+  staff) create; it leads to the event when it is the only one, else to the list filtered «Senza tavoli».
   «Ludoteca» (`events/_event_library.html`), right after «Tavoli», is only for an event with a
   library of its own: one that uses its location's library shows none (the location's page has
   it). The number of games by the title, then at most `EVENT_PAGE_GAMES`

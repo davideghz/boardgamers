@@ -133,18 +133,15 @@
         {% url 'event-manage-participants' event.slug as url %}{% trans "Participants" as title %}
         {% blocktrans count n=event.participants.count asvar description %}{{ n }} person registered{% plural %}{{ n }} people registered{% endblocktrans %}
         {% manage_tile url title description icon="users" %}
-        {% url 'event-manage-table-creators' event.slug as url %}{% trans "Who creates tables" as title %}
+        {% url 'event-manage-table-creators' event.slug as url %}{% trans "Table permissions" as title %}
         {% if not event.table_booking_enabled %}
           {% trans "This event has no tables." as description %}{% manage_tile url title description icon="user-plus" %}
-        {% elif not event.organizer_location_id %}
-          {% blocktrans count n=event.allowed_table_creators.count asvar staff %}{{ n }} in the table staff{% plural %}{{ n }} in the table staff{% endblocktrans %}
-          {% manage_tile url title staff icon="user-plus" %}
-        {% elif not event.has_table_staff %}
-          {% manage_tile url title event.get_table_creation_permission_display icon="user-plus" %}
-        {% else %}
-          {% blocktrans count n=event.allowed_table_creators.count asvar staff %}{{ n }} in the table staff{% plural %}{{ n }} in the table staff{% endblocktrans %}
-          {% manage_tile url title event.get_table_creation_permission_display|add:" · "|add:staff icon="user-plus" %}
-        {% endif %}
+        {% else %}{% with staff_count=event.allowed_table_creators.count %}
+          {% blocktrans count n=staff_count asvar staff %}{{ n }} in the table staff{% plural %}{{ n }} in the table staff{% endblocktrans %}
+          {% if not event.organizer_location_id %}{% manage_tile url title staff icon="user-plus" %}
+          {% elif staff_count %}{% manage_tile url title event.table_creation_label|add:" · "|add:staff icon="user-plus" %}
+          {% else %}{% manage_tile url title event.table_creation_label icon="user-plus" %}{% endif %}
+        {% endwith %}{% endif %}
         {% if not event.organizer_location_id %}
           {% url 'event-manage-managers' event.slug as url %}{% trans "Managers" as title %}
           {% blocktrans count n=event.managers.count asvar description %}{{ n }} manager{% plural %}{{ n }} managers{% endblocktrans %}
