@@ -469,7 +469,7 @@ class Location(DateTimeModel, ModelMeta, SlugModel):
         return self._access(user_profile, self.event_join_permission)
 
     def _access(self, user_profile, permission):
-        if user_profile and self.is_manager(user_profile):
+        if user_profile and self.has_permission(user_profile, LocationPerm.ACTIVITIES):
             return LocationAccess(is_manager=True)
         return self.decide_access(
             permission, signed_in=bool(user_profile), is_manager=False,
@@ -521,7 +521,7 @@ class Location(DateTimeModel, ModelMeta, SlugModel):
         if user.is_superuser:
             return cls.objects.all()
         profile = user.user_profile
-        managed = models.Q(creator=profile) | cls._managed_exists(profile, LocationPerm.ADMIN)
+        managed = models.Q(creator=profile) | cls._managed_exists(profile, LocationPerm.ACTIVITIES)
         member = models.Q(
             event_creation_permission=cls.PERM_MEMBERS_ONLY,
             pk__in=Membership.active_for(profile).values('member__location_id'),
@@ -537,7 +537,7 @@ class Location(DateTimeModel, ModelMeta, SlugModel):
         if user.is_superuser:
             return cls.objects.all()
         profile = user.user_profile
-        managed = models.Q(creator=profile) | cls._managed_exists(profile, LocationPerm.ADMIN)
+        managed = models.Q(creator=profile) | cls._managed_exists(profile, LocationPerm.ACTIVITIES)
         member = models.Q(
             table_creation_permission=cls.PERM_MEMBERS_ONLY,
             pk__in=Membership.active_for(profile).values('member__location_id'),

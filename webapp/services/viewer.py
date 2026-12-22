@@ -7,20 +7,20 @@ cached set, so asking about many locations costs one query per fact, not per loc
 """
 from collections import namedtuple
 
-from django.db.models import Exists, OuterRef, Q
+from django.db.models import Exists, FilteredRelation, OuterRef, Q
 from django.utils import timezone
 from django.utils.functional import cached_property
 
 from webapp.models import (
-    Event, EventParticipant, FavoriteUser, Location, LocationFollower, LocationManager, FestivalDateParticipant,
-    Membership, Player, Table,
+    ALL_LOCATION_PERMS, Event, EventParticipant, FavoriteUser, FestivalDateParticipant, Location, LocationFollower,
+    LocationPerm, Membership, Player, Table,
 )
 
 Participations = namedtuple('Participations', 'table_ids event_ids')
 
 # Relations of a viewer to a location, strongest first.
-MANAGER, MEMBER, PENDING, FOLLOWER, VISITOR, ANONYMOUS = (
-    'manager', 'member', 'pending', 'follower', 'visitor', 'anonymous')
+MANAGER, STAFF, MEMBER, PENDING, FOLLOWER, VISITOR, ANONYMOUS = (
+    'manager', 'staff', 'member', 'pending', 'follower', 'visitor', 'anonymous')
 
 
 class Viewer:
@@ -37,46 +37,112 @@ class Viewer:
 
     @cached_property
     def _ties(self):
-        """Every location the user has a tie with, and which ties, in one query."""
-        empty = {'created': frozenset(), 'managed': frozenset(), 'member': frozenset(),
-                 'pending': frozenset(), 'followed': frozenset(), 'event_creation': frozenset()}
+        """Every location the user has a tie with, and which ties and management scopes, in one query."""
+        empty = {
+            'created': frozenset(), 'full_managed': frozenset(), 'staff': frozenset(),
+            'managed': frozenset(), 'activities_managed': frozenset(), 'managed_scopes': {},
+            'member': frozenset(), 'pending': frozenset(), 'followed': frozenset(), 'event_creation': frozenset(),
+        }
         if not self.profile:
             return empty
         profile = self.profile
-        managed = Exists(LocationManager.objects.filter(
-            location_id=OuterRef('pk'), user_profile_id=profile.pk, is_full_manager=True,
-        ))
+        role = FilteredRelation('manager_roles', condition=Q(manager_roles__user_profile=profile))
         member = Exists(Membership.active_for(profile).filter(member__location_id=OuterRef('pk')))
         pending = Exists(Membership.objects.filter(
             member__location_id=OuterRef('pk'), member__user_profile=profile, status=Membership.PENDING))
         followed = Exists(LocationFollower.objects.filter(location_id=OuterRef('pk'), user_profile=profile))
-        rows = (Location.objects
-                .annotate(is_manager=managed, is_member=member, is_pending=pending, is_followed=followed)
-                .filter(Q(creator=profile) | Q(is_manager=True) | Q(is_member=True)
-                        | Q(is_pending=True) | Q(is_followed=True))
-                .values_list('pk', 'creator_id', 'is_manager', 'is_member', 'is_pending', 'is_followed',
-                             'event_creation_permission'))
-        ties = {key: set() for key in empty}
-        for pk, creator_id, is_manager, is_member, is_pending, is_followed, event_permission in rows:
-            if creator_id == profile.pk:
+        rows = (
+            Location.objects
+            .annotate(my_role=role, is_member=member, is_pending=pending, is_followed=followed)
+            .filter(
+                Q(creator=profile) | Q(my_role__isnull=False) | Q(is_member=True)
+                | Q(is_pending=True) | Q(is_followed=True)
+            )
+            .values_list(
+                'pk', 'creator_id',
+                'my_role__is_full_manager', 'my_role__can_manage_members',
+                'my_role__can_manage_library', 'my_role__can_manage_activities', 'my_role__can_manage_info',
+                'is_member', 'is_pending', 'is_followed', 'event_creation_permission',
+            )
+        )
+        ties = {key: set() for key in empty if key != 'managed_scopes'}
+        managed_scopes = {}
+        for (
+            pk, creator_id,
+            is_full, can_members, can_library, can_activities, can_info,
+            is_member, is_pending, is_followed, event_permission,
+        ) in rows:
+            is_creator = creator_id == profile.pk
+            if is_creator:
                 ties['created'].add(pk)
-            runs = is_manager or creator_id == profile.pk
-            # As Location.event_creation_locations: who runs it, or members where members may
-            event_creation = runs or (is_member and event_permission == Location.PERM_MEMBERS_ONLY)
-            for key, flag in (('managed', runs), ('member', is_member), ('pending', is_pending),
+            if is_creator or is_full:
+                scopes = ALL_LOCATION_PERMS
+            else:
+                scopes = frozenset(
+                    perm for perm, flag in (
+                        (LocationPerm.MEMBERS, can_members),
+                        (LocationPerm.LIBRARY, can_library),
+                        (LocationPerm.ACTIVITIES, can_activities),
+                        (LocationPerm.INFO, can_info),
+                    )
+                    if flag
+                )
+            if scopes:
+                managed_scopes[pk] = scopes
+                ties['managed'].add(pk)
+                if LocationPerm.ADMIN in scopes:
+                    ties['full_managed'].add(pk)
+                else:
+                    ties['staff'].add(pk)
+            runs_activities = LocationPerm.ACTIVITIES in scopes
+            if runs_activities:
+                ties['activities_managed'].add(pk)
+            # As Location.event_creation_locations: activities managers/staff, or members where members may
+            event_creation = runs_activities or (is_member and event_permission == Location.PERM_MEMBERS_ONLY)
+            for key, flag in (('member', is_member), ('pending', is_pending),
                               ('followed', is_followed), ('event_creation', event_creation)):
                 if flag:
                     ties[key].add(pk)
-        return {key: frozenset(ids) for key, ids in ties.items()}
+        result = {key: frozenset(ids) for key, ids in ties.items()}
+        result['managed_scopes'] = managed_scopes
+        return result
 
     @property
     def created_location_ids(self):
         return self._ties['created']
 
     @property
+    def full_managed_location_ids(self):
+        """Created or full manager."""
+        return self._ties['full_managed']
+
+    @property
+    def staff_location_ids(self):
+        """Locations where the user is staff with partial areas."""
+        return self._ties['staff']
+
+    @property
     def managed_location_ids(self):
-        """Created or managed."""
+        """Created, full manager, or staff with at least one management area."""
         return self._ties['managed']
+
+    @property
+    def activities_managed_location_ids(self):
+        """Locations where the user has the activities and spaces scope."""
+        return self._ties['activities_managed']
+
+    @property
+    def managed_scopes(self):
+        """Map of location id to frozenset of LocationPerm values held by the viewer."""
+        return self._ties['managed_scopes']
+
+    def location_scopes(self, location):
+        return self._ties['managed_scopes'].get(location.pk, frozenset())
+
+    def has_location_permission(self, location, perm):
+        if perm not in ALL_LOCATION_PERMS:
+            raise ValueError(f'Unknown location permission: {perm!r}')
+        return perm in self.location_scopes(location)
 
     @property
     def member_location_ids(self):
@@ -120,20 +186,22 @@ class Viewer:
         def role(location):
             if location.creator_id == self.profile.pk:
                 return 'creator'
-            if location.pk in self.managed_location_ids:
-                return 'manager'
+            if location.pk in self.full_managed_location_ids:
+                return MANAGER
+            if location.pk in self.staff_location_ids:
+                return STAFF
             if location.pk in self.member_location_ids:
-                return 'member'
+                return MEMBER
             return PENDING if location.pk in self.pending_location_ids else FOLLOWER
 
-        roles = ['creator', MANAGER, MEMBER, PENDING, FOLLOWER]
+        roles = ['creator', MANAGER, STAFF, MEMBER, PENDING, FOLLOWER]
         # sorted() keeps the query's order by name within each role
         return sorted(((location, role(location)) for location in Location.objects.filter(pk__in=ids).order_by('name')),
                       key=lambda item: roles.index(item[1]))
 
     @property
     def sees_as_visitor(self):
-        """?as=visitor, honored only for managers: they preview their location as a visitor."""
+        """?as=visitor, honored only for managers and staff: they preview their location as a visitor."""
         return self._as_visitor and bool(self.managed_location_ids)
 
     def relation(self, location):
@@ -142,8 +210,10 @@ class Viewer:
         pk = location.pk
         if self.sees_as_visitor:
             return VISITOR
-        if pk in self.managed_location_ids:
+        if pk in self.full_managed_location_ids:
             return MANAGER
+        if pk in self.staff_location_ids:
+            return STAFF
         if pk in self.member_location_ids:
             return MEMBER
         if pk in self.pending_location_ids:
@@ -162,10 +232,10 @@ class Viewer:
             membership = Membership.PENDING
         else:
             membership = None
-        is_manager = pk in self.managed_location_ids
+        is_activities_manager = pk in self.activities_managed_location_ids
         return Location.decide_access(
-            permission, signed_in=self.is_authenticated, is_manager=is_manager,
-            membership=None if is_manager else membership,
+            permission, signed_in=self.is_authenticated, is_manager=is_activities_manager,
+            membership=None if is_activities_manager else membership,
             is_superuser=self.user.is_superuser,
         )
 

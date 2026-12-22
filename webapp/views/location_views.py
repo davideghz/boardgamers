@@ -45,7 +45,7 @@ from webapp.services.appointments import ACTIVITY_CARDS, by_day, events_at, past
 from webapp.services.event_attendance import day_attendance
 from webapp.services.event_games import location_entries, location_library, location_library_preview
 from webapp.services.manager_todo import manager_todo
-from webapp.services.viewer import MANAGER, get_viewer
+from webapp.services.viewer import MANAGER, STAFF, get_viewer
 from webapp.services.station_conflicts import station_conflict_ids
 from webapp.services.tables import reopen_location_leaderboards
 from webapp.views.auth_views import get_login_url, get_next_url, get_verify_code_url
@@ -321,7 +321,10 @@ class LocationDetailView(DetailView):
         context['relation'] = relation
         context['sees_as_visitor'] = viewer.sees_as_visitor
         context['membership'] = _membership_for_card(viewer, location, relation)
-        context['location_todo'] = manager_todo({location.pk}) if relation == 'manager' else []
+        scopes = viewer.location_scopes(location)
+        context['location_todo'] = (
+            manager_todo({location.pk: scopes}) if relation in (MANAGER, STAFF) and scopes else []
+        )
         context['joined_table_ids'] = viewer.upcoming_table_ids
         context['create_table_url'] = reverse(
             'location-calendar' if location.enable_calendar else 'location-table-create', args=[location.slug])
@@ -329,7 +332,7 @@ class LocationDetailView(DetailView):
         # on the home; ACTIVITY_CARDS each way, the search has the rest
         location_events = upcoming_events_queryset().filter(pk__in=events_at([location.pk]).values('pk'))
         upcoming_events = list(location_events[:ACTIVITY_CARDS])
-        if relation != 'manager' and not context['membership']:  # who gets the «In breve» chips
+        if relation != MANAGER and not context['membership']:  # who gets the «In breve» chips
             context['upcoming_activities_count'] = future_tables.count() + location_events.count()
         ended_events = past_events([location.pk], limit=ACTIVITY_CARDS)
         context['upcoming_appointments'] = by_day(
@@ -435,7 +438,9 @@ class LocationManageIndexView(LoginRequiredMixin, generic.DetailView):
         context = super().get_context_data(**kwargs)
         location = self.get_object()
         context['is_owner'] = location.creator == self.request.user.user_profile
-        context['todo'] = manager_todo([location.pk])  # on top of the panel (plan G1)
+        context['todo'] = manager_todo({
+            location.pk: location.scopes_for(self.request.user.user_profile),
+        })  # on top of the panel (plan G1)
         # The library's tile says what is in it
         context['library_games'] = location.location_games.filter(is_archived=False).count()
         context['open_loans'] = location.game_loans.filter(returned_at__isnull=True).count()

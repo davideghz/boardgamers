@@ -12,7 +12,7 @@ from django.utils.translation import gettext as _, activate
 from webapp.emails import send_user_email_verification_code, send_notification_new_table, \
     send_email_notification_deleted_table, send_email_notification_new_player
 from webapp.models import UserProfile, Player, Table, Notification, NotificationType, Comment, CommentType, \
-    EventParticipant, EventParticipantDate, Event, EventDate, EventGame, Festival, FestivalDate
+    EventParticipant, EventParticipantDate, Event, EventDate, EventGame, Festival, FestivalDate, LocationPerm
 from webapp.services import presence
 
 
@@ -87,7 +87,7 @@ def notify_followers_on_new_table(sender, instance, created, **kwargs):
         # send_queued_notifications adds the "assign a station" link to their mail.
         # Locations without stations only notify their followers.
         if instance.physical_table_id is None and not instance.event_id and location.physical_tables.exists():
-            staff_ids = {location.creator_id, *location.managers.values_list('id', flat=True)}
+            staff_ids = {profile.pk for profile in location.managers_with_permission(LocationPerm.ACTIVITIES)}
             recipient_ids |= staff_ids
         # The author knows about their own table, even when they follow the location.
         recipient_ids -= {None, instance.author_id}

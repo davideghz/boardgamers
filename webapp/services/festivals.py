@@ -8,7 +8,7 @@ from django.utils.formats import date_format
 from django.utils.translation import gettext_lazy as _
 
 from webapp.models import (
-    Event, Location, Festival, FestivalDate, FestivalLinkRequest, Notification, NotificationType, Table,
+    Event, Location, LocationPerm, Festival, FestivalDate, FestivalLinkRequest, Notification, NotificationType, Table,
 )
 from webapp.services.new_events import notify_new_festival
 
@@ -230,13 +230,15 @@ def notify_link_request(link_request, *, accepted=False):
     to_event_side = (link_request.initiated_by == FestivalLinkRequest.FESTIVAL) != accepted
     if to_event_side:
         location = link_request.event.organizer_location
-        recipients = {profile.pk: profile for profile in location.managers.select_related('user')}
-        if location.creator_id:
-            recipients[location.creator_id] = location.creator
+        exclude_id = link_request.created_by_id if not accepted else None
+        recipients = {
+            profile.pk: profile
+            for profile in location.managers_with_permission(LocationPerm.ACTIVITIES, exclude_id=exclude_id)
+        }
     else:
         recipients = {profile.pk: profile for profile in link_request.festival.managers.select_related('user')}
-    if link_request.created_by_id and not accepted:
-        recipients.pop(link_request.created_by_id, None)
+        if link_request.created_by_id and not accepted:
+            recipients.pop(link_request.created_by_id, None)
     if to_event_side:
         kind = Notification.LINK_REQUEST_ACCEPTED if accepted else Notification.LINK_INVITATION
     else:
