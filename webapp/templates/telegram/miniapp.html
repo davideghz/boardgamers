@@ -71,7 +71,7 @@
 
     /* An event among the tables */
     .card.event { border-left: 4px solid var(--accent); }
-    .card .note { margin: 10px 0 0; font-size: 13px; color: var(--hint); }
+    .card .note, .detail-head .note { margin: 10px 0 0; font-size: 13px; color: var(--hint); }
 
     .meta {
       display: flex;
@@ -389,7 +389,7 @@
     return button;
   }
 
-  function card(table, event, reload) {
+  function card(table, reload) {
     const el = document.createElement('article');
     el.className = 'card tappable';
     el.appendChild(text('h2', null, table.title || table.game));
@@ -413,8 +413,10 @@
 
     // Booking is only offered once the Telegram account is connected; everyone
     // else reads the list and sees the banner at the top.
-    // At an event the viewer may not take part in, a table can only be left.
-    if (linked && (table.is_joined || !event || !event.members_note)) {
+    // A table for the members only can only be left, by who is not one.
+    if (linked && !table.is_joined && table.members_note) {
+      el.appendChild(text('p', 'note', table.members_note));
+    } else if (linked) {
       const actions = document.createElement('div');
       actions.className = 'actions';
       actions.appendChild(actionButton(table, el, reload));
@@ -689,6 +691,8 @@
     facts.appendChild(text('span', 'pill' + (isFull(table) ? ' full' : ''),
                            seatsLabel(table)));
     head.appendChild(facts);
+    const reserved = linked && !table.is_joined && !!table.members_note;
+    if (reserved) head.appendChild(text('p', 'note', table.members_note));
     detailEl.appendChild(head);
 
     if (table.description_html) detailEl.appendChild(descriptionBlock(table.description_html));
@@ -699,7 +703,7 @@
 
     detailEl.appendChild(websiteBlock(table.web_url));
 
-    const bookable = linked && (table.is_joined || !isFull(table));
+    const bookable = linked && !reserved && (table.is_joined || !isFull(table));
     setMainButton(bookable ? (table.is_joined ? STRINGS.leave : STRINGS.join) : '', function () {
       return toggleSeat(table).catch(fail).then(function () { return openDetail(table.slug); });
     });
@@ -777,7 +781,7 @@
         el.appendChild(text('h3', 'day', table.day_label));
       }
       // A seat taken or left also changes whether the viewer attends
-      el.appendChild(card(table, event, function () { return openEvent(event.slug, window.scrollY); }));
+      el.appendChild(card(table, function () { return openEvent(event.slug, window.scrollY); }));
     });
     return el;
   }
