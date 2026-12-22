@@ -95,7 +95,19 @@
                     {% trans "Update" %} ({{ preview.update_count }})
                   </button>
                 {% endif %}
-                {% if preview.duplicate_count %}
+                {% if preview.possible_duplicate_count %}
+                  <button type="button" data-filter="possible_duplicate" aria-pressed="false"
+                          class="js-csv-filter rounded-full border border-divider bg-surface px-3 py-1 text-xs font-semibold text-content-soft hover:bg-surface-alt transition-colors">
+                    {% trans "Possible duplicates" %} ({{ preview.possible_duplicate_count }})
+                  </button>
+                {% endif %}
+                {% if preview.possible_duplicate_count %}
+                <div class="flex justify-between">
+                  <dt class="text-content-muted">{% trans "Possible duplicates (review)" %}</dt>
+                  <dd class="font-bold text-warning">{{ preview.possible_duplicate_count }}</dd>
+                </div>
+              {% endif %}
+              {% if preview.duplicate_count %}
                   <button type="button" data-filter="duplicate" aria-pressed="false"
                           class="js-csv-filter rounded-full border border-divider bg-surface px-3 py-1 text-xs font-semibold text-content-soft hover:bg-surface-alt transition-colors">
                     {% trans "Skipped duplicates" %} ({{ preview.duplicate_count }})
@@ -126,6 +138,8 @@
                       {% trans "New" as badge_label %}{% badge badge_label "info" %}
                     {% elif row.outcome == 'update' %}
                       {% trans "Update" as badge_label %}{% badge badge_label "success" %}
+                    {% elif row.outcome == 'possible_duplicate' %}
+                      {% trans "Possible duplicate" as badge_label %}{% badge badge_label "warning" %}
                     {% elif row.outcome == 'duplicate' %}
                       {% trans "Duplicate (skipped)" as badge_label %}{% badge badge_label "warning" %}
                     {% else %}
@@ -145,10 +159,58 @@
                   {% if row.outcome == 'update' %}
                     <p class="text-xs text-content-soft">
                       {% blocktrans with name=row.matched_member_name %}Updates existing member <strong>{{ name }}</strong> (only non-empty fields).{% endblocktrans %}
+                      {% if row.match_reason == 'account_email' %}
+                        {% trans "Matched via linked account email." %}
+                      {% elif row.match_reason == 'account_username' %}
+                        {% trans "Matched via linked account username." %}
+                      {% endif %}
                       {% if row.matched_member_linked_nickname %}
                         {% blocktrans with nick=row.matched_member_linked_nickname %}Already linked to <strong>{{ nick }}</strong>.{% endblocktrans %}
                       {% endif %}
                     </p>
+                  {% elif row.outcome == 'possible_duplicate' %}
+                    <div class="rounded-lg border border-warning/30 bg-warning-soft px-3 py-2.5 space-y-2 text-xs">
+                      <p class="font-semibold text-warning">
+                        {% trans "Same name as an existing member or another row in the file, with different or missing email. Choose how to handle it:" %}
+                      </p>
+                      {% if row.possible_duplicate_lines %}
+                        <p class="text-content-soft">
+                          {% for prev in row.possible_duplicate_lines %}
+                            {% blocktrans with line=prev.line name=prev.name %}Same name as line #{{ line }} ({{ name }}){% endblocktrans %}{% if prev.email %} ({{ prev.email }}){% endif %}{% if not forloop.last %}; {% endif %}
+                          {% endfor %}
+                        </p>
+                      {% endif %}
+                      <fieldset class="space-y-1.5">
+                        <legend class="sr-only">{% blocktrans with name=row.display_name %}Action for {{ name }}{% endblocktrans %}</legend>
+                        <label class="flex items-start gap-2 text-content cursor-pointer select-none">
+                          <input type="radio" name="possible_dup_{{ row.index }}" value="skip"
+                                 {% if row.selected_action == 'skip' or not row.selected_action %}checked{% endif %}
+                                 class="js-possible-dup-choice mt-0.5 h-4 w-4 border-divider text-link focus:ring-focus cursor-pointer">
+                          <span>{% trans "Skip this row" %}</span>
+                        </label>
+                        {% for cand in row.possible_duplicates %}
+                          <label class="flex items-start gap-2 text-content cursor-pointer select-none">
+                            <input type="radio" name="possible_dup_{{ row.index }}" value="{{ cand.update_value }}"
+                                   {% if row.selected_action == cand.update_value %}checked{% endif %}
+                                   class="js-possible-dup-choice mt-0.5 h-4 w-4 border-divider text-link focus:ring-focus cursor-pointer">
+                            <span>
+                              {% blocktrans with name=cand.name %}Update existing member <strong>{{ name }}</strong>{% endblocktrans %}
+                              {% if cand.email or cand.nickname or cand.is_active %}
+                                <span class="text-content-muted">
+                                  ({% if cand.email %}{{ cand.email }}{% endif %}{% if cand.email and cand.nickname %} · {% endif %}{% if cand.nickname %}{{ cand.nickname }}{% endif %}{% if cand.is_active %}{% if cand.email or cand.nickname %} · {% endif %}{% trans "Active" context "status" %}{% endif %})
+                                </span>
+                              {% endif %}
+                            </span>
+                          </label>
+                        {% endfor %}
+                        <label class="flex items-start gap-2 text-content cursor-pointer select-none">
+                          <input type="radio" name="possible_dup_{{ row.index }}" value="create"
+                                 {% if row.selected_action == 'create' %}checked{% endif %}
+                                 class="js-possible-dup-choice mt-0.5 h-4 w-4 border-divider text-link focus:ring-focus cursor-pointer">
+                          <span>{% trans "Import anyway as a new member" %}</span>
+                        </label>
+                      </fieldset>
+                    </div>
                   {% elif row.outcome == 'duplicate' %}
                     <p class="text-xs text-warning">
                       {% if row.duplicate_reason == 'fiscal_code' %}
@@ -225,6 +287,12 @@
                   <dd class="font-bold text-link">{{ preview.proposed_links_count }}</dd>
                 </div>
               {% endif %}
+              {% if preview.possible_duplicate_count %}
+                <div class="flex justify-between">
+                  <dt class="text-content-muted">{% trans "Possible duplicates (review)" %}</dt>
+                  <dd class="font-bold text-warning">{{ preview.possible_duplicate_count }}</dd>
+                </div>
+              {% endif %}
               {% if preview.duplicate_count %}
                 <div class="flex justify-between">
                   <dt class="text-content-muted">{% trans "Duplicates (skipped)" %}</dt>
@@ -283,10 +351,10 @@
             <div class="pt-1 space-y-2">
               {% blocktrans count counter=preview.importable_count asvar confirm_label %}Confirm import ({{ counter }} member){% plural %}Confirm import ({{ counter }} members){% endblocktrans %}
               {% trans "Importing…" as busy_label %}
-              {% if preview.importable_count %}
-                {% button confirm_label busy_label=busy_label icon="check" full=True %}
+              {% if preview.importable_count or preview.possible_duplicate_count %}
+                {% button confirm_label busy_label=busy_label icon="check" full=True label_id="csv-confirm-label" %}
               {% else %}
-                {% button confirm_label disabled=True icon="check" full=True %}
+                {% button confirm_label disabled=True icon="check" full=True label_id="csv-confirm-label" %}
               {% endif %}
               <p class="text-[11px] text-content-muted">
                 {% trans "Rows with errors or duplicates are skipped. No emails or notifications are sent during import." %}
@@ -346,6 +414,23 @@
         if (searchInput) {
           searchInput.addEventListener('input', applyFilters);
         }
+
+        const confirmLabelEl = document.getElementById('csv-confirm-label');
+        const confirmBtn = confirmLabelEl ? confirmLabelEl.closest('button') : null;
+        const baseImportable = {{ preview.importable_count }};
+        const singularTpl = '{% trans "Confirm import ({n} member)"|escapejs %}';
+        const pluralTpl = '{% trans "Confirm import ({n} members)"|escapejs %}';
+        const dupRadios = Array.from(document.querySelectorAll('.js-possible-dup-choice'));
+
+        function syncConfirmCount() {
+          if (!confirmLabelEl || !confirmBtn || !dupRadios.length) return;
+          const extra = dupRadios.filter(function (r) { return r.checked && r.value !== 'skip'; }).length;
+          const total = baseImportable + extra;
+          confirmLabelEl.textContent = (total === 1 ? singularTpl : pluralTpl).replace('{n}', String(total));
+          confirmBtn.disabled = total === 0;
+        }
+        dupRadios.forEach(function (r) { r.addEventListener('change', syncConfirmCount); });
+        syncConfirmCount();
       })();
     </script>
   {% endif %}

@@ -254,14 +254,15 @@ class LocationMembersCSVImportTest(TestCase):
             user_profile=already_member_profile,
             first_name='Esistente',
             last_name='Socio',
+            fiscal_code='SCISST80A01H501A',
         )
 
         csv_text = (
-            "Nome,Cognome,Email,Username\n"
-            "Uno,Verificato,verified@example.com,\n"
-            "Due,NonVerificato,unverified@example.com,\n"
-            "Tre,PerUsername,altro@example.com,solo_nick\n"
-            "Quattro,GiaCollegato,already@example.com,\n"
+            "Nome,Cognome,Codice Fiscale,Email,Username\n"
+            "Uno,Verificato,,verified@example.com,\n"
+            "Due,NonVerificato,,unverified@example.com,\n"
+            "Tre,PerUsername,,altro@example.com,solo_nick\n"
+            "Quattro,GiaCollegato,GCLQTT82B02H501B,already@example.com,\n"
         )
         preview = self.upload(csv_text)
         rows = preview.context['preview']['rows']
@@ -421,6 +422,122 @@ class LocationMembersCSVImportTest(TestCase):
         preview = self.upload(tmpl.content)
         self.assertEqual(preview.status_code, 200)
         self.assertEqual(preview.context['preview']['total'], 0)
+
+    def test_google_active_member_with_blank_or_different_member_email_is_updated_not_duplicated(self):
+        google_profile = UserProfileFactory(nickname='mario_google', is_email_verified=True)
+        google_profile.user.email = 'mario.google@gmail.com'
+        google_profile.user.save(update_fields=['email'])
+        existing_google = Member.objects.create(
+            location=self.location,
+            user_profile=google_profile,
+            first_name='Mario',
+            last_name='Rossi',
+            email='',  # blank Member.email, e.g. added via UserPickerWidget
+        )
+        Membership.objects.create(
+            member=existing_google,
+            status=Membership.ACTIVE,
+            start_date=date(2026, 1, 1),
+            end_date=date(2026, 12, 31),
+            approved_by=self.manager,
+        )
+
+        username_profile = UserProfileFactory(nickname='luca_g', is_email_verified=True)
+        username_profile.user.email = 'luca.private@gmail.com'
+        username_profile.user.save(update_fields=['email'])
+        existing_by_nick = Member.objects.create(
+            location=self.location,
+            user_profile=username_profile,
+            first_name='Luca',
+            last_name='Bianchi',
+            email='luca.old@example.com',
+        )
+
+        csv_text = (
+            "Nome,Cognome,Email,Username,Città,Stato adesione,Data inizio,Data fine\n"
+            "Mario,Rossi,mario.google@gmail.com,,Bologna,Attiva,2026-01-01,2026-12-31\n"
+            "Luca,Bianchi,luca.club@example.com,luca_g,Firenze,,,\n"
+        )
+        preview = self.upload(csv_text)
+        p = preview.context['preview']
+        self.assertEqual(p['new_count'], 0)
+        self.assertEqual(p['update_count'], 2)
+        self.assertEqual(p['possible_duplicate_count'], 0)
+        self.assertEqual(p['rows'][0]['match_reason'], 'account_email')
+        self.assertEqual(p['rows'][0]['matched_member_id'], existing_google.pk)
+        self.assertEqual(p['rows'][1]['match_reason'], 'account_username')
+        self.assertEqual(p['rows'][1]['matched_member_id'], existing_by_nick.pk)
+
+        self.confirm(preview)
+        self.assertEqual(self.location.members.count(), 2)
+        existing_google.refresh_from_db()
+        self.assertEqual(existing_google.email, 'mario.google@gmail.com')
+        self.assertEqual(existing_google.city, 'Bologna')
+        self.assertEqual(existing_google.memberships.count(), 1)
+        existing_by_nick.refresh_from_db()
+        self.assertEqual(existing_by_nick.city, 'Firenze')
+
+    def test_possible_duplicates_same_name_different_email_support_skip_update_and_create(self):
+        google_profile = UserProfileFactory(nickname='chiara_g', is_email_verified=True)
+        google_profile.user.email = 'chiara@gmail.com'
+        google_profile.user.save(update_fields=['email'])
+        existing_chiara = Member.objects.create(
+            location=self.location,
+            user_profile=google_profile,
+            first_name='Chiara',
+            last_name='Verdi',
+            email='chiara@gmail.com',
+        )
+        existing_paolo = Member.objects.create(
+            location=self.location,
+            first_name='Paolo',
+            last_name='Neri',
+            email='paolo.one@example.com',
+        )
+        existing_elena = Member.objects.create(
+            location=self.location,
+            first_name='Elena',
+            last_name='Gialli',
+            email='elena.one@example.com',
+            birth_date=date(1990, 1, 1),
+        )
+
+        csv_text = (
+            "Nome,Cognome,Email,Data di nascita,Città\n"
+            "Chiara,Verdi,chiara@azienda.it,,Milano\n"         # row 0: possible dup of existing_chiara -> manager chooses update
+            "Paolo,Neri,paolo.two@example.com,,Roma\n"          # row 1: possible dup of existing_paolo -> default skip
+            "Paolo,Neri,paolo.three@example.com,,Torino\n"      # row 2: possible dup of existing_paolo + line 3 -> manager chooses create
+            "Elena,Gialli,elena.two@example.com,1995-06-15,\n"  # row 3: different birth date -> NOT a duplicate, new!
+        )
+        preview = self.upload(csv_text)
+        p = preview.context['preview']
+        self.assertEqual(p['possible_duplicate_count'], 3)
+        self.assertEqual(p['new_count'], 1)
+        self.assertEqual(p['rows'][0]['outcome'], 'possible_duplicate')
+        self.assertEqual(p['rows'][0]['possible_duplicates'][0]['member_id'], existing_chiara.pk)
+        self.assertEqual(p['rows'][1]['outcome'], 'possible_duplicate')
+        self.assertEqual(p['rows'][2]['outcome'], 'possible_duplicate')
+        self.assertEqual(p['rows'][2]['possible_duplicate_lines'][0]['line'], 3)
+        self.assertEqual(p['rows'][3]['outcome'], 'new')
+
+        resp = self.confirm(
+            preview,
+            **{
+                'possible_dup_0': f'update:{existing_chiara.pk}',
+                'possible_dup_1': 'skip',
+                'possible_dup_2': 'create',
+            },
+        )
+        self.assertRedirects(resp, self.url('location-manage-members'))
+
+        existing_chiara.refresh_from_db()
+        self.assertEqual(existing_chiara.city, 'Milano')
+        # Paolo had 1 existing + row 1 skipped + row 2 created -> 2 total
+        self.assertEqual(self.location.members.filter(first_name='Paolo', last_name='Neri').count(), 2)
+        self.assertFalse(self.location.members.filter(email='paolo.two@example.com').exists())
+        self.assertTrue(self.location.members.filter(email='paolo.three@example.com').exists())
+        # Elena had different birth date -> imported as new
+        self.assertEqual(self.location.members.filter(first_name='Elena', last_name='Gialli').count(), 2)
 
 
 class LocationMembersCSVImportPermissionsTest(TestCase):

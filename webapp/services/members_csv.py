@@ -383,35 +383,101 @@ def _validate_row(raw, today):
     return data, membership, username, errors
 
 
+def _norm_name(value):
+    return _WHITESPACE_RE.sub(' ', (value or '').strip()).casefold()
+
+
+def _name_key(first_name, last_name):
+    first = _norm_name(first_name)
+    last = _norm_name(last_name)
+    if not (first and last):
+        return None
+    return (first, last)
+
+
 def _identity_key(first_name, last_name, birth_date_iso):
     if not (first_name and last_name and birth_date_iso):
         return None
-    return (first_name.casefold(), last_name.casefold(), birth_date_iso)
+    return (_norm_name(first_name), _norm_name(last_name), birth_date_iso)
 
 
-def _match_existing_member(data, by_fiscal_code, by_email, by_identity):
-    """Match a row against existing members in priority order: fiscal code, email, identity."""
+def _compatible_fiscal_code(member, cf):
+    return not (cf and member.fiscal_code and member.fiscal_code.upper() != cf)
+
+
+def _compatible_birth_date(member, birth_date_iso):
+    return not (birth_date_iso and member.birth_date and member.birth_date.isoformat() != birth_date_iso)
+
+
+def _match_existing_member(
+    data, username, by_fiscal_code, by_email, by_account_email, by_account_username, by_identity,
+):
+    """
+    Match a row against existing members in priority order:
+    1. fiscal code
+    2. member.email
+    3. verified email of the linked UserProfile (e.g. Google OAuth accounts)
+    4. username column matching the linked UserProfile.nickname
+    5. normalized (first_name, last_name, birth_date)
+    """
     cf = data['fiscal_code']
     if cf:
         matches = by_fiscal_code.get(cf, [])
         if matches:
             return matches, 'fiscal_code'
-    if data['email']:
-        matches = [
-            m for m in by_email.get(data['email'].casefold(), [])
-            if not (cf and m.fiscal_code and m.fiscal_code.upper() != cf)
-        ]
+    email_lower = data['email'].casefold() if data['email'] else ''
+    if email_lower:
+        matches = [m for m in by_email.get(email_lower, []) if _compatible_fiscal_code(m, cf)]
         if matches:
             return matches, 'email'
+        matches = [m for m in by_account_email.get(email_lower, []) if _compatible_fiscal_code(m, cf)]
+        if matches:
+            return matches, 'account_email'
+    if username:
+        matches = [
+            m for m in by_account_username.get(username.casefold(), [])
+            if _compatible_fiscal_code(m, cf)
+        ]
+        if matches:
+            return matches, 'account_username'
     ident = _identity_key(data['first_name'], data['last_name'], data['birth_date'])
     if ident is not None:
-        matches = [
-            m for m in by_identity.get(ident, [])
-            if not (cf and m.fiscal_code and m.fiscal_code.upper() != cf)
-        ]
+        matches = [m for m in by_identity.get(ident, []) if _compatible_fiscal_code(m, cf)]
         if matches:
             return matches, 'identity'
     return [], None
+
+
+def _member_effective_email(member):
+    if member.email:
+        return member.email
+    if member.user_profile_id and member.user_profile.user.email:
+        return member.user_profile.user.email
+    return ''
+
+
+def _find_possible_duplicate_members(data, by_name):
+    """Existing members sharing the same normalized first+last name (or swapped) without conflicting CF/DOB."""
+    key = _name_key(data['first_name'], data['last_name'])
+    if key is None:
+        return []
+    keys = [key]
+    swapped = (key[1], key[0])
+    if swapped != key:
+        keys.append(swapped)
+    cf = data['fiscal_code']
+    birth = data['birth_date']
+    found = []
+    seen_pks = set()
+    for candidate_key in keys:
+        for member in by_name.get(candidate_key, []):
+            if member.pk in seen_pks:
+                continue
+            if not _compatible_fiscal_code(member, cf) or not _compatible_birth_date(member, birth):
+                continue
+            seen_pks.add(member.pk)
+            found.append(member)
+    return found
 
 
 def build_members_import_preview(location, parsed):
@@ -423,23 +489,45 @@ def build_members_import_preview(location, parsed):
     today = timezone.localdate()
     parsed_rows = parsed['rows']
 
-    # 1. Load existing members of this location in a single query.
-    existing_members = list(location.members.select_related('user_profile').all())
+    # 1. Load existing members of this location (including linked User email/nickname) in a single query.
+    existing_members = list(
+        location.members
+        .select_related('user_profile__user')
+        .prefetch_related('memberships')
+        .all()
+    )
     by_fiscal_code = {}
     by_email = {}
+    by_account_email = {}
+    by_account_username = {}
     by_identity = {}
+    by_name = {}
     linked_user_profile_ids = set()
+    active_member_ids = set()
     for member in existing_members:
         if member.fiscal_code:
             by_fiscal_code.setdefault(member.fiscal_code.upper(), []).append(member)
         if member.email:
             by_email.setdefault(member.email.casefold(), []).append(member)
+        if member.user_profile_id:
+            linked_user_profile_ids.add(member.user_profile_id)
+            profile = member.user_profile
+            if profile.is_email_verified and profile.user.email:
+                by_account_email.setdefault(profile.user.email.casefold(), []).append(member)
+            if profile.nickname:
+                by_account_username.setdefault(profile.nickname.casefold(), []).append(member)
         if member.birth_date:
             ident = _identity_key(member.first_name, member.last_name, member.birth_date.isoformat())
             if ident is not None:
                 by_identity.setdefault(ident, []).append(member)
-        if member.user_profile_id:
-            linked_user_profile_ids.add(member.user_profile_id)
+        nkey = _name_key(member.first_name, member.last_name)
+        if nkey is not None:
+            by_name.setdefault(nkey, []).append(member)
+        if any(
+            ms.status == Membership.ACTIVE and ms.end_date and ms.end_date >= today
+            for ms in member.memberships.all()
+        ):
+            active_member_ids.add(member.pk)
 
     # 2. First pass: validate each row and collect emails/usernames for batch UserProfile lookup.
     validated = []
@@ -487,6 +575,7 @@ def build_members_import_preview(location, parsed):
     seen_fiscal_codes = {}  # cf -> line
     seen_emails = {}        # email_lower -> (line, cf)
     seen_identities = {}    # (first, last, birth) -> (line, cf)
+    seen_names = {}         # (first, last) -> list of (line, display_name, email, cf, birth)
     seen_member_ids = {}    # member.pk -> line
     kept_rows_by_line = {}  # line -> row_result (for cross-referencing skipped duplicates)
     reserved_user_profile_ids = set(linked_user_profile_ids)
@@ -495,6 +584,7 @@ def build_members_import_preview(location, parsed):
     counts = {
         'new': 0,
         'update': 0,
+        'possible_duplicate': 0,
         'duplicate': 0,
         'error': 0,
         'proposed_links': 0,
@@ -525,6 +615,8 @@ def build_members_import_preview(location, parsed):
             'matched_member_name': '',
             'matched_member_linked_nickname': '',
             'match_reason': '',
+            'possible_duplicates': [],
+            'possible_duplicate_lines': [],
             'proposed_link': None,
         }
 
@@ -567,7 +659,9 @@ def build_members_import_preview(location, parsed):
             continue
 
         # Match against existing location members.
-        matches, match_reason = _match_existing_member(data, by_fiscal_code, by_email, by_identity)
+        matches, match_reason = _match_existing_member(
+            data, entry['username'], by_fiscal_code, by_email, by_account_email, by_account_username, by_identity,
+        )
         if len(matches) > 1:
             row_result['outcome'] = 'error'
             row_result['errors'] = [
@@ -610,8 +704,48 @@ def build_members_import_preview(location, parsed):
             seen_member_ids[target_member.pk] = line
             counts['update'] += 1
         else:
-            row_result['outcome'] = 'new'
-            counts['new'] += 1
+            # Flag same first+last name (with different/missing email) as possible duplicates so the manager decides.
+            possible_members = _find_possible_duplicate_members(data, by_name)
+            nkey = _name_key(data['first_name'], data['last_name'])
+            file_candidates = []
+            if nkey is not None:
+                check_keys = [nkey] + ([(nkey[1], nkey[0])] if nkey[1] != nkey[0] else [])
+                seen_file_lines = set()
+                for ckey in check_keys:
+                    for prev_line, prev_name, prev_email, prev_cf, prev_birth in seen_names.get(ckey, []):
+                        if prev_line in seen_file_lines:
+                            continue
+                        if cf and prev_cf and cf != prev_cf:
+                            continue
+                        if data['birth_date'] and prev_birth and data['birth_date'] != prev_birth:
+                            continue
+                        seen_file_lines.add(prev_line)
+                        file_candidates.append({
+                            'line': prev_line,
+                            'name': prev_name,
+                            'email': prev_email,
+                        })
+
+            if possible_members or file_candidates:
+                row_result['outcome'] = 'possible_duplicate'
+                row_result['possible_duplicates'] = [
+                    {
+                        'member_id': m.pk,
+                        'member_uuid': str(m.uuid),
+                        'update_value': f'update:{m.pk}',
+                        'name': m.full_name,
+                        'email': _member_effective_email(m),
+                        'nickname': m.user_profile.nickname if m.user_profile_id else '',
+                        'fiscal_code': m.fiscal_code,
+                        'is_active': m.pk in active_member_ids,
+                    }
+                    for m in possible_members
+                ]
+                row_result['possible_duplicate_lines'] = file_candidates
+                counts['possible_duplicate'] += 1
+            else:
+                row_result['outcome'] = 'new'
+                counts['new'] += 1
 
         kept_rows_by_line[line] = row_result
 
@@ -621,6 +755,9 @@ def build_members_import_preview(location, parsed):
             seen_emails[email_lower] = (line, cf)
         if ident is not None and ident not in seen_identities:
             seen_identities[ident] = (line, cf)
+        nkey = _name_key(data['first_name'], data['last_name'])
+        if nkey is not None:
+            seen_names.setdefault(nkey, []).append((line, display_name, data['email'], cf, data['birth_date']))
 
         if not membership['has_row_membership']:
             counts['without_membership'] += 1
@@ -663,6 +800,7 @@ def build_members_import_preview(location, parsed):
         'total': len(preview_rows),
         'new_count': counts['new'],
         'update_count': counts['update'],
+        'possible_duplicate_count': counts['possible_duplicate'],
         'duplicate_count': counts['duplicate'],
         'error_count': counts['error'],
         'importable_count': counts['new'] + counts['update'],
@@ -675,9 +813,10 @@ def build_members_import_preview(location, parsed):
 
 
 def preview_fingerprint(preview):
-    """What the manager confirms: each row's outcome, matched member and proposed account."""
+    """What the manager confirms: each row's outcome, matched/possible members and proposed account."""
     rows = [
         (row['index'], row['outcome'], row['matched_member_id'], row['duplicate_of_line'],
+         [cand['member_id'] for cand in row.get('possible_duplicates', [])],
          row['proposed_link']['user_profile_id'] if row['proposed_link'] else None)
         for row in preview['rows']
     ]
@@ -719,13 +858,16 @@ def apply_members_csv_import(
     *,
     manager_profile,
     approved_link_rows=(),
+    possible_duplicate_actions=None,
     default_membership=None,
 ):
     """
     Apply a previously built preview inside a single atomic transaction.
+    `possible_duplicate_actions` maps row index -> 'skip' (default), 'create', or 'update:<member_id>'.
     Re-checks uniqueness constraints against current DB state to stay safe under concurrency.
     """
     approved_set = set(approved_link_rows)
+    dup_actions = possible_duplicate_actions or {}
     result = {
         'created': 0,
         'updated': 0,
@@ -733,6 +875,7 @@ def apply_members_csv_import(
         'memberships_created': 0,
         'skipped_errors': preview['error_count'],
         'skipped_duplicates': preview['duplicate_count'],
+        'skipped_possible_duplicates': 0,
         'skipped_conflicts': 0,
     }
 
@@ -748,7 +891,7 @@ def apply_members_csv_import(
         candidate_profile_ids = {
             row['proposed_link']['user_profile_id']
             for row in preview['rows']
-            if row['outcome'] in ('new', 'update')
+            if row['outcome'] in ('new', 'update', 'possible_duplicate')
             and row['proposed_link']
             and row['index'] in approved_set
         }
@@ -757,12 +900,20 @@ def apply_members_csv_import(
             if candidate_profile_ids else set()
         )
 
-        # Load existing memberships for matched members to avoid duplicating periods.
-        matched_ids = [
+        # Load existing memberships for matched or manager-selected target members to avoid duplicating periods.
+        matched_ids = {
             row['matched_member_id']
             for row in preview['rows']
             if row['outcome'] == 'update' and row['matched_member_id']
-        ]
+        }
+        for row in preview['rows']:
+            if row['outcome'] == 'possible_duplicate':
+                choice = dup_actions.get(row['index'], 'skip')
+                if isinstance(choice, str) and choice.startswith('update:'):
+                    target_str = choice.split(':', 1)[1]
+                    if target_str.isdigit():
+                        matched_ids.add(int(target_str))
+
         existing_memberships = set()
         if matched_ids:
             for member_id, ms_status, ms_start, ms_end in Membership.objects.filter(
@@ -770,9 +921,30 @@ def apply_members_csv_import(
             ).values_list('member_id', 'status', 'start_date', 'end_date'):
                 existing_memberships.add((member_id, ms_status, ms_start, ms_end))
 
+        updated_member_ids = set()
+
         for row in preview['rows']:
             outcome = row['outcome']
-            if outcome not in ('new', 'update'):
+            effective_outcome = outcome
+            target_member_id = row['matched_member_id']
+
+            if outcome == 'possible_duplicate':
+                choice = dup_actions.get(row['index'], 'skip')
+                allowed_ids = {cand['member_id'] for cand in row.get('possible_duplicates', [])}
+                if choice == 'create':
+                    effective_outcome = 'new'
+                elif isinstance(choice, str) and choice.startswith('update:'):
+                    target_str = choice.split(':', 1)[1]
+                    if target_str.isdigit() and int(target_str) in allowed_ids:
+                        effective_outcome = 'update'
+                        target_member_id = int(target_str)
+                    else:
+                        result['skipped_possible_duplicates'] += 1
+                        continue
+                else:
+                    result['skipped_possible_duplicates'] += 1
+                    continue
+            elif outcome not in ('new', 'update'):
                 continue
 
             data = row['data']
@@ -786,9 +958,9 @@ def apply_members_csv_import(
                 if pid in valid_profile_ids and pid not in used_user_profile_ids:
                     link_profile_id = pid
 
-            if outcome == 'update':
-                member = existing_by_id.get(row['matched_member_id'])
-                if member is None:
+            if effective_outcome == 'update':
+                member = existing_by_id.get(target_member_id)
+                if member is None or member.pk in updated_member_ids:
                     result['skipped_conflicts'] += 1
                     continue
                 if cf and cf in used_fiscal_codes and used_fiscal_codes[cf] != member.pk:
@@ -812,6 +984,7 @@ def apply_members_csv_import(
                     did_link = True
 
                 member.save()
+                updated_member_ids.add(member.pk)
                 if old_cf and old_cf != member.fiscal_code:
                     used_fiscal_codes.pop(old_cf, None)
                 if member.fiscal_code:
