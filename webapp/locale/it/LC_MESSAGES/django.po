@@ -1773,7 +1773,7 @@ msgstr "Partecipazioni"
 
 msgid ""
 "On: people say they attend with «Attend» on the event page. Off: the page "
-"only informs; the tables open to the public can still be booked."
+"only informs; the event's tables can still be booked."
 msgstr ""
 "Attiva: le persone dicono che partecipano con «Partecipa» nella pagina "
 "dell’evento. Disattiva: la pagina informa soltanto; i tavoli dell'evento restano prenotabili."

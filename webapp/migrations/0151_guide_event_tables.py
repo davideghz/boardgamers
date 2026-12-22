@@ -1,4 +1,4 @@
-from django.db import migrations
+from django.db import migrations, models
 
 # An event has tables or not, instead of tables open to the public or internal: the guide to bigger
 # events says so. A paragraph changed in the admin since is left as it is.
@@ -37,4 +37,13 @@ class Migration(migrations.Migration):
 
     operations = [
         migrations.RunPython(lambda apps, _: replace(apps, 0, 1), lambda apps, _: replace(apps, 1, 0)),
+        # Its help text only, no change to the database
+        migrations.AlterField(
+            model_name='event',
+            name='participation_enabled',
+            field=models.BooleanField(
+                db_default=True, default=True, verbose_name='Participation',
+                help_text="On: people say they attend with «Attend» on the event page. "
+                          "Off: the page only informs; the event's tables can still be booked."),
+        ),
     ]

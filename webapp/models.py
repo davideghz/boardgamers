@@ -2709,11 +2709,11 @@ class Event(VenueMixin, ScheduleMixin, CancellableModel, DateTimeModel, ModelMet
     # It can't be turned off while there are some (EventManageDataForm)
     table_booking_enabled = models.BooleanField(
         default=True, db_default=True, verbose_name=_('Table booking'))
-    # Off: no «Partecipa» on its page, which only informs; the tables open to the public stay bookable
+    # Off: no «Partecipa» on its page, which only informs; its tables, if it has them, stay bookable
     participation_enabled = models.BooleanField(
         default=True, db_default=True, verbose_name=_('Participation'),
         help_text=_('On: people say they attend with «Attend» on the event page. '
-                    'Off: the page only informs; the tables open to the public can still be booked.'))
+                    'Off: the page only informs; the event\'s tables can still be booked.'))
     # Off: the people attending (the list, the counts on its page, cards and rows) are for its
     # managers only, in the management panel
     show_participants = models.BooleanField(
