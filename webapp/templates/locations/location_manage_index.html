@@ -33,79 +33,101 @@ The location's management panel by task (plan G1): first what waits for an answe
       </section>
     {% endif %}
 
-    <section aria-labelledby="group-data">
-      <h2 id="group-data" class="mb-3 text-xs font-bold uppercase tracking-wide text-content-muted">{% trans "Details and visibility" %}</h2>
-      <div class="space-y-2">
-        {% url 'location-manage-data' location.slug as url %}{% trans "Location info" as title %}{% trans "Edit name, description, address and cover image" as description %}
-        {% manage_tile url title description icon="map-pin" %}
-        {% url 'location-manage-permissions' location.slug as url %}{% trans "Permissions" as title %}{% trans "Control who can create and join tables and events" as description %}
-        {% manage_tile url title description icon="lock" %}
-        {% url 'location-manage-networks' location.slug as url %}{% trans "National affiliations" as title %}{% trans "Manage this location's affiliations with national networks" as description %}
-        {% manage_tile url title description icon="link" %}
-      </div>
-    </section>
+    {% if can_info or can_admin %}
+      <section aria-labelledby="group-data">
+        <h2 id="group-data" class="mb-3 text-xs font-bold uppercase tracking-wide text-content-muted">{% trans "Details and visibility" %}</h2>
+        <div class="space-y-2">
+          {% if can_info %}
+            {% url 'location-manage-data' location.slug as url %}{% trans "Location info" as title %}{% trans "Edit name, description, address and cover image" as description %}
+            {% manage_tile url title description icon="map-pin" %}
+          {% endif %}
+          {% if can_admin %}
+            {% url 'location-manage-permissions' location.slug as url %}{% trans "Permissions" as title %}{% trans "Control who can create and join tables and events" as description %}
+            {% manage_tile url title description icon="lock" %}
+          {% endif %}
+          {% if can_info %}
+            {% url 'location-manage-networks' location.slug as url %}{% trans "National affiliations" as title %}{% trans "Manage this location's affiliations with national networks" as description %}
+            {% manage_tile url title description icon="link" %}
+          {% endif %}
+        </div>
+      </section>
+    {% endif %}
 
-    <section aria-labelledby="group-activities">
-      <h2 id="group-activities" class="mb-3 text-xs font-bold uppercase tracking-wide text-content-muted">{% trans "Activities" context "navigation" %}</h2>
-      <div class="space-y-2">
-        {% url 'location-manage-events' location.slug as url %}{% trans "Organized events" as title %}{% trans "From a game night with its participants to events over several days" as description %}
-        {% manage_tile url title description icon="calendar" %}
-        {% url 'location-festival-invitations' location.slug as url %}{% trans "Festival invitations" as title %}{% trans "Festivals that invited one of your events" as description %}
-        {% manage_tile url title description icon="inbox" %}
-        {% url 'location-manage-table-summary' location.slug as url %}{% trans "Table summary" as title %}{% trans "Generate a message with table status to share on chat" as description %}
-        {% manage_tile url title description icon="chat" %}
-      </div>
-    </section>
+    {% if can_activities %}
+      <section aria-labelledby="group-activities">
+        <h2 id="group-activities" class="mb-3 text-xs font-bold uppercase tracking-wide text-content-muted">{% trans "Activities" context "navigation" %}</h2>
+        <div class="space-y-2">
+          {% url 'location-manage-events' location.slug as url %}{% trans "Organized events" as title %}{% trans "From a game night with its participants to events over several days" as description %}
+          {% manage_tile url title description icon="calendar" %}
+          {% url 'location-festival-invitations' location.slug as url %}{% trans "Festival invitations" as title %}{% trans "Festivals that invited one of your events" as description %}
+          {% manage_tile url title description icon="inbox" %}
+          {% url 'location-manage-table-summary' location.slug as url %}{% trans "Table summary" as title %}{% trans "Generate a message with table status to share on chat" as description %}
+          {% manage_tile url title description icon="chat" %}
+        </div>
+      </section>
 
-    <section aria-labelledby="group-spaces">
-      <h2 id="group-spaces" class="mb-3 text-xs font-bold uppercase tracking-wide text-content-muted">{% trans "Spaces" %}</h2>
-      <div class="space-y-2">
-        {% url 'location-manage-areas' location.slug as url %}{% trans "Play areas" as title %}
-        {% blocktrans count n=location.play_areas.count asvar description %}{{ n }} area configured{% plural %}{{ n }} areas configured{% endblocktrans %}
-        {% manage_tile url title description icon="squares" %}
-        {% url 'location-manage-stations' location.slug as url %}{% trans "Stations" as title %}
-        {% blocktrans count n=location.physical_tables.count asvar description %}{{ n }} station configured{% plural %}{{ n }} stations configured{% endblocktrans %}
-        {% manage_tile url title description icon="squares" %}
-        {% url 'location-manage-station-assignment' location.slug as url %}{% trans "Assign stations" as title %}{% trans "Assign the upcoming games to your stations" as description %}
-        {% manage_tile url title description icon="check" %}
-        {% url 'location-venue-layout-requests' location.slug as url %}{% trans "Venue layout requests" as title %}{% trans "Events hosted here that ask for your areas and stations" as description %}
-        {% manage_tile url title description icon="inbox" %}
-      </div>
-    </section>
+      <section aria-labelledby="group-spaces">
+        <h2 id="group-spaces" class="mb-3 text-xs font-bold uppercase tracking-wide text-content-muted">{% trans "Spaces" %}</h2>
+        <div class="space-y-2">
+          {% url 'location-manage-areas' location.slug as url %}{% trans "Play areas" as title %}
+          {% blocktrans count n=location.play_areas.count asvar description %}{{ n }} area configured{% plural %}{{ n }} areas configured{% endblocktrans %}
+          {% manage_tile url title description icon="squares" %}
+          {% url 'location-manage-stations' location.slug as url %}{% trans "Stations" as title %}
+          {% blocktrans count n=location.physical_tables.count asvar description %}{{ n }} station configured{% plural %}{{ n }} stations configured{% endblocktrans %}
+          {% manage_tile url title description icon="squares" %}
+          {% url 'location-manage-station-assignment' location.slug as url %}{% trans "Assign stations" as title %}{% trans "Assign the upcoming games to your stations" as description %}
+          {% manage_tile url title description icon="check" %}
+          {% url 'location-venue-layout-requests' location.slug as url %}{% trans "Venue layout requests" as title %}{% trans "Events hosted here that ask for your areas and stations" as description %}
+          {% manage_tile url title description icon="inbox" %}
+        </div>
+      </section>
+    {% endif %}
 
-    <section aria-labelledby="group-people">
-      <h2 id="group-people" class="mb-3 text-xs font-bold uppercase tracking-wide text-content-muted">{% trans "People" %}</h2>
-      <div class="space-y-2">
-        {% url 'location-manage-members' location.slug as url %}{% trans "Members" as title %}{% trans "Manage members and memberships" as description %}
-        {% manage_tile url title description icon="users" %}
-        {% url 'location-manage-managers' location.slug as url %}{% trans "Managers" as title %}{% trans "Add, remove managers and transfer ownership" as description %}
-        {% manage_tile url title description icon="user-plus" %}
-        {% url 'location-membership-documents' location.slug as url %}{% trans "Membership forms" as title %}{% trans "The documents members fill in and sign" as description %}
-        {% manage_tile url title description icon="document" %}
-      </div>
-    </section>
+    {% if can_members or can_admin %}
+      <section aria-labelledby="group-people">
+        <h2 id="group-people" class="mb-3 text-xs font-bold uppercase tracking-wide text-content-muted">{% trans "People" %}</h2>
+        <div class="space-y-2">
+          {% if can_members %}
+            {% url 'location-manage-members' location.slug as url %}{% trans "Members" as title %}{% trans "Manage members and memberships" as description %}
+            {% manage_tile url title description icon="users" %}
+          {% endif %}
+          {% if can_admin %}
+            {% url 'location-manage-managers' location.slug as url %}{% trans "Managers and staff" as title %}{% trans "Add or remove managers and staff, edit areas and transfer ownership" as description %}
+            {% manage_tile url title description icon="user-plus" %}
+          {% endif %}
+          {% if can_members %}
+            {% url 'location-membership-documents' location.slug as url %}{% trans "Membership forms" as title %}{% trans "The documents members fill in and sign" as description %}
+            {% manage_tile url title description icon="document" %}
+          {% endif %}
+        </div>
+      </section>
+    {% endif %}
 
-    <section aria-labelledby="group-library">
-      <h2 id="group-library" class="mb-3 text-xs font-bold uppercase tracking-wide text-content-muted">{% trans "Library" %}</h2>
-      <div class="space-y-2">
-        {# One tile: the library's page leads to its settings, tags, loans, imports and exports #}
-        {% url 'location-manage-games' location.slug as url %}{% trans "Games" as title %}
-        {% if location.enable_public_games %}{% translate "Public" context "library" as visibility %}{% else %}{% translate "Private" context "library" as visibility %}{% endif %}
-        {% if open_loans %}{% blocktrans count n=open_loans asvar loans %}{{ n }} game on loan{% plural %}{{ n }} games on loan{% endblocktrans %}
-        {% elif location.enable_game_loans %}{% trans "loans on" as loans %}{% else %}{% trans "loans off" as loans %}{% endif %}
-        {% manage_tile url title visibility|add:" · "|add:loans icon="book" count=library_games %}
-      </div>
-    </section>
+    {% if can_library %}
+      <section aria-labelledby="group-library">
+        <h2 id="group-library" class="mb-3 text-xs font-bold uppercase tracking-wide text-content-muted">{% trans "Library" %}</h2>
+        <div class="space-y-2">
+          {# One tile: the library's page leads to its settings, tags, loans, imports and exports #}
+          {% url 'location-manage-games' location.slug as url %}{% trans "Games" as title %}
+          {% if location.enable_public_games %}{% translate "Public" context "library" as visibility %}{% else %}{% translate "Private" context "library" as visibility %}{% endif %}
+          {% if open_loans %}{% blocktrans count n=open_loans asvar loans %}{{ n }} game on loan{% plural %}{{ n }} games on loan{% endblocktrans %}
+          {% elif location.enable_game_loans %}{% trans "loans on" as loans %}{% else %}{% trans "loans off" as loans %}{% endif %}
+          {% manage_tile url title visibility|add:" · "|add:loans icon="book" count=library_games %}
+        </div>
+      </section>
+    {% endif %}
 
-    <section aria-labelledby="group-integrations">
-      <h2 id="group-integrations" class="mb-3 text-xs font-bold uppercase tracking-wide text-content-muted">{% trans "Integrations" %}</h2>
-      <div class="space-y-2">
-        {% url 'location-manage-telegram' location.slug as url %}{% trans "Publish open tables to a Telegram group" as description %}
-        {% manage_tile url "Telegram" description icon="send" %}
-        {% url 'location-manage-widget' location.slug as url %}{% trans "Widget" as title %}{% trans "Embed upcoming tables on your website" as description %}
-        {% manage_tile url title description icon="code" %}
-      </div>
-    </section>
+    {% if can_info %}
+      <section aria-labelledby="group-integrations">
+        <h2 id="group-integrations" class="mb-3 text-xs font-bold uppercase tracking-wide text-content-muted">{% trans "Integrations" %}</h2>
+        <div class="space-y-2">
+          {% url 'location-manage-telegram' location.slug as url %}{% trans "Publish open tables to a Telegram group" as description %}
+          {% manage_tile url "Telegram" description icon="send" %}
+          {% url 'location-manage-widget' location.slug as url %}{% trans "Widget" as title %}{% trans "Embed upcoming tables on your website" as description %}
+          {% manage_tile url title description icon="code" %}
+        </div>
+      </section>
+    {% endif %}
 
   </div>
 

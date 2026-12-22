@@ -311,9 +311,15 @@ class LocationDetailView(DetailView):
             'library_manage_url': reverse('location-manage-games', args=[location.slug]),
             'game_query': f"?{urlencode({'from_location': location.slug})}",
         })
+        can_manage_location = relation in (MANAGER, STAFF)
         context['player_stats'] = player_stats
         context['is_following'] = is_following
         context['is_manager'] = table_creation.is_manager
+        context['can_manage_location'] = can_manage_location
+        context['can_edit_location_info'] = (
+            can_manage_location and viewer.has_location_permission(location, LocationPerm.INFO)
+        )
+        context['show_membership_actions'] = relation != MANAGER
         context['followers_count'] = followers_count
         context['has_pending_membership'] = table_creation.membership_pending
         context['is_active_member'] = table_creation.is_active_member
@@ -347,7 +353,7 @@ class LocationDetailView(DetailView):
         )
         claimable = (
             memberships_service.claimable_members(viewer.profile, location=location)
-            if viewer.is_authenticated and not table_creation.is_manager and not context['membership']
+            if viewer.is_authenticated and relation != MANAGER and not viewer.sees_as_visitor and not context['membership']
             else []
         )
         context['claimable_member'] = claimable[0] if claimable else None
@@ -444,9 +450,10 @@ class LocationManageIndexView(LoginRequiredMixin, generic.DetailView):
         context['can_activities'] = LocationPerm.ACTIVITIES in scopes
         context['can_info'] = LocationPerm.INFO in scopes
         context['todo'] = manager_todo({location.pk: scopes})  # on top of the panel (plan G1)
-        # The library's tile says what is in it
-        context['library_games'] = location.location_games.filter(is_archived=False).count()
-        context['open_loans'] = location.game_loans.filter(returned_at__isnull=True).count()
+        # The library's tile says what is in it (only query when the viewer can manage the library)
+        if LocationPerm.LIBRARY in scopes:
+            context['library_games'] = location.location_games.filter(is_archived=False).count()
+            context['open_loans'] = location.game_loans.filter(returned_at__isnull=True).count()
         context['meta'] = Meta(
             title=_("Management – %(name)s") % {'name': location.name},
             description=_("Game nights in %(address)s") % {'address': location.address},
@@ -481,8 +488,8 @@ class LocationManageManagersView(LoginRequiredMixin, generic.DetailView):
         context['add_manager_form'] = AddLocationManagerForm()
         context['transfer_ownership_form'] = TransferOwnershipForm()
         context['meta'] = Meta(
-            title=_("Managers – %(name)s") % {'name': location.name},
-            description=_("Manage managers of %(name)s location: add, remove and transfer ownership.") % {'name': location.name},
+            title=_("Managers and staff – %(name)s") % {'name': location.name},
+            description=_("Manage managers and staff of %(name)s: add, edit areas, remove and transfer ownership.") % {'name': location.name},
         )
         return context
 
@@ -600,9 +607,17 @@ class FollowLocationView(LoginRequiredMixin, View):
         return redirect('location-detail', slug=location.slug)
 
 
-def _parse_role_scopes(post_data):
-    """Parse role ('full' or 'staff') and operational area flags from POST data."""
-    if post_data.get('role', 'full') != 'staff':
+#: Who narrows their own role loses the team's page, and can't undo it
+OWN_ROLE_MESSAGE = _("You can't change your own permissions: ask another manager.")
+
+
+def _parse_role_scopes(post_data, default_role=None):
+    """Parse role ('full' or 'staff') and operational area flags from POST data. Any other role is not
+    valid, a missing one neither unless `default_role` says what it stands for."""
+    role = post_data.get('role', default_role)
+    if role not in ('full', 'staff'):
+        return None, False
+    if role == 'full':
         return {
             'is_full_manager': True,
             'can_manage_members': False,
@@ -632,7 +647,8 @@ class AddLocationManagerView(LoginRequiredMixin, View):
             messages.error(request, "No manager selected.")
             return redirect('location-manage-managers', slug=location.slug)
 
-        flags, valid = _parse_role_scopes(request.POST)
+        # The form without the role, open since before it existed, added full managers
+        flags, valid = _parse_role_scopes(request.POST, default_role='full')
         if not valid:
             messages.error(request, _("Assign full management or at least one operational area."))
             return redirect('location-manage-managers', slug=location.slug)
@@ -642,11 +658,20 @@ class AddLocationManagerView(LoginRequiredMixin, View):
             if manager == location.creator:
                 messages.warning(request, "The owner is already the owner.")
                 return redirect('location-manage-managers', slug=location.slug)
+            if manager == request.user.user_profile:
+                messages.error(request, OWN_ROLE_MESSAGE)
+                return redirect('location-manage-managers', slug=location.slug)
 
-            LocationManager.objects.update_or_create(
+            _role, created = LocationManager.objects.update_or_create(
                 location=location, user_profile=manager, defaults=flags,
             )
-            messages.success(request, f"{manager.nickname} has been added as a manager.")
+            if not created:
+                message = _("Permissions updated for %(name)s.")
+            elif flags['is_full_manager']:
+                message = _("%(name)s is now a manager.")
+            else:
+                message = _("%(name)s is now part of the staff.")
+            messages.success(request, message % {'name': manager.nickname})
         except UserProfile.DoesNotExist:
             messages.error(request, "User not found.")
 
@@ -663,6 +688,9 @@ class EditLocationManagerView(LoginRequiredMixin, View):
 
         if location.creator_id == manager_id:
             messages.error(request, "Cannot change the owner's role.")
+            return redirect('location-manage-managers', slug=location.slug)
+        if manager_id == request.user.user_profile.pk:
+            messages.error(request, OWN_ROLE_MESSAGE)
             return redirect('location-manage-managers', slug=location.slug)
 
         role = get_object_or_404(location.manager_roles.select_related('user_profile'), user_profile_id=manager_id)
@@ -696,7 +724,10 @@ class RemoveLocationManagerView(LoginRequiredMixin, View):
 
             # Remove manager
             location.managers.remove(manager)
-            messages.success(request, f"{manager.nickname} has been removed as a manager.")
+            if manager == request.user.user_profile:  # the team's page is closed to them now
+                messages.success(request, _("You left the team of %(name)s.") % {'name': location.name})
+                return redirect('location-detail', slug=location.slug)
+            messages.success(request, _("%(name)s is no longer part of the team.") % {'name': manager.nickname})
         except UserProfile.DoesNotExist:
             messages.error(request, "Manager not found.")
 
