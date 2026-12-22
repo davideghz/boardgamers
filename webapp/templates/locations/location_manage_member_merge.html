@@ -1,0 +1,183 @@
+{% extends "base_webapp.html" %}
+{% load custom_tags i18n %}
+
+{% comment %}
+Compare and merge two Member records of the same location (MergeMemberView).
+`keeper` stays; `other` is merged into `keeper` and removed.
+{% endcomment %}
+
+{% block content %}
+  {% url 'location-member-detail' location.slug keeper.uuid as keeper_url %}
+  {% trans "Combine two duplicate member records into one. Memberships, signed documents, game loans and linked account are preserved." as page_subtitle %}
+  {% page_header _("Merge member") subtitle=page_subtitle back_url=keeper_url back_label=keeper.full_name %}
+
+  <div class="max-w-3xl space-y-6">
+    {% if error_message %}
+      <div role="alert" class="rounded-xl border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger">
+        {{ error_message }}
+      </div>
+    {% endif %}
+
+    {# Step 1: pick the second member #}
+    <form method="get" action="{% url 'location-merge-member' location.slug keeper.uuid %}"
+          class="rounded-xl border border-divider bg-surface p-4 space-y-3">
+      <div class="flex flex-wrap items-end gap-3">
+        <div class="min-w-0 flex-1">
+          <label for="merge-with-select" class="block text-xs font-semibold text-content-soft mb-1">
+            {% blocktrans with name=keeper.full_name %}Duplicate record to merge into <strong>{{ name }}</strong>{% endblocktrans %}
+          </label>
+          <select id="merge-with-select" name="with" required
+                  class="w-full rounded-xl border border-divider bg-surface px-4 py-2.5 text-sm text-content focus:outline-none focus:ring-2 focus:ring-focus/20 focus:border-focus">
+            <option value="">{% trans "Choose a member…" %}</option>
+            {% for candidate in other_members %}
+              <option value="{{ candidate.uuid }}"{% if other and candidate.pk == other.pk %} selected{% endif %}>
+                {{ candidate.full_name }}{% if candidate.email %} ({{ candidate.email }}){% endif %}{% if candidate.user_profile %} · @{{ candidate.user_profile.nickname }}{% endif %}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+        {% trans "Compare" as compare_label %}
+        {% button compare_label variant="secondary" %}
+      </div>
+    </form>
+
+    {% if other and preview %}
+      {# Summary cards side by side + swap action #}
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="rounded-xl border border-success/40 bg-surface p-4 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            {% trans "Kept record" as kept_label %}{% badge kept_label "success" %}
+            <a href="{% url 'location-member-detail' location.slug keeper.uuid %}" class="text-xs font-semibold text-link hover:underline">{% trans "Open" %}</a>
+          </div>
+          <p class="text-base font-bold text-content">{{ keeper.full_name }}</p>
+          <p class="text-xs text-content-muted break-words">
+            {% if keeper.email %}{{ keeper.email }}{% else %}{% trans "No email" %}{% endif %}
+            {% if keeper.fiscal_code %} · <span class="font-mono">{{ keeper.fiscal_code }}</span>{% endif %}
+          </p>
+          {% if keeper.user_profile %}
+            <p class="text-xs text-content-soft">
+              {% blocktrans with nick=keeper.user_profile.nickname %}Linked account: <strong>{{ nick }}</strong>{% endblocktrans %}
+            </p>
+          {% endif %}
+        </div>
+
+        <div class="rounded-xl border border-warning/40 bg-surface p-4 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            {% trans "Merged and removed" as dup_label %}{% badge dup_label "warning" %}
+            <a href="{% url 'location-member-detail' location.slug other.uuid %}" class="text-xs font-semibold text-link hover:underline">{% trans "Open" %}</a>
+          </div>
+          <p class="text-base font-bold text-content">{{ other.full_name }}</p>
+          <p class="text-xs text-content-muted break-words">
+            {% if other.email %}{{ other.email }}{% else %}{% trans "No email" %}{% endif %}
+            {% if other.fiscal_code %} · <span class="font-mono">{{ other.fiscal_code }}</span>{% endif %}
+          </p>
+          {% if other.user_profile %}
+            <p class="text-xs text-content-soft">
+              {% blocktrans with nick=other.user_profile.nickname %}Linked account: <strong>{{ nick }}</strong>{% endblocktrans %}
+            </p>
+          {% endif %}
+        </div>
+      </div>
+
+      <div>
+        {% url 'location-merge-member' location.slug other.uuid as swap_base %}
+        {% with keeper_uuid_str=keeper.uuid|stringformat:"s" %}
+          {% with swap_url=swap_base|add:"?with="|add:keeper_uuid_str %}
+            {% trans "Swap kept record" as swap_label %}
+            {% button swap_label url=swap_url variant="secondary" size="sm" icon="arrows" %}
+          {% endwith %}
+        {% endwith %}
+      </div>
+
+      {% if preview.account_conflict %}
+        <div role="alert" class="rounded-xl border border-danger/40 bg-danger-soft p-4 space-y-2 text-sm text-danger">
+          <p class="font-bold">{% trans "Both members are linked to different accounts." %}</p>
+          <p class="text-xs text-content-soft">
+            {% trans "Unlink the wrong account from one of the two member records first, then come back here to merge them." %}
+          </p>
+        </div>
+      {% else %}
+        <form method="post"
+              action="{% url 'location-merge-member' location.slug keeper.uuid %}"
+              data-confirm="{% blocktrans with dup=other.full_name kept=keeper.full_name %}Merge {{ dup }} into {{ kept }}? The duplicate record will be permanently removed.{% endblocktrans %}"
+              data-confirm-label="{% trans 'Merge members' %}"
+              class="space-y-6">
+          {% csrf_token %}
+          <input type="hidden" name="duplicate_uuid" value="{{ other.uuid }}">
+
+          {% if preview.adopted_profile %}
+            <div class="rounded-xl border border-primary/30 bg-primary/5 px-4 py-3 text-xs text-content">
+              {% blocktrans with nick=preview.adopted_profile.nickname %}The linked account <strong>{{ nick }}</strong> will be preserved on the merged member.{% endblocktrans %}
+            </div>
+          {% endif %}
+
+          {% if preview.conflicts %}
+            <section class="rounded-xl border border-divider bg-surface p-4 space-y-4">
+              <div>
+                <h2 class="text-sm font-bold text-content">{% trans "Choose values for conflicting fields" %}</h2>
+                <p class="text-xs text-content-muted mt-0.5">
+                  {% trans "Both records have a different value for these fields. Pick which one to keep." %}
+                </p>
+              </div>
+              <div class="space-y-3">
+                {% for field in preview.conflicts %}
+                  <fieldset class="rounded-lg border border-divider-soft p-3 space-y-2">
+                    <legend class="text-xs font-bold text-content-soft px-1">{{ field.label }}</legend>
+                    <label class="flex items-start gap-2 text-sm text-content cursor-pointer select-none">
+                      <input type="radio" name="field_{{ field.name }}" value="keeper" checked
+                             class="mt-1 h-4 w-4 border-divider text-link focus:ring-focus cursor-pointer">
+                      <span>
+                        <span class="font-semibold">{{ field.keeper_value }}</span>
+                        <span class="text-xs text-content-muted">({% trans "kept record" %})</span>
+                      </span>
+                    </label>
+                    <label class="flex items-start gap-2 text-sm text-content cursor-pointer select-none">
+                      <input type="radio" name="field_{{ field.name }}" value="duplicate"
+                             class="mt-1 h-4 w-4 border-divider text-link focus:ring-focus cursor-pointer">
+                      <span>
+                        <span class="font-semibold">{{ field.duplicate_value }}</span>
+                        <span class="text-xs text-content-muted">({% trans "merged record" %})</span>
+                      </span>
+                    </label>
+                  </fieldset>
+                {% endfor %}
+              </div>
+            </section>
+          {% endif %}
+
+          {% if preview.auto_filled %}
+            <section class="rounded-xl border border-divider bg-surface p-4 space-y-2">
+              <h2 class="text-sm font-bold text-content">{% trans "Fields copied automatically from the merged record" %}</h2>
+              <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2 text-xs">
+                {% for item in preview.auto_filled %}
+                  <div>
+                    <dt class="text-content-muted">{{ item.label }}</dt>
+                    <dd class="font-semibold text-content break-words">{{ item.value }}</dd>
+                  </div>
+                {% endfor %}
+              </dl>
+            </section>
+          {% endif %}
+
+          <section class="rounded-xl border border-divider bg-surface p-4 space-y-2">
+            <h2 class="text-sm font-bold text-content">{% trans "Records transferred to the kept member" %}</h2>
+            <ul class="text-xs text-content-soft space-y-1">
+              <li>{% blocktrans count n=preview.transfers.memberships %}{{ n }} membership period (identical periods are deduplicated){% plural %}{{ n }} membership periods (identical periods are deduplicated){% endblocktrans %}</li>
+              <li>{% blocktrans count n=preview.transfers.signed_documents %}{{ n }} signed document{% plural %}{{ n }} signed documents{% endblocktrans %}</li>
+              <li>{% blocktrans count n=preview.transfers.game_loans %}{{ n }} game loan{% plural %}{{ n }} game loans{% endblocktrans %}</li>
+              <li>{% blocktrans count n=preview.transfers.owned_games %}{{ n }} owned game in the library{% plural %}{{ n }} owned games in the library{% endblocktrans %}</li>
+            </ul>
+          </section>
+
+          <div class="flex flex-wrap gap-3">
+            {% trans "Cancel" as cancel_label %}
+            {% button cancel_label url=keeper_url variant="secondary" %}
+            {% trans "Merge members" as merge_btn_label %}
+            {% trans "Merging…" as merging_label %}
+            {% button merge_btn_label icon="arrows" busy_label=merging_label %}
+          </div>
+        </form>
+      {% endif %}
+    {% endif %}
+  </div>
+{% endblock content %}

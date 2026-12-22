@@ -255,6 +255,64 @@
         {% endif %}
       </div>
     {% endif %}
+
+    {% if has_other_members %}
+      {% url 'location-merge-member' location.slug member.uuid as merge_url %}
+      <section aria-labelledby="member-merge-heading" class="max-w-xl mt-10 rounded-xl border border-divider bg-surface p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="min-w-0 flex-1">
+          <h2 id="member-merge-heading" class="text-sm font-bold text-content">{% trans "Duplicate member?" %}</h2>
+          <p class="mt-0.5 text-xs text-content-muted">
+            {% trans "Merge this record with another member of this location to combine memberships, signed documents and game loans." %}
+          </p>
+        </div>
+        {% trans "Merge with another member" as merge_label %}
+        {% button merge_label url=merge_url variant="secondary" size="sm" icon="arrows" %}
+      </section>
+    {% endif %}
+
+    {% if deletion_summary.can_delete %}
+      {% trans "Delete member" as delete_member_label %}
+      {% trans "Permanently removes this member record, its memberships and any signed documents. Any linked Board-Gamers account is never deleted." as delete_member_text %}
+      {% include "partials/_danger_zone.html" with label=delete_member_label dialog="delete-member-dialog" text=delete_member_text only %}
+
+      <dialog id="delete-member-dialog" aria-labelledby="delete-member-dialog-title"
+              class="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border border-divider bg-surface p-6 text-content shadow-xl backdrop:bg-black/40 backdrop:backdrop-blur-sm">
+        <h2 id="delete-member-dialog-title" class="text-base font-bold text-content mb-1">
+          {% blocktrans with name=member.full_name %}Delete {{ name }}?{% endblocktrans %}
+        </h2>
+        <p class="text-sm text-content-soft mb-3">
+          {% trans "This action cannot be undone. The following records will be affected:" %}
+        </p>
+        <ul class="list-disc pl-5 mb-5 space-y-1 text-xs text-content-muted">
+          {% if deletion_summary.memberships %}
+            <li>{% blocktrans count n=deletion_summary.memberships %}{{ n }} membership period will be deleted{% plural %}{{ n }} membership periods will be deleted{% endblocktrans %}</li>
+          {% endif %}
+          {% if deletion_summary.signed_documents %}
+            <li>{% blocktrans count n=deletion_summary.signed_documents %}{{ n }} signed document PDF will be deleted{% plural %}{{ n }} signed document PDFs will be deleted{% endblocktrans %}</li>
+          {% endif %}
+          {% if deletion_summary.owned_games %}
+            <li>{% blocktrans count n=deletion_summary.owned_games %}{{ n }} game in the library will no longer list this member as owner{% plural %}{{ n }} games in the library will no longer list this member as owner{% endblocktrans %}</li>
+          {% endif %}
+          {% if deletion_summary.linked_nickname %}
+            <li>{% blocktrans with nick=deletion_summary.linked_nickname %}Account <strong>{{ nick }}</strong> will be unlinked (the user account itself is not deleted){% endblocktrans %}</li>
+          {% endif %}
+          {% if not deletion_summary.memberships and not deletion_summary.signed_documents and not deletion_summary.owned_games and not deletion_summary.linked_nickname %}
+            <li>{% trans "No memberships, signed documents or linked account are attached to this record." %}</li>
+          {% endif %}
+        </ul>
+        <form method="post" action="{% url 'location-delete-member' location.slug member.uuid %}" class="flex gap-3">
+          {% csrf_token %}
+          {% trans "Cancel" as cancel_del_label %}
+          {% button cancel_del_label type="button" variant="secondary" label_id="delete-member-cancel" extra_class="flex-1" %}
+          {% trans "Delete member" as confirm_del_label %}
+          {% trans "Deleting…" as deleting_del_label %}
+          {% button confirm_del_label variant="danger" busy_label=deleting_del_label extra_class="flex-1" %}
+        </form>
+      </dialog>
+    {% else %}
+      {% trans "This member still has open game loans. Record their return before deleting." as delete_blocked_text %}
+      {% include "partials/_danger_zone.html" with blocked=delete_blocked_text only %}
+    {% endif %}
   {% endif %}
 
   {# ── Delete membership modal ───────────────────────────────────────── #}
@@ -295,6 +353,18 @@
       });
     });
     [deleteMsCancel, deleteMsBackdrop].forEach(el => el.addEventListener('click', () => deleteMsDialog.classList.add('hidden')));
+
+    const deleteMemberDialog = document.getElementById('delete-member-dialog');
+    const deleteMemberCancelLabel = document.getElementById('delete-member-cancel');
+    const deleteMemberCancel = deleteMemberCancelLabel ? deleteMemberCancelLabel.closest('button') : null;
+    if (deleteMemberDialog) {
+      if (deleteMemberCancel) {
+        deleteMemberCancel.addEventListener('click', () => deleteMemberDialog.close());
+      }
+      deleteMemberDialog.addEventListener('click', (e) => {
+        if (e.target === deleteMemberDialog) deleteMemberDialog.close();
+      });
+    }
 
   </script>
   {% include "partials/intl_tel_input.html" %}

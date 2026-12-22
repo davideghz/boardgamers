@@ -19,8 +19,17 @@
         <img src="{{ location.cover_url }}" alt="{{ location.name }}" class="w-full h-full object-cover">
       </div>
     {% endif %}
-    <div>
-      <h1 class="text-2xl md:text-3xl font-extrabold text-content">{{ location.name }}</h1>
+    <div class="min-w-0">
+      <div class="flex flex-wrap items-center gap-2">
+        <h1 class="text-2xl md:text-3xl font-extrabold text-content">{{ location.name }}</h1>
+        {% if user.is_authenticated %}
+          {% trans "Followed" as followed_label %}
+          <a id="location-following-chip" href="#location-follow"{% if not is_following %} hidden{% endif %}
+             class="{% if not is_following %}hidden{% else %}inline-flex{% endif %} items-center rounded-full text-decoration-none hover:opacity-85 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
+            {% badge followed_label tone="success" %}
+          </a>
+        {% endif %}
+      </div>
       {% if location.city %}
         <p class="flex items-center gap-1 mt-1 text-sm text-content-muted">
           <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" /><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z" /></svg>
@@ -69,11 +78,15 @@
       {% endif %}
 
       {% include "partials/_push_prompt.html" %}
+      <div id="location-inline-push-slot"></div>
 
-      {# ── Follow box (top — only when not following; managers too: following brings the new-table notifications) ── #}
-      {% if not is_following %}
+      <p id="location-follow-feedback" role="status" aria-live="polite" hidden
+         class="rounded-xl border border-success/30 bg-success-soft px-4 py-2.5 text-xs font-semibold text-success"></p>
+
+      {# ── Follow box (top — visible when not following; managers too: following brings the new-table notifications) ── #}
       {% with follow_requested=request.GET.follow %}
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border rounded-xl bg-surface px-5 py-4 {% if follow_requested and user.is_authenticated %}border-primary ring-2 ring-primary/30{% else %}border-divider{% endif %}">
+      <div id="location-follow-top"{% if user.is_authenticated and is_following %} hidden{% endif %}
+           class="{% if user.is_authenticated and is_following %}hidden{% else %}flex{% endif %} flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border rounded-xl bg-surface px-5 py-4 {% if follow_requested and user.is_authenticated and not is_following %}border-primary ring-2 ring-primary/30{% else %}border-divider{% endif %}">
         <div>
           <p class="text-sm font-semibold text-content">{% trans "Follow" %} {{ location.name }}</p>
           {% if user.is_authenticated %}
@@ -84,21 +97,22 @@
         </div>
         <div class="flex items-center gap-3 sm:flex-shrink-0">
           {% if user.is_authenticated %}
-          <form method="post" action="{% url 'follow-location' slug=location.slug %}" class="w-full sm:w-auto">
+          <form method="post" action="{% url 'follow-location' slug=location.slug %}" data-follow-form class="w-full sm:w-auto">
             {% csrf_token %}
-            <button type="submit"{% if follow_requested %} autofocus{% endif %}
-                    class="w-full sm:w-auto flex items-center justify-center gap-1.5 border rounded-full px-3 py-2.5 text-sm font-semibold transition-colors border-divider text-content-soft hover:bg-surface-alt">
-              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4">
+            <input type="hidden" name="action" value="follow">
+            <button type="submit"{% if follow_requested and not is_following %} autofocus{% endif %}
+                    class="w-full sm:w-auto flex items-center justify-center gap-1.5 border rounded-full px-3 py-2.5 text-sm font-semibold transition-colors border-divider text-content-soft hover:bg-surface-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-50">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z" />
               </svg>
               {% trans "Follow" %}
             </button>
           </form>
           {% else %}
-          {# Following is a POST: after logging in the visitor lands back here, with the box highlighted #}
+          {# Following is completed automatically on login/signup when coming from this link #}
           <a href="{% url 'login' %}?next={{ request.path|urlencode }}%3Ffollow%3D1"
-             class="w-full sm:w-auto flex items-center justify-center gap-1.5 border rounded-full px-3 py-2.5 text-sm font-semibold transition-colors border-divider text-content-soft hover:bg-surface-alt text-decoration-none">
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4">
+             class="w-full sm:w-auto flex items-center justify-center gap-1.5 border rounded-full px-3 py-2.5 text-sm font-semibold transition-colors border-divider text-content-soft hover:bg-surface-alt text-decoration-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4" aria-hidden="true">
               <path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z" />
             </svg>
             {% trans "Log in to follow" %}
@@ -107,7 +121,6 @@
         </div>
       </div>
       {% endwith %}
-      {% endif %}
 
       {# ── Informazioni ────────────────────────────────── #}
       <section>
@@ -232,25 +245,27 @@
       </section>
       {% endif %}
 
-      {# ── Follow box (bottom — only when following) ───── #}
-      {% if user.is_authenticated and is_following %}
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border border-divider rounded-xl bg-surface px-5 py-4">
+      {# ── Follow box (bottom — visible when following) ───── #}
+      {% if user.is_authenticated %}
+      <div id="location-follow"{% if not is_following %} hidden{% endif %}
+           class="{% if not is_following %}hidden{% else %}flex{% endif %} flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border border-divider rounded-xl bg-surface px-5 py-4">
         <div>
           <p class="text-sm font-semibold text-content">{% trans "You follow this location" %}</p>
           <p class="text-xs text-content-muted">{% trans "Its new activities will appear on your homepage." %}</p>
         </div>
         <div class="flex items-center gap-3 sm:flex-shrink-0">
           <span class="text-xs text-content-muted hidden sm:inline">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-3.5 h-3.5 text-danger inline -mt-0.5">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-3.5 h-3.5 text-danger inline -mt-0.5" aria-hidden="true">
               <path d="M11.645 20.91l-.007-.003-.022-.012a15.247 15.247 0 0 1-.383-.218 25.18 25.18 0 0 1-4.244-3.17C4.688 15.36 2.25 12.174 2.25 8.25 2.25 5.322 4.714 3 7.688 3A5.5 5.5 0 0 1 12 5.052 5.5 5.5 0 0 1 16.313 3c2.973 0 5.437 2.322 5.437 5.25 0 3.925-2.438 7.111-4.739 9.256a25.175 25.175 0 0 1-4.244 3.17 15.247 15.247 0 0 1-.383.218l-.022.012-.007.003-.003.001a.752.752 0 0 1-.704 0l-.003-.001Z" />
             </svg>
-            {{ followers_count }}
+            <span data-followers-count>{{ followers_count }}</span>
           </span>
-          <form method="post" action="{% url 'follow-location' slug=location.slug %}" class="w-full sm:w-auto">
+          <form method="post" action="{% url 'follow-location' slug=location.slug %}" data-follow-form class="w-full sm:w-auto">
             {% csrf_token %}
+            <input type="hidden" name="action" value="unfollow">
             <button type="submit"
-                    class="w-full sm:w-auto flex items-center justify-center gap-1.5 border rounded-full px-3 py-2.5 text-sm font-semibold transition-colors border-danger/30 text-danger hover:bg-danger-soft">
-              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4">
+                    class="w-full sm:w-auto flex items-center justify-center gap-1.5 border rounded-full px-3 py-2.5 text-sm font-semibold transition-colors border-danger/30 text-danger hover:bg-danger-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-50">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z" />
               </svg>
               {% trans "Unfollow" %}
@@ -286,6 +301,11 @@
         {% if not is_manager %}
           <div class="flex flex-col gap-2">
             {% include "locations/_location_actions.html" with location=location is_manager=False is_active_member=is_active_member has_pending_membership=has_pending_membership hide_membership=membership only %}
+            {% if location.enable_membership and not membership and not claimable_member %}
+              <p class="text-center text-xs text-content-muted">
+                {% trans "Already a member in person? Send a request to link your account." %}
+              </p>
+            {% endif %}
           </div>
         {% endif %}
 
@@ -434,6 +454,132 @@
 
 
 
+
+{% block extrabodyjs %}
+  {% if user.is_authenticated %}
+  <script>
+    (function () {
+      const forms = document.querySelectorAll('form[data-follow-form]');
+      if (!forms.length) return;
+      const topBox = document.getElementById('location-follow-top');
+      const bottomBox = document.getElementById('location-follow');
+      const headerChip = document.getElementById('location-following-chip');
+      const feedbackEl = document.getElementById('location-follow-feedback');
+      const pushSlot = document.getElementById('location-inline-push-slot');
+      const hasVapid = {% if vapid_public_key %}true{% else %}false{% endif %};
+
+      function mountInlinePushPrompt() {
+        if (!hasVapid || !pushSlot || pushSlot.childElementCount) return;
+        if (document.getElementById('push-soft-prompt')) return;
+        if (!('Notification' in window) || Notification.permission !== 'default') return;
+        if (!window.ensurePushSubscription) return;
+        try {
+          if (localStorage.getItem('bg:pushPromptDismissed') === '1') return;
+        } catch (e) {}
+
+        const section = document.createElement('section');
+        section.setAttribute('aria-labelledby', 'inline-push-title');
+        section.className = 'flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-xl border border-divider bg-surface p-4';
+
+        const left = document.createElement('div');
+        left.className = 'min-w-0';
+        const title = document.createElement('h2');
+        title.id = 'inline-push-title';
+        title.className = 'text-sm font-bold text-content';
+        title.textContent = '{% trans "Get notified on this device"|escapejs %}';
+        const text = document.createElement('p');
+        text.className = 'mt-0.5 text-xs text-content-muted';
+        text.textContent = '{% trans "Turn on push notifications to hear right away about new tables, events and membership updates."|escapejs %}';
+        left.append(title, text);
+
+        const actions = document.createElement('div');
+        actions.className = 'flex items-center gap-2 sm:flex-shrink-0';
+        const enableBtn = document.createElement('button');
+        enableBtn.type = 'button';
+        enableBtn.className = 'inline-flex items-center justify-center rounded-full bg-primary px-3.5 py-2 text-xs font-bold text-primary-foreground hover:bg-primary/90 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-40';
+        enableBtn.textContent = '{% trans "Enable notifications"|escapejs %}';
+        const dismissBtn = document.createElement('button');
+        dismissBtn.type = 'button';
+        dismissBtn.className = 'inline-flex items-center justify-center rounded-full border border-divider bg-surface px-3.5 py-2 text-xs font-semibold text-content-soft hover:bg-surface-alt transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus';
+        dismissBtn.textContent = '{% trans "Not now"|escapejs %}';
+        actions.append(enableBtn, dismissBtn);
+
+        section.append(left, actions);
+        pushSlot.appendChild(section);
+
+        dismissBtn.addEventListener('click', function () {
+          section.hidden = true;
+          try { localStorage.setItem('bg:pushPromptDismissed', '1'); } catch (e) {}
+        });
+        enableBtn.addEventListener('click', async function () {
+          enableBtn.disabled = true;
+          const result = await window.ensurePushSubscription({ force: true });
+          if (result === 'subscribed') {
+            text.textContent = '{% trans "Push notifications are active on this device."|escapejs %}';
+            text.className = 'mt-0.5 text-xs font-semibold text-success';
+            enableBtn.hidden = true;
+            dismissBtn.hidden = true;
+          } else if (result === 'denied') {
+            section.hidden = true;
+          } else {
+            enableBtn.disabled = false;
+          }
+        });
+      }
+
+      forms.forEach(function (form) {
+        form.addEventListener('submit', async function (event) {
+          event.preventDefault();
+          const actionUrl = form.getAttribute('action');
+          const submitBtn = form.querySelector('button[type="submit"]');
+          if (submitBtn) submitBtn.disabled = true;
+          try {
+            const resp = await fetch(actionUrl, {
+              method: 'POST',
+              body: new FormData(form),
+              headers: {
+                'Accept': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+              },
+              credentials: 'same-origin',
+            });
+            if (!resp.ok) {
+              HTMLFormElement.prototype.submit.call(form);
+              return;
+            }
+            const data = await resp.json();
+            function setVisible(el, visible, displayClass) {
+              if (!el) return;
+              el.hidden = !visible;
+              el.classList.toggle('hidden', !visible);
+              if (displayClass) el.classList.toggle(displayClass, visible);
+            }
+            setVisible(topBox, !data.following, 'flex');
+            setVisible(bottomBox, Boolean(data.following), 'flex');
+            setVisible(headerChip, Boolean(data.following), 'inline-flex');
+            document.querySelectorAll('[data-followers-count]').forEach(function (el) {
+              el.textContent = String(data.followers_count);
+            });
+            document.querySelectorAll('[data-followers-pill]').forEach(function (el) {
+              el.hidden = !data.followers_count;
+              if (data.followers_label) el.textContent = data.followers_label;
+            });
+            if (feedbackEl && data.message) {
+              feedbackEl.textContent = data.message;
+              feedbackEl.hidden = false;
+            }
+            if (data.prompt_push) mountInlinePushPrompt();
+          } catch (err) {
+            HTMLFormElement.prototype.submit.call(form);
+          } finally {
+            if (submitBtn) submitBtn.disabled = false;
+          }
+        });
+      });
+    })();
+  </script>
+  {% endif %}
+{% endblock %}
 
 {% block jsonld %}
   <script type="application/ld+json">{{ location_jsonld|jsonld }}</script>
