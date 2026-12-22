@@ -199,8 +199,11 @@ class EventOverlapTest(EventRulesTestCase):
         self.assertContains(self.get('player', self.create_url()), italian(
             'Only the members create tables in the event: yours stays out of its program.'))
 
-    def test_the_managers_get_no_notice(self):
-        self.assertNotContains(self.get('manager', self.create_url()), 'id="event-overlap"')
+    def test_the_managers_are_told_too(self):
+        self.set_rules(ANYONE, MANAGERS)
+        response = self.get('manager', self.create_url())
+        self.assertContains(response, f'data-start="{self.day}T20:00" data-end="{self.day}T23:30" hidden')
+        self.assertContains(response, reverse('event-table-create', args=[self.event.slug]) + f'?date={self.day}')
 
     def test_the_table_is_created_all_the_same(self):
         self.set_rules(ANYONE, MANAGERS)

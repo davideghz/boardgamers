@@ -210,8 +210,8 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
   other's setting. Both are «Come l'associazione» unless the event chooses otherwise, and follow it live:
   read `Event.table_creation_rule` and `table_join_rule` (or the `*_access`), never the fields. The table
   staff creates and joins them whatever the choice; who can't join the tables doesn't create them either. A table
-  created outside an event of the same hours at the location only gets a notice, never a block, and the
-  managers none (`services/event_overlaps.py`, `tables/_event_overlap.html`). With none yet, «Tavoli» and the
+  created outside an event of the same hours at the location only gets a notice, never a block, for the
+  managers too (`services/event_overlaps.py`, `tables/_event_overlap.html`). With none yet, «Tavoli» and the
   program say who creates them, with the way to it for the viewer who may (`events/_no_tables.html`,
   a compact `empty_state`: no tables yet is a normal state). The reminder «Evento senza tavoli»
   (`events_without_tables`) is only for the events whose tables only the managers (and the table

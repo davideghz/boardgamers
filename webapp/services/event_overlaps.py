@@ -4,16 +4,14 @@ import datetime
 
 from django.utils import timezone
 
-from webapp.models import Event, EventDate, LocationPerm
+from webapp.models import Event, EventDate
 
 
 def event_hours(location, user_profile):
     """The days still to come of the location's published events held there that have tables, each
     with its `start` and `end` and, as `access`, whether `user_profile` may create tables in the event.
-    A closing time not after the opening is the next day's; a day without hours is taken whole. None
-    for the location's managers, who know their events."""
-    if location.has_permission(user_profile, LocationPerm.ACTIVITIES):
-        return []
+    A closing time not after the opening is the next day's; a day without hours is taken whole. For
+    the location's managers too: they create most tables, and may forget the event as anyone."""
     days = list(EventDate.objects.filter(
         date__gte=timezone.localdate() - datetime.timedelta(days=1),  # last night's, past midnight
         event__organizer_location=location, event__venue_location=location,
