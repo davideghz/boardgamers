@@ -1380,13 +1380,18 @@ class LocationMembersCSVImportView(LoginRequiredMixin, View):
 
     @staticmethod
     def preview_context(request, location, *, upload_form=None, confirm_form=None, preview=None,
-                        checked_link_rows=None):
+                        checked_link_rows=None, possible_duplicate_actions=None):
         if checked_link_rows is None and preview is not None:
             # A username match is only a hint: the manager ticks it, a verified email starts ticked
             checked_link_rows = {
                 row['index'] for row in preview['rows']
                 if row.get('proposed_link') and row['proposed_link']['reason'] == 'verified_email'
             }
+        actions = possible_duplicate_actions or {}
+        if preview is not None:
+            for row in preview['rows']:
+                if row['outcome'] == 'possible_duplicate':
+                    row['selected_action'] = actions.get(row['index'], 'skip')
         return {
             'location': location,
             'upload_form': upload_form or LocationMembersCSVUploadForm(),
@@ -1466,14 +1471,24 @@ class LocationMembersCSVImportConfirmView(LoginRequiredMixin, View):
 
         confirm_form = LocationMembersCSVConfirmForm(request.POST)
         approved_link_rows = {int(v) for v in request.POST.getlist('link_rows') if v.isdigit()}
+        possible_duplicate_actions = {
+            row['index']: request.POST.get(f"possible_dup_{row['index']}", 'skip')
+            for row in preview['rows']
+            if row['outcome'] == 'possible_duplicate'
+        }
         if not confirm_form.is_valid():
-            return render_preview(confirm_form, checked_link_rows=approved_link_rows)
+            return render_preview(
+                confirm_form,
+                checked_link_rows=approved_link_rows,
+                possible_duplicate_actions=possible_duplicate_actions,
+            )
 
         summary = members_csv.apply_members_csv_import(
             location,
             preview,
             manager_profile=profile,
             approved_link_rows=approved_link_rows,
+            possible_duplicate_actions=possible_duplicate_actions,
             default_membership=confirm_form.default_membership(),
         )
         request.session[members_csv.SESSION_APPLIED_IMPORTS_KEY] = \
@@ -1496,7 +1511,10 @@ class LocationMembersCSVImportConfirmView(LoginRequiredMixin, View):
         else:
             messages.info(request, _("Import completed: no changes were made."))
 
-        skipped = summary['skipped_errors'] + summary['skipped_duplicates'] + summary['skipped_conflicts']
+        skipped = (
+            summary['skipped_errors'] + summary['skipped_duplicates']
+            + summary['skipped_possible_duplicates'] + summary['skipped_conflicts']
+        )
         if skipped:
             messages.warning(
                 request,

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 17:22+0100\n"
+"POT-Creation-Date: 2026-12-22 10:37+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -5330,9 +5330,9 @@ msgid ""
 "Your account is already linked to a member record at <strong>%(location)s</"
 "strong>. Contact the association managers if you have a duplicate record."
 msgstr ""
-"Il tuo account è già collegato a una scheda socio presso <strong>"
-"%(location)s</strong>. Contatta i gestori dell’associazione se hai una "
-"scheda duplicata."
+"Il tuo account è già collegato a una scheda socio presso "
+"<strong>%(location)s</strong>. Contatta i gestori dell’associazione se hai "
+"una scheda duplicata."
 
 msgid "Invalid or expired invitation"
 msgstr "Invito non valido o scaduto"
@@ -6034,7 +6034,8 @@ msgid "Sending…"
 msgstr "Invio in corso…"
 
 msgid "Add an email address above and save to send an invitation."
-msgstr "Aggiungi un indirizzo email qui sopra e salva per poter inviare un invito."
+msgstr ""
+"Aggiungi un indirizzo email qui sopra e salva per poter inviare un invito."
 
 #, python-format
 msgid ""
@@ -6045,7 +6046,9 @@ msgstr ""
 "subito se aggiorni l’indirizzo email)."
 
 msgid "Daily invitation limit reached for this location. Try again tomorrow."
-msgstr "Limite giornaliero di inviti raggiunto per questa associazione. Riprova domani."
+msgstr ""
+"Limite giornaliero di inviti raggiunto per questa associazione. Riprova "
+"domani."
 
 msgid "Membership history"
 msgstr "Storico delle adesioni"
@@ -6270,6 +6273,12 @@ msgstr "Nuovo"
 msgid "Update"
 msgstr "Aggiorna"
 
+msgid "Possible duplicates"
+msgstr "Possibili duplicati"
+
+msgid "Possible duplicates (review)"
+msgstr "Possibili duplicati (da verificare)"
+
 msgid "Skipped duplicates"
 msgstr "Duplicati saltati"
 
@@ -6278,6 +6287,9 @@ msgstr "Errori"
 
 msgid "Filter by name, email, fiscal code…"
 msgstr "Filtra per nome, email, codice fiscale…"
+
+msgid "Possible duplicate"
+msgstr "Possibile duplicato"
 
 msgid "Duplicate (skipped)"
 msgstr "Duplicato (saltato)"
@@ -6292,9 +6304,47 @@ msgstr ""
 "Aggiorna il socio esistente <strong>%(name)s</strong> (solo i campi non "
 "vuoti)."
 
+msgid "Matched via linked account email."
+msgstr "Trovato tramite l’email dell’account collegato."
+
+msgid "Matched via linked account username."
+msgstr "Trovato tramite lo username dell’account collegato."
+
 #, python-format
 msgid "Already linked to <strong>%(nick)s</strong>."
 msgstr "Già collegato a <strong>%(nick)s</strong>."
+
+msgid ""
+"Same username as an existing member, with a different name. Choose how to "
+"handle it:"
+msgstr ""
+"Stesso username di un socio già presente, ma con un nome diverso. Scegli "
+"come procedere:"
+
+msgid ""
+"Same name as an existing member or another row in the file, with different "
+"or missing email. Choose how to handle it:"
+msgstr ""
+"Stesso nome e cognome di un socio già presente o di un’altra riga del file, "
+"con email diversa o mancante. Scegli come procedere:"
+
+#, python-format
+msgid "Same name as line #%(line)s (%(name)s)"
+msgstr "Stesso nome della riga #%(line)s (%(name)s)"
+
+#, python-format
+msgid "Action for %(name)s"
+msgstr "Azione per %(name)s"
+
+msgid "Skip this row"
+msgstr "Salta questa riga"
+
+#, python-format
+msgid "Update existing member <strong>%(name)s</strong>"
+msgstr "Aggiorna il socio esistente <strong>%(name)s</strong>"
+
+msgid "Import anyway as a new member"
+msgstr "Importa comunque come nuovo socio"
 
 #, python-format
 msgid ""
@@ -6389,6 +6439,14 @@ msgid ""
 msgstr ""
 "Le righe con errori o duplicati vengono saltate. Durante l’importazione non "
 "vengono inviate email né notifiche."
+
+#, python-brace-format
+msgid "Confirm import ({n} member)"
+msgstr "Conferma importazione ({n} socio)"
+
+#, python-brace-format
+msgid "Confirm import ({n} members)"
+msgstr "Conferma importazione ({n} soci)"
 
 msgid ""
 "Control whether visitors can request a membership from your location page."
