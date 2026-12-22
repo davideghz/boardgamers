@@ -1,3 +1,5 @@
+from unittest.mock import patch
+
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, connection, transaction
 from django.db.migrations.executor import MigrationExecutor
@@ -6,8 +8,11 @@ from django.urls import reverse
 
 from webapp.factories import LocationFactory, SuperUserFactory, UserProfileFactory
 from webapp.models import (
-    ALL_LOCATION_PERMS, Event, Location, LocationManager, LocationPerm,
+    ALL_LOCATION_PERMS, Event, Location, LocationManager, LocationPerm, Member, Membership, Notification,
+    SignedMembershipDocument,
 )
+from webapp.services.member_documents import _notify_managers
+from webapp.services.memberships import notify_membership_request
 from webapp.services.profile_merge import merge_accounts
 
 
@@ -159,6 +164,18 @@ class LocationPermissionAPITests(TestCase):
             {self.full_manager.pk, self.members_staff.pk},
         )
 
+    def test_only_members_staff_hear_about_members(self):
+        expected = {self.owner.pk, self.full_manager.pk, self.members_staff.pk}
+        member = Member.objects.create(location=self.location, first_name='Ada', last_name='Rossi')
+        membership = Membership.objects.create(member=member, status=Membership.PENDING)
+        with patch('webapp.emails.send_notification_membership_request'):
+            notify_membership_request(membership)
+        self.assertEqual(
+            set(Notification.objects.filter(member=member).values_list('recipient_id', flat=True)), expected)
+        with patch('webapp.emails.send_notification_document_signed') as send:
+            _notify_managers(SignedMembershipDocument(member=member))
+        self.assertEqual({call.args[0].pk for call in send.call_args_list}, expected)
+
     def test_managed_by_with_and_without_perm(self):
         other_location = LocationFactory(creator=self.outsider)
         self.assertEqual(list(Location.managed_by(self.library_staff)), [self.location])
@@ -173,6 +190,39 @@ class LocationPermissionAPITests(TestCase):
         self.assertIn(self.location, Location.event_creation_locations(self.full_manager.user))
         self.assertNotIn(self.location, Location.table_creation_locations(self.library_staff.user))
         self.assertNotIn(self.location, Location.event_creation_locations(self.library_staff.user))
+
+
+class PromoteStaffTests(TestCase):
+    """A staff member made a manager becomes a full one, with no areas left from the old role."""
+
+    def setUp(self):
+        self.owner = UserProfileFactory()
+        self.staff = UserProfileFactory()
+        self.location = LocationFactory(creator=self.owner)
+        self.client.force_login(self.owner.user)
+
+    def make_staff(self, profile):
+        LocationManager.objects.create(
+            location=self.location, user_profile=profile, is_full_manager=False, can_manage_library=True)
+
+    def assert_full_manager(self, profile):
+        role = LocationManager.objects.get(location=self.location, user_profile=profile)
+        self.assertTrue(role.is_full_manager)
+        self.assertFalse(role.can_manage_library)
+
+    def test_adding_a_staff_member_as_manager_promotes_them(self):
+        self.make_staff(self.staff)
+        self.client.post(reverse('location-add-manager', args=[self.location.slug]), {'manager': self.staff.pk})
+        self.assert_full_manager(self.staff)
+
+    def test_the_old_owner_stays_as_a_full_manager(self):
+        self.make_staff(self.owner)
+        new_owner = UserProfileFactory()
+        self.client.post(reverse('location-transfer-ownership', args=[self.location.slug]),
+                         {'new_owner': new_owner.pk, 'add_as_manager': 'on'})
+        self.location.refresh_from_db()
+        self.assertEqual(self.location.creator, new_owner)
+        self.assert_full_manager(self.owner)
 
 
 class EventActivitiesDelegationTests(TestCase):

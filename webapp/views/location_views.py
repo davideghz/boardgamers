@@ -591,7 +591,7 @@ class AddLocationManagerView(LoginRequiredMixin, View):
                 return redirect('location-manage-managers', slug=location.slug)
 
             # Add manager
-            location.managers.add(manager)
+            location.set_full_manager(manager)
             messages.success(request, f"{manager.nickname} has been added as a manager.")
         except UserProfile.DoesNotExist:
             messages.error(request, "User not found.")
@@ -659,7 +659,7 @@ class TransferOwnershipView(LoginRequiredMixin, View):
             # Optionally add old owner as manager
             add_old_owner_as_manager = request.POST.get('add_as_manager') == 'on'
             if add_old_owner_as_manager:
-                location.managers.add(old_owner)
+                location.set_full_manager(old_owner)
 
             location.save()
             messages.success(request, f"Ownership transferred to {new_owner.nickname}.")
