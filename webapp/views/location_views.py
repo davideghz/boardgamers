@@ -548,20 +548,51 @@ class FollowLocationView(LoginRequiredMixin, View):
     def post(request, *args, **kwargs):
         location = get_object_or_404(Location, slug=kwargs['slug'])
         profile = request.user.user_profile
+        action = request.POST.get('action')
 
-        follow, created = LocationFollower.objects.get_or_create(
-            user_profile=profile, location=location
-        )
-
-        if created:
-            # Nuovo follow
-            request.session['prompt_push'] = True
-            messages.success(request, _("You are now following %(name)s.") % {'name': location.name})
+        if action == 'follow':
+            _follow, created = LocationFollower.objects.get_or_create(
+                user_profile=profile, location=location,
+            )
+            is_following = True
+        elif action == 'unfollow':
+            LocationFollower.objects.filter(user_profile=profile, location=location).delete()
+            created = False
+            is_following = False
         else:
-            # Già seguiva → unfollow
-            follow.delete()
-            messages.success(request, _("You no longer follow %(name)s.") % {'name': location.name})
+            follow, created = LocationFollower.objects.get_or_create(
+                user_profile=profile, location=location,
+            )
+            if created:
+                is_following = True
+            else:
+                follow.delete()
+                is_following = False
 
+        if is_following:
+            feedback = gettext("You are now following %(name)s.") % {'name': location.name}
+        else:
+            feedback = gettext("You no longer follow %(name)s.") % {'name': location.name}
+
+        wants_json = (
+            'application/json' in request.headers.get('Accept', '')
+            or request.headers.get('X-Requested-With') == 'XMLHttpRequest'
+        )
+        if wants_json:
+            followers_count = location.followers.count()
+            return JsonResponse({
+                'following': is_following,
+                'followers_count': followers_count,
+                'followers_label': ngettext(
+                    '%(n)s follower', '%(n)s followers', followers_count
+                ) % {'n': followers_count},
+                'message': feedback,
+                'prompt_push': bool(is_following and created),
+            })
+
+        if is_following and created:
+            request.session['prompt_push'] = True
+        messages.success(request, feedback)
         return redirect('location-detail', slug=location.slug)
 
 
@@ -672,11 +703,13 @@ class TransferOwnershipView(LoginRequiredMixin, View):
 # ---- Member Management Views ----
 
 def _annotate_current_membership(members):
-    """Attach `current_membership_pk`: the active membership (end_date >= today), else the latest."""
+    """Attach `current_membership_pk`, as `Member.current_membership`: the active membership
+    (end_date >= today), else a pending request, else the latest."""
     memberships = Membership.objects.filter(member=OuterRef('pk')).order_by('-created_at')
     current = Coalesce(
         Subquery(memberships.filter(
             status=Membership.ACTIVE, end_date__gte=date.today()).values('pk')[:1]),
+        Subquery(memberships.filter(status=Membership.PENDING).values('pk')[:1]),
         Subquery(memberships.values('pk')[:1]),
     )
     return members.annotate(current_membership_pk=current)
@@ -765,6 +798,7 @@ class LocationManageMembersView(LoginRequiredMixin, generic.DetailView):
         if only_unsigned:
             members = _members_needing_signed_document(members)
 
+        duplicate_groups_count = len(memberships_service.find_possible_duplicate_member_groups(location))
         paginator = Paginator(members.order_by('last_name', 'first_name', 'pk'), self.paginate_by)
         page_obj = paginator.get_page(self.request.GET.get('page'))
         context.update({
@@ -777,6 +811,7 @@ class LocationManageMembersView(LoginRequiredMixin, generic.DetailView):
             'status': status,
             'statuses': statuses,
             'pending_count': pending_count,
+            'duplicate_groups_count': duplicate_groups_count,
             'is_filtered': bool(q or only_unsigned),
             'has_members': base_members.exists(),
             'has_documents': has_documents,
@@ -925,6 +960,8 @@ class MemberDetailEditView(LoginRequiredMixin, View):
             'form': form,
             'memberships': memberships,
             'membership_forms': membership_forms,
+            'deletion_summary': memberships_service.member_deletion_summary(member),
+            'has_other_members': location.members.exclude(pk=member.pk).exists(),
             **_member_documents_context(member),
             **_member_invite_context(location, member),
             'meta': Meta(
@@ -962,12 +999,163 @@ class MemberDetailEditView(LoginRequiredMixin, View):
             'form': form,
             'memberships': memberships,
             'membership_forms': membership_forms,
+            'deletion_summary': memberships_service.member_deletion_summary(member),
+            'has_other_members': location.members.exclude(pk=member.pk).exists(),
             **_member_documents_context(member),
             **_member_invite_context(location, member),
             'meta': Meta(
                 title=_("Member – %(name)s") % {'name': member.full_name},
             ),
         })
+
+
+class DeleteMemberView(LoginRequiredMixin, View):
+    """Safely delete a member record of a location (POST only, blocked while loans are open)."""
+
+    def post(self, request, slug, member_uuid):
+        location = get_object_or_404(Location, slug=slug)
+        _check_location_manager(request, location)
+        member = get_object_or_404(Member, uuid=member_uuid, location=location)
+        summary = memberships_service.member_deletion_summary(member)
+        if not summary['can_delete']:
+            messages.error(
+                request,
+                _("This member cannot be deleted while they still have open game loans."),
+                extra_tags='danger',
+            )
+            return redirect('location-member-detail', slug=location.slug, member_uuid=member.uuid)
+
+        full_name = member.full_name
+
+        def delete_signed_pdfs():
+            for pdf in signed_pdfs:
+                try:
+                    pdf.storage.delete(pdf.name)
+                except Exception:
+                    # No row points to the file any more: its name in the log is the way to find it
+                    logger.exception('Could not delete the signed document %s of a deleted member', pdf.name)
+
+        try:
+            with transaction.atomic():
+                # Locked: no document is signed meanwhile
+                member = get_object_or_404(Member.objects.select_for_update(), pk=member.pk)
+                signed_pdfs = [signed.pdf for signed in member.signed_documents.all() if signed.pdf]
+                member.delete()
+                transaction.on_commit(delete_signed_pdfs)
+        except RestrictedError:
+            messages.error(
+                request,
+                _("This member cannot be deleted while they still have open game loans."),
+                extra_tags='danger',
+            )
+            return redirect('location-member-detail', slug=location.slug, member_uuid=member.uuid)
+
+        messages.success(request, _("Member %(name)s deleted.") % {'name': full_name})
+        return redirect('location-manage-members', slug=location.slug)
+
+
+class LocationManageMemberDuplicatesView(LoginRequiredMixin, View):
+    """List groups of existing members in a location that may be duplicates."""
+
+    template_name = 'locations/location_manage_member_duplicates.html'
+
+    def get(self, request, slug):
+        location = get_object_or_404(Location, slug=slug)
+        _check_location_manager(request, location)
+        groups = memberships_service.find_possible_duplicate_member_groups(location)
+        return render(request, self.template_name, {
+            'location': location,
+            'groups': groups,
+            'meta': Meta(title=_("Possible duplicate members – %(name)s") % {'name': location.name}),
+        })
+
+
+class MergeMemberView(LoginRequiredMixin, View):
+    """Compare and merge another member record of the same location into `member_uuid`."""
+
+    template_name = 'locations/location_manage_member_merge.html'
+
+    def _resolve_other(self, location, keeper, raw_uuid):
+        if not raw_uuid:
+            return None
+        try:
+            parsed = uuid.UUID(str(raw_uuid))
+        except ValueError:
+            return None
+        if parsed == keeper.uuid:
+            return None
+        return (
+            Member.objects
+            .select_related('user_profile__user')
+            .filter(location=location, uuid=parsed)
+            .first()
+        )
+
+    def _render(self, request, location, keeper, other=None, *, error_message=''):
+        other_members = (
+            location.members
+            .exclude(pk=keeper.pk)
+            .select_related('user_profile__user')
+            .order_by('last_name', 'first_name', 'pk')
+        )
+        preview = memberships_service.member_merge_preview(keeper, other) if other is not None else None
+        return render(request, self.template_name, {
+            'location': location,
+            'keeper': keeper,
+            'other': other,
+            'other_members': other_members,
+            'preview': preview,
+            'error_message': error_message,
+            'meta': Meta(title=_("Merge member – %(name)s") % {'name': keeper.full_name}),
+        })
+
+    def get(self, request, slug, member_uuid):
+        location = get_object_or_404(Location, slug=slug)
+        _check_location_manager(request, location)
+        keeper = get_object_or_404(
+            Member.objects.select_related('user_profile__user'),
+            uuid=member_uuid,
+            location=location,
+        )
+        other = self._resolve_other(location, keeper, request.GET.get('with', '').strip())
+        return self._render(request, location, keeper, other)
+
+    def post(self, request, slug, member_uuid):
+        location = get_object_or_404(Location, slug=slug)
+        _check_location_manager(request, location)
+        keeper = get_object_or_404(
+            Member.objects.select_related('user_profile__user'),
+            uuid=member_uuid,
+            location=location,
+        )
+        other = self._resolve_other(location, keeper, request.POST.get('duplicate_uuid', '').strip())
+        if other is None:
+            messages.error(request, _("Select another member of this location to merge."), extra_tags='danger')
+            return redirect('location-merge-member', slug=location.slug, member_uuid=keeper.uuid)
+
+        field_sources = {}
+        for field_name in Member.PERSONAL_DATA_FIELDS:
+            choice = request.POST.get(f'field_{field_name}')
+            if choice in ('keeper', 'duplicate'):
+                field_sources[field_name] = choice
+
+        other_name = other.full_name
+        try:
+            merged = memberships_service.merge_members(
+                keeper.pk,
+                other.pk,
+                location=location,
+                field_sources=field_sources,
+            )
+        except ValidationError as exc:
+            error_text = exc.messages[0] if getattr(exc, 'messages', None) else str(exc)
+            return self._render(request, location, keeper, other, error_message=error_text)
+
+        messages.success(
+            request,
+            _("Merged %(duplicate)s into %(keeper)s.") % {'duplicate': other_name, 'keeper': merged.full_name},
+        )
+        return redirect('location-member-detail', slug=location.slug, member_uuid=merged.uuid)
 
 
 class SendMemberInviteView(LoginRequiredMixin, View):
@@ -1380,13 +1568,18 @@ class LocationMembersCSVImportView(LoginRequiredMixin, View):
 
     @staticmethod
     def preview_context(request, location, *, upload_form=None, confirm_form=None, preview=None,
-                        checked_link_rows=None):
+                        checked_link_rows=None, possible_duplicate_actions=None):
         if checked_link_rows is None and preview is not None:
             # A username match is only a hint: the manager ticks it, a verified email starts ticked
             checked_link_rows = {
                 row['index'] for row in preview['rows']
                 if row.get('proposed_link') and row['proposed_link']['reason'] == 'verified_email'
             }
+        actions = possible_duplicate_actions or {}
+        if preview is not None:
+            for row in preview['rows']:
+                if row['outcome'] == 'possible_duplicate':
+                    row['selected_action'] = actions.get(row['index'], 'skip')
         return {
             'location': location,
             'upload_form': upload_form or LocationMembersCSVUploadForm(),
@@ -1466,14 +1659,24 @@ class LocationMembersCSVImportConfirmView(LoginRequiredMixin, View):
 
         confirm_form = LocationMembersCSVConfirmForm(request.POST)
         approved_link_rows = {int(v) for v in request.POST.getlist('link_rows') if v.isdigit()}
+        possible_duplicate_actions = {
+            row['index']: request.POST.get(f"possible_dup_{row['index']}", 'skip')
+            for row in preview['rows']
+            if row['outcome'] == 'possible_duplicate'
+        }
         if not confirm_form.is_valid():
-            return render_preview(confirm_form, checked_link_rows=approved_link_rows)
+            return render_preview(
+                confirm_form,
+                checked_link_rows=approved_link_rows,
+                possible_duplicate_actions=possible_duplicate_actions,
+            )
 
         summary = members_csv.apply_members_csv_import(
             location,
             preview,
             manager_profile=profile,
             approved_link_rows=approved_link_rows,
+            possible_duplicate_actions=possible_duplicate_actions,
             default_membership=confirm_form.default_membership(),
         )
         request.session[members_csv.SESSION_APPLIED_IMPORTS_KEY] = \
@@ -1496,7 +1699,10 @@ class LocationMembersCSVImportConfirmView(LoginRequiredMixin, View):
         else:
             messages.info(request, _("Import completed: no changes were made."))
 
-        skipped = summary['skipped_errors'] + summary['skipped_duplicates'] + summary['skipped_conflicts']
+        skipped = (
+            summary['skipped_errors'] + summary['skipped_duplicates']
+            + summary['skipped_possible_duplicates'] + summary['skipped_conflicts']
+        )
         if skipped:
             messages.warning(
                 request,

@@ -46,7 +46,11 @@
         </div>
       {% endif %}
 
-      {% if next %}
+      {% if follow_intent_location %}
+        <div class="mb-4 rounded-xl bg-surface-alt border border-divider px-4 py-3">
+          <p class="text-sm text-content">{% blocktrans with name=follow_intent_location.name %}Sign in to follow <strong>{{ name }}</strong>.{% endblocktrans %}</p>
+        </div>
+      {% elif next %}
         <div class="mb-4 rounded-xl bg-warning-soft border border-warning/30 px-4 py-3">
           {% if user.is_authenticated %}
             <p class="text-sm text-content">{% trans "Your account doesn't have access to this page." %}</p>

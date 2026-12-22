@@ -1809,8 +1809,15 @@ class Member(DateTimeModel):
 
     @property
     def current_membership(self):
-        """The membership that matters right now: the active one, else the latest."""
-        return self.active_membership or self.memberships.first()
+        """The membership that matters right now: the active one, else a pending request, else the latest."""
+        return self.active_membership or self.pending_or_latest_membership
+
+    @property
+    def pending_or_latest_membership(self):
+        """A pending request, even when an older period was recorded after it, else the latest membership."""
+        memberships = list(self.memberships.all())  # prefetched in the lists
+        pending = (membership for membership in memberships if membership.status == Membership.PENDING)
+        return next(pending, memberships[0] if memberships else None)
 
     @property
     def needs_signed_document(self):

@@ -13,7 +13,11 @@
 
       <div class="text-center mb-8">
         <h1 class="text-2xl font-extrabold text-content">{% trans "Create your account" %}</h1>
-        <p class="text-sm text-content-muted mt-1">{% trans "Join the community and find places to play near you." %}</p>
+        {% if follow_intent_location %}
+          <p class="text-sm text-content-muted mt-1">{% blocktrans with name=follow_intent_location.name %}Create an account to follow <strong>{{ name }}</strong> and hear about its new activities.{% endblocktrans %}</p>
+        {% else %}
+          <p class="text-sm text-content-muted mt-1">{% trans "Join the community and find places to play near you." %}</p>
+        {% endif %}
       </div>
 
       {# Google Sign-up (social-auth only starts a login from a POST) #}
