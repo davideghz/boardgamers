@@ -6,16 +6,20 @@ from datetime import timedelta
 import hashlib
 import hmac
 import logging
+import re
 
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.core.signing import BadSignature, SignatureExpired, TimestampSigner
 from django.db import transaction
 from django.db.models import Count, Exists, OuterRef
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
 
 from webapp.models import (
-    LocationFollower, Member, MemberClaimDismissal, Notification, NotificationType,
+    LocationFollower, LocationGame, LocationGameLoan, Member, MemberClaimDismissal,
+    Membership, Notification, NotificationType, SignedMembershipDocument,
 )
 
 logger = logging.getLogger(__name__)
@@ -380,3 +384,282 @@ def notify_membership_decision(membership, *, approved):
         send_notification_membership_decision(user_profile, membership, approved=approved)
     except Exception:
         logger.exception('Could not notify member %s of membership decision %s', user_profile.pk, membership.pk)
+
+
+# ── Member deletion, merge & registry duplicate detection ────────────────────
+
+_DUP_WHITESPACE_RE = re.compile(r'\s+')
+
+
+def _norm_member_text(value):
+    return _DUP_WHITESPACE_RE.sub(' ', (value or '').strip()).casefold()
+
+
+def member_deletion_summary(member):
+    """Counts of records attached to `member` and whether it can be safely deleted."""
+    open_loans = member.game_loans.filter(returned_at__isnull=True).count()
+    return {
+        'open_loans': open_loans,
+        'can_delete': open_loans == 0,
+        'memberships': member.memberships.count(),
+        'signed_documents': member.signed_documents.count(),
+        'owned_games': member.owned_games.count(),
+        'linked_nickname': member.user_profile.nickname if member.user_profile_id else '',
+    }
+
+
+def member_merge_preview(keeper, duplicate):
+    """
+    Build field comparison and transfer counts for merging `duplicate` into `keeper`.
+    Returns:
+      - `account_conflict`: True when both members link to different accounts
+      - `conflicts`: list of field dicts where both have distinct non-empty values
+      - `auto_filled`: list of field dicts where `duplicate` fills an empty field on `keeper`
+      - `transfers`: counts of related records moving from `duplicate` to `keeper`
+      - `adopted_profile`: UserProfile transferred from `duplicate` when `keeper` is unlinked
+    """
+    account_conflict = bool(
+        keeper.user_profile_id
+        and duplicate.user_profile_id
+        and keeper.user_profile_id != duplicate.user_profile_id
+    )
+    adopted_profile = duplicate.user_profile if (not keeper.user_profile_id and duplicate.user_profile_id) else None
+
+    conflicts = []
+    auto_filled = []
+    for field_name in Member.PERSONAL_DATA_FIELDS:
+        field_obj = Member._meta.get_field(field_name)
+        k_val = getattr(keeper, field_name)
+        d_val = getattr(duplicate, field_name)
+        k_str = str(k_val or '').strip()
+        d_str = str(d_val or '').strip()
+        if k_str and d_str and k_str.casefold() != d_str.casefold():
+            conflicts.append({
+                'name': field_name,
+                'label': field_obj.verbose_name,
+                'keeper_value': k_val,
+                'duplicate_value': d_val,
+            })
+        elif not k_str and d_str:
+            auto_filled.append({
+                'name': field_name,
+                'label': field_obj.verbose_name,
+                'value': d_val,
+            })
+
+    transfers = {
+        'memberships': duplicate.memberships.count(),
+        'signed_documents': duplicate.signed_documents.count(),
+        'game_loans': duplicate.game_loans.count(),
+        'owned_games': duplicate.owned_games.count(),
+    }
+    return {
+        'account_conflict': account_conflict,
+        'adopted_profile': adopted_profile,
+        'conflicts': conflicts,
+        'auto_filled': auto_filled,
+        'transfers': transfers,
+    }
+
+
+@transaction.atomic
+def merge_members(
+    keeper_id,
+    duplicate_id,
+    *,
+    location=None,
+    field_sources=None,
+    allow_distinct_profiles=False,
+):
+    """
+    Atomically merge `duplicate_id` into `keeper_id` within the same location.
+    - Preserves any single linked UserProfile (even if it lived on `duplicate`); refuses when
+      both link to different accounts unless `allow_distinct_profiles=True` (used by profile_merge).
+    - Reassigns memberships (deduplicating identical periods), signed documents, owned games,
+      game loans, and notifications, then removes `duplicate` before saving adopted unique fields.
+    """
+    if keeper_id == duplicate_id:
+        raise ValidationError(_("Select two different members to merge."))
+
+    locked = {
+        m.pk: m
+        for m in Member.objects.select_for_update().filter(pk__in=(keeper_id, duplicate_id)).order_by('pk')
+    }
+    if len(locked) != 2:
+        raise ValidationError(_("Select two different members that still exist."))
+    keeper, duplicate = locked[keeper_id], locked[duplicate_id]
+
+    if keeper.location_id != duplicate.location_id:
+        raise ValidationError(_("Only members of the same location can be merged."))
+    if location is not None and keeper.location_id != location.pk:
+        raise ValidationError(_("Only members of this location can be merged."))
+
+    if (
+        not allow_distinct_profiles
+        and keeper.user_profile_id
+        and duplicate.user_profile_id
+        and keeper.user_profile_id != duplicate.user_profile_id
+    ):
+        raise ValidationError(
+            _("Both members are linked to different accounts. Unlink one of them before merging.")
+        )
+
+    sources = field_sources or {}
+    updates = {}
+    for field_name in Member.PERSONAL_DATA_FIELDS:
+        k_val = getattr(keeper, field_name)
+        d_val = getattr(duplicate, field_name)
+        choice = sources.get(field_name)
+        if choice == 'duplicate' and d_val:
+            updates[field_name] = d_val
+        elif not k_val and d_val:
+            updates[field_name] = d_val
+
+    adopted_profile_id = None
+    if not keeper.user_profile_id and duplicate.user_profile_id:
+        adopted_profile_id = duplicate.user_profile_id
+
+    # `invite_sent_at` stays behind: the duplicate's invite link dies with it, so a new one can be sent.
+
+    # Transfer memberships while deduplicating identical (status, start_date, end_date) periods.
+    keeper_periods = {
+        (ms.status, ms.start_date, ms.end_date): ms
+        for ms in Membership.objects.select_for_update().filter(member=keeper)
+    }
+    for ms in Membership.objects.select_for_update().filter(member=duplicate).order_by('pk'):
+        key = (ms.status, ms.start_date, ms.end_date)
+        existing = keeper_periods.get(key)
+        if existing is not None:
+            ms_changed = []
+            if ms.signed_document and not existing.signed_document:
+                existing.signed_document = True
+                ms_changed.append('signed_document')
+            if ms.notes and not existing.notes:
+                existing.notes = ms.notes
+                ms_changed.append('notes')
+            if ms_changed:
+                existing.save(update_fields=[*ms_changed, 'updated_at'])
+            # Or they would lose their membership, and be asked for again
+            SignedMembershipDocument.objects.filter(membership=ms).update(membership=existing)
+            ms.delete()
+        else:
+            ms.member = keeper
+            ms.save(update_fields=['member', 'updated_at'])
+            keeper_periods[key] = ms
+
+    SignedMembershipDocument.objects.filter(member=duplicate).update(member=keeper)
+    LocationGame.objects.filter(owner_member=duplicate).update(owner_member=keeper)
+    LocationGameLoan.objects.filter(member=duplicate).update(member=keeper)
+    Notification.objects.filter(member=duplicate).update(member=keeper)
+    MemberClaimDismissal.objects.filter(member=duplicate).delete()
+
+    # Delete duplicate first so unique constraints on (location, user_profile) and
+    # (location, fiscal_code) are released before saving adopted values onto keeper.
+    duplicate.delete()
+
+    if adopted_profile_id is not None:
+        keeper.user_profile_id = adopted_profile_id
+        updates['user_profile'] = adopted_profile_id
+    for field_name, val in updates.items():
+        if field_name != 'user_profile':
+            setattr(keeper, field_name, val)
+
+    if updates:
+        keeper.save()
+
+    if keeper.user_profile_id:
+        MemberClaimDismissal.objects.filter(member=keeper).delete()
+
+    return keeper
+
+
+def find_possible_duplicate_member_groups(location):
+    """
+    Detect clusters of existing members in `location` that may be duplicates:
+    - same normalized (first_name, last_name) (or swapped), excluding conflicting CF or birth date
+    - same non-empty email (Member.email or verified User.email), excluding conflicting CF
+    Returns a list of dicts: {'members': [...], 'reasons': ['same_name', 'same_email']}.
+    """
+    members = list(
+        location.members
+        .select_related('user_profile__user')
+        .prefetch_related('memberships')
+        .order_by('last_name', 'first_name', 'pk')
+    )
+    if len(members) < 2:
+        return []
+
+    parent = {m.pk: m.pk for m in members}
+    group_reasons = {}  # root_pk -> set of reason codes
+
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    def union(a, b, reason):
+        ra, rb = find(a), find(b)
+        if ra != rb:
+            parent[rb] = ra
+            group_reasons[ra] = group_reasons.get(ra, set()) | group_reasons.get(rb, set()) | {reason}
+            group_reasons.pop(rb, None)
+        else:
+            group_reasons.setdefault(ra, set()).add(reason)
+
+    by_name = {}
+    by_email = {}
+    for m in members:
+        first = _norm_member_text(m.first_name)
+        last = _norm_member_text(m.last_name)
+        if first and last:
+            canonical = tuple(sorted((first, last)))
+            by_name.setdefault(canonical, []).append(m)
+        emails = set()
+        if m.email:
+            emails.add(m.email.strip().casefold())
+        if m.user_profile_id and m.user_profile.is_email_verified and m.user_profile.user.email:
+            emails.add(m.user_profile.user.email.strip().casefold())
+        for em in emails:
+            by_email.setdefault(em, []).append(m)
+
+    for bucket in by_name.values():
+        if len(bucket) < 2:
+            continue
+        for i in range(len(bucket)):
+            for j in range(i + 1, len(bucket)):
+                a, b = bucket[i], bucket[j]
+                if a.fiscal_code and b.fiscal_code and a.fiscal_code.upper() != b.fiscal_code.upper():
+                    continue
+                if a.birth_date and b.birth_date and a.birth_date != b.birth_date:
+                    continue
+                union(a.pk, b.pk, 'same_name')
+
+    for bucket in by_email.values():
+        if len(bucket) < 2:
+            continue
+        for i in range(len(bucket)):
+            for j in range(i + 1, len(bucket)):
+                a, b = bucket[i], bucket[j]
+                if a.fiscal_code and b.fiscal_code and a.fiscal_code.upper() != b.fiscal_code.upper():
+                    continue
+                union(a.pk, b.pk, 'same_email')
+
+    clusters = {}
+    for m in members:
+        root = find(m.pk)
+        clusters.setdefault(root, []).append(m)
+
+    groups = []
+    for root, cluster in clusters.items():
+        if len(cluster) >= 2:
+            reasons = sorted(group_reasons.get(root, set()))
+            # Prefer a linked or active member first as the suggested primary card
+            cluster.sort(key=lambda m: (0 if m.user_profile_id else 1, 0 if m.active_membership else 1, m.pk))
+            groups.append({
+                'members': cluster,
+                'primary': cluster[0],
+                'others': cluster[1:],
+                'reasons': reasons,
+            })
+    return groups
