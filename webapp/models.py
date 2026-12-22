@@ -204,6 +204,7 @@ class LocationAccess:
     MEMBERS_ONLY = 'members_only'
     MEMBERSHIP_PENDING = 'membership_pending'
     MANAGERS_ONLY = 'managers_only'
+    NO_TABLES = 'no_tables'  # an event without tables (`Event.table_booking_enabled` off)
 
     reason: str | None = None
     is_manager: bool = False
@@ -2704,15 +2705,15 @@ class Event(VenueMixin, ScheduleMixin, CancellableModel, DateTimeModel, ModelMet
     enable_public_games = models.BooleanField(
         # DB-level default too, so code that predates this column can still insert events
         default=False, db_default=False, verbose_name=_('Public game library'))
-    # When off, the program page is reserved to managers and the event page shows
-    # no link to it.
+    # Whether the event has tables. Off: nobody creates any, its managers neither, and it has no program.
+    # It can't be turned off while there are some (EventManageDataForm)
     table_booking_enabled = models.BooleanField(
         default=True, db_default=True, verbose_name=_('Table booking'))
-    # Off: no «Partecipa» on its page, which only informs; the tables open to the public stay bookable
+    # Off: no «Partecipa» on its page, which only informs; its tables, if it has them, stay bookable
     participation_enabled = models.BooleanField(
         default=True, db_default=True, verbose_name=_('Participation'),
         help_text=_('On: people say they attend with «Attend» on the event page. '
-                    'Off: the page only informs; the tables open to the public can still be booked.'))
+                    'Off: the page only informs; the event\'s tables can still be booked.'))
     # Off: the people attending (the list, the counts on its page, cards and rows) are for its
     # managers only, in the management panel
     show_participants = models.BooleanField(
@@ -2954,18 +2955,23 @@ class Event(VenueMixin, ScheduleMixin, CancellableModel, DateTimeModel, ModelMet
 
     def table_creation_access(self, user_profile):
         """Whether `user_profile` may create tables in this event, a `LocationAccess`: its managers
-        always; per `table_creation_permission` the table staff, the members of the organizing
-        location or anyone who may join its events too, while the event is published with its tables open to the public. A legacy
-        event (no organizing location) lets its table staff in, always."""
+        and the superusers always; per `table_creation_permission` the table staff, the members of the
+        organizing location or anyone who may join its events too, once the event is published. A
+        legacy event (no organizing location) lets its table staff in, always. Nobody in an event
+        without tables."""
+        if not self.table_booking_enabled:
+            return LocationAccess(LocationAccess.NO_TABLES)
         if user_profile and self.is_manager(user_profile):
             return LocationAccess(is_manager=True)
         if not user_profile:
             return LocationAccess(LocationAccess.LOGIN)
+        if user_profile.user.is_superuser:
+            return LocationAccess()
         if not self.organizer_location_id:
             permission = self.TABLE_CREATION_STAFF
         else:
             permission = self.table_creation_permission
-            if permission == Location.PERM_MANAGERS_ONLY or not (self.is_published and self.table_booking_enabled):
+            if permission == Location.PERM_MANAGERS_ONLY or not self.is_published:
                 return LocationAccess(LocationAccess.MANAGERS_ONLY)
         if self.allowed_table_creators.filter(pk=user_profile.pk).exists():
             return LocationAccess()
@@ -2975,12 +2981,17 @@ class Event(VenueMixin, ScheduleMixin, CancellableModel, DateTimeModel, ModelMet
         if permission == Location.PERM_MEMBERS_ONLY:
             return Location.decide_access(
                 permission, signed_in=True, is_manager=False,
-                membership=self.organizer_location.membership_status(user_profile),
-                is_superuser=user_profile.user.is_superuser)
+                membership=self.organizer_location.membership_status(user_profile), is_superuser=False)
         return LocationAccess(LocationAccess.MANAGERS_ONLY)
 
     def can_create_table(self, user_profile):
         return self.table_creation_access(user_profile).allowed
+
+    @property
+    def participants_create_tables(self):
+        """Whether the members or anyone create tables, not only the managers and the table staff."""
+        return bool(self.organizer_location_id) and self.table_creation_permission in (
+            Location.PERM_MEMBERS_ONLY, Location.PERM_ANYONE)
 
     @property
     def has_table_staff(self):
@@ -3042,13 +3053,6 @@ class Event(VenueMixin, ScheduleMixin, CancellableModel, DateTimeModel, ModelMet
             if self.dates.filter(models.Q(opening_time__isnull=True) | models.Q(closing_time__isnull=True)).exists():
                 missing.append(_('Set opening and closing times for each date'))
         return missing
-
-    def can_view_program(self, user):
-        """The program is public while table booking is on; otherwise only the
-        event managers and superusers can open it."""
-        if self.table_booking_enabled:
-            return True
-        return user.is_authenticated and (user.is_superuser or self.is_manager(user.user_profile))
 
     def __str__(self):
         return self.name

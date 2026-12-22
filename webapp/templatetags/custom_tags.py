@@ -462,9 +462,9 @@ def filter_menu_chip(context, param, label, options, all_label, icon=None, headi
 
 @register.inclusion_tag("components/empty_state.html")
 def empty_state(message, detail=None, action_label=None, action_url=None, action_icon="plus", icon=None,
-                access=None, location=None):
+                access=None, location=None, compact=False):
     return {"message": message, "detail": detail, "action_label": action_label, "action_url": action_url,
-            "action_icon": action_icon, "icon": icon, "access": access, "location": location}
+            "action_icon": action_icon, "icon": icon, "access": access, "location": location, "compact": compact}
 
 
 @register.inclusion_tag("components/manage_tile.html")

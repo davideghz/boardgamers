@@ -29,7 +29,7 @@ from django.utils.http import urlencode
 from django.template.defaultfilters import filesizeformat
 from django.utils import timezone
 from django.utils.text import format_lazy
-from django.utils.translation import gettext_lazy as _
+from django.utils.translation import gettext_lazy as _, ngettext
 
 
 class CustomTextInputWidget(TextInput):
@@ -1129,12 +1129,23 @@ class EventManageDataForm(EventForm):
 
     class Meta(EventForm.Meta):
         fields = EventForm.Meta.fields + [
-            'leaderboard_enabled', 'table_booking_enabled', 'participation_enabled', 'show_participants',
+            'table_booking_enabled', 'leaderboard_enabled', 'participation_enabled', 'show_participants',
             'comments_enabled', 'custom_button_title', 'custom_button_subtitle', 'custom_button_url']
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['custom_button_url'].widget.attrs['placeholder'] = 'https://'
+        self.fields['table_booking_enabled'].label = _('Tables')
+        self.fields['table_booking_enabled'].help_text = _(
+            'On: the event has tables, created by whom you choose in «Who creates tables». Off: no tables.')
+
+    def clean_table_booking_enabled(self):
+        enabled = self.cleaned_data['table_booking_enabled']
+        if self.initial.get('table_booking_enabled') and not enabled and (count := self.instance.tables.count()):
+            raise ValidationError(ngettext(
+                'The event has %(count)d table: delete it before turning the tables off.',
+                'The event has %(count)d tables: delete them before turning the tables off.', count) % {'count': count})
+        return enabled
 
     def clean(self):
         cleaned_data = super().clean()
@@ -1231,7 +1242,7 @@ class OrganizedEventForm(EventVenueForm, EventManageDataForm):
 
     class Meta(EventManageDataForm.Meta):
         fields = ['name', 'type', 'description', 'cover', 'venue_location', 'layout_mode', 'venue_name', 'address', 'city',
-                  'latitude', 'longitude', 'phone', 'email', 'leaderboard_enabled', 'table_booking_enabled',
+                  'latitude', 'longitude', 'phone', 'email', 'table_booking_enabled', 'leaderboard_enabled',
                   'participation_enabled', 'show_participants', 'comments_enabled', 'custom_button_title',
                   'custom_button_subtitle', 'custom_button_url']
 

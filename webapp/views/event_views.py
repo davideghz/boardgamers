@@ -40,6 +40,7 @@ from webapp.services.duplication import can_duplicate_event, duplicate_event, du
 from webapp.services.event_attendance import (
     EventActionError, attend_event, attendance_by_day, cancel_attendance, event_attendees,
 )
+from webapp.services.manager_todo import events_without_tables
 from webapp.services.new_events import notify_new_event
 from webapp.services.event_games import catalog_entries, effective_catalog, library_preview, library_queryset
 from webapp.services.festival_catalog import festival_nav
@@ -205,9 +206,16 @@ def location_manage_events(request, slug):
     else:
         events = with_matching_day(events.exclude(status=Event.DRAFT), upcoming_days, newest_first=False)
         events = events.order_by('matching_date', 'matching_time')
+    # «Senza tavoli», where the reminder of the events without tables leads (services/manager_todo.py)
+    without_tables = events_without_tables(today).filter(organizer_location=location)
+    without_tables_count = without_tables.count() if show == 'upcoming' else 0
+    only_without_tables = show == 'upcoming' and request.GET.get('tables') == 'none'
+    if only_without_tables:
+        events = events.filter(pk__in=without_tables.values('pk'))
     events = [event for _kind, event in with_row_counts([('event', event) for event in events])]
     return render(request, 'locations/location_manage_events.html', {
         'location': location, 'events': events, 'show': show, 'past': show == 'past', 'draft_count': drafts.count(),
+        'without_tables_count': without_tables_count, 'only_without_tables': only_without_tables,
         'tabs': [('drafts', _('Drafts')), ('upcoming', _('Upcoming')), ('past', pgettext_lazy('events', 'Past'))],
         'can_create': location.can_create_events(request.user),
         'meta': Meta(title=_('Organized events – %(name)s') % {'name': location.name}),
@@ -440,6 +448,7 @@ class EventDetailView(EventPublicAccessMixin, CommentPostMixin, DetailView):
             'event_dates': event_dates,
             'today': today,
             'is_concluded': is_concluded,
+            'event_closed': is_concluded or event.is_cancelled,
             'library_games': library_games,
             'library_total': library_total,
             'library_hint': library_hint,
@@ -448,8 +457,8 @@ class EventDetailView(EventPublicAccessMixin, CommentPostMixin, DetailView):
             'library_manage_url': reverse('event-manage-games', args=[event.slug]),
             'games_program_url': reverse('event-program', args=[event.slug]),
             'game_query': f'?from_event={event.slug}',
-            'can_view_program': event.can_view_program(self.request.user),
-            # Public link to the program: only while table booking is on.
+            'can_view_program': event.table_booking_enabled,
+            # The program, only of an event with tables
             'program_url': (
                 reverse('event-program', kwargs={'slug': event.slug})
                 if event.table_booking_enabled and not self.previewed_by_proposer else None),
@@ -482,8 +491,10 @@ class EventDetailView(EventPublicAccessMixin, CommentPostMixin, DetailView):
         if context['program_url']:
             context.update(tables_section(self.request, Table.objects.filter(event=event),
                                           [day.date for day in event_dates], today, user_profile))
-            context['can_create_event_table'] = bool(self.request.user.is_authenticated and (
-                self.request.user.is_superuser or event.can_create_table(user_profile)))
+            # Without any yet, «Tavoli» says who creates them (events/_no_tables.html)
+            context['event_has_tables'] = event.tables.exists()
+            table_access = event.table_creation_access(user_profile)
+            context.update(can_create_event_table=table_access.allowed, event_table_access=table_access)
             context['program_label'] = _('Program as a grid, by area')
         context['meta'] = event.as_meta(self.request)
         event_data = event.structured_data(self.request)
@@ -525,7 +536,7 @@ class EventGamesView(EventPublicAccessMixin, DetailView):
         can_manage = user.is_authenticated and (user.is_superuser or event.is_manager(user.user_profile))
         context.update({
             'library_manage_url': reverse('event-manage-games', args=[event.slug]) if can_manage else None,
-            'can_view_program': event.can_view_program(self.request.user),
+            'can_view_program': event.table_booking_enabled,
             'is_concluded': event.is_concluded(),
             'games_program_url': reverse('event-program', args=[event.slug]),
             'game_query': f'?from_event={event.slug}',
@@ -824,7 +835,7 @@ class EventProgramView(EventPublicAccessMixin, DetailView):
 
     def get_object(self, queryset=None):
         event = super().get_object(queryset)
-        if not event.can_view_program(self.request.user):
+        if not event.table_booking_enabled:
             raise EventSectionUnavailable(event, _('Program unavailable'))
         return event
 
@@ -842,11 +853,15 @@ class EventProgramView(EventPublicAccessMixin, DetailView):
         hero = _event_hero(event)
         if hero['festival']:
             context.update(festival=hero['festival'], festival_nav=hero['festival_nav'])
+        table_access = event.table_creation_access(user_profile)
         context.update({
             'event': event,
             'is_manager': is_manager,
-            'can_create_table': bool(user_profile and event.can_create_table(user_profile)),
+            'can_create_table': table_access.allowed,
+            'event_table_access': table_access,
+            'login_url': f"{reverse('login')}?{urlencode({'next': self.request.path})}",
             'is_concluded': event.is_concluded(context['today']),
+            'event_closed': event.is_concluded(context['today']) or event.is_cancelled,
             'program_back_url': event.get_absolute_url(),
             'program_back_label': _('Back to the event'),
         })
@@ -991,7 +1006,11 @@ def event_table_create_view(request, event_slug):
     event = get_object_or_404(Event.objects.select_for_update() if request.method == 'POST' else Event, slug=event_slug)
     user_profile = request.user.user_profile
 
-    if not event.can_create_table(user_profile) and not request.user.is_superuser:
+    if not event.table_booking_enabled:
+        messages.error(request, _("This event has no tables."), extra_tags="danger")
+        return redirect('event_detail', slug=event_slug)
+
+    if not event.can_create_table(user_profile):
         messages.error(request, _("You don't have permission to create tables at this event."), extra_tags="danger")
         return redirect('event_detail', slug=event_slug)
 

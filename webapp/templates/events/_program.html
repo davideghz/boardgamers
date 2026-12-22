@@ -92,7 +92,9 @@ games; choosing an event drops the areas and categories of the one before), «Ag
   {% endif %}
 
   {# ── Program ──────────────────────────────────────────────────────── #}
-  {% if not has_tables %}
+  {% if event and not event_has_tables %}
+    {% include "events/_no_tables.html" with can_create=can_create_table access=event_table_access closed=event_closed day=selected_date|date:"Y-m-d" %}
+  {% elif not has_tables %}
     {# Empty state: no tables in the whole event, tables hidden by the filters, #}
     {# or an empty day (pointing to the first day that has tables). #}
     {% with primary="inline-flex items-center gap-1.5 bg-primary text-primary-foreground rounded-full px-4 py-2 text-sm font-bold hover:bg-primary/90 transition-colors text-decoration-none" secondary="inline-flex items-center gap-1.5 bg-surface text-content-soft border border-divider rounded-full px-4 py-2 text-sm font-semibold hover:border-slate-400 transition-colors text-decoration-none" %}
@@ -104,22 +106,12 @@ games; choosing an event drops the areas and categories of the one before), «Ag
       </div>
 
       {% if not event_has_tables %}
+        {# A festival's: its events' tables. An event's own is events/_no_tables.html, above #}
         <p class="text-sm font-semibold text-content">{% trans "There are no bookable tables for this event yet." %}</p>
-        {% if can_create_table %}
-          <p class="text-sm text-content-muted mt-1">{% trans "Create the first table: it will show up here and participants will be able to book a seat." %}</p>
-          <div class="flex flex-wrap justify-center gap-2 mt-5">
-            {% if event.dates.exists %}
-              <a href="{% url 'event-table-create' event.slug %}{% if selected_date %}?date={{ selected_date|date:'Y-m-d' }}{% endif %}" class="{{ primary }}">{% trans "Create the first table" %}</a>
-            {% else %}
-              <a href="{% url 'event-manage-dates' event.slug %}" class="{{ primary }}">{% trans "Add dates first" %}</a>
-            {% endif %}
-          </div>
-        {% else %}
-          <p class="text-sm text-content-muted mt-1">{% trans "The organizers are still putting the program together: check back in a few days." %}</p>
-          <div class="flex flex-wrap justify-center gap-2 mt-5">
-            <a href="{{ program_back_url }}" class="{{ secondary }}">{{ program_back_label }}</a>
-          </div>
-        {% endif %}
+        <p class="text-sm text-content-muted mt-1">{% trans "The organizers are still putting the program together: check back in a few days." %}</p>
+        <div class="flex flex-wrap justify-center gap-2 mt-5">
+          <a href="{{ program_back_url }}" class="{{ secondary }}">{{ program_back_label }}</a>
+        </div>
 
       {% elif filters_hide_tables %}
         <p class="text-sm font-semibold text-content">{% trans "No tables match the selected filters." %}</p>

@@ -77,8 +77,9 @@ class EventNotFoundTest(TestCase):
             response = self.client.get(event.get_absolute_url())
             self.assertTemplateUsed(response, 'events/_status_banner.html')
             self.assertContains(response, event.name)
-        for view in ('event-program', 'event-games'):
-            self.assertEqual(self.client.get(reverse(view, args=[self.published.slug])).status_code, 200)
+        self.assertEqual(self.client.get(reverse('event-games', args=[self.published.slug])).status_code, 200)
+        # An event without tables has no program, for its managers either
+        self.assertEqual(self.client.get(reverse('event-program', args=[self.published.slug])).status_code, 404)
 
     @override_settings(SOCIAL_AUTH_GOOGLE_OAUTH2_KEY='test-key', SOCIAL_AUTH_GOOGLE_OAUTH2_SECRET='test-secret')
     def test_login_retains_the_original_url_including_filters(self):

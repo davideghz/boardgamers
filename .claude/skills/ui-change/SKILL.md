@@ -86,7 +86,7 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
 | A card with a cover (home, location page) | `table_card`, `event_card` (`tags/activity_card.html`); `festival_card` (`tags/festival_feature_card.html`, its page's band) |
 | "Your locations" (home, locations index) | `viewer.my_locations` rendered by `components/my_locations.html`: one list, one meaning, with the role |
 | A location as a row (the viewer's locations, Account › Associazioni che gestisci, a table's page, choosing where to create a table, a form's context, an event's «Organizzato da» and sponsors, a festival's «Sponsor» and «In collaborazione con», a game's «Dove si gioca») | `components/location_row.html`: cover, name, the city as the second line, always; with `role` the tie as a note and the gear for who manages; `url` for another destination, `plain` when it is no link; on the right `aside` (a count) or `remove_url` (a × for the page's `.js-remove` script). A festival's sponsor is one too: `logo` a wider image that fits its logo, `sponsored` its website in a new tab (`Sponsor.link`, `Sponsor.city`). The cards of the locations list stay `location_card` |
-| Nothing to show | `empty_state`, with `access` when the reason is a permission |
+| Nothing to show | `empty_state`, with `access` when the reason is a permission, `compact` when nothing is a normal state |
 | Detail page actions | `action_bar`: Edit straight to the data form, Manage (a table: «Giocatori», `manage_label` and `manage_icon`), More (Duplicate, Share). A table and a location have Share by the back link (`partials/_share_by_back_link.html`), at the right, on phones its icon alone |
 | Copies on new dates (a table's, an event's duplicate page) | `partials/_duplicate_dates.html` (the recurrence, `kind`), `partials/_duplicate_details.html` (the summary until «Modifica dettagli»), `DuplicateDatesForm`, `services/duplication.py` |
 | Creating things | `create_menu` ("+ Crea"), only with the entries the viewer may use; not for visitors, who can create nothing without signing in |
@@ -185,7 +185,7 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
   partecipando»; the side column has «Modifica partecipazione» (blue, the page's call as «Partecipa»
   was) with more days, «Annulla partecipazione» with a confirmation with one; phones have them by
   the badge. «Date» (`partials/_side_dates.html`) ticks the days chosen. «Partecipazioni»
-  (`participation_enabled`, on by default) off: no «Partecipa»; tables open to the public stay
+  (`participation_enabled`, on by default) off: no «Partecipa»; its tables, if it has them, stay
   bookable.
   «Mostra i partecipanti» (`Event.show_participants`, `Festival.show_participants`, on by
   default, a switch in the data form): off, nobody sees on the public pages how many attend or who
@@ -195,17 +195,22 @@ festival, as the library (`events/_event_library.html`, `events/_library.html`,
   The main column lists the participants
   (`_event_participants.html`, the people behind the count, each with their days when the event
   has more than one), as a table lists its players.
-  With the tables open to the public, the main column lists them («Tavoli»,
+  When the event has tables, the main column lists them («Tavoli»,
   `events/_event_tables.html`, `EventDetailView._tables_section`): one day at a time (a segmented
   control when there are more), at most `EVENT_PAGE_TABLES` compact rows (`appointment_row …
   compact=True within_event=True`), the viewer's marked «Sei iscritto» and, when two clash, «Si
   sovrappone»; the toggle chip «Solo i miei
   tavoli» lists all of the viewer's (there is no separate «I tuoi tavoli»), «+ Crea un tavolo qui»
   for who may, then the program for the grid and the areas. The header has no program button.
-  `Event.table_booking_enabled` is «Tavoli aperti al pubblico» (`events/_table_booking_toggle.html`):
-  whether the tables are public and bookable, not whether there are tables. Off, the managers
-  still create them in the «Programma interno», which says they are internal; nobody else sees
-  them, and they are left out of the activities and of the public attendance.
+  `Event.table_booking_enabled` is «Tavoli» in the event's general info (`events/_tables_switches.html`,
+  before «Classifica nei tavoli», shown only while it is on): whether the event has tables. Off, nobody
+  creates any, its managers neither, it has no «Tavoli» and no program, and nothing asks for them; it
+  can't be turned off while there are some. Who creates them is another question, with a page of its
+  own («Chi crea i tavoli»): neither page changes the other's setting. With none yet, «Tavoli» and the
+  program say who creates them, with the way to it for the viewer who may (`events/_no_tables.html`,
+  a compact `empty_state`: no tables yet is a normal state). The reminder «Evento senza tavoli»
+  (`events_without_tables`) is only for the events whose tables the managers or the table staff
+  alone create; it leads to the event when it is the only one, else to the list filtered «Senza tavoli».
   «Ludoteca» (`events/_event_library.html`), right after «Tavoli», is only for an event with a
   library of its own: one that uses its location's library shows none (the location's page has
   it). The number of games by the title, then at most `EVENT_PAGE_GAMES`

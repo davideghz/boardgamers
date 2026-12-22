@@ -60,16 +60,40 @@ class TableCreationAccessTest(EventTableStaffTestCase):
                     self.assertEqual(self.event.can_create_table(getattr(self, name)), reason is None)
         self.assertEqual(self.event.table_creation_access(None).reason, LocationAccess.LOGIN)
 
-    def test_only_the_managers_while_the_event_is_a_draft_or_its_tables_are_internal(self):
-        for fields in ({'status': Event.DRAFT}, {'table_booking_enabled': False}):
-            for permission in (MEMBERS, ANYONE):
-                self.set_permission(permission, **fields)
-                with self.subTest(permission=permission, **fields):
-                    self.assertFalse(self.event.can_create_table(self.staff))
-                    self.assertFalse(self.event.can_create_table(self.member))
-                    self.assertFalse(self.event.can_create_table(self.outsider))
-                    self.assertTrue(self.event.can_create_table(self.manager))
-            Event.objects.filter(pk=self.event.pk).update(status=Event.PUBLISHED, table_booking_enabled=True)
+    def test_a_superuser_always_creates_tables(self):
+        admin = UserProfileFactory(user__is_superuser=True)
+        for status in (Event.PUBLISHED, Event.DRAFT):
+            for permission in (MANAGERS, STAFF, MEMBERS, ANYONE):
+                self.set_permission(permission, status=status)
+                with self.subTest(status=status, permission=permission):
+                    self.assertTrue(self.event.can_create_table(admin))
+        self.set_permission(MANAGERS, status=Event.PUBLISHED)
+        self.client.force_login(admin.user)
+        create_url = reverse('event-table-create', args=[self.event.slug])
+        for view in ('event_detail', 'event-program'):  # the page and the program agree
+            with self.subTest(view=view):
+                self.assertContains(self.client.get(reverse(view, args=[self.event.slug])), create_url)
+        self.assertEqual(self.client.get(create_url).status_code, 200)
+
+    def test_only_the_managers_while_the_event_is_a_draft(self):
+        for permission in (MEMBERS, ANYONE):
+            self.set_permission(permission, status=Event.DRAFT)
+            with self.subTest(permission=permission):
+                self.assertFalse(self.event.can_create_table(self.staff))
+                self.assertFalse(self.event.can_create_table(self.member))
+                self.assertFalse(self.event.can_create_table(self.outsider))
+                self.assertTrue(self.event.can_create_table(self.manager))
+
+    def test_nobody_in_an_event_without_tables(self):
+        for permission in (MANAGERS, STAFF, MEMBERS, ANYONE):
+            self.set_permission(permission, table_booking_enabled=False)
+            for name in ('manager', 'staff', 'member', 'outsider'):
+                with self.subTest(permission=permission, profile=name):
+                    self.assertEqual(self.event.table_creation_access(getattr(self, name)).reason,
+                                     LocationAccess.NO_TABLES)
+        self.client.force_login(self.manager.user)
+        self.client.post(reverse('event-table-create', args=[self.event.slug]))
+        self.assertFalse(self.event.tables.exists())
 
     def test_a_new_event_lets_anyone_in(self):
         self.assertEqual(self.event.table_creation_permission, ANYONE)

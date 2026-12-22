@@ -1,6 +1,6 @@
 """What waits for the managers and staff of some locations: pending membership requests, games on
-loan past their due date, venue layout requests, draft events, and published events open to table
-booking that have no table yet — filtered by each location's granted scopes.
+loan past their due date, venue layout requests, draft events, and published events whose tables only
+the managers create and that have none yet. Filtered by each location's granted scopes.
 
 Used by the home page's to-do module; the management pages (plan G1, G2) reuse it.
 """
@@ -63,7 +63,6 @@ def manager_todo(location_ids_or_scopes):
         return []
 
     today = timezone.localdate()
-    upcoming = Exists(EventDate.objects.filter(event_id=OuterRef('pk'), date__gte=today))
     all_counts = {
         MEMBERSHIP_REQUESTS: _count(Membership.objects.filter(status=Membership.PENDING), 'member__location_id'),
         OVERDUE_LOANS: _count(LocationGameLoan.objects.filter(returned_at__isnull=True, due_date__lt=today), 'location_id'),
@@ -73,26 +72,43 @@ def manager_todo(location_ids_or_scopes):
             'event__organizer_location_id',
         ),
         DRAFT_EVENTS: _count(Event.objects.filter(status=Event.DRAFT), 'organizer_location_id'),
-        # Only events that ask for tables: an evening without tables is a choice, not a gap.
-        EVENTS_WITHOUT_TABLES: _count(Event.objects.filter(
-            upcoming, status=Event.PUBLISHED, table_booking_enabled=True, tables__isnull=True,
-        ), 'organizer_location_id'),
+        EVENTS_WITHOUT_TABLES: _count(events_without_tables(today), 'organizer_location_id'),
     }
     counts = {key: all_counts[key] for key in active_keys}
-    locations = Location.objects.filter(pk__in=scopes_by_location).annotate(**counts).order_by(Lower('name'), 'pk')
+    # The one event without tables, when there is one: the item leads to it
+    first_without_tables = (events_without_tables(today).filter(organizer_location_id=OuterRef('pk'))
+                            .order_by('pk').values('slug')[:1])
+    locations = (Location.objects.filter(pk__in=scopes_by_location).annotate(**counts)
+                 .annotate(event_without_tables=Subquery(first_without_tables)).order_by(Lower('name'), 'pk'))
     url_names = {
         MEMBERSHIP_REQUESTS: 'location-manage-members', OVERDUE_LOANS: 'location-manage-games',
         LAYOUT_REQUESTS: 'location-venue-layout-requests',
         FESTIVAL_INVITATIONS: 'location-festival-invitations',
         DRAFT_EVENTS: 'location-manage-events', EVENTS_WITHOUT_TABLES: 'location-manage-events',
     }
-    # The drafts tab of the organized events (plan G3), the overdue loans
-    queries = {DRAFT_EVENTS: {'show': 'drafts'}, OVERDUE_LOANS: {'status': 'on_loan'}}
+    # The drafts tab of the organized events (plan G3), the overdue loans, the events without tables
+    queries = {DRAFT_EVENTS: {'show': 'drafts'}, OVERDUE_LOANS: {'status': 'on_loan'},
+               EVENTS_WITHOUT_TABLES: {'tables': 'none'}}
+
+    def url(location, key):
+        if key == EVENTS_WITHOUT_TABLES and getattr(location, key) == 1:
+            return reverse('event_detail', args=[location.event_without_tables]) + '#event-tables'
+        return reverse(url_names[key], args=[location.slug], query=queries.get(key))
+
     items = [
-        TodoItem(key, getattr(location, key), location,
-                 reverse(url_names[key], args=[location.slug], query=queries.get(key)))
+        TodoItem(key, getattr(location, key), location, url(location, key))
         for location in locations
         for key in counts
         if TODO_REQUIRED_PERM[key] in scopes_by_location[location.pk] and getattr(location, key)
     ]
     return sorted(items, key=lambda item: active_keys.index(item.key))  # stable: by kind, then name
+
+
+def events_without_tables(today):
+    """The published events with a day from `today` that have tables (`table_booking_enabled`), which
+    only the managers and the table staff create, and none yet. Where the members or anyone create
+    them, no tables yet is nothing to remind the managers of."""
+    upcoming = Exists(EventDate.objects.filter(event_id=OuterRef('pk'), date__gte=today))
+    return Event.objects.filter(
+        upcoming, status=Event.PUBLISHED, table_booking_enabled=True, tables__isnull=True,
+        table_creation_permission__in=(Location.PERM_MANAGERS_ONLY, Event.TABLE_CREATION_STAFF))

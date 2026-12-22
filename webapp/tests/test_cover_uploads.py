@@ -124,7 +124,7 @@ class CoverUploadFormsTest(TestCase):
             (LocationForm, self.location_data, self.location, 'cover', {}),
             (LocationManageDataForm, self.location_data, self.location, 'cover', {}),
             (EventForm, self.event_data, self.event, 'cover', {}),
-            (EventManageDataForm, self.event_data, self.event, 'cover', {}),
+            (EventManageDataForm, {**self.event_data, 'table_booking_enabled': 'on'}, self.event, 'cover', {}),
             (FestivalForm, self.festival_data, self.festival, 'cover', {}),
         ]
 

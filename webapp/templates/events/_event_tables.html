@@ -11,7 +11,7 @@ everything else (the grid, the areas, the filters): «See the whole program» af
 <section id="event-tables" class="scroll-mt-20">
   <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
     <h2 class="text-lg font-bold text-content">{% trans "Tables" %}</h2>
-    {% if can_create_event_table and event.dates.exists %}
+    {% if can_create_event_table and event_has_tables and event.dates.exists %}
       <a href="{% url 'event-table-create' event.slug %}{% if tables_day %}?date={{ tables_day|date:'Y-m-d' }}{% endif %}"
          class="inline-flex items-center gap-1.5 rounded-full bg-primary px-3 py-1.5 text-xs font-bold text-primary-foreground hover:bg-primary/90 transition-colors text-decoration-none">
         {% include "components/icon.html" with name="plus" class="w-3.5 h-3.5" only %}
@@ -70,6 +70,8 @@ everything else (the grid, the areas, the filters): «See the whole program» af
         <a href="{{ program_url }}" class="text-content-muted hover:text-link hover:underline">{{ program_label }} →</a>
       </p>
     {% endif %}
+  {% elif event and not event_has_tables %}
+    {% include "events/_no_tables.html" with can_create=can_create_event_table access=event_table_access closed=event_closed day=tables_day|date:"Y-m-d" %}
   {% else %}
     {% trans "No tables yet for this day." as empty_message %}
     {% empty_state empty_message icon="bolt" %}

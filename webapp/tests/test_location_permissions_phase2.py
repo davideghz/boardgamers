@@ -244,10 +244,11 @@ class ScopedManagerTodoTests(TestCase):
             status=Event.DRAFT, creator=cls.owner,
         )
 
-        # 6. Published upcoming event open to table booking with no tables
+        # 6. Published upcoming event whose tables only the managers create, with none yet
         empty_event = Event.objects.create(
             name='Empty Table Event', organizer_location=cls.location, venue_location=cls.location,
             status=Event.PUBLISHED, table_booking_enabled=True, creator=cls.owner,
+            table_creation_permission=Location.PERM_MANAGERS_ONLY,
         )
         EventDate.objects.create(event=empty_event, date=today + datetime.timedelta(days=10))
 

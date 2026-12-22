@@ -23,6 +23,19 @@ to each event's management.
       {% endfor %}
     </nav>
 
+    {# «Senza tavoli»: the upcoming events still waiting for tables, where the reminder leads #}
+    {% if without_tables_count or only_without_tables %}
+      {% with chip="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus" off="border-divider bg-surface text-content-soft hover:bg-surface-alt hover:text-content" on="border-primary bg-primary/10 text-link hover:bg-primary/20" %}
+        <div class="mb-4 flex flex-wrap items-center gap-2">
+          <a href="{% if only_without_tables %}{% querystring tables=None %}{% else %}{% querystring tables='none' %}{% endif %}"
+             {% if only_without_tables %}aria-current="true"{% endif %} class="{{ chip }} {% if only_without_tables %}{{ on }}{% else %}{{ off }}{% endif %}">
+            {% if only_without_tables %}{% include "components/icon.html" with name="check" class="w-3.5 h-3.5" only %}{% endif %}
+            {% trans "Without tables" %} · {{ without_tables_count }}
+          </a>
+        </div>
+      {% endwith %}
+    {% endif %}
+
     {% if events %}
       <ul class="space-y-2">
         {% for event in events %}
@@ -37,8 +50,9 @@ to each event's management.
     {% else %}
       {% if show == 'drafts' %}{% trans "No drafts." as empty_message %}
       {% elif show == 'past' %}{% trans "No past events yet." as empty_message %}
+      {% elif only_without_tables %}{% trans "Every upcoming event has its tables." as empty_message %}
       {% else %}{% trans "No upcoming events." as empty_message %}{% endif %}
-      {% if show == 'upcoming' %}
+      {% if show == 'upcoming' and not only_without_tables %}
         {% trans "From a game night with its participants to events over several days." as detail %}
         {% url 'organize-events' as guide_url %}{% trans "How it works" as guide_label %}
         {% empty_state empty_message detail=detail action_label=guide_label action_url=guide_url action_icon="book" icon="calendar" %}

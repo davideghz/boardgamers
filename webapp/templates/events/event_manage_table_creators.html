@@ -19,13 +19,18 @@ Everyone else runs their own tables only; the managers, all of them.
 
   <div class="max-w-xl space-y-6">
 
+    {% if not event.table_booking_enabled %}
+      {% trans "This event has no tables." as message %}{% trans "Turn them on in General info to choose who creates them." as detail %}
+      {% url 'event-manage-data' event.slug as data_url %}{% trans "Go to General info" as label %}
+      {% empty_state message detail=detail action_label=label action_url=data_url action_icon="pencil" compact=True %}
+    {% else %}
     {% if event.organizer_location_id %}
     <form method="post" class="space-y-4">
       {% csrf_token %}
       {% error_summary permission_form %}
       {% url 'location-manage-members' event.organizer_location.slug as members_url %}
       {% include "locations/_permission_choices.html" with field=permission_form.table_creation_permission options=permission_form.options label=_("Who can create tables?") members_url=members_url only %}
-      <p class="text-xs text-content-muted">{% trans "While the event is a draft, or its tables are not open to the public, only the managers create tables." %}</p>
+      <p class="text-xs text-content-muted">{% trans "While the event is a draft, only the managers create tables." %}</p>
       {% trans "Save permissions" as save_label %}
       {% include "components/button.html" with label=save_label only %}
     </form>
@@ -34,6 +39,7 @@ Everyone else runs their own tables only; the managers, all of them.
     {% if event.has_table_staff %}
       {% url 'event-manage-table-creators' event.slug as add_url %}
       {% include "partials/_team.html" with staff=True managers=table_creators can_remove=True remove_url_name="event-manage-table-creator-remove" slug=event.slug form=form add_url=add_url csrf_token=csrf_token only %}
+    {% endif %}
     {% endif %}
 
   </div>
