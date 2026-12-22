@@ -111,6 +111,12 @@ class UiSmokeTest(TestCase):
         'manage_festival', 'create_initiative', 'festival_events', 'festival_sponsors',
         'festival_managers', 'library_event', 'library_event_game', 'library_event_settings', 'library_event_tags',
     }
+    #: The management pages the demo staff persona opens: Circolo's library and Negozio's activities/info.
+    STAFF_PAGES = {
+        'manage_negozio', 'manage_circolo', 'manage_event', 'create_initiative',
+        'library_circolo', 'library_game', 'library_transfer', 'library_settings', 'library_tags',
+        'library_event', 'library_event_game', 'library_event_settings', 'library_event_tags',
+    }
 
     def _login(self, persona):
         if persona == 'anonymous':
@@ -175,7 +181,11 @@ class UiSmokeTest(TestCase):
         for persona in ('anonymous', *PERSONAS):
             self._login(persona)
             for page, (owner, url) in self._manage_pages().items():
-                if persona == owner or (persona == 'admin' and page in self.ADMIN_PAGES):
+                if (
+                    persona == owner
+                    or (persona == 'admin' and page in self.ADMIN_PAGES)
+                    or (persona == 'staff' and page in self.STAFF_PAGES)
+                ):
                     continue
                 with self.subTest(persona=persona, page=page):
                     response = self.client.get(url)
@@ -185,6 +195,13 @@ class UiSmokeTest(TestCase):
         self._login('admin')
         for page, (_owner, url) in self._manage_pages().items():
             if page in self.ADMIN_PAGES:
+                with self.subTest(page=page):
+                    self._assert_renders(page, url)
+
+    def test_staff_opens_only_its_area_pages(self):
+        self._login('staff')
+        for page, (_owner, url) in self._manage_pages().items():
+            if page in self.STAFF_PAGES:
                 with self.subTest(page=page):
                     self._assert_renders(page, url)
 

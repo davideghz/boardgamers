@@ -21,14 +21,15 @@ from django.utils import timezone
 
 from webapp.models import (
     Event, EventDate, EventGame, EventGameTag, EventParticipant, EventTableCategory, Game, Location, LocationFollower,
-    LocationGame, LocationGameLoan, LocationGameTag, LocationNetwork, Festival, FestivalDate, FestivalDateParticipant, FestivalLinkRequest,
-    Member, Membership, MembershipDocument, Network, PhysicalTable, PlayArea, Player, Sponsor, Table, UserProfile,
+    LocationGame, LocationGameLoan, LocationGameTag, LocationManager, LocationNetwork, Festival, FestivalDate,
+    FestivalDateParticipant, FestivalLinkRequest, Member, Membership, MembershipDocument, Network, PhysicalTable,
+    PlayArea, Player, Sponsor, Table, UserProfile,
 )
 
 # Shared by every demo user: the data only exists on DEBUG databases.
 PASSWORD = 'boardgamers-demo'
 EMAIL_DOMAIN = 'ui-demo.example.com'
-PERSONAS = ('newcomer', 'player', 'member', 'manager', 'organizer', 'admin')
+PERSONAS = ('newcomer', 'player', 'member', 'staff', 'manager', 'organizer', 'admin')
 
 LOCATION_NAMES = ('Negozio Demo', 'Circolo Demo', 'Associazione Demo')
 FESTIVAL_NAME = 'Manifestazione Demo'
@@ -81,6 +82,8 @@ class UiPersonas:
     newcomer: UserProfile
     player: UserProfile
     member: UserProfile
+    # Active member and library staff at the Circolo; activities and info staff at the Negozio.
+    staff: UserProfile
     manager: UserProfile
     # Manages the festival only: no location, membership or table.
     organizer: UserProfile
@@ -383,6 +386,7 @@ def seed_ui_personas(images=False):
     newcomer = _profile('newcomer', 'demo_nuovo')
     player = _profile('player', 'demo_giocatore')
     member = _profile('member', 'demo_socio')
+    staff = _profile('staff', 'demo_staff')
     manager = _profile('manager', 'demo_gestore')
     organizer = _profile('organizer', 'demo_organizzatore')
     admin = _profile('admin', 'demo_amministratore', admin=True)
@@ -390,11 +394,19 @@ def seed_ui_personas(images=False):
     negozio_name, circolo_name, associazione_name = LOCATION_NAMES
     negozio = _location(negozio_name, creator=None)
     negozio.managers.add(manager)
+    LocationManager.objects.create(
+        location=negozio, user_profile=staff,
+        is_full_manager=False, can_manage_activities=True, can_manage_info=True,
+    )
     stations = _layout(SHOP_LAYOUT, location=negozio)
     circolo = _location(
         circolo_name, creator=manager, enable_membership=True, enable_game_loans=True, enable_member_game_loans=True,
         table_creation_permission=Location.PERM_MEMBERS_ONLY,
         table_join_permission=Location.PERM_MEMBERS_ONLY,
+    )
+    LocationManager.objects.create(
+        location=circolo, user_profile=staff,
+        is_full_manager=False, can_manage_library=True,
     )
     associazione = _location(
         associazione_name, creator=manager, enable_membership=True, enable_calendar=True,
@@ -529,12 +541,13 @@ def seed_ui_personas(images=False):
 
     club_member = _member(circolo, member, 'Socio', Membership.ACTIVE, approved_by=manager, today=today).member
     _club_library(circolo, club_member, manager, today)
+    _member(circolo, staff, 'Staff', Membership.ACTIVE, approved_by=manager, today=today)
     _member(associazione, member, 'Socio', Membership.ACTIVE, approved_by=manager, today=today)
     # Waiting for the manager: what an association's to-do list shows.
     _member(circolo, player, 'Giocatore', Membership.PENDING)
 
     return UiPersonas(
-        newcomer=newcomer, player=player, member=member, manager=manager, organizer=organizer, admin=admin,
+        newcomer=newcomer, player=player, member=member, staff=staff, manager=manager, organizer=organizer, admin=admin,
         negozio=negozio, circolo=circolo, associazione=associazione, festival=festival,
         event=event, library_event=library_event, night=night, open_day=open_day, draft_event=draft_event, tables=tables,
         invited_event=invited_event, proposed_event=proposed_event,

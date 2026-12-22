@@ -562,6 +562,7 @@ PERSONA_SUMMARIES = {
     'newcomer': 'Signed up, no ties: follows nothing, member of nothing.',
     'player': 'Follows the Negozio, plays two tables, attends an event and a festival day; membership pending at the Circolo.',
     'member': 'Member of Circolo and Associazione; created a members-only table, proposed a draft event.',
+    'staff': 'Active member and library staff at the Circolo; activities and info staff at the Negozio.',
     'manager': 'Manages the Negozio, created Circolo and Associazione.',
     'organizer': 'Runs the Manifestazione Demo only.',
     'admin': 'Staff and superuser, with no ties: the Django admin, approves festivals, may manage any event or table.',

@@ -68,6 +68,27 @@ class LocationByRelationTest(TestCase):
     def test_others_cannot_force_the_preview(self):
         self.assertEqual(self.get(self.data.circolo, 'member', '?as=visitor').context['relation'], 'member')
 
+    def test_staff_gets_staff_bar_scoped_todo_and_visitor_preview(self):
+        # At Circolo, demo_staff is both library staff and an active member: sees the staff bar
+        # AND their own membership card, with no unrelated to-do items (memberships/festivals).
+        response = self.get(self.data.circolo, 'staff')
+        self.assertEqual(response.context['relation'], 'staff')
+        self.assertContains(response, MANAGER_BAR)
+        self.assertContains(response, MEMBERSHIP_CARD)
+        self.assertNotContains(response, VISITOR_INTRO)
+        self.assertContains(response, italian("You are part of this location's staff"))
+        self.assertEqual(response.context['location_todo'], [])
+        self.assertContains(response, '<details>')
+
+        # At Negozio (no memberships), demo_staff sees only the staff bar.
+        shop = self.get(self.data.negozio, 'staff')
+        self.assert_top(shop, 'staff', MANAGER_BAR)
+        self.assertContains(shop, italian("You are part of this location's staff"))
+
+        preview = self.get(self.data.circolo, 'staff', '?as=visitor')
+        self.assert_top(preview, 'visitor', VISITOR_INTRO)
+        self.assertContains(preview, italian('Back to your view'))
+
     def test_joined_tables_are_marked(self):
         response = self.get(self.data.circolo, 'member')
         self.assertContains(response, italian("You're in"), count=1)

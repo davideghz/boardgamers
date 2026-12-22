@@ -45,6 +45,14 @@ class ActionBarTest(TestCase):
         url = reverse('location-detail', args=[circolo.slug])
         self.assert_actions(url, 'manager', edit=reverse('location-manage-data', args=[circolo.slug]),
                             manage=reverse('location-manage', args=[circolo.slug]), share=False)
+        # Library-only staff at the Circolo gets Manage without Edit
+        self.assert_actions(url, 'staff', manage=reverse('location-manage', args=[circolo.slug]), share=False)
+        self.assert_no_bar(url + '?as=visitor', 'staff')
+        # Activities + info staff at the Negozio gets both Edit and Manage
+        negozio = self.data.negozio
+        negozio_url = reverse('location-detail', args=[negozio.slug])
+        self.assert_actions(negozio_url, 'staff', edit=reverse('location-manage-data', args=[negozio.slug]),
+                            manage=reverse('location-manage', args=[negozio.slug]), share=False)
         self.assert_no_bar(url, 'member')
         self.assert_no_bar(url, None)
         self.assert_no_bar(url + '?as=visitor', 'manager')  # the preview shows what visitors get
@@ -63,6 +71,10 @@ class ActionBarTest(TestCase):
     def test_event_and_its_table(self):
         event, table = self.data.event, self.data.tables['event']
         self.assert_actions(reverse('event_detail', args=[event.slug]), 'manager',
+                            edit=reverse('event-manage-data', args=[event.slug]),
+                            manage=reverse('event-manage', args=[event.slug]),
+                            duplicate=reverse('event-duplicate', args=[event.slug]), share=False)
+        self.assert_actions(reverse('event_detail', args=[event.slug]), 'staff',
                             edit=reverse('event-manage-data', args=[event.slug]),
                             manage=reverse('event-manage', args=[event.slug]),
                             duplicate=reverse('event-duplicate', args=[event.slug]), share=False)
