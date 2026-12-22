@@ -95,6 +95,7 @@ class UiSmokeTest(TestCase):
             'members_invites': ('manager', reverse('location-manage-members-invites', kwargs={'slug': data.circolo.slug})),
             'members_transfer': ('manager', reverse('location-manage-members-transfer', kwargs={'slug': data.circolo.slug})),
             'members_csv_import': ('manager', reverse('location-members-csv-import', kwargs={'slug': data.circolo.slug})),
+            'members_duplicates': ('manager', reverse('location-manage-members-duplicates', kwargs={'slug': data.circolo.slug})),
             'library_settings': ('manager', reverse('location-manage-games-settings', kwargs={'slug': data.circolo.slug})),
             'library_tags': ('manager', reverse('location-manage-game-tags', kwargs={'slug': data.circolo.slug})),
             'library_event_settings': ('manager', reverse('event-manage-games-settings',
