@@ -1495,11 +1495,15 @@ class EventTablePermissionsForm(ModelForm):
         fields = ['table_creation_permission', 'table_join_permission']
 
     def options(self, name):
-        """The choices of the permission `name` for the page (locations/_permission_choices.html)."""
+        """The choices of the permission `name` for the page (locations/_permission_choices.html). Where
+        the location's events are for its members only, so is joining their tables (`table_join_rule`):
+        «anyone» can't be chosen, and the page's note says why."""
         current = self[name].value()
         location = self.instance.organizer_location
         own = LocationPermissionsForm(instance=location).options(name)
-        rule = next(option for option in own if option['checked'])
+        members_only = name == 'table_join_permission' and location.event_join_permission == Location.PERM_MEMBERS_ONLY
+        rule = next(option for option in own if (
+            option['value'] == Location.PERM_MEMBERS_ONLY if members_only else option['checked']))
         follow = {
             'value': Event.TABLES_AS_LOCATION, 'checked': current == Event.TABLES_AS_LOCATION,
             'label': f"{_('As the location')} ({rule['label']})",
@@ -1510,6 +1514,10 @@ class EventTablePermissionsForm(ModelForm):
         choices = [{**option, 'checked': option['value'] == current,
                     'disabled': option['value'] == Location.PERM_MEMBERS_ONLY and closed and current != option['value']}
                    for option in own]
+        if members_only:
+            for option in choices:
+                if option['value'] == Location.PERM_ANYONE and not option['checked']:
+                    option.update(disabled=True, explained=True)
         choices[0]['heading'] = _('Different for this event')
         return [follow, *choices]
 

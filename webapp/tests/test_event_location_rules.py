@@ -62,6 +62,30 @@ class EventFollowsLocationTest(EventRulesTestCase):
         self.client.post(page, {'table_creation_permission': ANYONE, 'table_join_permission': FOLLOWS})
         self.assertNotContains(self.get('manager', panel), escape(italian('As the location')))
 
+    def test_joining_says_members_where_the_events_are_for_them(self):
+        page = reverse('event-manage-table-creators', args=[self.event.slug])
+        anyone, members = (f"{italian('As the location')} ({italian(label)})" for label in ('Anyone', 'Members and managers'))
+
+        def join_options():
+            return {option['value']: option for option in
+                    self.get('manager', page).context['permission_form'].table_join_options}
+
+        options = join_options()
+        self.assertEqual(options[FOLLOWS]['label'], anyone)
+        self.assertFalse(options[ANYONE]['disabled'])
+        Location.objects.filter(pk=self.location.pk).update(
+            event_join_permission=MEMBERS, enable_membership=True)
+        options = join_options()
+        self.assertEqual(options[FOLLOWS]['label'], members)
+        self.assertTrue(options[ANYONE]['disabled'])
+        self.assertFalse(options[MEMBERS]['disabled'])
+        response = self.get('manager', page)
+        self.assertContains(response, italian("The location's events are for its members only: so are their tables."))
+        self.assertNotContains(response, italian('Needs membership requests.'))
+        # A choice made before stays, so that the page can still be saved
+        self.set_rules(ANYONE, FOLLOWS, table_join_permission=ANYONE)
+        self.assertFalse(join_options()[ANYONE]['disabled'])
+
     def test_the_reminder_follows_the_location(self):
         for location, event, reminded in ((ANYONE, FOLLOWS, False), (MEMBERS, FOLLOWS, False),
                                           (MANAGERS, FOLLOWS, True), (ANYONE, MANAGERS, True),
