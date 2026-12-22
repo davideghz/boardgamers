@@ -124,17 +124,30 @@ class OwnTablesTest(EventTableStaffTestCase):
         self.assertFalse(can_manage_roster(self.staff, self.others))
         self.assertTrue(can_manage_roster(self.manager, self.others))
 
-    def test_who_leaves_the_staff_leaves_their_tables_to_the_managers(self):
+    def test_who_leaves_the_staff_keeps_running_their_tables(self):
         self.event.allowed_table_creators.remove(self.staff)
-        self.assertFalse(can_manage_roster(self.staff, self.own))
+        self.assertFalse(self.event.can_create_table(self.staff))
+        self.assertTrue(can_manage_roster(self.staff, self.own))
+        self.assertEqual(self.edit(self.staff, self.own).status_code, 200)
+        self.assertFalse(can_manage_roster(self.staff, self.others))
         self.assertTrue(can_manage_roster(self.manager, self.own))
+
+    def test_an_author_keeps_their_table_when_the_location_changes_its_permissions(self):
+        self.set_permission(FOLLOWS)
+        Location.objects.filter(pk=self.location.pk).update(table_creation_permission=ANYONE)
+        table = self.table_by(self.outsider)
+        Location.objects.filter(pk=self.location.pk).update(table_creation_permission=MANAGERS)
+        table = Table.objects.get(pk=table.pk)
+        self.assertFalse(table.event.can_create_table(self.outsider))
+        self.assertTrue(can_manage_roster(self.outsider, table))
 
     def test_a_member_runs_the_tables_they_opened(self):
         self.set_permission(MEMBERS)
         table = self.table_by(self.member)
         self.assertTrue(can_manage_roster(self.member, table))
         Membership.objects.filter(member__user_profile=self.member).update(status=Membership.PENDING)
-        self.assertFalse(can_manage_roster(self.member, table))
+        self.assertFalse(self.event.can_create_table(self.member))
+        self.assertTrue(can_manage_roster(self.member, table))
 
     def edit(self, profile, table):
         self.client.force_login(profile.user)
