@@ -89,6 +89,8 @@ urlpatterns = [
          name="location-manage-managers"),
     path("locations/<slug:slug>/manage/managers/add/", location_views.AddLocationManagerView.as_view(),
          name="location-add-manager"),
+    path("locations/<slug:slug>/manage/managers/<int:manager_id>/edit/",
+         location_views.EditLocationManagerView.as_view(), name="location-edit-manager"),
     path("locations/<slug:slug>/manage/managers/remove/<int:manager_id>/",
          location_views.RemoveLocationManagerView.as_view(), name="location-remove-manager"),
     path("locations/<slug:slug>/manage/managers/transfer-ownership/", location_views.TransferOwnershipView.as_view(),

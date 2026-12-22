@@ -6,7 +6,7 @@ from django.db.models import Exists, OuterRef, Subquery
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
-from webapp.models import Location, LocationGame, LocationGameLoan, Membership, UserProfile
+from webapp.models import Location, LocationGame, LocationGameLoan, LocationPerm, Membership, UserProfile
 
 
 class GameLoanError(Exception):
@@ -111,7 +111,7 @@ def create_game_loan(location, location_game, actor, *, member=None, due_date=No
     if member is None:
         member = get_borrowing_member(location, actor, today, lock=True)
         due_date = None
-    elif not location.is_manager(actor):
+    elif not location.has_permission(actor, LocationPerm.LIBRARY):
         raise PermissionDenied
     elif not active_members(location, today).select_for_update().filter(pk=member.pk).exists():
         raise GameLoanError(_('Select a member with a valid membership for this location.'))
@@ -133,7 +133,7 @@ def create_game_loan(location, location_game, actor, *, member=None, due_date=No
 
 @transaction.atomic
 def return_game_loan(location, loan, actor):
-    if not location.is_manager(actor):
+    if not location.has_permission(actor, LocationPerm.LIBRARY):
         raise PermissionDenied
     loan = LocationGameLoan.objects.select_for_update().get(pk=loan.pk, location=location)
     if loan.returned_at is not None:

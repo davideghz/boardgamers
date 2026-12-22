@@ -9496,8 +9496,9 @@ msgstr "Modifica – %(name)s"
 msgid "You no longer follow %(name)s."
 msgstr "Hai smesso di seguire %(name)s."
 
-msgid "You don't have permission to manage this location."
-msgstr "Non hai il permesso di gestire questa associazione."
+#, python-format
+msgid "Permissions updated for %(name)s."
+msgstr "Permessi aggiornati per %(name)s."
 
 msgctxt "members"
 msgid "All"
@@ -10072,6 +10073,9 @@ msgstr "Categoria rimossa."
 #, python-format
 msgid "Table categories – %(name)s"
 msgstr "Categorie tavoli – %(name)s"
+
+msgid "You don't have permission to manage this location."
+msgstr "Non hai il permesso di gestire questa associazione."
 
 #, python-format
 msgid "%(nickname)s removed from your favorites."

@@ -16,14 +16,14 @@ from django.views import View
 from meta.views import Meta
 
 from webapp.forms import OnlineMembershipDocumentForm, SignMembershipDocumentForm
-from webapp.models import Location, Member, Membership, MembershipDocument, SignedMembershipDocument
+from webapp.models import Location, LocationPerm, Member, Membership, MembershipDocument, SignedMembershipDocument
 from webapp.services import member_documents
+from webapp.views.permissions import require_location_permission
 
 
 def _managed_location(request, slug):
     location = get_object_or_404(Location, slug=slug)
-    if not location.is_manager(request.user.user_profile):
-        raise PermissionDenied(_("You don't have permission to manage this location."))
+    require_location_permission(request, location, LocationPerm.MEMBERS)
     return location
 
 

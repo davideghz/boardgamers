@@ -16,7 +16,7 @@ from django.forms import ModelForm, CharField, TextInput, PasswordInput, Textare
 from django_recaptcha.fields import ReCaptchaField
 from django_recaptcha.widgets import ReCaptchaV2Checkbox, ReCaptchaV2Invisible
 
-from webapp.models import Table, TableLink, UserProfile, Comment, Player, Location, GuestProfile, Member, Membership, MembershipDocument, Game, LocationGame, PlayArea, Festival, FestivalDate, Sponsor, Event, EventDate, PhysicalTable, EventTableCategory, EventGame, EventGameTag, LocationGameTag, LocationNetwork, Network, Banner
+from webapp.models import Table, TableLink, UserProfile, Comment, Player, Location, LocationPerm, GuestProfile, Member, Membership, MembershipDocument, Game, LocationGame, PlayArea, Festival, FestivalDate, Sponsor, Event, EventDate, PhysicalTable, EventTableCategory, EventGame, EventGameTag, LocationGameTag, LocationNetwork, Network, Banner
 from webapp.services.duplication import MAX_DUPLICATES
 from webapp.services.game_library_csv import read_game_library_csv
 from webapp.services.members_csv import MAX_CSV_SIZE_BYTES, read_members_csv
@@ -554,7 +554,7 @@ class TableForm(ModelForm, TailwindForm):
         if location is not None:
             stations = PhysicalTable.objects.filter(location=location)
             can_manage = bool(user and user.is_authenticated and (
-                user.is_superuser or location.is_manager(user.user_profile)))
+                user.is_superuser or location.has_permission(user.user_profile, LocationPerm.ACTIVITIES)))
             if not can_manage:
                 stations = stations.filter(is_visible=True)
             setup_table_station_fields(self, PlayArea.objects.filter(location=location), stations)

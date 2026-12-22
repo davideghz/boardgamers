@@ -15,12 +15,13 @@ from django.views.generic import RedirectView
 from meta.views import Meta
 
 from webapp.forms import LocationGameLoanForm
-from webapp.models import Location
+from webapp.models import Location, LocationPerm
 from webapp.services import csv_export
 from webapp.services.game_loans import (
     GameLoanError, active_members, check_game_loan_availability, create_game_loan, default_loan_due_date,
     get_borrowing_member, return_game_loan,
 )
+from webapp.views.permissions import require_location_permission
 
 
 class LocationGameLoanManageView(RedirectView):
@@ -36,8 +37,7 @@ class LocationGameLoansCSVView(LoginRequiredMixin, View):
 
     def get(self, request, slug):
         location = get_object_or_404(Location, slug=slug)
-        if not location.is_manager(request.user.user_profile):
-            raise PermissionDenied
+        require_location_permission(request, location, LocationPerm.LIBRARY)
         response = HttpResponse(content_type='text/csv; charset=utf-8')
         response['Content-Disposition'] = f'attachment; filename="loans-{location.slug}.csv"'
         response.write('\ufeff')  # BOM for Excel UTF-8
@@ -72,8 +72,7 @@ class LocationGameLoanCreateView(LoginRequiredMixin, View):
     def dispatch(self, request, slug, game_uuid):
         if request.user.is_authenticated:
             self.location = get_object_or_404(Location, slug=slug)
-            if not self.location.is_manager(request.user.user_profile):
-                raise PermissionDenied
+            require_location_permission(request, self.location, LocationPerm.LIBRARY)
             self.location_game = get_object_or_404(self.location.location_games.select_related('game'), uuid=game_uuid)
         return super().dispatch(request, slug, game_uuid)
 
@@ -134,8 +133,7 @@ class LocationGameLoanReturnView(LoginRequiredMixin, View):
     def post(self, request, slug, loan_uuid):
         location = get_object_or_404(Location, slug=slug)
         profile = request.user.user_profile
-        if not location.is_manager(profile):
-            raise PermissionDenied
+        require_location_permission(request, location, LocationPerm.LIBRARY)
         loan = get_object_or_404(location.game_loans, uuid=loan_uuid)
         if return_game_loan(location, loan, profile):
             messages.success(request, _('Game return recorded.'))

@@ -36,7 +36,7 @@ from webapp.forms import LocationForm, LocationManageDataForm, AddLocationManage
     LocationNetworkForm, LocationGamesCSVImportForm, LocationLibrarySettingsForm, \
     LocationMembersSettingsForm, LocationMembersCSVUploadForm, LocationMembersCSVConfirmForm
 from webapp.messages import MSG_VERIFY_EMAIL_BEFORE_PROCEEDING
-from webapp.models import Location, Table, UserProfile, Comment, Game, LocationFollower, Member, Membership, \
+from webapp.models import Location, LocationManager, LocationPerm, Table, UserProfile, Comment, Game, LocationFollower, Member, Membership, \
     MembershipDocument, LocationGame, LocationGameTag, TelegramGroupConfig, Player, Event, \
     PhysicalTable, LocationNetwork, Network, GuestProfile, ResultMode, FestivalLinkRequest
 from webapp.services.bgg import BGGCollectionError, fetch_bgg_collection, import_games_from_bgg, normalize_bgg_id
@@ -55,6 +55,7 @@ from webapp.views.event_views import (
 from webapp.views.ordered_items import (
     AREAS, STATIONS, OrderedItemDeleteView, OrderedItemsReorderView, OrderedItemsView, reorder,
 )
+from webapp.views.permissions import require_location_permission
 from webapp.views.table_views import warn_station_conflict
 
 logger = logging.getLogger(__name__)
@@ -299,7 +300,7 @@ class LocationDetailView(DetailView):
         library_games, library_total, library_hint = [], 0, None
         if game_loans.can_view_game_library(location, is_member=table_creation.is_active_member):
             library_games, library_total = location_library_preview(location)
-        if table_creation.is_manager and not library_games:
+        if viewer.has_location_permission(location, LocationPerm.LIBRARY) and not library_games:
             library_hint = 'private' if location.location_games.filter(is_archived=False).exists() else 'empty'
         context.update({
             'library_games': library_games,
@@ -400,9 +401,7 @@ class LocationUpdateView(LoginRequiredMixin, SuccessMessageMixin, generic.Update
         if not request.user.is_authenticated:
             return super().dispatch(request, *args, **kwargs)
         location = self.get_object()
-        user_profile = request.user.user_profile
-        if not location.is_manager(user_profile):
-            raise PermissionDenied("You don't have permission to edit this location.")
+        require_location_permission(request, location, LocationPerm.INFO, "You don't have permission to edit this location.")
         return super().dispatch(request, *args, **kwargs)
 
     def get_form_class(self):
@@ -429,18 +428,22 @@ class LocationManageIndexView(LoginRequiredMixin, generic.DetailView):
 
         location = self.get_object()
         user_profile = request.user.user_profile
-        # Check if user is owner or manager
-        if not location.is_manager(user_profile):
+        if not location.has_any_management_access(user_profile):
             raise PermissionDenied("You don't have permission to manage this location.")
         return response
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         location = self.get_object()
+        scopes = location.scopes_for(self.request.user.user_profile)
         context['is_owner'] = location.creator == self.request.user.user_profile
-        context['todo'] = manager_todo({
-            location.pk: location.scopes_for(self.request.user.user_profile),
-        })  # on top of the panel (plan G1)
+        context['scopes'] = scopes
+        context['can_admin'] = LocationPerm.ADMIN in scopes
+        context['can_members'] = LocationPerm.MEMBERS in scopes
+        context['can_library'] = LocationPerm.LIBRARY in scopes
+        context['can_activities'] = LocationPerm.ACTIVITIES in scopes
+        context['can_info'] = LocationPerm.INFO in scopes
+        context['todo'] = manager_todo({location.pk: scopes})  # on top of the panel (plan G1)
         # The library's tile says what is in it
         context['library_games'] = location.location_games.filter(is_archived=False).count()
         context['open_loans'] = location.game_loans.filter(returned_at__isnull=True).count()
@@ -464,16 +467,16 @@ class LocationManageManagersView(LoginRequiredMixin, generic.DetailView):
             return response
 
         location = self.get_object()
-        user_profile = request.user.user_profile
-        # Check if user is owner or manager
-        if not location.is_manager(user_profile):
-            raise PermissionDenied("You don't have permission to manage this location.")
+        require_location_permission(request, location, LocationPerm.ADMIN, "You don't have permission to manage this location.")
         return response
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         location = self.get_object()
         context['managers'] = location.managers.all()
+        context['manager_roles'] = location.manager_roles.select_related('user_profile').order_by(
+            '-is_full_manager', 'user_profile__nickname', 'pk',
+        )
         context['is_owner'] = location.creator == self.request.user.user_profile
         context['add_manager_form'] = AddLocationManagerForm()
         context['transfer_ownership_form'] = TransferOwnershipForm()
@@ -495,9 +498,7 @@ class LocationManageDataView(LoginRequiredMixin, SuccessMessageMixin, generic.Up
         if not request.user.is_authenticated:
             return super().dispatch(request, *args, **kwargs)
         location = self.get_object()
-        user_profile = request.user.user_profile
-        if not location.is_manager(user_profile):
-            raise PermissionDenied("You don't have permission to edit this location.")
+        require_location_permission(request, location, LocationPerm.INFO, "You don't have permission to edit this location.")
         return super().dispatch(request, *args, **kwargs)
 
     # The owner is preserved as in LocationUpdateView (no `creator` field).
@@ -533,9 +534,7 @@ class LocationManagePermissionsView(LoginRequiredMixin, SuccessMessageMixin, gen
         if not request.user.is_authenticated:
             return super().dispatch(request, *args, **kwargs)
         location = self.get_object()
-        user_profile = request.user.user_profile
-        if not location.is_manager(user_profile):
-            raise PermissionDenied
+        require_location_permission(request, location, LocationPerm.ADMIN)
         return super().dispatch(request, *args, **kwargs)
 
     def get_success_url(self):
@@ -601,33 +600,52 @@ class FollowLocationView(LoginRequiredMixin, View):
         return redirect('location-detail', slug=location.slug)
 
 
+def _parse_role_scopes(post_data):
+    """Parse role ('full' or 'staff') and operational area flags from POST data."""
+    if post_data.get('role', 'full') != 'staff':
+        return {
+            'is_full_manager': True,
+            'can_manage_members': False,
+            'can_manage_library': False,
+            'can_manage_activities': False,
+            'can_manage_info': False,
+        }, True
+    flags = {
+        'is_full_manager': False,
+        'can_manage_members': post_data.get('can_manage_members') == 'on',
+        'can_manage_library': post_data.get('can_manage_library') == 'on',
+        'can_manage_activities': post_data.get('can_manage_activities') == 'on',
+        'can_manage_info': post_data.get('can_manage_info') == 'on',
+    }
+    return flags, any(flags.values())
+
+
 class AddLocationManagerView(LoginRequiredMixin, View):
-    """View to add a manager to a location (owner and managers)"""
+    """Add a full manager or staff member to a location (owner and full managers)."""
 
     def post(self, request, *args, **kwargs):
         location = get_object_or_404(Location, slug=kwargs['slug'])
-        user_profile = request.user.user_profile
+        require_location_permission(request, location, LocationPerm.ADMIN, "You don't have permission to add managers.")
 
-        # Allow owner and managers to add managers
-        if not location.is_manager(user_profile):
-            raise PermissionDenied("You don't have permission to add managers.")
-
-        # Get the manager to add from POST data
         manager_id = request.POST.get('manager')
         if not manager_id:
             messages.error(request, "No manager selected.")
             return redirect('location-manage-managers', slug=location.slug)
 
+        flags, valid = _parse_role_scopes(request.POST)
+        if not valid:
+            messages.error(request, _("Assign full management or at least one operational area."))
+            return redirect('location-manage-managers', slug=location.slug)
+
         try:
             manager = UserProfile.objects.get(id=manager_id)
-
-            # Don't add owner as manager
             if manager == location.creator:
                 messages.warning(request, "The owner is already the owner.")
                 return redirect('location-manage-managers', slug=location.slug)
 
-            # Add manager
-            location.set_full_manager(manager)
+            LocationManager.objects.update_or_create(
+                location=location, user_profile=manager, defaults=flags,
+            )
             messages.success(request, f"{manager.nickname} has been added as a manager.")
         except UserProfile.DoesNotExist:
             messages.error(request, "User not found.")
@@ -635,17 +653,38 @@ class AddLocationManagerView(LoginRequiredMixin, View):
         return redirect('location-manage-managers', slug=location.slug)
 
 
-class RemoveLocationManagerView(LoginRequiredMixin, View):
-    """View to remove a manager from a location (owner and managers)"""
+class EditLocationManagerView(LoginRequiredMixin, View):
+    """Update a manager's or staff member's scopes (owner and full managers)."""
 
     def post(self, request, *args, **kwargs):
         location = get_object_or_404(Location, slug=kwargs['slug'])
-        user_profile = request.user.user_profile
+        require_location_permission(request, location, LocationPerm.ADMIN, "You don't have permission to edit managers.")
         manager_id = kwargs.get('manager_id')
 
-        # Allow owner and managers to remove managers
-        if not location.is_manager(user_profile):
-            raise PermissionDenied("You don't have permission to remove managers.")
+        if location.creator_id == manager_id:
+            messages.error(request, "Cannot change the owner's role.")
+            return redirect('location-manage-managers', slug=location.slug)
+
+        role = get_object_or_404(location.manager_roles.select_related('user_profile'), user_profile_id=manager_id)
+        flags, valid = _parse_role_scopes(request.POST)
+        if not valid:
+            messages.error(request, _("Assign full management or at least one operational area."))
+            return redirect('location-manage-managers', slug=location.slug)
+
+        for field, value in flags.items():
+            setattr(role, field, value)
+        role.save(update_fields=[*flags.keys(), 'updated_at'])
+        messages.success(request, _("Permissions updated for %(name)s.") % {'name': role.user_profile.nickname})
+        return redirect('location-manage-managers', slug=location.slug)
+
+
+class RemoveLocationManagerView(LoginRequiredMixin, View):
+    """Remove a manager or staff member from a location (owner and full managers)."""
+
+    def post(self, request, *args, **kwargs):
+        location = get_object_or_404(Location, slug=kwargs['slug'])
+        manager_id = kwargs.get('manager_id')
+        require_location_permission(request, location, LocationPerm.ADMIN, "You don't have permission to remove managers.")
 
         try:
             manager = UserProfile.objects.get(id=manager_id)
@@ -765,9 +804,7 @@ class LocationManageMembersView(LoginRequiredMixin, generic.DetailView):
             return response
 
         location = self.get_object()
-        user_profile = request.user.user_profile
-        if not location.is_manager(user_profile):
-            raise PermissionDenied(_("You don't have permission to manage this location."))
+        require_location_permission(request, location, LocationPerm.MEMBERS)
         return response
 
     def get_context_data(self, **kwargs):
@@ -885,13 +922,13 @@ class LocationMembersSettingsView(LoginRequiredMixin, View):
 
     def get(self, request, slug):
         location = get_object_or_404(Location, slug=slug)
-        _check_location_manager(request, location)
+        require_location_permission(request, location, LocationPerm.MEMBERS)
         form = LocationMembersSettingsForm(initial={'enable_membership': location.enable_membership})
         return self._render(request, location, form)
 
     def post(self, request, slug):
         location = get_object_or_404(Location, slug=slug)
-        _check_location_manager(request, location)
+        require_location_permission(request, location, LocationPerm.MEMBERS)
         form = LocationMembersSettingsForm(request.POST)
         if not form.is_valid():
             return self._render(request, location, form)
@@ -908,9 +945,7 @@ class ToggleMembershipView(LoginRequiredMixin, View):
 
     def post(self, request, slug):
         location = get_object_or_404(Location, slug=slug)
-        user_profile = request.user.user_profile
-        if not location.is_manager(user_profile):
-            raise PermissionDenied(_("You don't have permission to manage this location."))
+        require_location_permission(request, location, LocationPerm.MEMBERS)
         _set_membership_requests(request, location, request.POST.get('enabled') == 'on')
         return redirect('location-manage-members', slug=location.slug)
 
@@ -940,9 +975,7 @@ class MemberDetailEditView(LoginRequiredMixin, View):
     """View to see and edit a member's details (GET+POST). Accessible to owners and managers."""
 
     def _check_permission(self, request, location):
-        user_profile = request.user.user_profile
-        if not location.is_manager(user_profile):
-            raise PermissionDenied(_("You don't have permission to manage this location."))
+        require_location_permission(request, location, LocationPerm.MEMBERS)
 
     def get(self, request, slug, member_uuid):
         location = get_object_or_404(Location, slug=slug)
@@ -1019,7 +1052,7 @@ class DeleteMemberView(LoginRequiredMixin, View):
 
     def post(self, request, slug, member_uuid):
         location = get_object_or_404(Location, slug=slug)
-        _check_location_manager(request, location)
+        require_location_permission(request, location, LocationPerm.MEMBERS)
         member = get_object_or_404(Member, uuid=member_uuid, location=location)
         summary = memberships_service.member_deletion_summary(member)
         if not summary['can_delete']:
@@ -1066,7 +1099,7 @@ class LocationManageMemberDuplicatesView(LoginRequiredMixin, View):
 
     def get(self, request, slug):
         location = get_object_or_404(Location, slug=slug)
-        _check_location_manager(request, location)
+        require_location_permission(request, location, LocationPerm.MEMBERS)
         groups = memberships_service.find_possible_duplicate_member_groups(location)
         return render(request, self.template_name, {
             'location': location,
@@ -1116,7 +1149,7 @@ class MergeMemberView(LoginRequiredMixin, View):
 
     def get(self, request, slug, member_uuid):
         location = get_object_or_404(Location, slug=slug)
-        _check_location_manager(request, location)
+        require_location_permission(request, location, LocationPerm.MEMBERS)
         keeper = get_object_or_404(
             Member.objects.select_related('user_profile__user'),
             uuid=member_uuid,
@@ -1127,7 +1160,7 @@ class MergeMemberView(LoginRequiredMixin, View):
 
     def post(self, request, slug, member_uuid):
         location = get_object_or_404(Location, slug=slug)
-        _check_location_manager(request, location)
+        require_location_permission(request, location, LocationPerm.MEMBERS)
         keeper = get_object_or_404(
             Member.objects.select_related('user_profile__user'),
             uuid=member_uuid,
@@ -1168,7 +1201,7 @@ class SendMemberInviteView(LoginRequiredMixin, View):
 
     def post(self, request, slug, member_uuid):
         location = get_object_or_404(Location, slug=slug)
-        _check_location_manager(request, location)
+        require_location_permission(request, location, LocationPerm.MEMBERS)
         member = get_object_or_404(Member, uuid=member_uuid, location=location)
         sender_lang = request.user.user_profile.preferred_language
         summary = memberships_service.send_member_invites(location, [member], sender_language=sender_lang)
@@ -1206,7 +1239,7 @@ class LocationManageMemberInvitesView(LoginRequiredMixin, View):
 
     def get(self, request, slug):
         location = get_object_or_404(Location, slug=slug)
-        _check_location_manager(request, location)
+        require_location_permission(request, location, LocationPerm.MEMBERS)
         now = timezone.now()
         remaining_quota = memberships_service.remaining_daily_invite_quota(location, now=now)
         max_selectable = min(remaining_quota, memberships_service.MAX_INVITES_PER_BATCH)
@@ -1242,7 +1275,7 @@ class LocationManageMemberInvitesView(LoginRequiredMixin, View):
 
     def post(self, request, slug):
         location = get_object_or_404(Location, slug=slug)
-        _check_location_manager(request, location)
+        require_location_permission(request, location, LocationPerm.MEMBERS)
         raw_uuids = request.POST.getlist('members')
         valid_uuids = []
         for raw in raw_uuids:
@@ -1359,9 +1392,7 @@ class AddMemberView(LoginRequiredMixin, View):
     """View to manually add a member to a location (owner and managers)"""
 
     def _check_permission(self, request, location):
-        user_profile = request.user.user_profile
-        if not location.is_manager(user_profile):
-            raise PermissionDenied(_("You don't have permission to manage this location."))
+        require_location_permission(request, location, LocationPerm.MEMBERS)
 
     def get(self, request, slug):
         location = get_object_or_404(Location, slug=slug)
@@ -1405,9 +1436,7 @@ class ApproveMembershipView(LoginRequiredMixin, View):
     def post(self, request, slug, member_uuid):
         location = get_object_or_404(Location, slug=slug)
         user_profile = request.user.user_profile
-
-        if not location.is_manager(user_profile):
-            raise PermissionDenied(_("You don't have permission to manage memberships."))
+        require_location_permission(request, location, LocationPerm.MEMBERS, _("You don't have permission to manage memberships."))
 
         member = get_object_or_404(Member, uuid=member_uuid, location=location)
 
@@ -1451,9 +1480,7 @@ class EditMembershipView(LoginRequiredMixin, View):
 
     def post(self, request, slug, member_uuid, membership_uuid):
         location = get_object_or_404(Location, slug=slug)
-        user_profile = request.user.user_profile
-        if not location.is_manager(user_profile):
-            raise PermissionDenied(_("You don't have permission to manage memberships."))
+        require_location_permission(request, location, LocationPerm.MEMBERS, _("You don't have permission to manage memberships."))
         member = get_object_or_404(Member, uuid=member_uuid, location=location)
         membership = get_object_or_404(Membership, uuid=membership_uuid, member=member)
         form = MembershipEditForm(request.POST)
@@ -1479,9 +1506,7 @@ class AddMembershipView(LoginRequiredMixin, View):
 
     def post(self, request, slug, member_uuid):
         location = get_object_or_404(Location, slug=slug)
-        user_profile = request.user.user_profile
-        if not location.is_manager(user_profile):
-            raise PermissionDenied(_("You don't have permission to manage memberships."))
+        require_location_permission(request, location, LocationPerm.MEMBERS, _("You don't have permission to manage memberships."))
         member = get_object_or_404(Member, uuid=member_uuid, location=location)
         Membership.objects.create(member=member, status=Membership.PENDING)
         messages.success(request, _("New membership created."))
@@ -1493,9 +1518,7 @@ class DownloadMembersCSVView(LoginRequiredMixin, View):
 
     def get(self, request, slug):
         location = get_object_or_404(Location, slug=slug)
-        user_profile = request.user.user_profile
-        if not location.is_manager(user_profile):
-            raise PermissionDenied(_("You don't have permission to manage this location."))
+        require_location_permission(request, location, LocationPerm.MEMBERS)
 
         response = HttpResponse(content_type='text/csv; charset=utf-8')
         response['Content-Disposition'] = f'attachment; filename="members-{location.slug}.csv"'
@@ -1542,8 +1565,7 @@ class LocationManageMembersTransferView(LoginRequiredMixin, View):
 
     def get(self, request, slug):
         location = get_object_or_404(Location, slug=slug)
-        if not location.is_manager(request.user.user_profile):
-            raise PermissionDenied(_("You don't have permission to manage this location."))
+        require_location_permission(request, location, LocationPerm.MEMBERS)
         return render(request, 'locations/location_manage_members_transfer.html', {
             'location': location,
             'meta': Meta(title=_("Import and export – %(name)s") % {'name': location.name}),
@@ -1555,8 +1577,7 @@ class DownloadMembersCSVTemplateView(LoginRequiredMixin, View):
 
     def get(self, request, slug):
         location = get_object_or_404(Location, slug=slug)
-        if not location.is_manager(request.user.user_profile):
-            raise PermissionDenied(_("You don't have permission to manage this location."))
+        require_location_permission(request, location, LocationPerm.MEMBERS)
 
         response = HttpResponse(content_type='text/csv; charset=utf-8')
         response['Content-Disposition'] = 'attachment; filename="members-template.csv"'
@@ -1599,14 +1620,12 @@ class LocationMembersCSVImportView(LoginRequiredMixin, View):
 
     def get(self, request, slug):
         location = get_object_or_404(Location, slug=slug)
-        if not location.is_manager(request.user.user_profile):
-            raise PermissionDenied(_("You don't have permission to manage this location."))
+        require_location_permission(request, location, LocationPerm.MEMBERS)
         return self._render(request, location)
 
     def post(self, request, slug):
         location = get_object_or_404(Location, slug=slug)
-        if not location.is_manager(request.user.user_profile):
-            raise PermissionDenied(_("You don't have permission to manage this location."))
+        require_location_permission(request, location, LocationPerm.MEMBERS)
 
         upload_form = LocationMembersCSVUploadForm(request.POST, request.FILES)
         if not upload_form.is_valid():
@@ -1625,8 +1644,7 @@ class LocationMembersCSVImportConfirmView(LoginRequiredMixin, View):
 
     def post(self, request, slug):
         location = get_object_or_404(Location, slug=slug)
-        if not location.is_manager(request.user.user_profile):
-            raise PermissionDenied(_("You don't have permission to manage this location."))
+        require_location_permission(request, location, LocationPerm.MEMBERS)
 
         profile = request.user.user_profile
         payload = request.POST.get('import_payload', '')
@@ -1725,9 +1743,7 @@ class DeleteMembershipView(LoginRequiredMixin, View):
 
     def post(self, request, slug, member_uuid, membership_uuid):
         location = get_object_or_404(Location, slug=slug)
-        user_profile = request.user.user_profile
-        if not location.is_manager(user_profile):
-            raise PermissionDenied(_("You don't have permission to manage memberships."))
+        require_location_permission(request, location, LocationPerm.MEMBERS, _("You don't have permission to manage memberships."))
         member = get_object_or_404(Member, uuid=member_uuid, location=location)
         membership = get_object_or_404(Membership, uuid=membership_uuid, member=member)
         membership.delete()
@@ -1739,9 +1755,7 @@ class LocationManageMembershipDocumentsView(LoginRequiredMixin, View):
     """List and upload the blank documents members have to print and sign."""
 
     def _check_permission(self, request, location):
-        user_profile = request.user.user_profile
-        if not location.is_manager(user_profile):
-            raise PermissionDenied(_("You don't have permission to manage this location."))
+        require_location_permission(request, location, LocationPerm.MEMBERS)
 
     def _render(self, request, location, form):
         return render(request, 'locations/location_manage_membership_documents.html', {
@@ -1776,9 +1790,7 @@ class MembershipDocumentActionView(LoginRequiredMixin, View):
 
     def post(self, request, slug, document_uuid):
         location = get_object_or_404(Location, slug=slug)
-        user_profile = request.user.user_profile
-        if not location.is_manager(user_profile):
-            raise PermissionDenied(_("You don't have permission to manage this location."))
+        require_location_permission(request, location, LocationPerm.MEMBERS)
         document = get_object_or_404(MembershipDocument, uuid=document_uuid, location=location)
 
         action = request.POST.get('action')
@@ -1971,16 +1983,10 @@ class DismissMemberClaimView(LoginRequiredMixin, View):
 
 # ---- Game Library Management Views ----
 
-def _check_location_manager(request, location):
-    """Raise PermissionDenied if the current user is not owner or manager of the location."""
-    if not location.is_manager(request.user.user_profile):
-        raise PermissionDenied(_("You don't have permission to manage this location."))
-
-
 def _check_layout_manager(request, location):
-    """Like _check_location_manager, but superusers get in too: they manage the events that use the layout."""
+    """Allow activities-area staff/managers, and superusers who manage events using the layout."""
     if not request.user.is_superuser:
-        _check_location_manager(request, location)
+        require_location_permission(request, location, LocationPerm.ACTIVITIES)
 
 
 class LocationManageNetworksView(LoginRequiredMixin, View):
@@ -2005,7 +2011,7 @@ class LocationManageNetworksView(LoginRequiredMixin, View):
 
     def get(self, request, slug, pk=None):
         self.location = get_object_or_404(Location, slug=slug)
-        _check_location_manager(request, self.location)
+        require_location_permission(request, self.location, LocationPerm.INFO)
         if pk is None:
             return self._render(request, AddLocationNetworkForm(location=self.location))
         affiliation = get_object_or_404(self._editable_affiliations(), pk=pk)
@@ -2013,7 +2019,7 @@ class LocationManageNetworksView(LoginRequiredMixin, View):
 
     def post(self, request, slug, pk=None):
         self.location = get_object_or_404(Location, slug=slug)
-        _check_location_manager(request, self.location)
+        require_location_permission(request, self.location, LocationPerm.INFO)
         if pk is None:
             return self._add_affiliation(request)
 
@@ -2051,7 +2057,7 @@ class LocationManageNetworksView(LoginRequiredMixin, View):
 class LocationRemoveNetworkView(LoginRequiredMixin, View):
     def post(self, request, slug, pk):
         location = get_object_or_404(Location, slug=slug)
-        _check_location_manager(request, location)
+        require_location_permission(request, location, LocationPerm.INFO)
         affiliation = get_object_or_404(location.network_affiliations, pk=pk)
         affiliation.delete()
         messages.success(request, _('Affiliation removed.'))
@@ -2065,7 +2071,7 @@ class LocationManageGamesView(LoginRequiredMixin, View):
 
     def get(self, request, slug):
         location = get_object_or_404(Location, slug=slug)
-        _check_location_manager(request, location)
+        require_location_permission(request, location, LocationPerm.LIBRARY)
         open_loans = location.game_loans.filter(returned_at__isnull=True).count()
         statuses = {'': pgettext_lazy("library filter", "All")}
         if location.enable_game_loans or open_loans:
@@ -2129,7 +2135,7 @@ class LocationGamesTransferView(LoginRequiredMixin, View):
 
     def get(self, request, slug):
         location = get_object_or_404(Location, slug=slug)
-        _check_location_manager(request, location)
+        require_location_permission(request, location, LocationPerm.LIBRARY)
         return render(request, 'locations/location_manage_games_transfer.html', {
             'location': location,
             'meta': Meta(title=_("Import and export – %(name)s") % {'name': location.name}),
@@ -2149,12 +2155,12 @@ class LocationLibrarySettingsView(LoginRequiredMixin, View):
 
     def get(self, request, slug):
         location = get_object_or_404(Location, slug=slug)
-        _check_location_manager(request, location)
+        require_location_permission(request, location, LocationPerm.LIBRARY)
         return self.render_page(request, location, LocationLibrarySettingsForm(instance=location))
 
     def post(self, request, slug):
         location = get_object_or_404(Location, slug=slug)
-        _check_location_manager(request, location)
+        require_location_permission(request, location, LocationPerm.LIBRARY)
         form = LocationLibrarySettingsForm(request.POST, instance=location)
         if not form.is_valid():
             return self.render_page(request, location, form)
@@ -2168,7 +2174,7 @@ class LocationGameTagsView(LoginRequiredMixin, View):
 
     def get(self, request, slug):
         location = get_object_or_404(Location, slug=slug)
-        _check_location_manager(request, location)
+        require_location_permission(request, location, LocationPerm.LIBRARY)
         return render(request, 'locations/location_manage_game_tags.html', {
             'location': location,
             'tags': location.game_tags.all(),
@@ -2187,8 +2193,9 @@ class LocationGamesView(View):
         location = get_object_or_404(Location, slug=slug)
         profile = getattr(request.user, 'user_profile', None)
         is_member = game_loans.is_active_member(location, profile)
-        # Its managers see it even while private, with «Gestisci», unless previewing it as a visitor
-        can_manage = get_viewer(request).relation(location) == MANAGER
+        viewer = get_viewer(request)
+        # Its library managers/staff see it even while private, with «Gestisci», unless previewing as a visitor
+        can_manage = not viewer.sees_as_visitor and viewer.has_location_permission(location, LocationPerm.LIBRARY)
         if not can_manage and not game_loans.can_view_game_library(location, is_member=is_member):
             raise Http404
         member_loans = location.enable_game_loans and location.enable_member_game_loans
@@ -2210,7 +2217,7 @@ class LocationGamesView(View):
             **context,
             'location': location,
             # Who may not borrow learns why: sign in, or members only (its managers record the loans)
-            'borrow_hint': (None if is_member or not member_loans or (profile and location.is_manager(profile))
+            'borrow_hint': (None if is_member or not member_loans or (profile and location.has_permission(profile, LocationPerm.LIBRARY))
                             else 'member' if profile else 'login'),
             'login_url': f"{reverse('login')}?{urlencode({'next': request.get_full_path()})}",
             'library_manage_url': reverse('location-manage-games', args=[slug]) if can_manage else None,
@@ -2341,7 +2348,7 @@ class AddLocationGameView(LoginRequiredMixin, View):
 
     def get(self, request, slug):
         location = get_object_or_404(Location, slug=slug)
-        _check_location_manager(request, location)
+        require_location_permission(request, location, LocationPerm.LIBRARY)
         form = LocationGameForm(location=location)
         return render(request, 'locations/location_manage_game_detail.html', {
             'location': location,
@@ -2354,7 +2361,7 @@ class AddLocationGameView(LoginRequiredMixin, View):
 
     def post(self, request, slug):
         location = get_object_or_404(Location, slug=slug)
-        _check_location_manager(request, location)
+        require_location_permission(request, location, LocationPerm.LIBRARY)
         form = LocationGameForm(request.POST, location=location)
         if form.is_valid():
             try:
@@ -2410,13 +2417,13 @@ class LocationGameDetailView(LoginRequiredMixin, View):
 
     def get(self, request, slug, game_uuid):
         location = get_object_or_404(Location, slug=slug)
-        _check_location_manager(request, location)
+        require_location_permission(request, location, LocationPerm.LIBRARY)
         location_game = get_object_or_404(location.location_games.select_related('game'), uuid=game_uuid)
         return self.render_page(request, location, location_game, LocationGameForm(instance=location_game, location=location))
 
     def post(self, request, slug, game_uuid):
         location = get_object_or_404(Location, slug=slug)
-        _check_location_manager(request, location)
+        require_location_permission(request, location, LocationPerm.LIBRARY)
         with transaction.atomic():
             location_game = get_object_or_404(location.location_games.select_for_update(), uuid=game_uuid)
             form = LocationGameForm(request.POST, instance=location_game, location=location)
@@ -2461,7 +2468,7 @@ class LocationGamesBGGImportView(LoginRequiredMixin, View):
 
     def get(self, request, slug):
         location = get_object_or_404(Location, slug=slug)
-        _check_location_manager(request, location)
+        require_location_permission(request, location, LocationPerm.LIBRARY)
         username = request.GET.get('username', '').strip()[:64]
         items, error = None, None
         if username:
@@ -2509,12 +2516,12 @@ class LocationGamesCSVImportView(LocationGamesBGGImportView):
 
     def get(self, request, slug):
         location = get_object_or_404(Location, slug=slug)
-        _check_location_manager(request, location)
+        require_location_permission(request, location, LocationPerm.LIBRARY)
         return self.render_preview(request, location, None, csv_form=LocationGamesCSVImportForm())
 
     def post(self, request, slug):
         location = get_object_or_404(Location, slug=slug)
-        _check_location_manager(request, location)
+        require_location_permission(request, location, LocationPerm.LIBRARY)
         form = LocationGamesCSVImportForm(request.POST, request.FILES)
         if not form.is_valid():
             return self.render_preview(request, location, None, csv_form=form)
@@ -2541,7 +2548,7 @@ class LocationGamesBGGImportBatchView(LoginRequiredMixin, View):
 
     def post(self, request, slug):
         location = get_object_or_404(Location, slug=slug)
-        _check_location_manager(request, location)
+        require_location_permission(request, location, LocationPerm.LIBRARY)
         form = BGGCollectionImportForm(request.POST, location=location)
         try:
             payload = json.loads(request.POST.get('items', ''))
@@ -2607,7 +2614,7 @@ class LocationGamesBGGImportBatchView(LoginRequiredMixin, View):
 class LocationGameTagAddView(LoginRequiredMixin, View):
     def post(self, request, slug):
         location = get_object_or_404(Location, slug=slug)
-        _check_location_manager(request, location)
+        require_location_permission(request, location, LocationPerm.LIBRARY)
         form = LocationGameTagForm(request.POST, location=location)
         if form.is_valid():
             tag = form.save(commit=False)
@@ -2623,7 +2630,7 @@ class LocationGameTagAddView(LoginRequiredMixin, View):
 class LocationGameTagUpdateView(LoginRequiredMixin, View):
     def post(self, request, slug, pk):
         location = get_object_or_404(Location, slug=slug)
-        _check_location_manager(request, location)
+        require_location_permission(request, location, LocationPerm.LIBRARY)
         tag = get_object_or_404(LocationGameTag, pk=pk, location=location)
         form = LocationGameTagForm(request.POST, instance=tag, location=location)
         if form.is_valid():
@@ -2637,7 +2644,7 @@ class LocationGameTagUpdateView(LoginRequiredMixin, View):
 class LocationGameTagDeleteView(LoginRequiredMixin, View):
     def post(self, request, slug, pk):
         location = get_object_or_404(Location, slug=slug)
-        _check_location_manager(request, location)
+        require_location_permission(request, location, LocationPerm.LIBRARY)
         LocationGameTag.objects.filter(pk=pk, location=location).delete()
         messages.success(request, _("Tag removed."))
         return redirect('location-manage-game-tags', slug=location.slug)
@@ -2646,7 +2653,7 @@ class LocationGameTagDeleteView(LoginRequiredMixin, View):
 class LocationGameTagsReorderView(LoginRequiredMixin, View):
     def post(self, request, slug):
         location = get_object_or_404(Location, slug=slug)
-        _check_location_manager(request, location)
+        require_location_permission(request, location, LocationPerm.LIBRARY)
         return reorder(request, location.game_tags.all(), key='tags')
 
 
@@ -2661,7 +2668,7 @@ class LocationGameArchiveView(LoginRequiredMixin, View):
 
     def get(self, request, slug, game_uuid):
         location = get_object_or_404(Location, slug=slug)
-        _check_location_manager(request, location)
+        require_location_permission(request, location, LocationPerm.LIBRARY)
         location_game = get_object_or_404(location.location_games.select_related('game'), uuid=game_uuid)
         action = request.GET.get('action', 'update' if location_game.is_archived else 'archive')
         if action not in ('archive', 'update', 'restore'):
@@ -2682,7 +2689,7 @@ class LocationGameArchiveView(LoginRequiredMixin, View):
 
     def post(self, request, slug, game_uuid):
         location = get_object_or_404(Location, slug=slug)
-        _check_location_manager(request, location)
+        require_location_permission(request, location, LocationPerm.LIBRARY)
         action = request.POST.get('action')
         if action not in ('archive', 'update', 'restore'):
             return HttpResponse(status=400)
@@ -2723,7 +2730,7 @@ class DeleteLocationGameView(LoginRequiredMixin, View):
 
     def post(self, request, slug, game_uuid):
         location = get_object_or_404(Location, slug=slug)
-        _check_location_manager(request, location)
+        require_location_permission(request, location, LocationPerm.LIBRARY)
         try:
             with transaction.atomic():
                 location_game = get_object_or_404(location.location_games.select_for_update(), uuid=game_uuid)
@@ -2961,7 +2968,7 @@ class LocationManageWidgetView(LoginRequiredMixin, View):
 
     def get(self, request, slug):
         location = get_object_or_404(Location, slug=slug)
-        _check_location_manager(request, location)
+        require_location_permission(request, location, LocationPerm.INFO)
         return render(request, 'locations/location_manage_widget.html', {
             'location': location,
             'meta': Meta(title=_("Widget – %(name)s") % {'name': location.name}),
@@ -2974,7 +2981,7 @@ class LocationManageTelegramView(LoginRequiredMixin, View):
     def get(self, request, slug):
         from django.conf import settings as django_settings
         location = get_object_or_404(Location, slug=slug)
-        _check_location_manager(request, location)
+        require_location_permission(request, location, LocationPerm.INFO)
         configs = location.telegram_configs.filter(active=True)
         from webapp.services.telegram import miniapp_link
         return render(request, 'locations/location_manage_telegram.html', {
@@ -2991,7 +2998,7 @@ class DisconnectTelegramGroupView(LoginRequiredMixin, View):
 
     def post(self, request, slug, config_id):
         location = get_object_or_404(Location, slug=slug)
-        _check_location_manager(request, location)
+        require_location_permission(request, location, LocationPerm.INFO)
         TelegramGroupConfig.objects.filter(id=config_id, location=location).update(active=False)
         return redirect('location-manage-telegram', slug=slug)
 
@@ -3001,7 +3008,7 @@ class LocationManageTableSummaryView(LoginRequiredMixin, View):
 
     def get(self, request, slug):
         location = get_object_or_404(Location, slug=slug)
-        _check_location_manager(request, location)
+        require_location_permission(request, location, LocationPerm.ACTIVITIES)
 
         today = date.today()
         date_from_str = request.GET.get('date_from', '')
@@ -3136,7 +3143,7 @@ class DownloadGamesCSVView(LoginRequiredMixin, View):
 
     def get(self, request, slug):
         location = get_object_or_404(Location, slug=slug)
-        _check_location_manager(request, location)
+        require_location_permission(request, location, LocationPerm.LIBRARY)
 
         response = HttpResponse(content_type='text/csv; charset=utf-8')
         response['Content-Disposition'] = f'attachment; filename="games-{location.slug}.csv"'
@@ -3245,7 +3252,10 @@ class LocationCalendarView(View):
                 })
             rows.append({'table': pt, 'cells': cells})
 
-        is_manager = request.user.is_authenticated and location.is_manager(request.user.user_profile)
+        is_manager = (
+            request.user.is_authenticated
+            and location.has_permission(request.user.user_profile, LocationPerm.ACTIVITIES)
+        )
 
         return render(request, self.template_name, {
             'location': location,

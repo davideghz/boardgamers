@@ -12,7 +12,7 @@ from django.db.models import Count, Exists, Min, OuterRef, Prefetch, Q
 from django.urls import reverse
 from django.utils import timezone
 
-from webapp.models import Event, EventGame, Game, Location, LocationGame, LocationGameTag, Table
+from webapp.models import Event, EventGame, Game, Location, LocationGame, LocationGameTag, LocationPerm, Table
 from webapp.services.game_loans import availability, can_view_game_library, is_active_member, with_game_loan_status
 
 #: Games shown on the event page, the rest are one click away in the library.
@@ -201,7 +201,10 @@ def location_picker_games(location, user):
     profile = user.user_profile if user and user.is_authenticated else None
     can_see = bool(
         (user and user.is_superuser)
-        or (profile and location.is_manager(profile))
+        or (profile and (
+            location.has_permission(profile, LocationPerm.LIBRARY)
+            or location.has_permission(profile, LocationPerm.ACTIVITIES)
+        ))
         or can_view_game_library(location, is_member=is_active_member(location, profile))
     )
     if not can_see:
