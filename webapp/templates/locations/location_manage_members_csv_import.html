@@ -171,7 +171,11 @@
                   {% elif row.outcome == 'possible_duplicate' %}
                     <div class="rounded-lg border border-warning/30 bg-warning-soft px-3 py-2.5 space-y-2 text-xs">
                       <p class="font-semibold text-warning">
-                        {% trans "Same name as an existing member or another row in the file, with different or missing email. Choose how to handle it:" %}
+                        {% if row.same_username_only %}
+                          {% trans "Same username as an existing member, with a different name. Choose how to handle it:" %}
+                        {% else %}
+                          {% trans "Same name as an existing member or another row in the file, with different or missing email. Choose how to handle it:" %}
+                        {% endif %}
                       </p>
                       {% if row.possible_duplicate_lines %}
                         <p class="text-content-soft">
