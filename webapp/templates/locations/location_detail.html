@@ -80,6 +80,9 @@
       {% if claimable_member %}
         {% include "partials/_member_claim_banner.html" with member=claimable_member next_url=request.get_full_path csrf_token=csrf_token only %}
       {% endif %}
+      {% if member_to_name_after %}
+        {% include "partials/_member_name_banner.html" with member=member_to_name_after is_public=request.user.user_profile.show_full_name next_url=request.get_full_path csrf_token=csrf_token only %}
+      {% endif %}
 
       {% include "partials/_push_prompt.html" %}
       <div id="location-inline-push-slot"></div>

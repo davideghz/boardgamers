@@ -1,0 +1,14 @@
+{% load i18n %}
+{# Asks a member whose account has no name whether to use the registry's one in the profile too. #}
+{# Expects `member` (Member with `location` loaded), `is_public` (show_full_name), optional `next_url` and `id_suffix`. #}
+{% trans "Use this name in your profile too?" as title %}
+{% if is_public %}
+  {% blocktrans asvar body with location=member.location.name name=member.full_name %}{{ location }} registered you as <strong>{{ name }}</strong>, and its other members see this name next to your nickname. In your profile, everyone would see it.{% endblocktrans %}
+{% else %}
+  {% blocktrans asvar body with location=member.location.name name=member.full_name %}{{ location }} registered you as <strong>{{ name }}</strong>, and its other members see this name next to your nickname. In your profile, the members of your other associations would see it too.{% endblocktrans %}
+{% endif %}
+{% trans "Yes, use it" as yes_label %}
+{% trans "No" as no_label %}
+{% url 'location-use-member-name' member.location.slug member.uuid as yes_url %}
+{% url 'location-decline-member-name' member.location.slug member.uuid as no_url %}
+{% include "partials/_question_banner.html" with id_prefix="member-name" %}

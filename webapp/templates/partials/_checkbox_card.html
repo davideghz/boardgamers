@@ -1,0 +1,13 @@
+{# A checkbox as a card of its own: expects `field`, `title` and `help`. #}
+<label class="flex items-start gap-2.5 rounded-xl border border-divider bg-surface p-3.5 text-sm text-content cursor-pointer select-none"
+       for="{{ field.id_for_label }}">
+  <input type="checkbox"
+         id="{{ field.id_for_label }}"
+         name="{{ field.html_name }}"
+         {% if field.value %}checked{% endif %}
+         class="mt-0.5 h-4 w-4 rounded border-divider text-link focus:ring-focus cursor-pointer">
+  <span>
+    <span class="font-semibold">{{ title }}</span>
+    <span class="block text-xs text-content-muted mt-0.5">{{ help }}</span>
+  </span>
+</label>

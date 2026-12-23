@@ -172,6 +172,10 @@ urlpatterns = [
          location_views.ClaimMemberView.as_view(), name="location-claim-membership"),
     path("locations/<slug:slug>/claim-membership/<uuid:member_uuid>/dismiss/",
          location_views.DismissMemberClaimView.as_view(), name="location-dismiss-member-claim"),
+    path("locations/<slug:slug>/member-name/<uuid:member_uuid>/use/",
+         location_views.UseMemberNameView.as_view(), name="location-use-member-name"),
+    path("locations/<slug:slug>/member-name/<uuid:member_uuid>/decline/",
+         location_views.DeclineMemberNameView.as_view(), name="location-decline-member-name"),
     path("locations/<slug:slug>/member-invite/<str:token>/",
          location_views.AcceptMemberInviteView.as_view(), name="location-accept-member-invite"),
 

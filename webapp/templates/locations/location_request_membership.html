@@ -78,6 +78,15 @@
       {% include "partials/_member_form_fields.html" %}
     </div>
 
+    {% if form.use_name_in_profile %}
+      {% if request.user.user_profile.show_full_name %}
+        {% trans "Everyone will see it next to your nickname. Otherwise only the other members of the association will." as name_help %}
+      {% else %}
+        {% trans "The other members of all your associations will see it next to your nickname." as name_help %}
+      {% endif %}
+      {% include "partials/_checkbox_card.html" with field=form.use_name_in_profile title=form.use_name_in_profile.label help=name_help only %}
+    {% endif %}
+
     {% with field=form.notes %}
       <div>
         <label class="block text-xs font-semibold text-content-soft mb-1" for="{{ field.id_for_label }}">
@@ -89,18 +98,9 @@
     {% endwith %}
 
     {% if not is_following %}
-      <label class="flex items-start gap-2.5 rounded-xl border border-divider bg-surface p-3.5 text-sm text-content cursor-pointer select-none"
-             for="{{ form.follow_location.id_for_label }}">
-        <input type="checkbox"
-               id="{{ form.follow_location.id_for_label }}"
-               name="follow_location"
-               {% if form.follow_location.value %}checked{% endif %}
-               class="mt-0.5 h-4 w-4 rounded border-divider text-link focus:ring-focus cursor-pointer">
-        <span>
-          <span class="font-semibold">{% blocktrans with name=location.name %}Follow {{ name }}{% endblocktrans %}</span>
-          <span class="block text-xs text-content-muted mt-0.5">{% trans "Receive updates when new tables and events are published." %}</span>
-        </span>
-      </label>
+      {% blocktrans asvar follow_title with name=location.name %}Follow {{ name }}{% endblocktrans %}
+      {% trans "Receive updates when new tables and events are published." as follow_help %}
+      {% include "partials/_checkbox_card.html" with field=form.follow_location title=follow_title help=follow_help only %}
     {% endif %}
 
     {% if signs_online %}{% trans "Continue and sign" as button_label %}{% button button_label icon="pencil" full=True %}

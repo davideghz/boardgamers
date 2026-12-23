@@ -357,6 +357,8 @@ class LocationDetailView(DetailView):
             else []
         )
         context['claimable_member'] = claimable[0] if claimable else None
+        context['member_to_name_after'] = (
+            None if viewer.sees_as_visitor else memberships_service.member_to_name_after(viewer.profile, location))
         context['show_push_prompt'] = (
             self.request.session.pop('prompt_push', False) if viewer.is_authenticated else False
         )
@@ -1891,7 +1893,8 @@ class RequestMembershipView(LoginRequiredMixin, View):
                                                and known.get('address'))}
         documents = location.membership_documents.filter(is_active=True)
         return MembershipRequestForm(
-            data, instance=member, initial=known, documents=documents, location=location), member
+            data, instance=member, initial=known, documents=documents, location=location,
+            offer_name=not user_profile.has_full_name), member
 
     def _render(self, request, location, form):
         documents = list(location.membership_documents.filter(is_active=True))
@@ -1941,6 +1944,8 @@ class RequestMembershipView(LoginRequiredMixin, View):
             member.user_profile = user_profile
             member.save()
 
+            if form.cleaned_data.get('use_name_in_profile'):
+                memberships_service.use_member_name(user_profile, member)
             if form.cleaned_data.get('follow_location'):
                 LocationFollower.objects.get_or_create(user_profile=user_profile, location=location)
             request.session['prompt_push'] = True
@@ -2010,6 +2015,33 @@ class DismissMemberClaimView(LoginRequiredMixin, View):
         memberships_service.dismiss_member_claim(request.user.user_profile, member)
         next_url = get_next_url(request) or reverse('location-detail', kwargs={'slug': location.slug})
         return redirect(next_url)
+
+
+class UseMemberNameView(LoginRequiredMixin, View):
+    """«Yes» to using the name of the user's own member record in their profile too."""
+
+    def post(self, request, slug, member_uuid):
+        profile = request.user.user_profile
+        member = get_object_or_404(Member, uuid=member_uuid, location__slug=slug, user_profile=profile)
+        if not profile.has_full_name:  # never over a name written meanwhile
+            memberships_service.use_member_name(profile, member)
+        messages.success(
+            request,
+            _("Your profile now has your name: %(name)s. You can change it, and choose whether everyone sees it, "
+              "in your profile.") % {'name': profile.user.get_full_name()},
+        )
+        return redirect(get_next_url(request) or reverse('location-detail', kwargs={'slug': slug}))
+
+
+class DeclineMemberNameView(LoginRequiredMixin, View):
+    """«No» to it, for every location: not asked again."""
+
+    def post(self, request, slug, member_uuid):
+        profile = request.user.user_profile
+        get_object_or_404(Member, uuid=member_uuid, location__slug=slug, user_profile=profile)
+        profile.member_name_declined = True
+        profile.save(update_fields=['member_name_declined'])
+        return redirect(get_next_url(request) or reverse('location-detail', kwargs={'slug': slug}))
 
 
 # ---- Game Library Management Views ----

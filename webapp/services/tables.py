@@ -181,9 +181,10 @@ def viewer_member_location_ids(profile):
 
 
 def set_member_names(tables_players, member_location_ids):
-    """Sets on each player the first and last name of the member registry (`Player.member_name`)
-    when the player is an active member of the table's location and so is the viewer, whose
-    `member_location_ids` are given: only the other members see the registry's names.
+    """Sets on each player the name their fellow members see (`Player.member_name`), when the player
+    is an active member of the table's location and so is the viewer, whose `member_location_ids`
+    are given: the profile's first and last name, also when the user doesn't show them to everyone,
+    else, for an account without both, the member registry's, which nobody else ever sees.
 
     `tables_players` are (table, players) pairs, the players as listed by the page; one query
     for all of them, none when the viewer is a member of none of their locations.
@@ -192,7 +193,7 @@ def set_member_names(tables_players, member_location_ids):
     for table, players in tables_players:
         location_id = table_location_id(table)
         if location_id in member_location_ids:
-            wanted[location_id] = [p for p in players if p.user_profile_id]
+            wanted.setdefault(location_id, []).extend(p for p in players if p.user_profile_id)
     if not wanted:
         return
     profile_ids = {p.user_profile_id for players in wanted.values() for p in players}
@@ -210,7 +211,11 @@ def set_member_names(tables_players, member_location_ids):
     }
     for location_id, players in wanted.items():
         for player in players:
-            player.member_name = names.get((location_id, player.user_profile_id), '')
+            key = (location_id, player.user_profile_id)
+            if key in names and player.user_profile.has_full_name:
+                player.member_name = player.user_profile.user.get_full_name()
+            else:
+                player.member_name = names.get(key, '')
 
 
 def can_manage_roster(profile, table):

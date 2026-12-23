@@ -147,6 +147,33 @@ def dismiss_member_claim(user_profile, member):
     MemberClaimDismissal.objects.get_or_create(user_profile=user_profile, member=member)
 
 
+# ── The registry's name in the profile, only when its owner says so ──────────
+
+def member_to_name_after(user_profile, location=None):
+    """
+    The linked Member whose name `user_profile` is asked to use in their profile too: an active
+    member (at `location`, if given) with first and last name, for an account without both. None
+    when there is nothing to ask, or the user already said no.
+    """
+    if user_profile is None or user_profile.member_name_declined or user_profile.has_full_name:
+        return None
+    members = (Member.objects.filter(pk__in=Membership.active_for(user_profile).values('member_id'))
+               .exclude(first_name='').exclude(last_name='').select_related('location'))
+    if location is not None:
+        members = members.filter(location=location)
+    return members.order_by('-updated_at').first()
+
+
+def use_member_name(user_profile, member):
+    """
+    Copy the registry's first and last name into the account. Only on the user's own request: the
+    registry's name belongs to the location, while the profile's is public by default.
+    """
+    user = user_profile.user
+    user.first_name, user.last_name = member.first_name, member.last_name
+    user.save(update_fields=['first_name', 'last_name'])
+
+
 # ── Phase 3c: Signed email invitations to unlinked members ───────────────────
 
 def _invite_email_hash(email):

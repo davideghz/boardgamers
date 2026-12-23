@@ -1,0 +1,25 @@
+{% load custom_tags %}
+{% comment %}
+A yes/no question about a `member` record, each answer a POST. Expects `id_prefix`, `title`, `body`
+(from blocktrans asvar), `yes_url`, `yes_label`, `no_url`, `no_label`, `csrf_token` and optional
+`next_url` and `id_suffix`.
+{% endcomment %}
+<section aria-labelledby="{{ id_prefix }}-{{ member.uuid }}{% if id_suffix %}-{{ id_suffix }}{% endif %}"
+         class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-xl border border-primary/30 bg-primary/5 p-4">
+  <div class="min-w-0 flex-1">
+    <h2 id="{{ id_prefix }}-{{ member.uuid }}{% if id_suffix %}-{{ id_suffix }}{% endif %}" class="text-sm font-bold text-content">{{ title }}</h2>
+    <p class="mt-0.5 text-xs text-content-soft">{{ body }}</p>
+  </div>
+  <div class="flex flex-wrap items-center gap-2 sm:flex-shrink-0">
+    <form method="post" action="{{ yes_url }}">
+      {% csrf_token %}
+      {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
+      {% button yes_label size="sm" icon="check" %}
+    </form>
+    <form method="post" action="{{ no_url }}">
+      {% csrf_token %}
+      {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
+      {% button no_label variant="secondary" size="sm" %}
+    </form>
+  </div>
+</section>

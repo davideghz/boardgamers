@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 18:10+0100\n"
+"POT-Creation-Date: 2026-12-23 07:16+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -635,6 +635,9 @@ msgid "Follow this location to get notified of new tables and events"
 msgstr ""
 "Segui questa associazione per ricevere aggiornamenti su nuovi tavoli ed "
 "eventi"
+
+msgid "Use this name in my profile too"
+msgstr "Usa questo nome anche nel mio profilo"
 
 msgid "Start Date"
 msgstr "Data di inizio"
@@ -2780,6 +2783,12 @@ msgstr "Rimuovi"
 msgid "Remove picture"
 msgstr "Rimuovi immagine"
 
+msgid ""
+"When on, everyone sees them next to your nickname; when off, the other "
+"members of your associations still do. If you leave them blank, those "
+"members see the name the association registered you with."
+msgstr "Se attivo, tutti li vedono accanto al tuo nickname; se disattivato, li vedono comunque gli altri soci delle tue associazioni. Se li lasci vuoti, quei soci vedono il nome con cui l'associazione ti ha registrato."
+
 msgid "optional"
 msgstr "opzionale"
 
@@ -4684,7 +4693,9 @@ msgstr "Salva permessi"
 msgid ""
 "The table staff creates and joins tables in any case: volunteers, "
 "demonstrators, guest game masters. Each one runs their own tables."
-msgstr "Lo staff dei tavoli crea tavoli e può unirsi in ogni caso: volontari, dimostratori, master ospiti. Ognuno gestisce i propri tavoli."
+msgstr ""
+"Lo staff dei tavoli crea tavoli e può unirsi in ogni caso: volontari, "
+"dimostratori, master ospiti. Ognuno gestisce i propri tavoli."
 
 msgid "Go back to the event page for the available information."
 msgstr "Torna alla pagina dell'evento per le informazioni disponibili."
@@ -7433,6 +7444,15 @@ msgstr "lo firmi online subito dopo la richiesta"
 msgid "Your details"
 msgstr "I tuoi dati"
 
+msgid ""
+"Everyone will see it next to your nickname. Otherwise only the other members "
+"of the association will."
+msgstr "Tutti lo vedranno accanto al tuo nickname. Altrimenti lo vedranno solo gli altri soci dell'associazione."
+
+msgid ""
+"The other members of all your associations will see it next to your nickname."
+msgstr "Lo vedranno accanto al tuo nickname gli altri soci di tutte le tue associazioni."
+
 #, python-format
 msgid "Follow %(name)s"
 msgstr "Segui %(name)s"
@@ -7854,6 +7874,26 @@ msgid ""
 msgstr ""
 "Questi dati finiscono sul modulo di adesione dell'associazione. Lascia vuoto "
 "il codice fiscale se non ne hai uno italiano."
+
+msgid "Use this name in your profile too?"
+msgstr "Vuoi usare questo nome anche nel tuo profilo?"
+
+#, python-format
+msgid ""
+"%(location)s registered you as <strong>%(name)s</strong>, and its other "
+"members see this name next to your nickname. In your profile, everyone would "
+"see it."
+msgstr "%(location)s ti ha registrato come <strong>%(name)s</strong> e gli altri soci vedono questo nome accanto al tuo nickname. Nel profilo lo vedrebbero tutti."
+
+#, python-format
+msgid ""
+"%(location)s registered you as <strong>%(name)s</strong>, and its other "
+"members see this name next to your nickname. In your profile, the members of "
+"your other associations would see it too."
+msgstr "%(location)s ti ha registrato come <strong>%(name)s</strong> e gli altri soci vedono questo nome accanto al tuo nickname. Nel profilo lo vedrebbero anche i soci delle altre tue associazioni."
+
+msgid "Yes, use it"
+msgstr "Sì, usalo"
 
 msgid "Table reserved for members"
 msgstr "Tavolo riservato ai soci"
@@ -9892,6 +9932,12 @@ msgstr ""
 
 msgid "This membership record could not be linked to your account."
 msgstr "Non è stato possibile collegare questa scheda socio al tuo account."
+
+#, python-format
+msgid ""
+"Your profile now has your name: %(name)s. You can change it, and choose "
+"whether everyone sees it, in your profile."
+msgstr "Ora il tuo profilo ha il tuo nome: %(name)s. Puoi cambiarlo, e scegliere se mostrarlo a tutti, nel profilo."
 
 #, python-format
 msgid "National affiliations – %(name)s"
