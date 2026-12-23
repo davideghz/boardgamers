@@ -21,6 +21,12 @@
     </div>
   {% endif %}
 
+  {% if member_to_name_after %}
+    <div class="mb-8">
+      {% include "partials/_member_name_banner.html" with member=member_to_name_after is_public=request.user.user_profile.show_full_name next_url=request.get_full_path csrf_token=csrf_token only %}
+    </div>
+  {% endif %}
+
   {# ── Active / Pending ───────────────────────────────────────────────── #}
   {% if active_memberships %}
     <h2 class="text-xs font-bold uppercase tracking-widest text-content-muted mb-3">{% trans "Active memberships" %}</h2>

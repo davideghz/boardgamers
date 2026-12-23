@@ -1870,7 +1870,7 @@ class MembershipRequestForm(MemberPersonalDataForm):
     location's online `documents` use is asked here, once: the signing page then
     has nothing left to ask.
     """
-    apart_fields = ('notes', 'follow_location')
+    apart_fields = ('notes', 'follow_location', 'use_name_in_profile')
     notes = CharField(
         required=False,
         label=_('Notes'),
@@ -1881,9 +1881,13 @@ class MembershipRequestForm(MemberPersonalDataForm):
         initial=True,
         label=_('Follow this location to get notified of new tables and events'),
     )
+    #: Off until the user ticks it: the profile's name is public by default
+    use_name_in_profile = BooleanField(required=False, label=_('Use this name in my profile too'))
 
-    def __init__(self, *args, documents=(), **kwargs):
+    def __init__(self, *args, documents=(), offer_name=False, **kwargs):
         super().__init__(*args, **kwargs)
+        if not offer_name:
+            del self.fields['use_name_in_profile']
         from webapp.services import member_documents
         used = {name for document in documents if document.is_online
                 for name in member_documents.member_fields_for(document)}

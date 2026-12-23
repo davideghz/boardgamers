@@ -52,5 +52,6 @@ class DevPagesTest(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'member-claim-00000000-0000-0000-0000-000000000001-light')
         self.assertContains(response, 'member-claim-00000000-0000-0000-0000-000000000001-dark')
+        self.assertContains(response, 'member-name-00000000-0000-0000-0000-000000000001-dark')
         self.assertContains(response, 'push-soft-prompt-light')
         self.assertContains(response, 'push-soft-prompt-dark')

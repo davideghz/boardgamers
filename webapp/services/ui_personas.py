@@ -144,10 +144,11 @@ def delete_ui_personas():
     User.objects.filter(pk__in=profiles.values('user_id')).delete()
 
 
-def _profile(persona, nickname, *, admin=False):
+def _profile(persona, nickname, *, admin=False, named=True):
+    """`named` False: signed up by email, which asks for no first and last name."""
     user = User.objects.create_user(
         username=email_for(persona), email=email_for(persona), password=PASSWORD,
-        first_name=nickname, last_name='Demo', is_staff=admin, is_superuser=admin)
+        first_name=nickname if named else '', last_name='Demo' if named else '', is_staff=admin, is_superuser=admin)
     lat, lng = MILAN
     # Verified and without mail notifications: the demo must not send emails.
     return UserProfile.objects.create(
@@ -386,7 +387,7 @@ def seed_ui_personas(images=False):
     newcomer = _profile('newcomer', 'demo_nuovo')
     player = _profile('player', 'demo_giocatore')
     member = _profile('member', 'demo_socio')
-    staff = _profile('staff', 'demo_staff')
+    staff = _profile('staff', 'demo_staff', named=False)
     manager = _profile('manager', 'demo_gestore')
     organizer = _profile('organizer', 'demo_organizzatore')
     admin = _profile('admin', 'demo_amministratore', admin=True)

@@ -795,6 +795,8 @@ class UserProfile(DateTimeModel, ModelMeta, SlugModel):
     )
 
     show_full_name = models.BooleanField(default=True, db_default=True, verbose_name=_("Show first and last name"))
+    # «No» to «use the association's name for you in your profile too?»: never asked again
+    member_name_declined = models.BooleanField(default=False, db_default=False, editable=False)
 
     # Notifications (email)
     notification_new_table = models.BooleanField(default=True, verbose_name="Notification New Table")
@@ -842,6 +844,11 @@ class UserProfile(DateTimeModel, ModelMeta, SlugModel):
     def public_full_name(self):
         """First and last name, only for who chose to show them (`show_full_name`), else ''."""
         return self.user.get_full_name() if self.show_full_name else ''
+
+    @property
+    def has_full_name(self):
+        """Whether the account has both first and last name (signing up by email asks for neither)."""
+        return bool(self.user.first_name.strip() and self.user.last_name.strip())
 
     @cached_property
     def avatar_url(self):
@@ -1497,7 +1504,7 @@ class Player(DateTimeModel):
 
     @property
     def shown_full_name(self):
-        """The name next to the nickname: the member registry's, set by the page for the other members
+        """The name next to the nickname: the one the page set for the other members of the location
         (services.tables.set_member_names), else the one the user chose to show, else ''."""
         if not self.user_profile:
             return ''

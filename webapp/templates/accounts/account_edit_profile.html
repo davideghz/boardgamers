@@ -67,10 +67,13 @@
     </div>
 
     {# ── Show full name checkbox ──────────────────────────────────────── #}
-    <div class="flex items-center gap-2">
+    <div class="flex items-start gap-2">
       {{ form.show_full_name }}
       <label class="text-sm text-content cursor-pointer" for="{{ form.show_full_name.id_for_label }}">
         {{ form.show_full_name.label }}
+        <span class="block text-xs text-content-muted mt-0.5">
+          {% trans "When on, everyone sees them next to your nickname; when off, the other members of your associations still do. If you leave them blank, those members see the name the association registered you with." %}
+        </span>
       </label>
     </div>
 

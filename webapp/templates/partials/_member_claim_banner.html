@@ -1,28 +1,10 @@
-{% load i18n custom_tags %}
+{% load i18n %}
 {# Banner inviting a verified user to claim an unlinked Member record registered with their email. #}
 {# Expects `member` (Member with `location` loaded), optional `next_url`, and optional `id_suffix`. #}
-<section aria-labelledby="member-claim-{{ member.uuid }}{% if id_suffix %}-{{ id_suffix }}{% endif %}"
-         class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-xl border border-primary/30 bg-primary/5 p-4">
-  <div class="min-w-0 flex-1">
-    <h2 id="member-claim-{{ member.uuid }}{% if id_suffix %}-{{ id_suffix }}{% endif %}" class="text-sm font-bold text-content">
-      {% blocktrans with location=member.location.name %}Are you already a member of {{ location }}?{% endblocktrans %}
-    </h2>
-    <p class="mt-0.5 text-xs text-content-soft">
-      {% blocktrans with name=member.full_name %}The association registered <strong>{{ name }}</strong> with your email. Link your account to access member perks and follow its activities.{% endblocktrans %}
-    </p>
-  </div>
-  <div class="flex flex-wrap items-center gap-2 sm:flex-shrink-0">
-    <form method="post" action="{% url 'location-claim-membership' member.location.slug member.uuid %}">
-      {% csrf_token %}
-      {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
-      {% trans "Yes, it's me" as yes_label %}
-      {% button yes_label size="sm" icon="check" %}
-    </form>
-    <form method="post" action="{% url 'location-dismiss-member-claim' member.location.slug member.uuid %}">
-      {% csrf_token %}
-      {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
-      {% trans "No" as no_label %}
-      {% button no_label variant="secondary" size="sm" %}
-    </form>
-  </div>
-</section>
+{% blocktrans asvar title with location=member.location.name %}Are you already a member of {{ location }}?{% endblocktrans %}
+{% blocktrans asvar body with name=member.full_name %}The association registered <strong>{{ name }}</strong> with your email. Link your account to access member perks and follow its activities.{% endblocktrans %}
+{% trans "Yes, it's me" as yes_label %}
+{% trans "No" as no_label %}
+{% url 'location-claim-membership' member.location.slug member.uuid as yes_url %}
+{% url 'location-dismiss-member-claim' member.location.slug member.uuid as no_url %}
+{% include "partials/_question_banner.html" with id_prefix="member-claim" %}

@@ -187,6 +187,7 @@ def memberships(request, template_name='accounts/account_memberships.html'):
         'active_memberships': active_memberships,
         'past_memberships': past_memberships,
         'claimable_members': memberships_service.claimable_members(user_profile),
+        'member_to_name_after': memberships_service.member_to_name_after(user_profile),
         'show_push_prompt': request.session.pop('prompt_push', False),
         'meta': Meta(
             title=_("My Memberships"),
