@@ -44,7 +44,15 @@
           {% for past in past_loans %}
             <li class="py-2 text-sm">
               <p class="break-words text-content">{% if past.member.location_id == location.pk %}{{ past.member.full_name }}{% else %}{% trans "Member unavailable" %}{% endif %}</p>
-              <p class="text-xs text-content-muted">{% blocktrans with loan_date=past.loaned_at|date:"DATE_FORMAT" return_date=past.returned_at|date:"DATE_FORMAT" %}{{ loan_date }} – returned on {{ return_date }}{% endblocktrans %}</p>
+              <p class="text-xs text-content-muted">{% blocktrans with loan_date=past.loaned_at|date:"DATE_FORMAT" return_date=past.returned_at|date:"DATE_FORMAT" %}{{ loan_date }} – returned on {{ return_date }}{% endblocktrans %}{% if past.is_returned_by_member %} · {% trans "return recorded by the member" %}{% endif %}</p>
+              {% if past == reopenable_loan %}
+                <div class="mt-2">
+                  {% trans "Reopen loan" as reopen_label %}{% button reopen_label dialog="reopen-loan-dialog" variant="secondary" size="sm" %}
+                  {% url 'location-game-loan-reopen' location.slug past.uuid as reopen_url %}
+                  {% trans "The game goes back on loan to the same member, with the same due date. Do it when it was not really returned." as reopen_message %}
+                  {% confirm_dialog "reopen-loan-dialog" _("Reopen this loan?") reopen_url reopen_label message=reopen_message danger=False %}
+                </div>
+              {% endif %}
             </li>
           {% endfor %}
         </ul>

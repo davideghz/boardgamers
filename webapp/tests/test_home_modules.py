@@ -13,7 +13,7 @@ from webapp.services.manager_todo import (
 from webapp.services.ui_personas import seed_ui_personas
 from webapp.tests.test_location_table_access import italian
 
-MODULES = ['home-todo', 'home-next', 'home-my-locations', 'home-start']
+MODULES = ['home-todo', 'home-loans', 'home-next', 'home-my-locations', 'home-start']
 
 
 class HomeModulesTest(TestCase):
@@ -38,7 +38,7 @@ class HomeModulesTest(TestCase):
         expected = {
             'manager': ['home-todo', 'home-next', 'home-my-locations'],
             'staff': ['home-todo', 'home-next', 'home-my-locations'],
-            'member': ['home-next', 'home-my-locations'],
+            'member': ['home-loans', 'home-next', 'home-my-locations'],
             'player': ['home-next', 'home-my-locations'],
             'newcomer': ['home-start'],
             'organizer': ['home-next'],  # the festival they run

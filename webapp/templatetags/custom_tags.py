@@ -486,9 +486,9 @@ def participation_status(kind="table", leave_dialog=None, compact=False, change_
 
 
 @register.inclusion_tag("components/confirm_dialog.html", takes_context=True)
-def confirm_dialog(context, dialog_id, title, action_url, confirm_label, message=None, danger=True):
+def confirm_dialog(context, dialog_id, title, action_url, confirm_label, message=None, danger=True, next_url=None):
     return {"dialog_id": dialog_id, "title": title, "action_url": action_url, "confirm_label": confirm_label,
-            "message": message, "danger": danger, "csrf_token": context.get("csrf_token")}
+            "message": message, "danger": danger, "next_url": next_url, "csrf_token": context.get("csrf_token")}
 
 
 @register.simple_tag(takes_context=True)

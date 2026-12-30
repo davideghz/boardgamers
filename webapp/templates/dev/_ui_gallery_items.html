@@ -131,7 +131,7 @@
         {% filter_menu_chip "demo-long-"|add:theme "Gioco" long_filter_options "Tutti i giochi" %}
       </div>
       <div class="grid w-64 grid-cols-2 gap-3">
-        {% for game in game_samples %}{% include "components/game_card.html" with game=game only %}{% endfor %}
+        {% for game in game_samples %}{% include "components/game_card.html" with game=game csrf_token=csrf_token only %}{% endfor %}
       </div>
     </div>
   </div>

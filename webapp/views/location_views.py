@@ -2220,6 +2220,18 @@ class LocationGamesView(View):
     loan details for the location's active members, filtered by its public tags.
     Its managers get «Gestisci» and see it while private too."""
 
+    @staticmethod
+    def borrow_hint(location, profile, is_member, member_loans):
+        """Why the viewer can't borrow by themselves: sign in, members only or, for a member where
+        who manages the library records the loans, ask them. None for who does it, or without loans."""
+        if not location.enable_game_loans or (profile and location.has_permission(profile, LocationPerm.LIBRARY)):
+            return None
+        if is_member:
+            return None if member_loans else 'staff'
+        if not member_loans:
+            return None
+        return 'member' if profile else 'login'
+
     def get(self, request, slug):
         location = get_object_or_404(Location, slug=slug)
         profile = getattr(request.user, 'user_profile', None)
@@ -2229,13 +2241,13 @@ class LocationGamesView(View):
         can_manage = not viewer.sees_as_visitor and viewer.has_location_permission(location, LocationPerm.LIBRARY)
         if not can_manage and not game_loans.can_view_game_library(location, is_member=is_member):
             raise Http404
-        member_loans = location.enable_game_loans and location.enable_member_game_loans
+        member_loans = game_loans.allows_member_loans(location)
         context = library_context(
             request, games=location_library(location),
             entries=lambda games: location_entries(
                 location, games, include_dates=is_member,
                 include_borrower=is_member and location.show_game_loan_borrower,
-                can_borrow=is_member and member_loans),
+                can_borrow=is_member and member_loans, profile=profile),
             tags=list(location.game_tags.filter(is_public=True)),
             filter_tag=lambda games, tag: games.filter(location_games__tags=tag),
         )
@@ -2247,9 +2259,7 @@ class LocationGamesView(View):
         return render(request, 'locations/location_games.html', {
             **context,
             'location': location,
-            # Who may not borrow learns why: sign in, or members only (its managers record the loans)
-            'borrow_hint': (None if is_member or not member_loans or (profile and location.has_permission(profile, LocationPerm.LIBRARY))
-                            else 'member' if profile else 'login'),
+            'borrow_hint': self.borrow_hint(location, profile, is_member, member_loans),
             'login_url': f"{reverse('login')}?{urlencode({'next': request.get_full_path()})}",
             'library_manage_url': reverse('location-manage-games', args=[slug]) if can_manage else None,
             'game_query': f"?{urlencode({'from_location': location.slug, **back})}",
@@ -2439,6 +2449,9 @@ class LocationGameDetailView(LoginRequiredMixin, View):
             'past_loans': past_loans,
             'more_past_loans': len(past_loans) == GAME_LOAN_HISTORY and returned.count() > GAME_LOAN_HISTORY,
             'has_loan_history': loan is not None or bool(past_loans),
+            # Its last return can be undone, while nobody else has the game (reopen_game_loan)
+            'reopenable_loan': (past_loans[0] if past_loans and not loan and past_loans[0].member_id
+                                and location_game.is_lendable else None),
             # A withdrawn game goes back to the withdrawn ones when it came from elsewhere
             'list_query': library_list_query(request.GET) or ('?status=archived' if location_game.is_archived else ''),
             'form': form,

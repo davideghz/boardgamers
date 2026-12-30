@@ -25,6 +25,7 @@
   {# ── Entries: manage_tile, as the management panels ──────────────── #}
   {% if upcoming_activities_count %}{% blocktrans count n=upcoming_activities_count asvar upcoming %}{{ n }} upcoming{% plural %}{{ n }} upcoming{% endblocktrans %}{% endif %}
   {% if active_memberships_count %}{% blocktrans count n=active_memberships_count asvar active %}{{ n }} active{% plural %}{{ n }} active{% endblocktrans %}{% endif %}
+  {% if open_loans_count %}{% blocktrans count n=open_loans_count asvar open_loans %}{{ n }} to return{% plural %}{{ n }} to return{% endblocktrans %}{% endif %}
   <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
     {% url 'user-profile-edit' as url %}{% trans "Edit profile" as title %}{% trans "Edit your personal and account information" as description %}
     {% manage_tile url title description icon="user" %}
@@ -32,6 +33,10 @@
     {% manage_tile url title icon="calendar" count=upcoming|default:None %}
     {% url 'account-memberships' as url %}{% trans "My memberships" as title %}{% trans "View your active and past memberships at locations" as description %}
     {% manage_tile url title description icon="check-badge" count=active|default:None %}
+    {% if has_loans %}
+      {% url 'account-loans' as url %}{% trans "My loans" as title %}{% trans "The games you borrowed and when to return them" as description %}
+      {% manage_tile url title description icon="book" count=open_loans|default:None %}
+    {% endif %}
   </div>
 
   {# ── What the user runs: only for who does; their tables and events are in My activities ── #}

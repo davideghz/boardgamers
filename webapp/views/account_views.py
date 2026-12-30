@@ -2,10 +2,11 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
+from django.db.models import Count, Q
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import render, redirect, get_object_or_404
 from django.urls import reverse
-from django.utils.translation import gettext_lazy as _
+from django.utils.translation import gettext_lazy as _, pgettext_lazy
 
 from meta.views import Meta
 
@@ -16,6 +17,7 @@ from webapp.models import (
 )
 from webapp.services import memberships as memberships_service
 from webapp.services.appointments import paginate_appointments
+from webapp.services.game_loans import loans_of, open_loans_of
 from webapp.services.my_activities import my_activities
 from webapp.services.viewer import get_viewer
 
@@ -25,6 +27,8 @@ def index(request, template_name='accounts/account_index.html'):
     user = request.user
     viewer = get_viewer(request)
     upcoming = viewer.upcoming_participations
+    loan_counts = loans_of(viewer.profile).aggregate(
+        total=Count('pk'), open=Count('pk', filter=Q(returned_at__isnull=True)))
 
     return render(request, template_name, {
         'user': user,
@@ -32,6 +36,8 @@ def index(request, template_name='accounts/account_index.html'):
         'upcoming_activities_count': len(upcoming.table_ids) + len(upcoming.event_ids),
         'active_memberships_count': len(viewer.member_location_ids),
         'managed_locations_count': len(viewer.managed_location_ids),
+        'has_loans': bool(loan_counts['total']),
+        'open_loans_count': loan_counts['open'],
         'meta': Meta(
             title=_("My Account"),
             description=_("Manage your profile: view your activities, notifications and settings."),
@@ -84,6 +90,32 @@ def locations(request, template_name='accounts/account_locations.html'):
             title=_("My Locations"),
             description=_("Manage your locations: create new locations, edit their data and manage their activities."),
         )
+    })
+
+
+#: Returned loans per page of «I miei prestiti»
+RETURNED_LOANS_PAGE = 20
+
+
+@login_required
+def loans(request):
+    """The games the user borrowed as a member, from every location: those to return, the first due
+    first, or the returned ones."""
+    profile = request.user.user_profile
+    returned = request.GET.get('status') == 'returned'
+    context = {}
+    if returned:
+        paginator = Paginator(
+            loans_of(profile).filter(returned_at__isnull=False).select_related('location', 'location_game__game')
+            .defer('location_game__game__description').order_by('-returned_at', '-pk'), RETURNED_LOANS_PAGE)
+        page_obj = paginator.get_page(request.GET.get('page'))
+        context = {'paginator': paginator, 'page_obj': page_obj, 'is_paginated': page_obj.has_other_pages()}
+    return render(request, 'accounts/account_loans.html', {
+        **context,
+        'loans': page_obj.object_list if returned else open_loans_of(profile),
+        'status': 'returned' if returned else '',
+        'statuses': {'': pgettext_lazy('loans', 'To return'), 'returned': pgettext_lazy('loans', 'Returned')},
+        'meta': Meta(title=_('My loans'), description=_('The games you borrowed from your locations.')),
     })
 
 

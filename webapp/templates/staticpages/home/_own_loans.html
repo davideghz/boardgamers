@@ -1,0 +1,10 @@
+{% load i18n custom_tags %}
+{# The games the user has on loan (services/game_loans.py), the first due first, as in «I miei prestiti» #}
+<section aria-labelledby="home-loans">
+  <h2 id="home-loans" class="mb-3 text-lg font-bold text-content">{% trans "Your loans" %}</h2>
+  {% include "accounts/_loan_rows.html" with loans=own_loans %}
+  {% if more_own_loans %}
+    {% url 'account-loans' as loans_url %}
+    {% see_all loans_url %}
+  {% endif %}
+</section>

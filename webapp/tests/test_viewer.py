@@ -140,7 +140,8 @@ A1_QUERIES = {
 # people expected on the events' day.
 # The manager's next activities have events since the ones they run count as theirs, registered or
 # not: the events' load and their people expected are in their budget too (A1_QUERIES).
-HOME_MODULES_QUERIES = 1 + 5 + 1 + 3
+# The games the user has on loan (services.game_loans.open_loans_of), all in one query.
+HOME_MODULES_QUERIES = 1 + 5 + 1 + 3 + 1
 
 # The people expected on the day of each event card, for all the cards of the page
 # (services.event_attendance.day_attendance): the participants' days and the players at the tables.

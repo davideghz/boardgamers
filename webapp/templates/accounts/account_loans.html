@@ -1,0 +1,31 @@
+{% extends "base_webapp.html" %}
+{% load custom_tags i18n %}
+
+{% comment %}
+«I miei prestiti» (account_views.loans): the games the user borrowed as a member, from every
+location, those to return or the returned ones, on the pattern of a library's management list.
+{% endcomment %}
+
+{% block content %}
+  {% url 'account-index' as account_url %}
+  {% page_header _("My loans") back_url=account_url back_label=_("Account") %}
+
+  <div class="max-w-3xl">
+    <nav aria-label="{% trans 'My loans' %}" class="mb-3 inline-flex flex-wrap items-center gap-0.5 rounded-lg bg-surface-input p-0.5">
+      {% for key, label in statuses.items %}
+        <a href="{{ request.path }}{% if key %}?status={{ key }}{% endif %}" {% if key == status %}aria-current="page"{% endif %}
+           class="rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors sm:px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus {% if key == status %}bg-surface text-content shadow-sm{% else %}text-content-soft hover:text-content{% endif %}">{{ label }}</a>
+      {% endfor %}
+    </nav>
+
+    {% if loans %}
+      {% include "accounts/_loan_rows.html" %}
+      {% include "partials/_pagination.html" %}
+    {% elif status == 'returned' %}
+      {% trans "No returned games yet." as no_loans %}{% empty_state no_loans icon="book" %}
+    {% else %}
+      {% trans "No games to return." as no_loans %}{% trans "The games you borrow from your locations will be here, with their due date." as no_loans_detail %}
+      {% empty_state no_loans detail=no_loans_detail icon="book" %}
+    {% endif %}
+  </div>
+{% endblock content %}
