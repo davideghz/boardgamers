@@ -5,7 +5,8 @@ A game as a square cover tile with its details below, in every list of games: «
 `game` and, in a library, its `entry` (a CatalogEntry, services/event_games.py): its tags on the cover,
 where it is (`availability`, none when on site), who brings it, its tables still to be played (with
 `games_program_url`, `is_concluded`, `can_view_program`); in a location's library, for its active
-members, the loan's dates, who has it and «Prendi in prestito».
+members, the loan's dates, who has it and «Prendi in prestito»; the viewer's own loan (`own_loan`) says so,
+with «Restituisci».
 `game_query` is appended to the game's link; `activity` shows its tables and players on the
 site («Giochi») instead of how many play it and for how long.
 {% endcomment %}
@@ -57,9 +58,13 @@ site («Giochi») instead of how many play it and for how long.
       </div>
     {% endif %}
     {# Where it is, the same word on a location's library and on its events' (game_loans.availability) #}
-    {% if entry.availability %}<p class="text-xs text-content-muted">{{ entry.availability }}</p>{% endif %}
+    {% if entry.own_loan %}<p class="text-xs font-semibold text-link">{% trans "On loan to you" %}</p>
+    {% elif entry.availability %}<p class="text-xs text-content-muted">{{ entry.availability }}</p>{% endif %}
     {% with title=entry.location_game %}
-      {% if title.loan_due_date %}
+      {% if entry.own_loan %}
+        <p class="flex flex-wrap items-center gap-1.5 text-xs text-content-muted">{% blocktrans with date=entry.own_loan.due_date|date:"DATE_FORMAT" %}Return by {{ date }}{% endblocktrans %}{% if entry.own_loan.is_overdue %}{% status_badge "overdue" %}{% endif %}</p>
+        <div class="mt-1">{% include "partials/_return_loan.html" with loan=entry.own_loan %}</div>
+      {% elif title.loan_due_date %}
         <p class="text-xs text-content-muted">{% blocktrans with loan_date=title.loaned_at|date:"DATE_FORMAT" due_date=title.loan_due_date|date:"DATE_FORMAT" %}Loaned on {{ loan_date }} · Due {{ due_date }}{% endblocktrans %}</p>
         {% if title.borrower_nickname %}
           <p class="text-xs text-content-muted break-words">{% blocktrans with nickname=title.borrower_nickname %}Borrowed by {{ nickname }}{% endblocktrans %}{% favorite_star title.borrower_profile_id %}</p>

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 18:10+0100\n"
+"POT-Creation-Date: 2026-12-30 10:00+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -706,6 +706,9 @@ msgstr "Ludoteca pubblica"
 msgid "Enable loans to members"
 msgstr "Abilita i prestiti ai soci"
 
+msgid "Members manage their own loans"
+msgstr "Gestione autonoma dei prestiti"
+
 msgid ""
 "Visitors can browse your games from the location page. Owners, members and "
 "notes stay private."
@@ -718,8 +721,10 @@ msgstr ""
 "Anche con i prestiti disattivati, i gestori possono registrare le "
 "restituzioni e consultare lo storico."
 
-msgid "Members with a valid membership can confirm pickup themselves."
-msgstr "I soci con adesione attiva possono registrare autonomamente il ritiro."
+msgid ""
+"Members record pickups and returns themselves. When off, who manages the "
+"library records them."
+msgstr "I soci registrano da soli ritiri e restituzioni. Se disattivata, li registra chi gestisce la ludoteca."
 
 msgid "Only members with a valid membership at this location see the nickname."
 msgstr ""
@@ -2274,6 +2279,12 @@ msgstr ""
 "La data di rientro deve coincidere con la data di consegna o essere "
 "successiva."
 
+msgid "This loan cannot be reopened: its member is no longer in the registry."
+msgstr "Non è possibile riaprire questo prestito: il socio non è più nel libro soci."
+
+msgid "This loan cannot be reopened: the game has been loaned again since."
+msgstr "Non è possibile riaprire questo prestito: nel frattempo il gioco è stato prestato di nuovo."
+
 msgid "The logo must be 2 MB or smaller."
 msgstr "Il logo può pesare al massimo 2 MB."
 
@@ -2691,6 +2702,14 @@ msgstr "Nessun altro gioco trovato su BoardGameGeek"
 msgid "Import failed. Please try again."
 msgstr "Importazione fallita. Riprova."
 
+#, python-format
+msgid "%(loan_date)s – returned on %(return_date)s"
+msgstr "%(loan_date)s – restituito il %(return_date)s"
+
+#, python-format
+msgid "Return by %(date)s"
+msgstr "Da restituire entro il %(date)s"
+
 msgid "My activities"
 msgstr "Le mie attività"
 
@@ -2884,6 +2903,12 @@ msgid_plural "%(n)s active"
 msgstr[0] "%(n)s attiva"
 msgstr[1] "%(n)s attive"
 
+#, python-format
+msgid "%(n)s to return"
+msgid_plural "%(n)s to return"
+msgstr[0] "%(n)s da restituire"
+msgstr[1] "%(n)s da restituire"
+
 msgid "Edit your personal and account information"
 msgstr "Modifica le informazioni personali e dell'account"
 
@@ -2892,6 +2917,12 @@ msgstr "Le mie adesioni"
 
 msgid "View your active and past memberships at locations"
 msgstr "Consulta le tue adesioni attive e passate"
+
+msgid "My loans"
+msgstr "I miei prestiti"
+
+msgid "The games you borrowed and when to return them"
+msgstr "I giochi che hai preso in prestito e quando restituirli"
 
 msgid "Manage locations"
 msgstr "Gestisci le associazioni"
@@ -2931,6 +2962,16 @@ msgstr "Gestisci un club, un'associazione o un negozio di giochi?"
 
 msgid "Add your location"
 msgstr "Aggiungi la tua associazione"
+
+msgid "No returned games yet."
+msgstr "Non hai ancora restituito giochi."
+
+msgid "No games to return."
+msgstr "Nessun gioco da restituire."
+
+msgid ""
+"The games you borrow from your locations will be here, with their due date."
+msgstr "Qui troverai i giochi che prendi in prestito dalle associazioni, con la data di scadenza."
 
 msgid "My Locations"
 msgstr "Associazioni che gestisci"
@@ -3540,6 +3581,9 @@ msgid "%(counter)s player"
 msgid_plural "%(counter)s players"
 msgstr[0] "%(counter)s giocatore"
 msgstr[1] "%(counter)s giocatori"
+
+msgid "On loan to you"
+msgstr "In prestito a te"
 
 #, python-format
 msgid "Loaned on %(loan_date)s · Due %(due_date)s"
@@ -4684,7 +4728,9 @@ msgstr "Salva permessi"
 msgid ""
 "The table staff creates and joins tables in any case: volunteers, "
 "demonstrators, guest game masters. Each one runs their own tables."
-msgstr "Lo staff dei tavoli crea tavoli e può unirsi in ogni caso: volontari, dimostratori, master ospiti. Ognuno gestisce i propri tavoli."
+msgstr ""
+"Lo staff dei tavoli crea tavoli e può unirsi in ogni caso: volontari, "
+"dimostratori, master ospiti. Ognuno gestisce i propri tavoli."
 
 msgid "Go back to the event page for the available information."
 msgstr "Torna alla pagina dell'evento per le informazioni disponibili."
@@ -5692,6 +5738,9 @@ msgid "Members can borrow the games kept at the association."
 msgstr ""
 "I soci possono prendere in prestito i giochi che restano in associazione."
 
+msgid "To borrow a game, ask a manager, who records the loan."
+msgstr "Per prendere in prestito un gioco rivolgiti a un gestore, che registra il prestito."
+
 msgid "Only members with an active membership can borrow the games."
 msgstr ""
 "Solo i soci con l’adesione attiva possono prendere in prestito i giochi."
@@ -5857,9 +5906,19 @@ msgstr "Prestiti"
 msgid "Past loans"
 msgstr "Prestiti precedenti"
 
-#, python-format
-msgid "%(loan_date)s – returned on %(return_date)s"
-msgstr "%(loan_date)s – restituito il %(return_date)s"
+msgid "return recorded by the member"
+msgstr "restituzione registrata dal socio"
+
+msgid "Reopen loan"
+msgstr "Riapri prestito"
+
+msgid ""
+"The game goes back on loan to the same member, with the same due date. Do it "
+"when it was not really returned."
+msgstr "Il gioco torna in prestito allo stesso socio, con la stessa scadenza. Usalo se in realtà non è stato restituito."
+
+msgid "Reopen this loan?"
+msgstr "Riaprire questo prestito?"
 
 msgid "The whole history is in the loans' CSV."
 msgstr "Lo storico completo è nel CSV dei prestiti."
@@ -7889,6 +7948,26 @@ msgstr "Prima di pubblicare:"
 msgid "Unpublish"
 msgstr "Ritira la pubblicazione"
 
+msgctxt "game loan"
+msgid "Return"
+msgstr "Restituisci"
+
+#, python-format
+msgid "Did you bring back %(game)s?"
+msgstr "Hai riportato %(game)s?"
+
+#, python-format
+msgid ""
+"Confirm only once the game is back at %(location)s: from then on the other "
+"members can borrow it."
+msgstr "Conferma solo quando il gioco è di nuovo presso %(location)s: da quel momento gli altri soci possono prenderlo in prestito."
+
+msgid "Confirm return"
+msgstr "Conferma restituzione"
+
+msgid "Give it back to a manager, who records the return."
+msgstr "Riconsegnalo a un gestore, che registra la restituzione."
+
 #, python-format
 msgid "Type at least %(count)s character"
 msgid_plural "Type at least %(count)s characters"
@@ -8336,6 +8415,9 @@ msgstr "Partecipa alla tua prima attività"
 
 msgid "Your next activities"
 msgstr "Le tue prossime attività"
+
+msgid "Your loans"
+msgstr "I tuoi prestiti"
 
 msgid "To do"
 msgstr "Da fare"
@@ -9097,6 +9179,17 @@ msgstr ""
 "Gestisci le tue associazioni: creane di nuove, modificane i dati e gestisci "
 "le loro attività."
 
+msgctxt "loans"
+msgid "To return"
+msgstr "Da restituire"
+
+msgctxt "loans"
+msgid "Returned"
+msgstr "Restituiti"
+
+msgid "The games you borrowed from your locations."
+msgstr "I giochi che hai preso in prestito dalle associazioni."
+
 msgid ""
 "View your notifications: new activities, comments, invitations and community "
 "updates."
@@ -9520,6 +9613,9 @@ msgstr "Restituzione registrata."
 
 msgid "This game loan was already returned."
 msgstr "La restituzione di questo prestito è già stata registrata."
+
+msgid "Loan reopened: the game is on loan again."
+msgstr "Prestito riaperto: il gioco risulta di nuovo in prestito."
 
 msgid ""
 "Discover all available board games and the activities where they are played!"
@@ -10736,6 +10832,10 @@ msgstr ""
 msgid "Connect account"
 msgstr "Collega account"
 
+#~ msgid "Members with a valid membership can confirm pickup themselves."
+#~ msgstr ""
+#~ "I soci con adesione attiva possono registrare autonomamente il ritiro."
+
 #, python-format
 #~ msgid "The managers of %(name)s."
 #~ msgstr "I gestori di %(name)s."
@@ -11130,10 +11230,6 @@ msgstr "Collega account"
 #~ msgctxt "game loan filter"
 #~ msgid "Overdue"
 #~ msgstr "In ritardo"
-
-#~ msgctxt "game loan filter"
-#~ msgid "Returned"
-#~ msgstr "Restituiti"
 
 #~ msgctxt "game loan filter"
 #~ msgid "All"

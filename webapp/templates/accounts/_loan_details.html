@@ -1,0 +1,11 @@
+{% load i18n custom_tags %}
+{# Under a game the user borrowed (partials/_library_manage_row.html): whose it is and until when, or when it was returned #}
+<p class="mt-0.5 truncate text-xs text-content-muted">{{ loan.location.name }}</p>
+<p class="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-content">
+  {% if loan.returned_at %}
+    {% blocktrans with loan_date=loan.loaned_at|date:"DATE_FORMAT" return_date=loan.returned_at|date:"DATE_FORMAT" %}{{ loan_date }} – returned on {{ return_date }}{% endblocktrans %}
+  {% else %}
+    {% blocktrans with date=loan.due_date|date:"DATE_FORMAT" %}Return by {{ date }}{% endblocktrans %}
+    {% if loan.is_overdue %}{% status_badge "overdue" %}{% endif %}
+  {% endif %}
+</p>

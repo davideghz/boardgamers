@@ -56,6 +56,7 @@ class UiSmokeTest(TestCase):
             'my_locations': reverse('account-locations'),
             'my_tables': reverse('account-activities') + '?type=tables&role=organizer',  # account-tables redirects here
             'memberships': reverse('account-memberships'),
+            'loans': reverse('account-loans'),
             'notifications': reverse('account-notifications'),
             'guests': reverse('account-guests'),
             'edit_profile': reverse('user-profile-edit'),

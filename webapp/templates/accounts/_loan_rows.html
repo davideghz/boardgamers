@@ -1,0 +1,14 @@
+{% comment %}
+The user's `loans`, in «I miei prestiti» and on the home: a library's rows
+(partials/_library_manage_row.html), each to its game, with «Restituisci» on the open ones.
+{% endcomment %}
+<ul class="space-y-2">
+  {% for loan in loans %}
+    {% url 'game-detail' loan.location_game.game.slug as game_url %}
+    {% if loan.returned_at %}
+      {% include "partials/_library_manage_row.html" with url=game_url game=loan.location_game.game details="accounts/_loan_details.html" %}
+    {% else %}
+      {% include "partials/_library_manage_row.html" with url=game_url game=loan.location_game.game details="accounts/_loan_details.html" aside="partials/_return_loan.html" %}
+    {% endif %}
+  {% endfor %}
+</ul>

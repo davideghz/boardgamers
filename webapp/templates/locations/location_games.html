@@ -23,6 +23,8 @@ and see it while private, saying so.
       {% if borrow_hint == 'login' %}
         {% trans "Members can borrow the games kept at the association." %}
         <a href="{{ login_url }}" class="font-semibold text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus rounded">{% trans "Log in" %}</a>
+      {% elif borrow_hint == 'staff' %}
+        {% trans "To borrow a game, ask a manager, who records the loan." %}
       {% else %}
         {% trans "Only members with an active membership can borrow the games." %}
       {% endif %}

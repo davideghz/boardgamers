@@ -19,7 +19,7 @@ from webapp.models import Location, LocationPerm
 from webapp.services import csv_export
 from webapp.services.game_loans import (
     GameLoanError, active_members, check_game_loan_availability, create_game_loan, default_loan_due_date,
-    get_borrowing_member, return_game_loan,
+    get_borrowing_member, reopen_game_loan, return_game_loan,
 )
 from webapp.views.permissions import require_location_permission
 
@@ -126,22 +126,43 @@ class LocationGameLoanBorrowView(LoginRequiredMixin, View):
             messages.success(request, _('Game loan recorded. Return by %(date)s.') % {
                 'date': formats.date_format(loan.due_date, 'DATE_FORMAT'),
             })
+            # Where they find it again, and return it
+            return redirect('account-loans')
         return redirect('location-games', slug=slug)
 
 
 class LocationGameLoanReturnView(LoginRequiredMixin, View):
+    """A return, recorded by who manages the library or, where the members record their own loans,
+    by the borrower (services.game_loans.can_return_loan)."""
+
     def post(self, request, slug, loan_uuid):
         location = get_object_or_404(Location, slug=slug)
         profile = request.user.user_profile
-        require_location_permission(request, location, LocationPerm.LIBRARY)
         loan = get_object_or_404(location.game_loans, uuid=loan_uuid)
         if return_game_loan(location, loan, profile):
             messages.success(request, _('Game return recorded.'))
         else:
             messages.info(request, _('This game loan was already returned.'))
-        # Back where the return was recorded: the library's list or the game's page
+        # Back where the return was recorded: the library, the game's page, the home, «I miei prestiti»
         next_url = request.POST.get('next', '')
-        if next_url.startswith(reverse('location-manage-games', args=[slug])) and url_has_allowed_host_and_scheme(
-                next_url, allowed_hosts={request.get_host()}):
+        if url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
             return redirect(next_url)
-        return redirect('location-manage-games', slug=slug)
+        if location.has_permission(profile, LocationPerm.LIBRARY):
+            return redirect('location-manage-games', slug=slug)
+        return redirect('account-loans')
+
+
+class LocationGameLoanReopenView(LoginRequiredMixin, View):
+    """Undo a return, from the game's page in the library's management."""
+
+    def post(self, request, slug, loan_uuid):
+        location = get_object_or_404(Location, slug=slug)
+        require_location_permission(request, location, LocationPerm.LIBRARY)
+        loan = get_object_or_404(location.game_loans.select_related('location_game'), uuid=loan_uuid)
+        try:
+            reopen_game_loan(location, loan, request.user.user_profile)
+        except GameLoanError as exc:
+            messages.warning(request, str(exc))
+        else:
+            messages.success(request, _('Loan reopened: the game is on loan again.'))
+        return redirect('location-game-detail', slug=slug, game_uuid=loan.location_game.uuid)

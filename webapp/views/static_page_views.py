@@ -29,6 +29,7 @@ from webapp.models import Comment, UserProfile, Game, Table, Location, FAQ, Guid
 from webapp.services.appointments import (ACTIVITY_CARDS, FESTIVAL_CARDS, by_day, events_at, festival_cards,
                                           past_events)
 from webapp.services.event_attendance import day_attendance
+from webapp.services.game_loans import open_loans_of
 from webapp.services.manager_todo import manager_todo
 from webapp.services.my_activities import next_activities
 from webapp.services import ui_personas
@@ -170,13 +171,18 @@ def homepage_view(request):
     return render(request, "staticpages/home.html", context)
 
 
+#: The games to return the home lists, the first due first: the others are in «I miei prestiti»
+HOME_LOANS = 3
+
+
 def _home_modules(viewer):
     """The signed-in home's own modules, from the request's Viewer: what waits for a manager,
-    the next activities, and the first steps of a new account."""
+    the games to return, the next activities, and the first steps of a new account."""
     # The first rows of My activities, from the same query
     activities, more_activities = next_activities(viewer.user, 3)
 
     profile = viewer.profile
+    own_loans = open_loans_of(profile)
     steps = [
         ('city', bool(profile.city or (profile.address and profile.latitude and profile.longitude)),
          reverse('user-profile-edit')),
@@ -188,6 +194,8 @@ def _home_modules(viewer):
                   and not all(done for _key, done, _url in steps))
     return {
         'todo_items': manager_todo(viewer.managed_scopes),
+        'own_loans': own_loans[:HOME_LOANS],
+        'more_own_loans': len(own_loans) > HOME_LOANS,
         'next_activities': activities,
         'more_activities': more_activities,
         'getting_started': steps if show_steps else None,

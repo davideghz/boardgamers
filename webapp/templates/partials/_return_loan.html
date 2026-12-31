@@ -1,0 +1,18 @@
+{% load i18n custom_tags %}
+{% comment %}
+The borrower's way to return `loan` (services.game_loans.open_loans_of), beside it in «I miei
+prestiti», the home and the library: «Restituisci» with a confirmation, back to the same page, or
+who to give the game back to where the members don't record their own loans.
+{% endcomment %}
+{% if loan.can_return %}
+  {% with dialog_id=loan.uuid|stringformat:"s" %}
+    {% trans "Return" context "game loan" as return_label %}{% button return_label dialog=dialog_id variant="secondary" size="sm" %}
+    {% url 'location-game-loan-return' loan.location.slug loan.uuid as return_url %}
+    {% blocktrans asvar return_title with game=loan.location_game.game.name %}Did you bring back {{ game }}?{% endblocktrans %}
+    {% blocktrans asvar return_message with location=loan.location.name %}Confirm only once the game is back at {{ location }}: from then on the other members can borrow it.{% endblocktrans %}
+    {% trans "Confirm return" as confirm_label %}
+    {% confirm_dialog dialog_id return_title return_url confirm_label message=return_message danger=False next_url=request.get_full_path %}
+  {% endwith %}
+{% else %}
+  <p class="text-xs text-content-muted">{% trans "Give it back to a manager, who records the return." %}</p>
+{% endif %}

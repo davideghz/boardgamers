@@ -86,6 +86,12 @@ class AccountIndexByRoleTest(TestCase):
         self.assertEqual(response.context['upcoming_activities_count'], 2)
         self.assertContains(response, '2 in programma')
 
+    def test_only_who_borrowed_a_game_gets_their_loans(self):
+        html = self.page('member')
+        self.assertIn(reverse('account-loans'), html)
+        self.assertIn('1 da restituire', html)
+        self.assertNotIn(reverse('account-loans'), self.page('newcomer'))
+
     def test_counters_stay_hidden_at_zero(self):
         html = self.page('newcomer')
 

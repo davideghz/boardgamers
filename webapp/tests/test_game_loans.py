@@ -10,7 +10,7 @@ from django.utils import timezone
 
 from webapp.factories import GameFactory, LocationFactory, SuperUserProfileFactory, UserProfileFactory
 from webapp.models import LocationGame, LocationGameLoan, Member, Membership
-from webapp.services.game_loans import GameLoanError, create_game_loan, return_game_loan
+from webapp.services.game_loans import GameLoanError, create_game_loan, reopen_game_loan, return_game_loan
 from webapp.services.games import merge_games
 
 
@@ -135,7 +135,7 @@ class LocationGameLoanTest(TestCase):
         self.assertEqual(self.client.get(url).context['due_date'], due_date)
         self.assertFalse(LocationGameLoan.objects.exists())
         self.assertRedirects(self.client.post(url, {'member': self.other_member.pk, 'due_date': '2037-01-01'}),
-                             self.url('location-games'))
+                             reverse('account-loans'))
         loan = LocationGameLoan.objects.get()
         self.assertEqual((loan.member, loan.loaned_by, loan.due_date), (self.member, self.borrower, due_date))
         self.client.post(url)
@@ -202,6 +202,106 @@ class LocationGameLoanTest(TestCase):
         # The return is in the game's past loans
         response = self.client.get(self.url('location-game-detail', game_uuid=self.game.uuid))
         self.assertEqual(response.context['past_loans'], [loan])
+
+    def return_url(self, loan):
+        return self.url('location-game-loan-return', loan_uuid=loan.uuid)
+
+    def test_members_return_their_own_loans_where_they_record_them(self):
+        loan = self.create_loan()  # recorded by the manager: theirs to return all the same
+        self.client.force_login(self.borrower.user)
+        self.assertEqual(self.client.post(self.return_url(loan)).status_code, 403)
+        self.enable_self_service()
+        self.client.force_login(self.viewer.user)
+        self.assertEqual(self.client.post(self.return_url(loan)).status_code, 403)
+        # The membership expired meanwhile: the game still has to come back
+        self.member.memberships.update(end_date=timezone.localdate() - timedelta(days=1))
+        self.client.force_login(self.borrower.user)
+        self.assertRedirects(self.client.post(self.return_url(loan)), reverse('account-loans'))
+        loan.refresh_from_db()
+        self.assertEqual(loan.returned_by, self.borrower)
+        self.assertTrue(loan.is_returned_by_member)
+
+    def test_return_leads_back_only_within_the_site(self):
+        self.enable_self_service()
+        self.client.force_login(self.borrower.user)
+        loan = self.create_loan()
+        self.assertRedirects(self.client.post(self.return_url(loan), {'next': 'https://evil.example/'}), reverse('account-loans'))
+        self.assertRedirects(self.client.post(self.return_url(loan), {'next': self.url('location-games')}),
+                             self.url('location-games'))
+
+    def test_library_tells_the_borrower_the_game_is_theirs(self):
+        loan = self.create_loan()
+        library = self.url('location-games')
+        self.client.force_login(self.borrower.user)
+        response = self.client.get(library)
+        self.assertEqual(response.context['entries'][0].own_loan, loan)
+        self.assertEqual(response.context['borrow_hint'], 'staff')
+        self.assertNotContains(response, self.return_url(loan))
+        self.enable_self_service()
+        response = self.client.get(library)
+        self.assertContains(response, self.return_url(loan))
+        self.assertIsNone(response.context['borrow_hint'])
+        # Also with an expired membership, which hides the loan's details of the others
+        self.member.memberships.update(end_date=timezone.localdate() - timedelta(days=1))
+        self.assertContains(self.client.get(library), self.return_url(loan))
+        self.client.force_login(self.viewer.user)
+        response = self.client.get(library)
+        self.assertIsNone(response.context['entries'][0].own_loan)
+        self.assertNotContains(response, self.return_url(loan))
+
+    def test_my_loans_lists_every_location_by_due_date(self):
+        self.enable_self_service()
+        first = self.create_loan()
+        other_game = LocationGame.objects.create(location=self.other_location, game=GameFactory())
+        overdue = create_game_loan(self.other_location, other_game, self.manager,
+                                   member=make_member(self.other_location, self.borrower))
+        overdue.due_date = timezone.localdate() - timedelta(days=1)
+        overdue.save()
+        url = reverse('account-loans')
+        self.client.force_login(self.borrower.user)
+        response = self.client.get(url)
+        self.assertEqual(response.context['loans'], [overdue, first])
+        # Each follows its own location's setting
+        self.assertEqual([loan.can_return for loan in response.context['loans']], [False, True])
+        self.assertEqual(self.client.get(reverse('home')).context['own_loans'], [overdue, first])
+        return_game_loan(self.location, first, self.borrower)
+        self.assertEqual(self.client.get(url).context['loans'], [overdue])
+        self.assertEqual(list(self.client.get(url, {'status': 'returned'}).context['loans']), [first])
+        self.client.force_login(self.viewer.user)
+        self.assertEqual(self.client.get(url).context['loans'], [])
+
+    def test_reopening_a_return(self):
+        self.enable_self_service()
+        loan = self.create_loan()
+        return_game_loan(self.location, loan, self.borrower)
+        url = self.url('location-game-loan-reopen', loan_uuid=loan.uuid)
+        self.client.force_login(self.borrower.user)
+        self.assertEqual(self.client.post(url).status_code, 403)
+        self.client.force_login(self.manager.user)
+        page = self.game_url('location-game-detail')
+        self.assertContains(self.client.get(page), url)
+        self.assertRedirects(self.client.post(url), page)
+        loan.refresh_from_db()
+        self.assertEqual((loan.returned_at, loan.returned_by), (None, None))
+        self.assertNotContains(self.client.get(page), url)
+
+    def test_only_the_last_loan_of_an_available_game_can_be_reopened(self):
+        loan = self.create_loan()
+        return_game_loan(self.location, loan, self.manager)
+        LocationGame.objects.filter(pk=self.game.pk).update(is_archived=True)
+        with self.assertRaises(GameLoanError):
+            reopen_game_loan(self.location, loan, self.manager)
+        LocationGame.objects.filter(pk=self.game.pk).update(is_archived=False)
+        again = self.create_loan()
+        with self.assertRaises(GameLoanError):
+            reopen_game_loan(self.location, loan, self.manager)
+        return_game_loan(self.location, again, self.manager)
+        with self.assertRaises(GameLoanError):
+            reopen_game_loan(self.location, loan, self.manager)
+        # Its member left the registry: nobody to give it back to
+        LocationGameLoan.objects.filter(pk=again.pk).update(member=None)
+        with self.assertRaises(GameLoanError):
+            reopen_game_loan(self.location, again, self.manager)
 
     def test_overdue_loan_keeps_game_unavailable(self):
         loan = self.create_loan()

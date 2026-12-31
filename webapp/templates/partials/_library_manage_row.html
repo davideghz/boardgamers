@@ -1,10 +1,11 @@
 {% load i18n %}
 {% comment %}
-A game in a library's management list, a location's or an event's: the row leads to `url` (its
+A game in a library's management list, a location's or an event's, and among one's own loans
+(accounts/_loan_rows.html): the row leads to `url` (its
 entry), with the game's cover, its name and, under it, `details` (the page's own template: a
 location's ownership, where the game is and who has it, an event's sponsors; both the tags).
 `aside`, a template beside the link (under it on phones), holds an action of the row's own: a
-location's «Registra restituzione».
+location's «Registra restituzione», a borrower's «Restituisci».
 {% endcomment %}
 <li class="flex flex-col rounded-xl border border-divider bg-surface transition-colors hover:bg-surface-alt sm:flex-row sm:items-center">
   <a href="{{ url }}"

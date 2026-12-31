@@ -2231,6 +2231,11 @@ class LocationGameLoan(DateTimeModel):
     def is_overdue(self):
         return self.returned_at is None and self.due_date < timezone.localdate()
 
+    @property
+    def is_returned_by_member(self):
+        """Whether the borrower recorded the return, not who manages the library."""
+        return bool(self.returned_by_id and self.member and self.member.user_profile_id == self.returned_by_id)
+
     def __str__(self):
         return f'{self.location_game} ({self.loaned_at:%Y-%m-%d})'
 

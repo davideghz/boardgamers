@@ -2112,12 +2112,16 @@ class LocationLibrarySettingsForm(_LibrarySettingsForm):
         model = Location
         fields = ['enable_public_games', 'enable_game_loans', 'game_loan_days', 'enable_member_game_loans',
                   'show_game_loan_borrower']
-        labels = {'enable_public_games': _('Public library'), 'enable_game_loans': _('Enable loans to members')}
+        labels = {
+            'enable_public_games': _('Public library'), 'enable_game_loans': _('Enable loans to members'),
+            'enable_member_game_loans': _('Members manage their own loans'),
+        }
         help_texts = {
             'enable_public_games': _(
                 "Visitors can browse your games from the location page. Owners, members and notes stay private."),
             'enable_game_loans': _('When disabled, managers can still record returns and view loan history.'),
-            'enable_member_game_loans': _('Members with a valid membership can confirm pickup themselves.'),
+            'enable_member_game_loans': _(
+                'Members record pickups and returns themselves. When off, who manages the library records them.'),
             'show_game_loan_borrower': _('Only members with a valid membership at this location see the nickname.'),
         }
 

@@ -12,8 +12,12 @@ from django.db.models import Count, Exists, Min, OuterRef, Prefetch, Q
 from django.urls import reverse
 from django.utils import timezone
 
-from webapp.models import Event, EventGame, Game, Location, LocationGame, LocationGameTag, LocationPerm, Table
-from webapp.services.game_loans import availability, can_view_game_library, is_active_member, with_game_loan_status
+from webapp.models import (
+    Event, EventGame, Game, Location, LocationGame, LocationGameLoan, LocationGameTag, LocationPerm, Table,
+)
+from webapp.services.game_loans import (
+    availability, can_view_game_library, is_active_member, open_loans_of, with_game_loan_status,
+)
 
 #: Games shown on the event page, the rest are one click away in the library.
 FEATURED_GAMES_LIMIT = 12
@@ -74,6 +78,8 @@ class CatalogEntry:
     availability: str | None = None
     #: The page where an active member borrows it, when they may.
     borrow_url: str | None = None
+    #: The viewer's own open loan of it (game_loans.open_loans_of).
+    own_loan: LocationGameLoan | None = None
     tags: list = field(default_factory=list)
     sponsor_locations: list = field(default_factory=list)
     first_table_date: date | None = None
@@ -151,23 +157,29 @@ def location_library(location):
     ).defer('description').order_by('name', 'pk')
 
 
-def location_entries(location, games, *, include_dates=False, include_borrower=False, can_borrow=False):
+def location_entries(location, games, *, include_dates=False, include_borrower=False, can_borrow=False,
+                     profile=None):
     """The entries to show for `games`, a page of the location's library: where each is and, for
     its active members, the loan's dates (`include_dates`), who has it (`include_borrower`) and
-    the way to borrow it (`can_borrow`); its public tags."""
+    the way to borrow it (`can_borrow`); its public tags. The games `profile` has on loan say so,
+    even once the membership expired."""
     games = list(games)
     titles = {title.game_id: title for title in with_game_loan_status(
         LocationGame.objects.filter(location=location, is_archived=False, game__in=games).prefetch_related(
             Prefetch('tags', queryset=LocationGameTag.objects.filter(is_public=True), to_attr='public_tags')),
         include_dates=include_dates, include_borrower=include_borrower,
     )}
+    own_loans = {}
+    if profile and any(title.is_on_loan for title in titles.values()):
+        own_loans = {loan.location_game_id: loan for loan in open_loans_of(profile, location=location)}
     entries = []
     for game in games:
         title = titles[game.pk]
         borrow_url = None
         if can_borrow and title.is_lendable and not title.is_on_loan:
             borrow_url = reverse('location-game-loan-borrow', args=[location.slug, title.uuid])
-        entries.append(CatalogEntry(game, title, availability(title), borrow_url, tags=title.public_tags))
+        entries.append(CatalogEntry(game, title, availability(title), borrow_url, own_loans.get(title.pk),
+                                    tags=title.public_tags))
     return entries
 
 

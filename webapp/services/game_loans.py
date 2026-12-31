@@ -2,7 +2,7 @@ from datetime import timedelta
 
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
-from django.db.models import Exists, OuterRef, Subquery
+from django.db.models import Exists, F, OuterRef, Subquery
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
@@ -35,6 +35,36 @@ def is_active_member(location, profile):
 
 def open_game_loans(**filters):
     return LocationGameLoan.objects.filter(returned_at__isnull=True, **filters)
+
+
+def allows_member_loans(location):
+    """Whether the members record their own pickups and returns, a setting of the library: off,
+    who manages it records them."""
+    return location.enable_game_loans and location.enable_member_game_loans
+
+
+def loans_of(profile):
+    """The games this account borrowed as a member, from every location, whatever the membership is
+    now: an expired one doesn't bring the game back."""
+    return LocationGameLoan.objects.filter(member__user_profile=profile, member__location_id=F('location_id'))
+
+
+def open_loans_of(profile, **filters):
+    """Those still to be returned, the first due first, each saying whether the account may record
+    its return (`can_return`)."""
+    loans = list(loans_of(profile).filter(returned_at__isnull=True, **filters)
+                 .select_related('location', 'location_game__game', 'member')
+                 .defer('location_game__game__description').order_by('due_date', 'location_game__game__name', 'pk'))
+    for loan in loans:
+        loan.can_return = can_return_loan(loan, profile)
+    return loans
+
+
+def can_return_loan(loan, profile):
+    """Who manages the library records any return; a member their own, where the members do it."""
+    own = (loan.member is not None and loan.member.user_profile_id == profile.pk
+           and loan.member.location_id == loan.location_id)
+    return (own and allows_member_loans(loan.location)) or loan.location.has_permission(profile, LocationPerm.LIBRARY)
 
 
 def can_view_game_library(location, *, is_member):
@@ -78,7 +108,7 @@ def default_loan_due_date(location, on_date=None):
 
 
 def get_borrowing_member(location, profile, on_date=None, *, lock=False):
-    if not profile or not location.enable_game_loans or not location.enable_member_game_loans:
+    if not profile or not allows_member_loans(location):
         raise PermissionDenied
     members = active_members(location, on_date).filter(user_profile=profile)
     if lock:
@@ -133,12 +163,35 @@ def create_game_loan(location, location_game, actor, *, member=None, due_date=No
 
 @transaction.atomic
 def return_game_loan(location, loan, actor):
-    if not location.has_permission(actor, LocationPerm.LIBRARY):
+    loan = LocationGameLoan.objects.select_for_update(of=('self',)).select_related('location', 'member').get(
+        pk=loan.pk, location=location)
+    if not can_return_loan(loan, actor):
         raise PermissionDenied
-    loan = LocationGameLoan.objects.select_for_update().get(pk=loan.pk, location=location)
     if loan.returned_at is not None:
         return False
     loan.returned_at = timezone.now()
     loan.returned_by = actor
+    loan.save(update_fields=['returned_at', 'returned_by', 'updated_at'])
+    return True
+
+
+@transaction.atomic
+def reopen_game_loan(location, loan, actor):
+    """Undo a return recorded by mistake, or of a game that never came back: only the game's last
+    loan, while nobody else has it."""
+    if not location.has_permission(actor, LocationPerm.LIBRARY):
+        raise PermissionDenied
+    # As create_game_loan: the library entry is locked first, so that nobody borrows it meanwhile
+    location_game = LocationGame.objects.select_for_update().get(pk=loan.location_game_id, location=location)
+    loan = LocationGameLoan.objects.select_for_update().get(pk=loan.pk, location=location)
+    if loan.returned_at is None:
+        return False
+    if loan.member_id is None:
+        raise GameLoanError(_('This loan cannot be reopened: its member is no longer in the registry.'))
+    if not location_game.is_lendable:
+        raise GameLoanError(_('Only games owned by the location and kept on site can be borrowed.'))
+    if location_game.loans.first() != loan:
+        raise GameLoanError(_('This loan cannot be reopened: the game has been loaned again since.'))
+    loan.returned_at = loan.returned_by = None
     loan.save(update_fields=['returned_at', 'returned_by', 'updated_at'])
     return True

@@ -22,7 +22,7 @@
   {% if games %}
     <div class="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 lg:grid-cols-4">
       {% for game in games %}
-        {% include "components/game_card.html" with game=game activity=True only %}
+        {% include "components/game_card.html" with game=game activity=True csrf_token=csrf_token only %}
       {% endfor %}
     </div>
   {% elif q %}
